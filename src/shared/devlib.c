@@ -331,6 +331,17 @@ static void correct_5000_latch_selector(uint8_t *image, size_t size)
     }
 }
 
+static void correct_v8h_plcc_reset(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *attr = image_records(image, size, 3, 152, &count);
+    /* The PLCC register state resets low, just like the DIP package. */
+    if (count == 1 && attr[8] == 28 && rd32(attr + 21) == 2226 &&
+        rd16(attr + 25) == 8 && attr[27] == 8 && attr[49] == 0) {
+        attr[49] = 1;
+    }
+}
+
 static void correct_peel_output_enable(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -381,6 +392,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     }
     if (strcasecmp(name, "g16vp8ms") == 0) {
         correct_vp8_enable_pin(image, got);
+    }
+    if (strcasecmp(name, "g16v8hmslcc") == 0) {
+        correct_v8h_plcc_reset(image, got);
     }
     if (strcasecmp(name, "g16v8hslcc") == 0) {
         correct_v8h_simple_input(image, got);

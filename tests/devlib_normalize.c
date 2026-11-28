@@ -178,6 +178,33 @@ static int check_5000_latch_selector(void)
     return 0;
 }
 
+static int check_v8h_plcc_reset(void)
+{
+    uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], expected[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    input[268] = 28;
+    wr32(input + 281, 2226);
+    wr16(input + 285, 8);
+    input[287] = 8;
+    memcpy(expected, input, sizeof(input));
+    expected[309] = 1;
+    CHECK(read_image(input, sizeof(input), "g16v8hmslcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "g16v8hmslcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "g16v8hmslcc", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "g16v8hmalcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[309] = 2; /* Preserve a separately configured high state. */
+    CHECK(read_image(input, sizeof(input), "g16v8hmslcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[309] = 0;
+    CHECK(read_image(input, 400, "g16v8hmslcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 400) == 0);
+    return 0;
+}
+
 static int check_peel_enable(void)
 {
     uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
@@ -365,6 +392,7 @@ int main(void)
     CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
 
     CHECK(check_peel_enable() == 0);
+    CHECK(check_v8h_plcc_reset() == 0);
     CHECK(check_5000_latch_selector() == 0);
     CHECK(check_v8h_complex_mode() == 0);
 
