@@ -201,6 +201,12 @@ power-down states after an initial awake transition.
 
 ## Validation
 
+The `g16v8hmslcc` reader replaces an unknown power-up state with the low
+register reset specified for PALCE16V8HD in the AMD PAL Device Handbook,
+page 2-143. `csim_v8h_reset` checks all eight D/T registers in both packages
+and output polarities before any clock edge, including output-disable and
+re-enable transitions. The archival PLCC attribute remains unchanged.
+
 `devcatalog_sources` compiles all 709 descriptions and the combined 660-entry
 catalog without reference binaries. Independent mutation checks cover all 19
 formerly excluded byte offsets in both comparison directions, including

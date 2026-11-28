@@ -508,6 +508,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/atf750c_mapping.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(atf750c_mapping PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_v8h_reset
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_v8h_reset.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_v8h_reset PROPERTIES TIMEOUT 60)
     if(NOT LINCUPL_REQUIRE_TEST_DATA)
         set_tests_properties(csim_jed csim_atf_jed atf750c_mapping PROPERTIES SKIP_RETURN_CODE 77)
     endif()
