@@ -557,6 +557,8 @@ SIM_EXTERN int g_pin_and_node_resets;
 /* Macrocell models (eval.c) */
 int eval_combinational(int sym, int pass);
 int eval_input_register(int sym, int pass);
+/* Control polarity flag: use the externally driven pad before its latch. */
+#define SIM_CONTROL_PAD 0x80
 int eval_input_latch(int sym, int pass);
 int eval_d(int sym, int pass);
 int eval_d_feedback(int sym, int pass);
