@@ -949,7 +949,7 @@ void simulate_vector(void)
             }
             return;
         }
-        clocked = g_vsima ? design_has_registers() : rd16(dev_header() + 0x19) != 0;
+        clocked = design_has_registers();
         if (tracing_steps() && clocked) {
             print_trace_title("****** Before Clock ******");
         }
@@ -1053,7 +1053,7 @@ int stuck_fault_row(unsigned long id)
 
 
 /* -------------------------------------------------------------------------
- * vsima only
+ * Register and latch detection
  * ------------------------------------------------------------------------- */
 static int is_register_extension(int code)
 {
@@ -1071,7 +1071,19 @@ static int is_register_extension(int code)
 int design_has_registers(void)
 {
     if (!g_dev_has_class) {
-        return rd16(dev_header() + 0x19) != 0;
+        if (rd16(dev_header() + 0x19) != 0) {
+            return 1;
+        }
+        /* Combinational output modes can still have input latches.
+         * The library's output-register count does not describe them. */
+        for (int i = 0; g_cells != NULL && i < g_nsyms; i++) {
+            const cell_t *c = &g_cells[i];
+            if (c->bound && (is_register_extension(c->pin_type) ||
+                             is_register_extension(c->node_type))) {
+                return 1;
+            }
+        }
+        return 0;
     }
     for (int i = 0; i < g_nsyms; i++) {
         if (is_register_extension(sym_type_code(&g_syms[i]))) {

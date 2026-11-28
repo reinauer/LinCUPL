@@ -254,6 +254,17 @@ JEDEC maps, cleared options and invalid power-down literals. Independent
 expected traces and deliberately wrong expectations test the simulation;
 interleaved sequential models test state restoration after awake inputs.
 
+`csim_v8h_latch` checks 240 ABS simulation traces for `.lq` and `.iol`
+across the DIP24 and PLCC28 interfaces, all fixed modes, available input
+paths and both output polarities. Each trace checks transparent capture,
+held data and a deliberately wrong expectation. Latches update even when
+the selected output mode has no registers. Their shared enable uses the
+physical LE pin (4 in DIP24, 5 in PLCC28), including when that pin also
+has a latched input alias. This resolves missing or mismatched catalog
+connection rows without altering the archival descriptions.
+These tests do not cover a 2,226-fuse JEDEC decoder or open-drain output
+simulation; those remain unsupported.
+
 ```sh
 cmake --build build
 ctest --test-dir build --output-on-failure

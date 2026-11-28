@@ -493,6 +493,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_v8_power.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_v8_power PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_v8h_latch
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_v8h_latch.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_v8h_latch PROPERTIES TIMEOUT 60)
 
     add_test(NAME csim_atf750_alias
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf750_alias.py"

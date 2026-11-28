@@ -208,11 +208,45 @@ static int search_from_symbol(int sym, int with_35)
 /* The symbol that plays `role` for the cell of `sym`, -1 if none. */
 static int find_related_vsima(int sym, int role);
 
+static int v8h_latch_enable(int sym)
+{
+    const cell_t *self = &g_cells[sym];
+    if (self->pin_type != 0x18 && self->pin_type != 0x34) {
+        return -1;
+    }
+    unsigned pin;
+    if (strcmp(g_device_name, "g16v8hms") == 0 ||
+        strcmp(g_device_name, "g16v8hma") == 0 || strcmp(g_device_name, "g16v8hs") == 0) {
+        pin = 4;
+    } else if (strcmp(g_device_name, "g16v8hmslcc") == 0 ||
+               strcmp(g_device_name, "g16v8hmalcc") == 0 || strcmp(g_device_name, "g16v8hslcc") == 0) {
+        pin = 5;
+    } else {
+        return -1;
+    }
+    /* All input/feedback latches share the physical LE pad. Some catalog
+     * views omit their links or retain line numbers from registered mode.
+     * Read the unlatched pad even when LE itself also uses an LQ alias. */
+    int direct = -1;
+    for (int i = 0; i < g_nsyms; i++) {
+        if (g_cells[i].bound && g_cells[i].number == pin &&
+            g_syms[i].pin_rec >= 0) {
+            int type = dev_pin(g_syms[i].pin_rec)[4];
+            if (type == 0x18) return i;
+            if (type == 0) direct = i;
+        }
+    }
+    return direct;
+}
+
 static int find_related(int sym, int role)
 {
     int found;
     if (g_vsima) {
         return find_related_vsima(sym, role);
+    }
+    if (role == ROLE_LATCH && (found = v8h_latch_enable(sym)) >= 0) {
+        return found;
     }
     if (!search_from_symbol(sym, 0)) {
         return -1;
@@ -1083,6 +1117,9 @@ static void init_input_latch(int sym)
     } else {
         s[10] = latch_from_term(sym, node, &s[11]);
     }
+    if (!g_vsima && s[10] >= 0 && s[10] == v8h_latch_enable(sym)) {
+        s[11] |= SIM_CONTROL_PAD;
+    }
     s[8] = find_related(sym, ROLE_SR);
     s[6] = find_related(sym, ROLE_AR);
     s[9] = find_related(sym, ROLE_SP);
@@ -1552,6 +1589,9 @@ static void init_io_latch(int sym)
     }
     s[11] = find_related(sym, ROLE_1A);
     bind_latch_enable(sym, 0x2c, &s[9], &s[10]);
+    if (s[9] >= 0 && s[9] == v8h_latch_enable(sym)) {
+        s[10] |= SIM_CONTROL_PAD;
+    }
     if (s[6] < 0) {
         s[6] = find_related(sym, ROLE_AP_ALT);
     }

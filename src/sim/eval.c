@@ -79,7 +79,9 @@ static int latch_open(int enable, int polarity)
     if (enable < 0) {
         return 0;
     }
-    level = (int8_t)(g_sig_value[enable] == 0 ? g_vec_level[enable] : g_sig_value[enable]);
+    level = (int8_t)((polarity & SIM_CONTROL_PAD) || g_sig_value[enable] == 0
+                    ? g_vec_level[enable] : g_sig_value[enable]);
+    polarity &= ~SIM_CONTROL_PAD;
     if ((polarity == 0x1d || polarity == 0x0f) && level == LV_HIGH) {
         return 1;
     }
