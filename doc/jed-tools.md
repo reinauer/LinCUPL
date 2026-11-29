@@ -89,7 +89,7 @@ Current proof scope:
   signature. OR/XOR data paths and output enables are decoded. Registered
   outputs and physical feedback are supported by `--sequential`, including
   explicit raw-Q preload states.
-- Combinational GAL16V8, GAL20V8 and GAL22V10 maps, including decoded PLCC
+- Combinational GAL16V8, GAL20V8, GAL22V10 and PAL26V12 maps, including decoded PLCC
   packages and a GAL22V10 map without its signature fuses.
 - Combinational ATF1502AS/1504AS/1508AS maps in the fitter's supported packages,
   including internal feedback, foldback, product-term cascades and output
@@ -114,7 +114,7 @@ jedcompare --sequential left.jed right.jed
 jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed right.jed
 ```
 
-Sequential mode supports GAL16V8, GAL20V8, GAL22V10, ATF750, ATF2500 and
+Sequential mode supports GAL16V8, GAL20V8, GAL22V10, PAL26V12, ATF750, ATF2500 and
 ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
@@ -144,6 +144,12 @@ architectures. These names refer to raw register Q, before output polarity
 and output enable, including buried registers. The listing gives the
 configured power-up value of each register. Register names are local to
 each map and need not match between maps.
+
+PAL26V12 maps decode both clock inputs, output polarity, independent register
+and pin feedback, and shared asynchronous reset and synchronous preset. A
+register used only for feedback behind a combinational output appears as
+`R29` through `R40`, in macrocell order (pins 27 through 15, skipping 21).
+These are simulation storage identifiers; the package still has 28 pins.
 
 A preload value is `0`, `1`, a symbolic bit such as `s`, or its complement
 such as `!s`. A shared name denotes the same bit on both sides. Every binary
