@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
-"""ATF2500C dual-register hardware model and legacy library lowering."""
+"""ATV2500/B and ATF2500C hardware models and legacy library lowering."""
 import struct
 
-from .hardware import Array, Feedback, FuseMap, Mux, Package, Register, Selector
+from .hardware import Array, Feedback, FixedClock, FuseMap, Mux, Package, Register, Selector
 from .syntax import expanded, symbol
 from .model import atom, call, expect, integer, require, shape
 
@@ -14,26 +14,33 @@ def compile_model(device):
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs', 'global_clock'),
           ('power', 'array', 'pin_columns', 'user_row', 'setting', 'compatibility_fuses', 'variant', 'pin_map'))
-    expect(d, dict(architecture='atf2500', fuses=71816, default_fuse=0, global_clock='pin(1)'))
+    nfuses = d.fields['fuses']
+    require(nfuses in (71648, 71745, 71816), 'unsupported 2500 fuse count')
+    enhanced, user_options = nfuses != 71648, nfuses == 71816
+    expect(d, dict(architecture='atf2500', default_fuse=0, global_clock='pin(1)' if enhanced else 'none'))
     package_name = atom(d.fields['package'])
     if d.all('pin_map'):
         mapping = d.one('pin_map')
-        shape(mapping, ('physical', 'ground', 'supply'))
+        shape(mapping, ('physical', 'ground', 'supply', *(('unconnected',) if not enhanced else ())))
         require(package_name == 'PLCC44' and d.fields['pins'] == 44 and
-                len(mapping.fields['physical']) == 40, 'unsupported ATF2500C package')
+                len(mapping.fields['physical']) == 40, 'unsupported 2500 package')
         package = Package(package_name, 44, tuple(mapping.fields['physical']),
+                          unconnected=tuple(mapping.fields.get('unconnected', [])),
                           ground=tuple(mapping.fields['ground']), supply=tuple(mapping.fields['supply']), drawing=4)
-        require(package.ground == (4, 26, 33) and package.supply == (11,), 'unsupported extra package power pins')
+        require(package.ground == ((4, 26, 33) if enhanced else (33,)) and
+                package.unconnected == (() if enhanced else (4, 26)) and
+                package.supply == (11,), 'unsupported extra package power pins')
         suffix = 'lcc'
     else:
-        require(package_name == 'DIP40' and d.fields['pins'] == 40, 'unsupported ATF2500C package')
+        require(package_name == 'DIP40' and d.fields['pins'] == 40, 'unsupported 2500 package')
         package = Package(package_name, 40, tuple(range(1, 41)))
         suffix = ''
     mnemonic = atom(d.fields['mnemonic'])
-    require(mnemonic == 'v2500c' + suffix, 'ATF2500C mnemonic must match package')
+    base = {71648: 'v2500', 71745: 'v2500b', 71816: 'v2500c'}[nfuses]
+    require(mnemonic == base + suffix, '2500 mnemonic must match revision and package')
     inputs = [1, 2, 3, *range(17, 24), *range(37, 41)]
     outputs = [*range(4, 10), *range(11, 17), *range(24, 30), *range(31, 37)]
-    require(d.fields['inputs'] == inputs and d.fields['outputs'] == outputs, 'unsupported ATF2500C pin roles')
+    require(d.fields['inputs'] == inputs and d.fields['outputs'] == outputs, 'unsupported 2500 pin roles')
     power = d.one('power')
     shape(power, ('ground', 'supply'))
     expect(power, dict(ground=30, supply=10))
@@ -52,31 +59,39 @@ def compile_model(device):
         require(p.name not in columns and p.name in inputs + outputs, 'duplicate or invalid input column pin')
         columns[p.name] = tuple(integer(p.fields[k], 0, 171, 'input column') for k in ('high', 'low'))
     require(set(columns) == set(inputs + outputs), 'missing pin input columns')
-    user = d.one('user_row')
-    shape(user, ('first_fuse', 'bits', 'default_bit'))
-    expect(user, dict(first_fuse=71746, bits=64, default_bit=1))
-    keeper = d.one('setting', 'pin_keeper')
-    require(len(d.all('setting')) == 1, 'unsupported device setting')
-    shape(keeper, ('fuse', 'disabled', 'enabled', 'default'))
-    expect(keeper, dict(fuse=71745, disabled=0, enabled=1, default='disabled'))
-    compatibility = d.one('compatibility_fuses')
-    shape(compatibility, ('positions', 'value', 'purpose'))
-    expect(compatibility, dict(value=0, purpose='undocumented'))
-    require(compatibility.fields['positions'] == [71648, *range(71810, 71816)],
-            'unsupported ATF2500C compatibility positions')
+    user = keeper = compatibility = None
+    require(len(d.all('user_row')) == int(user_options) and len(d.all('setting')) == int(user_options),
+            'user row and pin keeper require C revision')
+    if user_options:
+        user = d.one('user_row')
+        shape(user, ('first_fuse', 'bits', 'default_bit'))
+        expect(user, dict(first_fuse=71746, bits=64, default_bit=1))
+        keeper = d.one('setting', 'pin_keeper')
+        shape(keeper, ('fuse', 'disabled', 'enabled', 'default'))
+        expect(keeper, dict(fuse=71745, disabled=0, enabled=1, default='disabled'))
+    require(len(d.all('compatibility_fuses')) == int(enhanced), 'unexpected compatibility fuses')
+    if enhanced:
+        compatibility = d.one('compatibility_fuses')
+        shape(compatibility, ('positions', 'value', 'purpose'))
+        expect(compatibility, dict(value=0, purpose='undocumented'))
+        require(compatibility.fields['positions'] == ([71648, *range(71810, 71816)] if user_options else [71648]),
+                'unsupported 2500 compatibility positions')
     ownership = FuseMap(d.fields['fuses'])
     ownership.claim_range(logic.first_fuse, logic.fuse_count, 'logic array')
-    ownership.claim_range(user.fields['first_fuse'], user.fields['bits'], 'user row')
-    ownership.claim([keeper.fields['fuse']], 'pin keeper')
-    ownership.claim(compatibility.fields['positions'], 'compatibility')
-    require(len(templates) == 1 and len(instances) == 24, 'ATF2500C needs one template and 24 cells')
+    if user:
+        ownership.claim_range(user.fields['first_fuse'], user.fields['bits'], 'user row')
+        ownership.claim([keeper.fields['fuse']], 'pin keeper')
+    if compatibility:
+        ownership.claim(compatibility.fields['positions'], 'compatibility')
+    require(len(templates) == 1 and len(instances) == 24, '2500 needs one template and 24 cells')
     require(len({c.name for c in instances}) == len(instances), 'duplicate macrocell name')
     template = templates[0]
     shape(template, ('parameters',), ('product_terms', 'setting', 'register', 'feedback', 'routing'))
     parameters = [atom(p) for p in expanded(type(template)(template.kind, fields=template.fields)).fields['parameters']]
     require(len(set(parameters)) == len(parameters), 'duplicate template parameter')
-    require(set(parameters) == {'pin', 'first_row', 'output_fuses', 'register_fuses', 'preset_row',
-                                'primary_node', 'secondary_node', 'io_column'}, 'unsupported cell parameters')
+    require(set(parameters) == {'pin', 'first_row', 'output_fuses', 'preset_row',
+                                'primary_node', 'secondary_node', 'io_column'} |
+                                ({'register_fuses'} if enhanced else set()), 'unsupported cell parameters')
     cells, used_rows, used_columns = [], set(), [x for pair in columns.values() for x in pair]
     for instance in instances:
         require(instance.parent == template.name and not instance.children and set(instance.fields) == set(parameters),
@@ -107,7 +122,8 @@ def compile_model(device):
             used_rows.add(row)
         settings = {}
         for name, offset, choices in [
-                ('term_routing', 0, dict(combined=0, independent=1, extended=2, feedback_bypass=3)),
+                ('term_routing', 0, dict(combined=0, independent=1, extended=2,
+                                        **(dict(feedback_bypass=3) if enhanced else {}))),
                 ('output_source', 2, dict(registered=0, combinational=1)),
                 ('output_polarity', 3, dict(inverted=0, normal=1))]:
             b = c.one('setting', name)
@@ -121,25 +137,26 @@ def compile_model(device):
             ownership.claim(positions, f'{instance.name}.{name}')
         require(len(c.all('routing')) == 2, 'missing output-routing descriptions')
         comb = c.one('routing', 'combinational')
-        shape(comb, ('combined', 'independent', 'extended', 'feedback_bypass'))
+        routing_fields = ('combined', 'independent', 'extended') + (('feedback_bypass',) if enhanced else ())
+        shape(comb, routing_fields)
         expect(comb, dict(combined='sum(first_sum, middle_sum)', independent='first_sum',
-                             extended='sum(first_sum, middle_sum, last_sum)',
-                             feedback_bypass='sum(first_sum, selected(last_sum, secondary.type.t))'))
+                         extended='sum(first_sum, middle_sum, last_sum)',
+                         **(dict(feedback_bypass='sum(first_sum, selected(last_sum, secondary.type.t))') if enhanced else {})))
         registered = c.one('routing', 'registered')
-        shape(registered, ('combined', 'independent', 'extended', 'feedback_bypass'))
+        shape(registered, routing_fields)
         expect(registered, dict(combined='sum(first_sum, middle_sum)', independent='unsupported',
                                extended='sum(first_sum, middle_sum, last_sum)',
-                               feedback_bypass='sum(first_sum, middle_sum)'))
+                               **(dict(feedback_bypass='sum(first_sum, middle_sum)') if enhanced else {})))
         sums = {name: products[name] for name in ('first_sum', 'middle_sum', 'last_sum')}
         combined = ('sum', sums['first_sum'], sums['middle_sum'])
         extended = (*combined, sums['last_sum'])
         routing = dict(
             combinational=Mux(settings['term_routing'], dict(combined=combined,
                 independent=sums['first_sum'], extended=extended,
-                feedback_bypass=('sum', sums['first_sum'],
-                                 ('selected', sums['last_sum'], 'secondary.type.t')))),
+                **(dict(feedback_bypass=('sum', sums['first_sum'],
+                                 ('selected', sums['last_sum'], 'secondary.type.t'))) if enhanced else {}))),
             registered=Mux(settings['term_routing'], dict(combined=combined,
-                independent=None, extended=extended, feedback_bypass=combined)))
+                independent=None, extended=extended, **(dict(feedback_bypass=combined) if enhanced else {}))))
         registers, feedback = {}, {}
         for role, type_offset, clock_offset in [('primary', 0, 2), ('secondary', 1, 3)]:
             reg = c.one('register', role)
@@ -148,18 +165,26 @@ def compile_model(device):
                              if role == 'primary' else 'last_sum',
                              asynchronous_reset='reset_' + role, synchronous_preset='preset', power_up='low'))
             clk = reg.one('clock')
+            typ = reg.one('type')
+            data = Mux(settings['output_source'], dict(registered=routing['registered'],
+                       combinational=products['middle_sum'])) if role == 'primary' else products['last_sum']
+            if not enhanced:
+                shape(clk, ('edge', 'source'))
+                expect(clk, dict(edge='rising', source='clock_' + role))
+                shape(typ, ('fixed',))
+                expect(typ, dict(fixed='d'))
+                registers[role] = Register(role, data, FixedClock(products['clock_' + role]),
+                                          'd', products['reset_' + role], products['preset'], 'low')
+                continue
             shape(clk, ('select_fuse', 'product_term', 'gated_global', 'edge', 'source', 'global_pin'))
             expect(clk, dict(select_fuse=env['register_fuses'] + clock_offset, product_term=0,
                              gated_global=1, edge='rising', source='clock_' + role, global_pin='device.global_clock'))
-            typ = reg.one('type')
             shape(typ, ('select_fuse', 'd', 't'))
             expect(typ, dict(select_fuse=env['register_fuses'] + type_offset, d=0, t=1))
             clock_selector = Selector((clk.fields['select_fuse'],), dict(product_term=0, gated_global=1))
             clock = Mux(clock_selector, dict(product_term=products['clock_' + role],
                         gated_global=('and', products['clock_' + role], ('pin', 1))))
             kind = Selector((typ.fields['select_fuse'],), dict(d=0, t=1))
-            data = Mux(settings['output_source'], dict(registered=routing['registered'],
-                       combinational=products['middle_sum'])) if role == 'primary' else products['last_sum']
             registers[role] = Register(role, data,
                                        clock, kind, products['reset_' + role], products['preset'], 'low')
             ownership.claim(clock_selector.positions, f'{instance.name}.{role}.clock')
@@ -169,12 +194,12 @@ def compile_model(device):
         for role in ('primary', 'secondary'):
             b = fb.one(role)
             shape(b, ('source', 'high_column', 'low_column', 'alias'))
-            expect(b, dict(source='primary.q' if role == 'primary' else
+            expect(b, dict(source=role + '.q' if role == 'primary' or not enhanced else
                            'select(term_routing.feedback_bypass, last_sum, secondary.q)'))
             high, low = (integer(b.fields[k], 0, 171, 'feedback column') for k in ('high_column','low_column'))
             alias = call(b.fields['alias'], 'node', 1)[0]
             require(alias == env[role + '_node'], 'register alias differs from cell node')
-            source = 'primary.q' if role == 'primary' else Mux(settings['term_routing'],
+            source = role + '.q' if role == 'primary' or not enhanced else Mux(settings['term_routing'],
                 dict(combined='secondary.q', independent='secondary.q', extended='secondary.q',
                      feedback_bypass=products['last_sum']))
             feedback[role] = Feedback(source, high, low, alias)
@@ -198,6 +223,7 @@ def compile_model(device):
     ownership.complete()
     cells.sort(key=lambda c:c['first_row'])
     variants = {mnemonic: (0,)}
+    require(user_options or not d.all('variant'), '2500 option variants require C revision')
     for v in d.all('variant'):
         shape(v, ('pin_keeper',))
         expect(v, dict(pin_keeper='enabled'))
@@ -205,7 +231,8 @@ def compile_model(device):
         variants[v.name] = (1,)
     return dict(architecture='atf2500', name=device.name, mnemonic=mnemonic, fuses=d.fields['fuses'],
                 array=logic, package=package, columns=columns, cells=cells, variants=variants,
-                user_row=user.fields, keeper=keeper.fields, compatibility=compatibility.fields,
+                enhanced=enhanced, user_row=user.fields if user else None, keeper=keeper.fields if keeper else None,
+                compatibility=compatibility.fields if compatibility else dict(positions=[]),
                 fuse_owners=ownership.owners)
 
 
@@ -218,57 +245,62 @@ def sections(model, options):
     array_slots = 1 + 10 * count + len({c['preset_row'] for c in cells})
     input_slots = 1 + len(simple_pins) + 3 * count
     NONE, D, OE, SP, AR, ARRAY, CK, T, CE, DFB, IO = 0, 1, 2, 3, 7, 14, 15, 27, 31, 34, 37
+    enhanced = model['enhanced']
+    register_types = (D, T) if enhanced else (D,)
     # The old ABI retains an inactive high word in unused fuse coordinates.
     inactive = 65536
     attrs = bytearray(152)
-    for offset, fmt, value in [(0,'H',4),(2,'B',30),(3,'B',10),(8,'B',40),(10,'B',count),
-            (12,'H',2*count),(15,'B',count),(21,'I',model['fuses']),(25,'H',2*count),(27,'B',count),
+    for offset, fmt, value in [(0,'H',4 if enhanced else 7),(2,'B',30),(3,'B',10),(8,'B',40),(10,'B',count),
+            (12,'H',2*count),(15,'B',count if enhanced else 0),(21,'I',model['fuses']),(25,'H',2*count),(27,'B',count),
             (29,'H',logic.rows),(37,'H',350),(39,'H',array_slots),(41,'H',input_slots),
-            (43,'B',1),(44,'H',3*count),(49,'B',1)]:
+            (43,'B',1),(44,'H',(3 if enhanced else 4)*count),(49,'B',1)]:
         struct.pack_into('<'+fmt,attrs,offset,value)
-    attrs[51:57] = bytes([D, CE, 1, D, CE, 1])
+    attrs[51:57] = bytes([D, CE if enhanced else 0, 1, D, CE if enhanced else 0, 1])
     result[3]=[bytes(attrs)]
     result[4]=[b.text_field(name,20)+bytes([code]) for name,code in
-               [('d',D),('t',T),('ar',AR),('ck',CK),('oe',OE),('sp',SP),('io',IO),('ce',CE),('dfb',DFB)]]
+               [('d',D),('t',T),('ar',AR),('ck',CK),('oe',OE),('sp',SP),('io',IO),('ce',CE),('dfb',DFB)]
+               if enhanced or code not in (T, CE, DFB)]
     def pin(**values):
         result[6].append(b.record(16,b.PIN_FIELDS,dict(fuse=inactive,**values)))
     def node(**values):
-        values.setdefault('config',inactive)
+        values.setdefault('config',inactive if enhanced else 0)
         result[7].append(b.record(39,b.NODE_FIELDS,values))
     def array(number, products, p=0):
         node(array=number,pin=p,extension=ARRAY,first=products.first_fuse,width=logic.columns,terms=products.count)
     def control(number,p,extension,**values):
         node(array=number,pin=p,extension=extension,kind=4,**values)
     for line,p in enumerate(simple_pins,1):
-        values=dict(line=line,pin=p,kind=3 if p==10 else 2 if p==30 else 12 if p==1 else 22)
+        values=dict(line=line,pin=p,kind=3 if p==10 else 2 if p==30 else 12 if p==1 and enhanced else 22)
         if p not in (10,30): values.update(zip(('high','low'),model['columns'][p]))
         pin(**values)
     for i,c in enumerate(sorted(cells,key=lambda c:-c['pin'])):
         p,line=c['pin'],len(simple_pins)+1+3*i
         high,low=model['columns'][p]
         primary,secondary=c['feedback']['primary'],c['feedback']['secondary']
-        result[6].append(b.record(16,b.PIN_FIELDS,dict(line=line,pin=p,kind=7,high=high,low=low,
+        result[6].append(b.record(16,b.PIN_FIELDS,dict(line=line,pin=p,kind=7 if enhanced else 16,high=high,low=low,
                                                     value=1,bits=1,fuse=c['config']+2)))
-        for extension in (D,T):
+        for extension in register_types:
             pin(line=line,pin=p,kind=23,variant=extension,high=primary.high_column,low=primary.low_column)
         pin(line=line,pin=p,extension=IO,kind=16,high=high,low=low)
         for step,fb in [(1,primary),(2,secondary)]:
-            pin(line=line+step,pin=fb.alias,kind=23,high=fb.high_column,low=fb.low_column)
+            pin(line=line+step,pin=fb.alias,kind=23 if enhanced else 7,high=fb.high_column,low=fb.low_column)
     number=1
     for c in cells:
         c['array_id']=number
         a,p,config,products=number,c['pin'],c['config'],c['products']
         primary,secondary=c['feedback']['primary'].alias,c['feedback']['secondary'].alias
         array(a,logic.product(c['first_row'],12))
-        for ext in (NONE,D,T):
+        for ext in (NONE,*register_types):
             for polarity,normal in [(6,0),(7,1)]:
                 value=dict(array=a,pin=p,extension=ext,kind=polarity,invert=int(ext!=NONE and not normal),
                            select=int(ext==NONE)+2*normal,first=config+2,width=2,has_default=1,sharing=1,active=1)
                 if ext==T:value.update(value=1,config=c['registers']['primary'].kind.positions[0],bits=1)
+                if not enhanced:
+                    value.update(select=2+4*int(ext==NONE)+8*normal,first=config,width=4)
                 node(**value)
         for slot,role,term,owner in [(1,AR,'reset_primary',p),(2,CK,'clock_primary',p),(3,OE,'output_enable',p)]:
             array(a+slot,products[term],owner)
-            if role==CK:
+            if role==CK and enhanced:
                 fuse=c['registers']['primary'].clock.selector.positions[0]
                 control(a+slot,owner,CK,first=fuse,width=1)
                 control(a+slot,owner,CE,first=fuse,width=1,select=1)
@@ -278,28 +310,30 @@ def sections(model, options):
         # The legacy mapper cannot assign the physical bypass as an
         # independent combinational pinnode equation. Keep register data
         # assignments separate from the hardware feedback-routing mux.
-        for ext in (D,T):
+        for ext in register_types:
             node(array=a+4,pin=secondary,extension=ext,kind=2,select=0,
                  value=int(ext!=D),first=config+1,width=1,
-                 config=c['registers']['secondary'].kind.positions[0],bits=1,has_default=1,active=1)
+                 config=c['registers']['secondary'].kind.positions[0] if enhanced else 0,
+                 bits=int(enhanced),has_default=1,active=1)
         for slot,role,term in [(5,AR,'reset_secondary'),(6,CK,'clock_secondary')]:
             array(a+slot,products[term],secondary)
-            if role==CK:
+            if role==CK and enhanced:
                 fuse=c['registers']['secondary'].clock.selector.positions[0]
                 control(a+slot,secondary,CK,first=fuse,width=1)
                 control(a+slot,secondary,CE,first=fuse,width=1,select=1)
-            else:control(a+slot,secondary,AR,default=3,first=products[term].first_fuse & 0xffff0000)
+            else:control(a+slot,secondary,role,default=3,first=products[term].first_fuse & 0xffff0000)
         array(a+7,products['middle_sum'])
-        for ext in (D,T):
-            node(array=a+7,pin=primary,extension=ext,kind=2,select=1,value=int(ext==T),first=config,width=1,
-                 config=c['registers']['primary'].kind.positions[0],bits=1,has_default=1,active=1)
+        for ext in register_types:
+            node(array=a+7,pin=primary,extension=ext,kind=2,select=1,value=int(ext==T),first=config,width=1 if enhanced else 2,
+                 config=c['registers']['primary'].kind.positions[0] if enhanced else 0,
+                 bits=int(enhanced),has_default=1,active=1)
         for slot,role,term in [(8,AR,'reset_primary'),(9,CK,'clock_primary')]:
             array(a+slot,products[term],primary)
-            if role==CK:
+            if role==CK and enhanced:
                 fuse=c['registers']['primary'].clock.selector.positions[0]
                 control(a+slot,primary,CK,first=fuse,width=1)
                 control(a+slot,primary,CE,first=fuse,width=1,select=1)
-            else:control(a+slot,primary,AR,default=3,first=products[term].first_fuse & 0xffff0000)
+            else:control(a+slot,primary,role,default=3,first=products[term].first_fuse & 0xffff0000)
         number+=10
         if c['first_row']+17==c['preset_row']:
             group=[x for x in cells if x['preset_row']==c['preset_row']]
@@ -323,14 +357,16 @@ def sections(model, options):
                 base=c['array_id']+{'pin':0,'secondary':4,'primary':7}[role]
                 control_id=c['preset_array'] if function==SP else base+({CK:2,AR:1,OE:3}[function])
                 link(control_id,owner,function,group,1)
-                if function==CK:link(1,1,CK,group,1,1)
-                for ext in (D,T):link(base,owner,ext,group)
-                if function==CK:link(control_id,owner,CE,group)
+                if function==CK and enhanced:link(1,1,CK,group,1,1)
+                for ext in register_types:link(base,owner,ext,group)
+                if function==CK and enhanced:link(control_id,owner,CE,group)
                 if function==OE:link(base,owner,NONE,group)
     # Named defaults retain the native compiler's initial mode selection.
-    initial=[(c['config']+1,c['config']+2,0) for c in cells]
-    initial += [(c['registers']['secondary'].kind.positions[0],)*2+(0,) for c in cells]
-    initial += [(model['keeper']['fuse'],model['keeper']['fuse'],options[0]),
+    initial=[(c['config']+1,c['config']+2,0) for c in cells] if enhanced else [(c['config']+2,)*2+(1,) for c in cells]
+    if enhanced:
+        initial += [(c['registers']['secondary'].kind.positions[0],)*2+(0,) for c in cells]
+    if model['keeper']:
+        initial += [(model['keeper']['fuse'],model['keeper']['fuse'],options[0]),
                 (model['user_row']['first_fuse'],model['user_row']['first_fuse']+model['user_row']['bits']-1,1),
                 (71810,71815,0)]
     result[9]=[struct.pack('<IIB',*r) for r in initial]
@@ -351,9 +387,13 @@ def sections(model, options):
     result=b.package_sections(model,result)
     if model['package'].ground or model['package'].supply:
         attrs=bytearray(result[3][0])
-        attrs[3]=min((attrs[3],*model['package'].supply))
+        if enhanced:
+            attrs[3]=min((attrs[3],*model['package'].supply))
+        else:
+            struct.pack_into('<H',attrs,41,input_slots+len(model['package'].unconnected)+
+                             len(model['package'].ground)+len(model['package'].supply))
         result[3]=[bytes(attrs)]
         extra=[(p,2) for p in model['package'].ground]+[(p,3) for p in model['package'].supply]
-        for line,(p,kind) in enumerate(sorted(extra),input_slots):
+        for line,(p,kind) in enumerate(sorted(extra),input_slots+len(model['package'].unconnected)):
             pin(line=line,pin=p,kind=kind)
     return result

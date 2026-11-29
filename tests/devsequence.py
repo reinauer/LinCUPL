@@ -139,13 +139,14 @@ def main():
                     assert attrs[51:57] == bytes([1, 0, 1, 1, 0, 1])
                 elif family == 'atf2500':
                     pins = (1, 2, 5, 6) if attrs[8] == 44 else (1, 2, 4, 5)
-                    assert attrs[51:57] == bytes([1, 31, 1, 1, 31, 1])
+                    alternate = 0 if entry['name'] in ('v2500', 'v2500lcc') else 31
+                    assert attrs[51:57] == bytes([1, alternate, 1, 1, alternate, 1])
                 else:
                     pins = (2, 3, 27, 26) if attrs[8] == 28 else (1, 2, 23, 22)
                     assert attrs[51:57] == bytes([1, 0, 1, 1, 0, 1])
                 check(library, family, entry['name'], 'd', pins, family in ('atf750c', 'atf2500'))
                 modeled += 1
-        assert modeled == 38
+        assert modeled == 46
 
         # Even currently inactive next-function descriptors are retained and
         # compared. They must not silently return to the exclusion list.

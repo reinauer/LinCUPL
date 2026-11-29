@@ -203,7 +203,7 @@ def compare_libraries(generated, reference):
     # source catalog must not prevent comparison of an unrelated device.
     actual, original = images(generated), images(reference, first_match=True)
     require(set(actual) <= set(original), 'reference library is missing generated device entries')
-    dip = {'v750c', 'v750cext', 'v750cppk', 'v750cextppk'}
+    dip = {'v750', 'v750b', 'v750c', 'v750cext', 'v750cppk', 'v750cextppk'}
     families = {name: 'atf750c' for name in dip | {name + 'lcc' for name in dip}}
     families.update({name: 'gal22v10' for name in
                      ('g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc')})
@@ -215,7 +215,8 @@ def compare_libraries(generated, reference):
         'g20v8', 'g20v8a', 'g20v8as', 'g20v8ms', 'g20v8ma', 'g20v8s',
         'g20v8cp', 'g20v8cpms', 'g20v8cpma', 'g20v8cps') for suffix in ('', 'lcc')})
     families.update({name: 'atf2500' for name in
-                     ('v2500c', 'v2500cppk', 'v2500clcc', 'v2500cppklcc')})
+                     ('v2500', 'v2500b', 'v2500lcc', 'v2500blcc',
+                      'v2500c', 'v2500cppk', 'v2500clcc', 'v2500cppklcc')})
     require(set(actual) <= set(families), 'unsupported device in hardware comparison')
     return {name: compare_image(data, original[name], family=families[name])
             for name, data in actual.items()}

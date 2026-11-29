@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 59 explicit hardware replacements |
-| `devices/families/*.dev` | 59 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 67 explicit hardware replacements |
+| `devices/families/*.dev` | 67 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and the six hardware-family files. The manifest replaces 59
-entries in place; the other 601 images, lookup order and directory flags
+catalogs and the six hardware-family files. The manifest replaces 67
+entries in place; the other 593 images, lookup order and directory flags
 are unchanged. It needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
@@ -19,11 +19,11 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 59 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
+The 67 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
-ATF750C package/options, five 22V10 interfaces and four ATF2500C
-package/keeper combinations. Earlier ATF2500 revisions and special 22V10
-modes still use their catalog records.
+ATF750C package/options, four ATV750/750B package interfaces, five 22V10
+interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
+package interfaces. Special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -130,6 +130,16 @@ for describing the hardware resources used by the compiler and simulator.
 
 ## Deliberate hardware-model differences
 
+The 750 and 2500 families share array geometry and macrocell placement across
+their original, B and C revisions. Original revisions have fixed D registers
+and individual product-term clocks. B revisions add D/T and global-clock
+selection; the 2500B also adds secondary feedback bypass. These distinctions
+follow the manufacturer application notes
+[Using ATV750/750B/ATF750C](https://www.microchip.com/content/dam/mchp/documents/OTH/ApplicationNotes/ApplicationNotes/Atmel-0459-PLD-Using-ATV750-750B-ATF750C-ApplicationNote.pdf)
+and [Using ATV2500 and ATV2500B](https://ww1.microchip.com/downloads/en/Appnotes/DOC0458.PDF).
+The original ATV2500 PLCC interface retains NC pins 4 and 26, unlike the B/C
+ground declarations. Package positions and all archival entries remain explicit.
+
 The default library now uses these models. Assembly copies the four
 compatibility attributes from each selected catalog entry and retains node
 `legacy_width` by array, pin and function, rather than by record position.
@@ -170,6 +180,10 @@ are reported.
 | `v750cext` | Use consistent D/T feedback polarity instead of extra inversion flags on these functions and their aliases. |
 | `v750cppk` | Use the base device's pin-16 D/T feedback columns and alias columns. |
 | ATF750C PLCC variants | Apply DIP silicon behavior through the package map: remove extra feedback inversion flags, correct two reversed pairs in the base entry, and use the modeled kind for 30 clock-selector array records. |
+| ATV750, both packages | Emit the existing buried-D polarity correction directly, clear inactive pin operands and generate the fuse plot from geometry. Use revision 3 for both packages (the PLCC catalog says 7). |
+| ATV750B, both packages | Make `.tfb` a read-only feedback path: reading it cannot select T mode for a D register. Emit fixed positive polarity for buried D aliases. |
+| `v750b` | Use column 55 for complemented pin-20 T feedback; the catalog repeats true column 54. |
+| `v750blcc` | Use the shared DIP feedback behavior: correct ten primary-alias column pairs, clear twenty physical D/T feedback inversion flags and use the modeled kind for thirty clock-selector arrays. |
 | `g22v10` | Canonical records match the reference. |
 | Other modeled 22V10 interfaces | Use a common reset connection group and consistent revision markers. |
 | `g22v10lcc`, `g22v10i` | Generate plot labels at the actual product-row boundaries for the first five outputs. |
@@ -177,6 +191,10 @@ are reported.
 | ATF2500C, all | Order shared-preset records by macrocell. The reviewed records match as a multiset. |
 | ATF2500C PLCC | Order four additional power-pin records by physical pin and use the four-sided package diagram style. |
 | ATF2500C, all | Generate a compact fuse plot covering every address once; its grouping differs from the catalog plot. |
+| ATV2500/2500B, both packages | Use the same preset-record ordering and compact plot as the C model. Inactive zero-width configuration addresses may differ; active selectors, initialization and connection records agree with the catalog. |
+| ATV2500B, both packages | Omit the same 24 unsupported buried combinational-assignment records as the C model, matching the native reader. |
+| `v2500lcc` | Emit the native buried-D polarity repair directly. Use revision 7, the four-sided drawing style and 96 compiler helper slots derived from 24 macrocells, instead of revision 8, style 2 and 30 slots. Retain all four extra package positions and 93 line slots. |
+| `v2500blcc` | Sort the four extra power-pin records by physical pin and use the four-sided drawing style. |
 
 ATF750C power-down and keeper options do not alter register feedback paths.
 The variant tests check that only their option bits differ for equivalent
@@ -263,9 +281,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 59 replacements against
+native merger. `devdefault` independently checks all 67 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 601 fallback images byte for byte. It checks that a family-source
+and all 593 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -273,7 +291,7 @@ explicit family library and checks ABS vectors, plus JEDEC vectors for
 supported map sizes.
 `devsequence` checks generic state-machine declarations against explicit
 register-type declarations, registered `OUT` clauses, and expected simulation
-vectors. It exercises both source catalogs and all 38 registered hardware
+vectors. It exercises both source catalogs and all 46 registered hardware
 interfaces without requiring reference binaries.
 
 Family tests check complete fuse ownership, selector encodings, package
@@ -283,6 +301,24 @@ interfaces,
 160 ATF750C package pairs, 250 22V10 designs and 576 ATF2500C designs, plus
 independent handwritten maps. These are software checks, not physical
 programming measurements.
+
+`devatfrevisions` checks all eight original/B package interfaces. It compares
+1,632 native compilation cases with archival JEDEC maps and checks expected
+ABS and JEDEC vectors for every macrocell, both polarities, D/T types where
+available, clock choices, both register aliases, reset, preset and output
+enable. Separate 750B tests cover complemented feedback at positive output
+polarity, JEDEC `.tfb` reads and primary aliases with both output polarities.
+The test audits every changed record byte, rejects invalid fixed-register
+and inheritance descriptions,
+checks reader stability and verifies fuse-plot coverage. Existing C-revision
+generated images retain their previous bytes.
+
+Two existing 750 runtime limitations remain outside these description changes:
+active-low physical-output feedback can disagree between ABS and JEDEC
+simulation, and ABS simulation can treat a D register referenced through
+`.tfb` as T. Both reproduce with the previous C-revision family image.
+Raw-Q aliases have independent coverage at both output polarities; the
+`.tfb` programming check verifies that a read leaves the D/T fuse unchanged.
 
 `devgal16v8` checks automatic mode selection, both polarities on every
 output, global and product output enables, registered feedback while the

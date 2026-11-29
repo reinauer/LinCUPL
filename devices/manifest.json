@@ -31,6 +31,7 @@
     {
       "file": "families/atf750c.dev",
       "devices": [
+        "v750", "v750lcc", "v750b", "v750blcc",
         "v750c", "v750cext", "v750cppk", "v750cextppk",
         "v750clcc", "v750cextlcc", "v750cppklcc", "v750cextppklcc"
       ]
@@ -41,7 +42,8 @@
     },
     {
       "file": "families/atf2500.dev",
-      "devices": ["v2500c", "v2500cppk", "v2500clcc", "v2500cppklcc"]
+      "devices": ["v2500", "v2500lcc", "v2500b", "v2500blcc",
+                  "v2500c", "v2500cppk", "v2500clcc", "v2500cppklcc"]
     }
   ]
 }
