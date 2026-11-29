@@ -62,7 +62,10 @@ int preprocess_run(int argc, char **argv);
 int parse_run(int argc, char **argv);
 int expand_run(int argc, char **argv);
 int minimize_run(int argc, char **argv);
-int fusemap_run(int argc, char **argv);
+/* A default fit may defer product-capacity diagnostics and request one
+ * stronger minimization pass. Explicit minimization never takes this path. */
+enum { CUPL_RETRY_MINIMIZATION = 2 };
+int fusemap_run(int argc, char **argv, int retry_minimize);
 
 /* The simulator; vsima 0 simulates the fuse map (csima), 1 the equations
  * of a virtual or fitted device (vsima). */

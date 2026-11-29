@@ -25,6 +25,11 @@ each one uses and has.</p>
 <tr><td><tt>-m3</tt></td><td>Presto</td><td>Heuristic; handles larger functions than <tt>-m2</tt>.</td></tr>
 <tr><td><tt>-m4</tt></td><td>Espresso</td><td>Heuristic; usually the best result for large designs.</td></tr>
 </table>
+<p>Without an explicit <tt>-m</tt> option, cupl starts with quick
+minimization. If the only fitting errors are excessive product terms,
+it retries once with Espresso and reports the retry. Explicit command-line
+levels remain fixed, and <tt>MIN</tt> statements retain their levels on
+both attempts. Successful quick fits do not change.</p>
 <p>In LinCUPL the level is chosen in
 <a href="compiler-options.html#dialog">Options &gt; Compiler Options</a>.</p>
 
