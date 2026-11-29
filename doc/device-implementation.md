@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 67 explicit hardware replacements |
-| `devices/families/*.dev` | 67 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 69 explicit hardware replacements |
+| `devices/families/*.dev` | 69 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and the six hardware-family files. The manifest replaces 67
-entries in place; the other 593 images, lookup order and directory flags
+catalogs and the six hardware-family files. The manifest replaces 69
+entries in place; the other 591 images, lookup order and directory flags
 are unchanged. It needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
@@ -19,11 +19,11 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 67 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
+The 69 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
-ATF750C package/options, four ATV750/750B package interfaces, five 22V10
+ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
-package interfaces. Special 22V10 modes still use their catalog records.
+package interfaces. Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -184,7 +184,8 @@ are reported.
 | ATV750B, both packages | Make `.tfb` a read-only feedback path: reading it cannot select T mode for a D register. Emit fixed positive polarity for buried D aliases. |
 | `v750b` | Use column 55 for complemented pin-20 T feedback; the catalog repeats true column 54. |
 | `v750blcc` | Use the shared DIP feedback behavior and the modeled kind for thirty clock-selector arrays. Primary aliases keep their raw-Q column pairs. |
-| `g22v10` | Canonical records match the reference. |
+| `g22v10`, `g22v10cp` | Canonical records match the reference. |
+| `g22v10cplcc` | Enable power-down at fuse 5892, remove the reserved PD input's logic columns and clear unused NC function extensions. Generate shared reset/preset groups and accurate plot row labels from the base family. |
 | Other modeled 22V10 interfaces | Use a common reset connection group and consistent revision markers. |
 | `g22v10lcc`, `g22v10i` | Generate plot labels at the actual product-row boundaries for the first five outputs. |
 | ATF2500C, all | Omit 24 unsupported buried combinational-assignment records, matching the native reader correction, including keeper variants. Retain the physical feedback bypass in the mux model. |
@@ -217,7 +218,7 @@ page 1, specifies power-down on DIP pin 4 and PLCC pin 5. All CP descriptions
 reserve that input and emit the extra option fuse; other logic inputs remain
 available.
 
-CP fuse maps have 2195 or 2707 bits. `csim -f` reads their extra option bit:
+V8 CP fuse maps have 2195 or 2707 bits. `csim -f` reads their extra option bit:
 one reserves the power-down input, while zero leaves it available for logic.
 The decoder also corrects the two catalog pin reservations listed above in
 its private library image. An active product referencing a reserved
@@ -237,10 +238,28 @@ makes the held state unknown. Power-down regressions use JEDEC vectors;
 the reserved input cannot be declared as an ordinary CUPL logic pin.
 
 Power-down adds storage even to combinational designs, so `jedcompare`
-requires `--sequential`. Its unconstrained initial inputs include power-down
-high before any active vector; that case returns an indeterminate result
+requires `--sequential`. For V8 maps, unconstrained initial inputs include
+power-down high before any active vector; that case returns an indeterminate result
 rather than an equivalence proof. The sequential API can retain and restore
 power-down states after an initial awake transition.
+
+The 22V10 CP interfaces inherit the same arrays, registers and package map
+as standard 22V10, adding a `power_down` selector at fuse 5892. The
+[ATF22V10C data sheet](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/doc0735.pdf),
+sections 9 and 10, specifies the control pin and 5893-fuse map. The DIP
+catalog emits the enabling bit; the PLCC catalog omits it. Both generated
+interfaces enable it. With that bit clear, JEDEC decoding selects the normal
+22V10 input view, including when an archival CP entry lacks its initializer.
+The 22V10 geometry reserves columns 12/13 for the disabled PD logic input.
+
+`dev22v10_power` audits every changed record byte and the emitted plot labels.
+It compares 80 macrocell designs with the catalogs, checks awake ABS behavior,
+and verifies held data, output enables, clocks, reset and preset with JEDEC
+vectors. Eight handwritten maps check the physical fuse coordinates. Cleared
+option bits restore ordinary pin-4/pin-5 input behavior. Sequential checks
+prove matching maps, reject opposite output polarity, and retain independent
+saved model states. Power-down stimulation uses JEDEC physical pin names;
+the reserved control has no ordinary source symbol in ABS files.
 
 ## Validation
 
@@ -281,9 +300,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 67 replacements against
+native merger. `devdefault` independently checks all 69 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 593 fallback images byte for byte. It checks that a family-source
+and all 591 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -291,7 +310,7 @@ explicit family library and checks ABS vectors, plus JEDEC vectors for
 supported map sizes.
 `devsequence` checks generic state-machine declarations against explicit
 register-type declarations, registered `OUT` clauses, and expected simulation
-vectors. It exercises both source catalogs and all 46 registered hardware
+vectors. It exercises both source catalogs and all 48 registered hardware
 interfaces without requiring reference binaries.
 
 Family tests check complete fuse ownership, selector encodings, package

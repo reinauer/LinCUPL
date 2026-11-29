@@ -64,8 +64,6 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 OWN = os.path.join(ROOT, 'tests', 'csim_jed')
 HELP = os.path.join(ROOT, 'doc', 'help', 'examples')
 SUPPORTED = re.compile(r'^(g16v8|g20v8|g22v10|p22v10)')
-# The 22V10 CP option still needs a decoder.
-UNSUPPORTED = re.compile(r'^g22v10cp')
 SWAP = {'0': '1', '1': '0', 'L': 'H', 'H': 'L', 'l': 'h', 'h': 'l'}
 
 
@@ -982,7 +980,7 @@ def refusal_cases(suite, base_dir, base):
         else:
             suite.ok(name)
 
-    for qf in (2048, 2196, 2560, 2708, 5893, 12832):
+    for qf in (2048, 2196, 2560, 2708, 5894, 12832):
         fuses = [0] * qf
         jed = '\x02\nx*\nQF%d*\nF0*\nL0 1*\nC0001*\n\x030000\n' % qf
         run('refused: map of %d fuses' % qf, jed, ['-lf'], ['no device for JEDEC file', '%d fuses' % qf])
@@ -1112,7 +1110,7 @@ def corpus(tools, root, work):
                 continue
             src, device, dump = (os.path.join(os.path.dirname(lst), parts[0]), parts[1].lower(),
                                  os.path.join(os.path.dirname(lst), parts[2]))
-            if not SUPPORTED.match(device) or UNSUPPORTED.match(device):
+            if not SUPPORTED.match(device):
                 continue
             n += 1
             label = '%s (%s) and %s' % (os.path.relpath(src, root), device, parts[2])
@@ -1186,7 +1184,7 @@ def find_designs(share, keys):
                 device = pld_pins(pld)[2]
             except (ValueError, OSError):
                 continue
-            if si and SUPPORTED.match(device) and not UNSUPPORTED.match(device):
+            if si and SUPPORTED.match(device):
                 found.append((pld, si))
     if keys:
         found = [d for d in found if any(k in d[0] for k in keys)]

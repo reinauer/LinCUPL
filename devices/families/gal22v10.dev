@@ -153,3 +153,26 @@ device PAL22V10_PLCC28 : PAL22V10 {
         unconnected = [1, 8, 15, 22]
     }
 }
+
+# The optional power-down input retains the outputs and register state.
+device ATF22V10C_POWER_DOWN : GAL22V10 {
+    mnemonic = g22v10cp
+    fuses = 5893
+    power_down {
+        control = pin(4)
+        fuse = 5892
+        disabled = 0
+        pin_controlled = 1
+        selection = pin_controlled
+    }
+}
+
+device ATF22V10C_POWER_DOWN_PLCC28 : ATF22V10C_POWER_DOWN {
+    mnemonic = g22v10cplcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2..7, 9..14, 16..21, 23..28]
+        unconnected = [1, 8, 15, 22]
+    }
+}

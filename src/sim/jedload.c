@@ -6,7 +6,8 @@
  * on it unchanged.
  *
  * Supported are the GAL16V8 and GAL20V8 in their three modes, including
- * the CP power-down option, PALCE16V8HD, GAL22V10, ATF750 and ATF2500.
+ * the CP power-down option, PALCE16V8HD, GAL22V10 (also CP), ATF750
+ * and ATF2500.
  * ATF row sharing and clock routing are
  * decoded here into the existing combinational, D and T cell models.
  *
@@ -104,6 +105,8 @@ static const struct {
     { 2707, 28, "g20v8lcc", 2640 }, /* extra option fuse cleared */
     { 2706, 28, "g20v8lcc", 2640 },
     { 2706, 28, "g20v8alcc", 2640 },
+    { 5893, 28, "g22v10cplcc", 0 },
+    { 5893, 28, "g22v10lcc", 0 }, /* extra option fuse cleared */
     { 5892, 28, "g22v10lcc", 0 },
     { 5828, 28, "g22v10lcc", 0 },
     { 2194, 0, "g16v8", 2128 },
@@ -114,6 +117,8 @@ static const struct {
     { 2707, 0, "g20v8", 2640 },
     { 2706, 0, "g20v8", 2640 },
     { 2706, 0, "g20v8a", 2640 },    /* Atmel.dl has the simple mode only as g20v8as */
+    { 5893, 0, "g22v10cp", 0 },
+    { 5893, 0, "g22v10", 0 },
     { 5892, 0, "g22v10", 0 },
     { 5828, 0, "g22v10", 0 },       /* 22V10 without the 64 signature fuses */
     { 14394, 28, "v750lcc", 0 },
@@ -182,7 +187,7 @@ static struct {
     int atf;                   /* 750 or 2500, zero for GAL devices */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int input_latches;         /* selected input paths need the LE pin */
-    int power_pin;             /* V8 CP input reserved by the option fuse */
+    int power_pin;             /* CP input reserved by the option fuse */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -388,6 +393,10 @@ static int mode_fuses_match(void)
     const uint8_t *init = dev_section(SEC_INIT);
     int count = dev_section_count(SEC_INIT);
     int atf = atf_family();
+    /* The 22V10 CP interface reserves PD even in catalogs that omit its
+     * initializer. A cleared option must select the ordinary input view. */
+    if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
+        return 0;
     for (int i = 0; i < count; i++, init += INIT_SIZE) {
         uint32_t first = rd32(init);
         /* ATF2500 initializers also contain writable macrocell defaults.
@@ -405,9 +414,9 @@ static int mode_fuses_match(void)
 
 /* A cleared CP option leaves pin 4 available for ordinary logic. Decode
  * that extended map with the corresponding non-CP library entry. */
-static int extra_v8_disabled(uint32_t fuses)
+static int extra_power_down_disabled(uint32_t fuses)
 {
-    return (fuses == 2194 || fuses == 2706) &&
+    return (fuses == 2194 || fuses == 2706 || fuses == 5892) &&
            g_jed.nfuses == fuses + 1 && !fuse(fuses);
 }
 
@@ -450,7 +459,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    if (g_jed.nfuses != fuses && !extra_v8_disabled(fuses) &&
+    if (g_jed.nfuses != fuses && !extra_power_down_disabled(fuses) &&
         !(hdr[HDR_UES_BITS] != 0 && g_jed.nfuses == rd32(hdr + HDR_UES_FUSE) &&
           g_jed.nfuses + hdr[HDR_UES_BITS] == fuses)) {
         *code = ERR_JEDEC_FILE;
@@ -489,7 +498,7 @@ static int try_device(const char *device, const char *jed_name, char *entry, int
             }
             load_device_entry(names[i]);
             uint32_t fuses = rd32(dev_header() + HDR_FUSES);
-            if ((g_jed.nfuses <= fuses || extra_v8_disabled(fuses)) && mode_fuses_match()) {
+            if ((g_jed.nfuses <= fuses || extra_power_down_disabled(fuses)) && mode_fuses_match()) {
                 snprintf(entry, DL_ENTRY_NAME_SIZE + 1, "%s", names[i]);
                 found = 1;
             }
@@ -576,9 +585,9 @@ static void choose_device(const char *jed_name, int strict)
 /* CP uses reference pin 4, mapped to PLCC pin 5. Some catalog views put
  * its reservation on DIP pin 3 or 23; restore those ordinary inputs in
  * the private loaded image before decoding the physical routing. */
-static void configure_v8_power(void)
+static void configure_power_down(void)
 {
-    if ((g_jed.nfuses != 2195 && g_jed.nfuses != 2707) || !fuse(g_jed.nfuses - 1))
+    if ((g_jed.nfuses != 2195 && g_jed.nfuses != 2707 && g_jed.nfuses != 5893) || !fuse(g_jed.nfuses - 1))
         return;
     g_jed.power_pin = dev_header()[HDR_PINS] == 28 ? 5 : 4;
     int found = 0;
@@ -587,7 +596,7 @@ static void configure_v8_power(void)
         unsigned pin = rd16(rec + PIN_NUMBER);
         if (rec[PIN_KIND] == PIN_KIND_POWER_DOWN && pin != (unsigned)g_jed.power_pin) {
             if (g_jed.nfuses != 2707 || dev_header()[HDR_PINS] != 24 || (pin != 3 && pin != 23))
-                fatal_error(ERR_JEDEC_DEVICE, "invalid V8 power-down pin");
+                fatal_error(ERR_JEDEC_DEVICE, "invalid power-down pin");
             rec[4] = rec[PIN_KIND] = 0;
             rec[PIN_TRUE_COL] = pin == 3 ? 4 : fuse(2704) ? 6 : 2;
             rec[PIN_COMP_COL] = rec[PIN_TRUE_COL] + 1;
@@ -599,7 +608,7 @@ static void configure_v8_power(void)
             found = 1;
         }
     }
-    if (!found) fatal_error(ERR_JEDEC_DEVICE, "missing V8 power-down pin");
+    if (!found) fatal_error(ERR_JEDEC_DEVICE, "missing power-down pin");
 }
 
 /* Pin records and column pairs of every pin; default names */
@@ -681,7 +690,8 @@ static void collect_pins(void)
         if (g_jed.ncolumns >= MAX_COLUMNS)
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
         column_t *c = &g_jed.columns[g_jed.ncolumns];
-        *c = (column_t){ .true_col = 8, .comp_col = 9,
+        unsigned column = g_jed.nfuses == 5893 ? 12 : 8;
+        *c = (column_t){ .true_col = column, .comp_col = column + 1,
                         .pin = (uint16_t)g_jed.power_pin, .sym = -1 };
         g_jed.pins[g_jed.power_pin].column = (int16_t)g_jed.ncolumns++;
     }
@@ -2171,7 +2181,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     lincupl_strcpy_trunc(g_abs_jedec_name, sizeof(g_abs_jedec_name), g_base_name);
     g_options |= OPT_N;
     read_header_items(design);
-    if (!atf150x) configure_v8_power();
+    if (!atf150x) configure_power_down();
     collect_pins();
     if (atf150x) {
         name_pins();

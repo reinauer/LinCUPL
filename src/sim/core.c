@@ -116,7 +116,7 @@ void sim_reset(void)
 int sim_power_down_symbol(void)
 {
     unsigned fuses = rd32(dev_header() + 0x15);
-    if (fuses != 2195 && fuses != 2707) return -1;
+    if (fuses != 2195 && fuses != 2707 && fuses != 5893) return -1;
     for (int i = 0; i < g_nsyms; i++) {
         if (g_syms[i].pin_rec >= 0 && dev_pin(g_syms[i].pin_rec)[PIN_KIND] == PIN_KIND_POWER_DOWN)
             return i;

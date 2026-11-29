@@ -30,7 +30,9 @@ def main():
     env.pop('LIBCUPL', None)
     env.pop('FITTERDIR', None)
     source = (ROOT / 'devices/families/gal22v10.dev').read_text()
-    compiled = devcompile.compile_text(source)
+    # CP interfaces have their own power-down and record-audit regression.
+    names = ['g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc']
+    compiled = devcompile.compile_text(source, devices=names)
     generated = images(compiled)
     reference_data = devcompile.compile_directory(ROOT / 'devices', list(generated), hardware=False)
     originals = images(reference_data)

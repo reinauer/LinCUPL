@@ -15,7 +15,7 @@ def compile_model(device):
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs', 'global_clock', 'asynchronous_reset', 'synchronous_preset'),
-          ('power', 'array', 'pin_columns', 'signature', 'pin_map'))
+          ('power', 'array', 'pin_columns', 'signature', 'pin_map', 'power_down'))
     expect(d, dict(architecture='gal22v10', default_fuse=0, global_clock='pin(1)',
                    asynchronous_reset='product(logic, 0)', synchronous_preset='product(logic, 131)'))
     mnemonic = atom(d.fields['mnemonic'])
@@ -48,10 +48,18 @@ def compile_model(device):
     nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
     owners = FuseMap(nfuses)
     owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
+    power_down = None
+    if d.all('power_down'):
+        pd = d.one('power_down')
+        shape(pd, ('control', 'fuse', 'disabled', 'pin_controlled', 'selection'))
+        expect(pd, dict(control='pin(4)', fuse=5892, disabled=0,
+                        pin_controlled=1, selection='pin_controlled'))
+        power_down = dict(pin=4, fuse=pd.fields['fuse'], value=pd.fields['pin_controlled'])
+        owners.claim([power_down['fuse']], 'power-down option')
     signature = d.one('signature')
     shape(signature, ('first_fuse', 'bits', 'byte_order', 'bit_order', 'default_bit'))
     expect(signature, dict(byte_order='text_order', bit_order='most_significant_first', default_bit=0))
-    require((signature.fields['first_fuse'], signature.fields['bits'], nfuses) in
+    require((signature.fields['first_fuse'], signature.fields['bits'], nfuses - bool(power_down)) in
             ((5828, 64, 5892), (0, 0, 5828)), 'unsupported 22V10 signature geometry')
     if signature.fields['bits']:
         owners.claim_range(signature.fields['first_fuse'], signature.fields['bits'], 'signature')
@@ -129,7 +137,7 @@ def compile_model(device):
     owners.complete()
     return dict(name=device.name, architecture='gal22v10', mnemonic=mnemonic, fuses=nfuses,
                 variants={mnemonic: ()}, package=package, array=array, cells=cells,
-                columns=pin_columns, signature=signature.fields, fuse_owners=owners.owners)
+                columns=pin_columns, signature=signature.fields, power_down=power_down, fuse_owners=owners.owners)
 
 
 def plot_program(model):
@@ -211,6 +219,9 @@ def sections(model, options):
             pin(line=p, pin=p, kind=dl.GROUND)
         else:
             high, low = model['columns'][p]
+            if model['power_down'] and p == model['power_down']['pin']:
+                pin(line=p, pin=p, extension=40, kind=25)
+                continue
             pin(line=p, pin=p, kind=dl.CLOCK if p == 1 else 0, high=high, low=low)
     pin(line=14, pin=24, kind=dl.SUPPLY)
     for index, c in enumerate(cells):
@@ -239,6 +250,9 @@ def sections(model, options):
         node(array=preset, pin=c['pin'], extension=dl.SP, kind=dl.CONTROL, default=3)
     rows(preset, cells[0]['register'].synchronous_preset)
     result[8] = plot_program(model)
+    if model['power_down']:
+        pd = model['power_down']
+        result[9] = [struct.pack('<IIB', pd['fuse'], pd['fuse'], pd['value'])]
     def link(line, pin, function, group, member=0, compiler_link=0, source_pin=0):
         result[10].append(dl.record(13, dl.LINK_FIELDS,
             dict(line=line, pin=pin, extension=function, group=group, member=member,

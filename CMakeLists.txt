@@ -391,6 +391,10 @@ if(Python3_EXECUTABLE)
     add_test(NAME devgal22v10
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devgal22v10.py"
             "$<TARGET_FILE_DIR:csim>")
+    add_test(NAME dev22v10_power
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/dev22v10_power.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(dev22v10_power PROPERTIES TIMEOUT 300)
     add_test(NAME devgal16v8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devgal16v8.py"
             "$<TARGET_FILE_DIR:csim>")
