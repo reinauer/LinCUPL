@@ -420,12 +420,25 @@ static void correct_ecl_reset_polarity(uint8_t *image, size_t size)
     }
 }
 
+static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *header = image_records(image, size, 3, 152, &count);
+    /* The XOR precedes D; the output buffer always inverts Q. This also
+     * makes every registered output high after power-up clears Q. */
+    if (count == 1 && rd32(header + 0x15) == 1671 && header[0x2f] == 0)
+        header[0x2f] = 2;
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "g20xv10i") == 0 || strcasecmp(name, "g20xv10f") == 0 ||
+        strcasecmp(name, "g20xv10ilcc") == 0 || strcasecmp(name, "g20xv10flcc") == 0)
+        correct_gal20x_register_polarity(image, got);
     if (strcasecmp(name, "v2500b") == 0 || strcasecmp(name, "v2500blcc") == 0 ||
         strcasecmp(name, "v2500c") == 0 || strcasecmp(name, "v2500clcc") == 0) {
         correct_2500_buried_functions(image, got);
