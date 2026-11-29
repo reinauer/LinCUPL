@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 69 explicit hardware replacements |
-| `devices/families/*.dev` | 69 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 77 explicit hardware replacements |
+| `devices/families/*.dev` | 77 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and the six hardware-family files. The manifest replaces 69
-entries in place; the other 591 images, lookup order and directory flags
+catalogs and the seven hardware-family files. The manifest replaces 77
+entries in place; the other 583 images, lookup order and directory flags
 are unchanged. It needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
@@ -19,7 +19,8 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 69 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
+The 77 modeled interfaces cover eight simple combinational PALs,
+14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
@@ -162,6 +163,10 @@ are reported.
 
 | Family / interface | Deliberate difference |
 | --- | --- |
+| Simple PAL, all eight L/H interfaces | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate line IDs in package order and initialize the expandable term workspace with 16 entries instead of 40. Fuse columns, output polarity and product allocations are unchanged. |
+| PAL16L2/H2 | Remove the unused line-ID gap; input slots become 19 instead of 20, including the sentinel and both power pins. |
+| PAL14H4 | Set the array polarity annotation to positive, matching its output record. Only the output record controls the physical polarity. |
+| Simple PAL plots | Generate one group per output sum, labeling its first JEDEC row and printing each populated fuse exactly once. |
 | Standard V8, all | Use revision 1, clear inactive PROM operands and configuration addresses, and omit empty fitter-argument records. Fixed-mode initialization ranges and plot instructions match the catalogs. |
 | PALCE16V8HD, all | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate all six power pins, the latch aliases, eight output-buffer arrays, D/T controls and complete connection groups from one family. Preserve compatibility fields and all archival descriptions. |
 | PALCE16V8HD automatic views | Populate pin operands, initialization, connections and plots from the registered view; keep the three original selection rules. The PLCC view uses signature fuse 2056, 33 array slots and the registered polarity/reset attributes. |
@@ -202,6 +207,25 @@ The variant tests check that only their option bits differ for equivalent
 designs. The ATF2500C user row retains its initialized-one behavior; it is
 not exposed as the compiler's part-number signature. Undocumented compatibility
 fuses keep explicit defaults without an inferred circuit function.
+
+The simple PAL models follow the input and sum connections in the
+[MMI PAL Handbook](https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1981_MMI_PAL_Handbook_2ed.pdf),
+logic diagrams on printed pages 2-8 through 2-11. Their sixteen populated
+rows use 20, 24, 28 or 32 input columns, giving 320, 384, 448 or 512 JEDEC
+fuses. The 12-input parts allocate four terms to each outside output and
+two to each inner output. The other parts allocate two, four or eight
+terms per output. Active-high and active-low variants share the routing.
+
+`devpal_simple` audits every record against the archival descriptions with
+only the reviewed changes above. It checks all input literals and outputs
+in 208 compiled designs, compares their fuse maps with catalog compilation,
+and runs expected ABS and JEDEC vectors. Another 128 independently written
+maps exercise every product row. Full-capacity sums, overflow rejection,
+constant outputs, complete fuse-plot contents, unnamed-map rejection and
+equivalence/counterexample checks cover the fixed-polarity decoder. A
+JEDEC heading or explicit device name is required because L/H polarity
+is not stored in the fuse map. The decoder shares the existing simulation
+and equivalence engines; no physical programming claim is made.
 
 The GAL16V8 model covers the base, A, C and CP interfaces.
 Its three operating modes follow the register, output-enable and feedback
@@ -300,9 +324,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 69 replacements against
+native merger. `devdefault` independently checks all 77 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 591 fallback images byte for byte. It checks that a family-source
+and all 583 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

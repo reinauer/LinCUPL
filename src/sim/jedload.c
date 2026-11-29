@@ -7,7 +7,8 @@
  *
  * Supported are the GAL16V8 and GAL20V8 in their three modes, including
  * the CP power-down option, PALCE16V8HD, GAL22V10 (also CP), ATF750
- * and ATF2500.
+ * and ATF2500, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
+ * PAL14L4/H4 and PAL16L2/H2 with an explicit device name.
  * ATF row sharing and clock routing are
  * decoded here into the existing combinational, D and T cell models.
  *
@@ -420,6 +421,13 @@ static int extra_power_down_disabled(uint32_t fuses)
            g_jed.nfuses == fuses + 1 && !fuse(fuses);
 }
 
+/* L/H variants have identical fuse geometry and no polarity selector.
+ * Accept named maps, but never infer their output polarity from QF. */
+static int simple_pal_fuses(uint32_t fuses)
+{
+    return fuses == 320 || fuses == 384 || fuses == 448 || fuses == 512;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -427,7 +435,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
-    int known = 0;
+    int known = simple_pal_fuses(fuses);
     int ok = hdr[HDR_TYPE] == 0;   /* the pin count, one byte, is <= MAX_PINS */
     g_jed.ptd_fuse = 0;
     for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]); i++) {
@@ -555,6 +563,9 @@ static void choose_device(const char *jed_name, int strict)
             }
         }
         if (!found && first_code < 0) {
+            if (simple_pal_fuses(g_jed.nfuses))
+                fatal_error(ERR_JEDEC_NO_DEVICE,
+                            "simple PAL maps require a device name; L/H polarity is not encoded in the fuses");
             snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, PALCE16V8HD, GAL22V10, ATF750, ATF2500)",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
@@ -762,7 +773,8 @@ static void configure_macrocells(void)
         jpin_t *pin;
         if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER &&
              !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE)) || number < 1 ||
-            number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0)) {
+            number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0 &&
+                                    !simple_pal_fuses(g_jed.nfuses))) {
             continue;
         }
         pin = &g_jed.pins[number];

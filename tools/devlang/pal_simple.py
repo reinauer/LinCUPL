@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: BSD-2-Clause
+"""Lower fixed-polarity PAL sums without feedback or output enables."""
+import re
+import struct
+
+from .hardware import Array, FuseMap, Package
+from .model import atom, call, expect, integer, require, shape
+from .syntax import Block, expanded, symbol
+
+
+def compile_model(device):
+    templates, instances = device.all('macrocell_template'), device.all('macrocell')
+    d = expanded(Block(device.kind, device.name, fields=device.fields,
+                       children=[c for c in device.children
+                                 if c.kind not in ('macrocell', 'macrocell_template')]))
+    shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
+              'inputs', 'outputs', 'output_polarity'), ('power', 'array', 'pin_columns'))
+    expect(d, dict(architecture='pal_simple', package='DIP20', pins=20, default_fuse=0))
+    mnemonic = atom(d.fields['mnemonic'])
+    require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
+    polarity = atom(d.fields['output_polarity'])
+    require(polarity in ('active_low', 'active_high'), 'unsupported fixed output polarity')
+    power = d.one('power')
+    shape(power, ('ground', 'supply'))
+    expect(power, dict(ground=10, supply=20))
+    inputs, outputs = d.fields['inputs'], d.fields['outputs']
+    require(isinstance(inputs, list) and isinstance(outputs, list), 'logic pins must be lists')
+    require(all(type(p) is int for p in inputs + outputs) and
+            sorted(inputs + outputs + [10, 20]) == list(range(1, 21)),
+            'logic and power pins must cover the package exactly once')
+    require(len(inputs) in (10, 12, 14, 16), 'unsupported simple PAL input count')
+    a = d.one('array', 'logic')
+    shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
+    expect(a, dict(rows=16, columns=2 * len(inputs), first_fuse=0, address_order='row_major'))
+    crosspoint = a.one('crosspoint')
+    shape(crosspoint, ('connected', 'disconnected'))
+    expect(crosspoint, dict(connected=0, disconnected=1))
+    array = Array(a.name, a.fields['rows'], a.fields['columns'], **crosspoint.fields)
+    nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
+    owners = FuseMap(nfuses)
+    owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
+    owners.complete()
+    columns = d.one('pin_columns')
+    shape(columns, children=('pin',))
+    require(sorted(p.name for p in columns.children) == sorted(inputs),
+            'input column map must cover the logic inputs')
+    pin_columns = {}
+    for p in columns.children:
+        shape(p, ('high', 'low'))
+        pin_columns[p.name] = tuple(integer(p.fields[k], 0, array.columns - 1, 'input column')
+                                   for k in ('high', 'low'))
+    require(sorted(v for pair in pin_columns.values() for v in pair) == list(range(array.columns)),
+            'input columns overlap or are unassigned')
+    require(len(templates) == 1 and len(instances) == len(outputs),
+            'simple PAL requires a template and one cell per output')
+    template = templates[0]
+    shape(template, ('parameters',), ('product_terms', 'output'))
+    parameters = [atom(v) for v in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
+    require(len(set(parameters)) == len(parameters), 'duplicate template parameter')
+    cells, used_rows = [], set()
+    for instance in instances:
+        require(instance.parent == template.name and not instance.children and
+                set(instance.fields) == set(parameters), 'invalid macrocell template instance')
+        env = expanded(instance).fields
+        require(all(type(v) is int for v in env.values()), 'template parameters must be integers')
+        cell = expanded(Block(template.kind, children=template.children), env)
+        products = cell.one('product_terms')
+        shape(products, ('sum',))
+        args = call(products.fields['sum'], 'rows', 3)
+        require(args[0] == symbol('logic'), 'output products must use the logic array')
+        terms = array.product(*args[1:])
+        occupied = set(range(terms.first_row, terms.first_row + terms.count))
+        require(not occupied & used_rows, 'overlapping product rows')
+        used_rows.update(occupied)
+        output = cell.one('output')
+        shape(output, ('pin', 'source', 'polarity', 'enable'))
+        expect(output, dict(source='sum', polarity='device.output_polarity', enable='always'))
+        pin = integer(output.fields['pin'], 1, 20, 'output pin')
+        cells.append(dict(pin=pin, products=terms))
+    require(sorted(c['pin'] for c in cells) == sorted(outputs), 'duplicate or missing output cell')
+    require(used_rows == set(range(array.rows)), 'product rows are not completely assigned')
+    cells.sort(key=lambda c: c['products'].first_row)
+    return dict(name=device.name, architecture='pal_simple', mnemonic=mnemonic,
+                variants={mnemonic: ()}, package=Package('DIP20', 20, tuple(range(1, 21))),
+                fuses=nfuses, array=array, columns=pin_columns, cells=cells,
+                polarity=polarity, fuse_owners=owners.owners)
+
+
+def plot_program(model):
+    from .binary import text_field
+    result = []
+    def emit(op, group=0, a=0, b=0, c=0, d=0, text=' '):
+        result.append(text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
+    # Each output owns a contiguous range; labels never depend on pin order.
+    emit(9, text='')
+    for group, cell in enumerate(model['cells'], 1):
+        terms = cell['products']
+        emit(14, group, 2, cell['pin'])
+        emit(3, group, 1, terms.count, 0, terms.first_fuse)
+        emit(20, group, 1, terms.count, 0, 1)
+        emit(17, group, 2, 0, text='Pin #')
+        emit(7, group, 0)
+        emit(5, group, 0, 0, 1, model['array'].columns, 'x-')
+        emit(10, group, 1)
+        emit(8, group, 0, 0, 0, model['array'].columns)
+    emit(2, text='')
+    return result
+
+
+def sections(model, options):
+    from . import binary as dl
+    require(not options, 'simple PAL has no option variants')
+    result = [[] for _ in range(dl.SECTION_COUNT)]
+    cells, array, columns = model['cells'], model['array'], model['columns']
+    attr = bytearray(152)
+    # Resource slots include the sentinel at index zero and the power pins.
+    for offset, code, value in [(0, 'H', 1), (2, 'B', 10), (3, 'B', 20), (8, 'B', 20),
+                                (21, 'I', model['fuses']), (29, 'H', array.rows),
+                                (37, 'H', array.rows), (39, 'H', len(cells) + 1),
+                                (41, 'H', len(columns) + 3), (43, 'B', 1)]:
+        struct.pack_into('<' + code, attr, offset, value)
+    result[3] = [bytes(attr)]
+    # Assign line IDs in package order; fuse columns are independent of IDs.
+    for line, p in enumerate(sorted([*columns, 10, 20]), 1):
+        values = dict(line=line, pin=p)
+        if p in columns:
+            values.update(high=columns[p][0], low=columns[p][1])
+        else:
+            values['kind'] = dl.GROUND if p == 10 else dl.SUPPLY
+        result[6].append(dl.record(16, dl.PIN_FIELDS, values))
+    polarity = dl.NEGATIVE if model['polarity'] == 'active_low' else dl.POSITIVE
+    for number, cell in enumerate(cells, 1):
+        terms = cell['products']
+        common = dict(array=number, pin=cell['pin'], kind=polarity)
+        result[7].append(dl.record(39, dl.NODE_FIELDS, dict(common, extension=dl.ARRAY,
+                         first=terms.first_fuse, width=array.columns, terms=terms.count)))
+        result[7].append(dl.record(39, dl.NODE_FIELDS, dict(common, active=1)))
+    result[8] = plot_program(model)
+    return result

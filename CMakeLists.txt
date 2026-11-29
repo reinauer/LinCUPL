@@ -379,6 +379,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdefault.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdefault PROPERTIES TIMEOUT 120)
+    add_test(NAME devpal_simple
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_simple.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devpal_simple PROPERTIES TIMEOUT 300)
     add_test(NAME devcatalog_libraries
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog_libraries.py"
             "$<TARGET_FILE_DIR:csim>")

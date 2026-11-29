@@ -318,6 +318,9 @@ def compile_model(device):
     if architecture == 'atf2500':
         from .atf2500 import compile_model as lower
         return lower(device)
+    if architecture == 'pal_simple':
+        from .pal_simple import compile_model as lower
+        return lower(device)
     raise Error(f'unsupported architecture {architecture}')
 
 
