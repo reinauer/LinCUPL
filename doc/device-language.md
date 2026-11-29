@@ -115,7 +115,8 @@ and numeric interpreter operands, not encoded byte strings.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10` and `atf2500`;
+are `pal_simple`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
 
@@ -123,6 +124,27 @@ An array defines its rows, columns, first fuse, address order, and connected
 and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated
 from the array geometry.
+
+`pal_simple` describes the DIP20 PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and
+PAL16L2/H2. Each output is a fixed sum with no feedback, registers, enable
+product or configuration selector. The shared template uses:
+
+```text
+product_terms { sum = rows(logic, first_row, terms) }
+output {
+    pin = pin
+    source = sum
+    polarity = device.output_polarity
+    enable = always
+}
+```
+
+Device-level `output_polarity` is `active_low` or `active_high`. The H
+descriptions inherit the corresponding L geometry and change only polarity
+and mnemonic. `pin_columns` and product rows use packed JEDEC coordinates;
+the unpopulated positions in the larger PAL logic-diagram grid take no fuse
+space. The compiler checks complete, disjoint input columns, output rows
+and package pins, and derives table IDs and workspace counts from them.
 
 Settings associate named choices with fuse positions and bit encodings.
 Routing muxes associate choices with signals or products. Registers name

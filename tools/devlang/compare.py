@@ -92,7 +92,8 @@ def compatibility_differences(left, right):
 
 
 def canonical(image, repairs=True, family='atf750c', compatibility=True):
-    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500'), 'unsupported hardware comparison family')
+    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple'),
+            'unsupported hardware comparison family')
     result = records(image)
     changes = Counter()
     def replace(record, offset, value, rule):
@@ -208,6 +209,8 @@ def compare_libraries(generated, reference):
     require(set(actual) <= set(original), 'reference library is missing generated device entries')
     dip = {'v750', 'v750b', 'v750c', 'v750cext', 'v750cppk', 'v750cextppk'}
     families = {name: 'atf750c' for name in dip | {name + 'lcc' for name in dip}}
+    families.update({name: 'pal_simple' for name in
+                     ('p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2')})
     families.update({name: 'gal22v10' for name in
                      ('g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc')})
     families.update({name: 'gal16v8' for name in (

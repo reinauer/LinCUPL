@@ -81,6 +81,10 @@ and electrical polarity come from the fuse map and library alone.
 
 Current proof scope:
 
+- Simple combinational PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and PAL16L2/H2
+  maps. A device name in the JEDEC heading or `-d` is required: L/H output
+  polarity is fixed in silicon and cannot be inferred from fuse count or
+  contents. `csim -fl p10l8 design` also accepts a positional device name.
 - Combinational GAL16V8, GAL20V8 and GAL22V10 maps, including decoded PLCC
   packages and a GAL22V10 map without its signature fuses.
 - Combinational ATF1502AS/1504AS/1508AS maps in the fitter's supported packages,

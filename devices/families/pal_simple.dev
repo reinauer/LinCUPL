@@ -1,0 +1,179 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family SIMPLE_PAL {
+    architecture = pal_simple
+    package = DIP20
+    pins = 20
+    default_fuse = 0
+    output_polarity = active_low
+    power { ground = 10 supply = 20 }
+
+    macrocell_template fixed_sum {
+        parameters = [pin, first_row, terms]
+        product_terms { sum = rows(logic, first_row, terms) }
+        output {
+            pin = pin
+            source = sum
+            polarity = device.output_polarity
+            enable = always
+        }
+    }
+}
+
+device PAL10L8 : SIMPLE_PAL {
+    mnemonic = p10l8
+    fuses = 320
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    outputs = [12..19]
+    array logic {
+        rows = 16
+        columns = 20
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1  { high = 2  low = 3 }
+        pin 2  { high = 0  low = 1 }
+        pin 3  { high = 4  low = 5 }
+        pin 4  { high = 6  low = 7 }
+        pin 5  { high = 8  low = 9 }
+        pin 6  { high = 10 low = 11 }
+        pin 7  { high = 12 low = 13 }
+        pin 8  { high = 14 low = 15 }
+        pin 9  { high = 16 low = 17 }
+        pin 11 { high = 18 low = 19 }
+    }
+    macrocell output19 : fixed_sum { pin = 19 first_row = 0 terms = 2 }
+    macrocell output18 : fixed_sum { pin = 18 first_row = 2 terms = 2 }
+    macrocell output17 : fixed_sum { pin = 17 first_row = 4 terms = 2 }
+    macrocell output16 : fixed_sum { pin = 16 first_row = 6 terms = 2 }
+    macrocell output15 : fixed_sum { pin = 15 first_row = 8 terms = 2 }
+    macrocell output14 : fixed_sum { pin = 14 first_row = 10 terms = 2 }
+    macrocell output13 : fixed_sum { pin = 13 first_row = 12 terms = 2 }
+    macrocell output12 : fixed_sum { pin = 12 first_row = 14 terms = 2 }
+}
+
+device PAL10H8 : PAL10L8 {
+    mnemonic = p10h8
+    output_polarity = active_high
+}
+
+device PAL12L6 : SIMPLE_PAL {
+    mnemonic = p12l6
+    fuses = 384
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 19]
+    outputs = [13..18]
+    array logic {
+        rows = 16
+        columns = 24
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1  { high = 2  low = 3 }
+        pin 2  { high = 0  low = 1 }
+        pin 3  { high = 4  low = 5 }
+        pin 4  { high = 8  low = 9 }
+        pin 5  { high = 10 low = 11 }
+        pin 6  { high = 12 low = 13 }
+        pin 7  { high = 14 low = 15 }
+        pin 8  { high = 16 low = 17 }
+        pin 9  { high = 20 low = 21 }
+        pin 11 { high = 22 low = 23 }
+        pin 12 { high = 18 low = 19 }
+        pin 19 { high = 6  low = 7 }
+    }
+    macrocell output18 : fixed_sum { pin = 18 first_row = 0 terms = 4 }
+    macrocell output17 : fixed_sum { pin = 17 first_row = 4 terms = 2 }
+    macrocell output16 : fixed_sum { pin = 16 first_row = 6 terms = 2 }
+    macrocell output15 : fixed_sum { pin = 15 first_row = 8 terms = 2 }
+    macrocell output14 : fixed_sum { pin = 14 first_row = 10 terms = 2 }
+    macrocell output13 : fixed_sum { pin = 13 first_row = 12 terms = 4 }
+}
+
+device PAL12H6 : PAL12L6 {
+    mnemonic = p12h6
+    output_polarity = active_high
+}
+
+device PAL14L4 : SIMPLE_PAL {
+    mnemonic = p14l4
+    fuses = 448
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 18, 19]
+    outputs = [14..17]
+    array logic {
+        rows = 16
+        columns = 28
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1  { high = 2  low = 3 }
+        pin 2  { high = 0  low = 1 }
+        pin 3  { high = 4  low = 5 }
+        pin 4  { high = 8  low = 9 }
+        pin 5  { high = 12 low = 13 }
+        pin 6  { high = 14 low = 15 }
+        pin 7  { high = 16 low = 17 }
+        pin 8  { high = 20 low = 21 }
+        pin 9  { high = 24 low = 25 }
+        pin 11 { high = 26 low = 27 }
+        pin 12 { high = 22 low = 23 }
+        pin 13 { high = 18 low = 19 }
+        pin 18 { high = 10 low = 11 }
+        pin 19 { high = 6  low = 7 }
+    }
+    macrocell output17 : fixed_sum { pin = 17 first_row = 0 terms = 4 }
+    macrocell output16 : fixed_sum { pin = 16 first_row = 4 terms = 4 }
+    macrocell output15 : fixed_sum { pin = 15 first_row = 8 terms = 4 }
+    macrocell output14 : fixed_sum { pin = 14 first_row = 12 terms = 4 }
+}
+
+device PAL14H4 : PAL14L4 {
+    mnemonic = p14h4
+    output_polarity = active_high
+}
+
+device PAL16L2 : SIMPLE_PAL {
+    mnemonic = p16l2
+    fuses = 512
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 17, 18, 19]
+    outputs = [15..16]
+    array logic {
+        rows = 16
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1  { high = 2  low = 3 }
+        pin 2  { high = 0  low = 1 }
+        pin 3  { high = 4  low = 5 }
+        pin 4  { high = 8  low = 9 }
+        pin 5  { high = 12 low = 13 }
+        pin 6  { high = 16 low = 17 }
+        pin 7  { high = 20 low = 21 }
+        pin 8  { high = 24 low = 25 }
+        pin 9  { high = 28 low = 29 }
+        pin 11 { high = 30 low = 31 }
+        pin 12 { high = 26 low = 27 }
+        pin 13 { high = 22 low = 23 }
+        pin 14 { high = 18 low = 19 }
+        pin 17 { high = 14 low = 15 }
+        pin 18 { high = 10 low = 11 }
+        pin 19 { high = 6  low = 7 }
+    }
+    macrocell output16 : fixed_sum { pin = 16 first_row = 0 terms = 8 }
+    macrocell output15 : fixed_sum { pin = 15 first_row = 8 terms = 8 }
+}
+
+device PAL16H2 : PAL16L2 {
+    mnemonic = p16h2
+    output_polarity = active_high
+}
