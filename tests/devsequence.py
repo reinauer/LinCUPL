@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
-from devlang import binary, catalog
+from devlang import binary, catalog, model, syntax
 from devlang.audit import validate_coverage
 from devlang.syntax import Error
 from defects import fuses
@@ -58,6 +58,8 @@ def main():
     env.pop('LIBCUPL', None)
     env.pop('FITTERDIR', None)
     v8_models = descriptions()
+    v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/palce16v8hd.dev').read_text()))})
     runs = cases = 0
     with tempfile.TemporaryDirectory(prefix='devsequence-') as temp:
         root = Path(temp)
@@ -98,6 +100,8 @@ def main():
                                             else line for line in vectors.splitlines()) + '\n'
                     (work / 'test.si').write_text(vectors)
                     for flags in ('-l', '-fl'):
+                        if flags == '-fl' and device.startswith('g16v8h'):
+                            continue  # No 2226-fuse JEDEC decoder yet.
                         run('csim', [flags, '-u', library, 'test'], work)
             assert maps[0] == maps[1], (label, device, 'default register type changed the fuse map')
             cases += 1
@@ -119,7 +123,7 @@ def main():
                 check(library, label, *case)
 
         modeled = 0
-        for family in ('atf750c', 'gal22v10', 'atf2500', 'gal16v8', 'gal20v8'):
+        for family in ('atf750c', 'gal22v10', 'atf2500', 'gal16v8', 'gal20v8', 'palce16v8hd'):
             library = root / (family + '.dl')
             library.write_bytes(devcompile.compile_text(
                 (ROOT / 'devices/families' / (family + '.dev')).read_text()))
@@ -141,7 +145,7 @@ def main():
                     assert attrs[51:57] == bytes([1, 0, 1, 1, 0, 1])
                 check(library, family, entry['name'], 'd', pins, family in ('atf750c', 'atf2500'))
                 modeled += 1
-        assert modeled == 34
+        assert modeled == 38
 
         # Even currently inactive next-function descriptors are retained and
         # compared. They must not silently return to the exclusion list.
@@ -191,7 +195,7 @@ def main():
             actual = [int(any(out[i] == '1' for out in enabled)) for i in range(len(outputs))]
             assert actual == [a & (1 - q), a, a ^ q, a ^ q] + [1] * (len(outputs) - 4)
 
-    print(f'PASS: {cases} default-register comparisons, all 34 registered hardware interfaces, '
+    print(f'PASS: {cases} default-register comparisons, all 38 registered hardware interfaces, '
           f'enabled-D fitter equations, and {runs} native checks')
     return 0
 

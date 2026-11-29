@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 51 explicit hardware replacements |
-| `devices/families/*.dev` | 51 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 59 explicit hardware replacements |
+| `devices/families/*.dev` | 59 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and the five hardware-family files. The manifest replaces 51
-entries in place; the other 609 images, lookup order and directory flags
+catalogs and the six hardware-family files. The manifest replaces 59
+entries in place; the other 601 images, lookup order and directory flags
 are unchanged. It needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
@@ -19,11 +19,11 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 51 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
-DIP/PLCC and CP interfaces, eight ATF750C package/options, five 22V10
-interfaces and four ATF2500C package/keeper combinations. The eight GAL16V8H
-interfaces have additional latch/toggle controls and still use their catalog
-records, as do earlier ATF2500 revisions and special 22V10 modes.
+The 59 modeled interfaces cover 14 standard GAL16V8 interfaces, 20 GAL20V8
+DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
+ATF750C package/options, five 22V10 interfaces and four ATF2500C
+package/keeper combinations. Earlier ATF2500 revisions and special 22V10
+modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -153,6 +153,11 @@ are reported.
 | Family / interface | Deliberate difference |
 | --- | --- |
 | Standard V8, all | Use revision 1, clear inactive PROM operands and configuration addresses, and omit empty fitter-argument records. Fixed-mode initialization ranges and plot instructions match the catalogs. |
+| PALCE16V8HD, all | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate all six power pins, the latch aliases, eight output-buffer arrays, D/T controls and complete connection groups from one family. Preserve compatibility fields and all archival descriptions. |
+| PALCE16V8HD automatic views | Populate pin operands, initialization, connections and plots from the registered view; keep the three original selection rules. The PLCC view uses signature fuse 2056, 33 array slots and the registered polarity/reset attributes. |
+| PALCE16V8HD fixed views | Encode the existing complex-mode SG1, PLCC pin-12 and registered PLCC reset corrections directly. Clear the inactive reset attribute in the two DIP combinational views; output registers are absent in those modes. |
+| PALCE16V8HD latch connections | Use the actual LE line in each mode. Add the missing clock/OE input-latch connections in complex mode, eight output-latch connections in registered PLCC, six in complex PLCC, and all 14 missing aliases in simple PLCC. Use the DIP registered I/O-feedback kind in both packages. |
+| PALCE16V8HD plots | Emit every array row and all six control banks with physical package labels. The PLCC catalog plot skips the wrong pins after the fourth output; the generated plot names all eight outputs correctly. |
 | GAL16V8 automatic views | Describe the signature at 2056 rather than 2048, consistent with the fixed modes. Derive eight registers and 25 array slots for the registered body in A/C/CP entries. Automatic compilation selects a fixed view. |
 | `g16v8s`, `g20v8s`, `g20v8slcc` | Describe the six feedback-capable pads as feedback sources without an input-mode configuration write. AC1 defaults to input mode; an output equation selects output mode. Reading that output in another equation no longer overwrites AC1 and disables its driver. |
 | GAL20V8 automatic views | Populate the placeholder pin/node operands, initialization ranges, plot and connection records from the registered view. Selection rules and priorities remain unchanged. Preserve the original `legacy_width` values through default assembly. |
@@ -235,9 +240,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 51 replacements against
+native merger. `devdefault` independently checks all 59 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 609 fallback images byte for byte. It checks that a family-source
+and all 601 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -245,7 +250,7 @@ explicit family library and checks ABS vectors, plus JEDEC vectors for
 supported map sizes.
 `devsequence` checks generic state-machine declarations against explicit
 register-type declarations, registered `OUT` clauses, and expected simulation
-vectors. It exercises both source catalogs and all 34 registered hardware
+vectors. It exercises both source catalogs and all 38 registered hardware
 interfaces without requiring reference binaries.
 
 Family tests check complete fuse ownership, selector encodings, package
@@ -290,6 +295,17 @@ has a latched input alias. This resolves missing or mismatched catalog
 connection rows without altering the archival descriptions.
 These tests do not cover a 2,226-fuse JEDEC decoder or open-drain output
 simulation; those remain unsupported.
+
+`devpalce16v8hd` compares every generated record against the archival entry
+using the specific rules above, checks complete fuse ownership and rejects
+invalid bank, selector, package and array definitions. Native cases compare
+catalog and family fuse maps for both packages, every output polarity,
+fixed and automatic modes, D/T registers, pad inputs, latch and feedback
+routes, and both output-buffer encodings. ABS traces use independent
+expected values and deliberately wrong controls. The native plot interpreter
+must print all 64 rows with the emitted bits, every selector address/value,
+and all eight physical output labels. Unsupported feedback paths must fail
+compilation. Open-drain checks cover fuse emission only.
 
 ```sh
 cmake --build build
