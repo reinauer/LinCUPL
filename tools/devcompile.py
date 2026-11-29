@@ -7,17 +7,19 @@ import json
 from pathlib import Path
 import sys
 
-from devlang.syntax import Error, parse
+from devlang.syntax import Error, parse, symbol
 from devlang.model import models
 from devlang.binary import library
 from devlang.compare import compare_libraries
-from devlang import catalog
+from devlang import catalog, interface
 
 
 def compile_text(text, filename='<input>', devices=None):
     tree = parse(text, filename)
     if any('representation' in d.fields for d in tree.children):
-        entries = catalog.compile_tree(tree)
+        lower = interface if any(d.fields.get('representation') == symbol('interface')
+                                 for d in tree.children) else catalog
+        entries = lower.compile_tree(tree)
         if devices:
             missing = set(devices) - {e['name'] for e in entries}
             if missing:
@@ -79,6 +81,47 @@ def hardware_entries(source, definitions, entries, selected):
     return entries
 
 
+def interface_entries(source, directory, entries, selected, reserved):
+    """Select independently registered interface families in catalog order."""
+    if not isinstance(directory, str):
+        raise Error('interface directory must be a name')
+    folder = source / directory
+    if folder.resolve().parent != source.resolve() or not folder.is_dir():
+        raise Error('interfaces must be a child directory')
+    positions = {entry['name']: i for i, entry in enumerate(entries)}
+    seen = set(reserved)
+    for registration in sorted(folder.glob('*.json')):
+        if registration.resolve().parent != folder.resolve():
+            raise Error('interface registration must stay inside its directory')
+        definition = json.loads(registration.read_text(encoding='utf-8'))
+        if (not isinstance(definition, dict) or set(definition) != {'file', 'devices'} or
+                not isinstance(definition['file'], str) or
+                not isinstance(definition['devices'], list) or not definition['devices'] or
+                any(not isinstance(n, str) for n in definition['devices'])):
+            raise Error('interface registration requires file and nonempty devices')
+        names = definition['devices']
+        if len(set(names)) != len(names) or seen.intersection(names):
+            raise Error('duplicate interface replacement')
+        seen.update(names)
+        path = folder / definition['file']
+        if path.resolve().parent != folder.resolve() or path.suffix != '.dev':
+            raise Error('interface source must be a .dev file inside its directory')
+        wanted = set(names).intersection(selected) if selected else set(names)
+        if not wanted:
+            continue
+        if not wanted <= positions.keys():
+            raise Error('interface replacement has no catalog entry')
+        tree = parse(path.read_text(encoding='utf-8'), str(path))
+        compiled = interface.compile_tree(tree)
+        if {e['name'] for e in compiled} != set(names):
+            raise Error('interface registration must name exactly its source devices')
+        for entry in compiled:
+            if entry['name'] in wanted:
+                index = positions[entry['name']]
+                entries[index] = dict(entries[index], image=entry['image'])
+    return entries
+
+
 def directory_entries(source, selected, depth=0, hardware=True):
     """Compile ordered catalogs, preserving first-match precedence in sets."""
     if depth > 16:
@@ -87,8 +130,12 @@ def directory_entries(source, selected, depth=0, hardware=True):
     if not isinstance(manifest, dict):
         raise Error('unsupported catalog manifest')
     format_name = manifest.get('format')
-    if format_name in ('lincupl-device-catalog-set-1', 'lincupl-device-catalog-set-2'):
-        if format_name.endswith('-2') and set(manifest) != {'format', 'catalogs', 'hardware'}:
+    if format_name in ('lincupl-device-catalog-set-1', 'lincupl-device-catalog-set-2',
+                       'lincupl-device-catalog-set-3'):
+        expected_fields = {'format', 'catalogs', 'hardware'}
+        if format_name.endswith('-3'):
+            expected_fields.add('interfaces')
+        if not format_name.endswith('-1') and set(manifest) != expected_fields:
             raise Error('catalog set fields do not match its format')
         if format_name.endswith('-1') and 'hardware' in manifest:
             raise Error('hardware replacements require catalog set format 2')
@@ -106,8 +153,11 @@ def directory_entries(source, selected, depth=0, hardware=True):
                 if entry['name'] not in seen:
                     entries.append(entry)
                     seen.add(entry['name'])
-        if format_name.endswith('-2') and hardware:
-            return hardware_entries(source, manifest['hardware'], entries, selected)
+        if not format_name.endswith('-1') and hardware:
+            entries = hardware_entries(source, manifest['hardware'], entries, selected)
+            if format_name.endswith('-3'):
+                entries = interface_entries(source, manifest['interfaces'], entries, selected,
+                                            {n for d in manifest['hardware'] for n in d['devices']})
         return entries
     if manifest.get('format') != 'lincupl-device-catalog-1':
         raise Error('unsupported catalog manifest')

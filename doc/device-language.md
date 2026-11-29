@@ -111,6 +111,74 @@ of named options such as `tool_header`, `copy_tt2` and `short_labels`.
 Compilation does not invoke a fitter. Plot rows contain named instructions
 and numeric interpreter operands, not encoded byte strings.
 
+## Reusable interface families
+
+`representation = interface` describes compiler resources with named
+references and reusable declarations. Use it for interfaces that do not yet
+have a physical architecture backend, including external-fitter ports.
+It retains the full library schema and does not infer silicon behavior.
+
+```text
+format = 1
+family TWO_TERM {
+    representation = interface
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compiler { array_slots = auto input_line_slots = auto download = jedec }
+    resources {
+        signals = [reserved, input_a]
+        products = [reserved, sum19]
+        groups = [reserved]
+    }
+    template sum {
+        parameters = [pad, terms, address]
+        product logic {
+            resource = terms pin = pad polarity = negative
+            first_fuse = address columns = 20 count = 2
+        }
+        output pad { products = terms pin = pad polarity = negative active = yes }
+    }
+    input a { signal = input_a pin = 1 high = 0 low = 1 }
+    instance output19 : sum { pad = 19 terms = sum19 address = 0 }
+}
+device example : TWO_TERM { fuses { count = 40 } }
+```
+
+Registry order assigns resource numbers starting at zero. Reserve unused slots
+explicitly. `array_slots = auto` and `input_line_slots = auto` derive workspace
+sizes from their registries; explicit sizes retain interfaces with historical
+capacity conventions. Neither setting derives physical pins or product terms.
+
+`input` declares a pin function, `product` a sum's array, `output` a node
+function, and `connection` a grouped link. The remaining typed declarations
+are `extension`, `fitter_extension`, `initialize`, `argument`, `alternative`
+and `plot_step`. Fields follow the library schema with these names:
+
+| Declaration | Interface field | Library field |
+| --- | --- | --- |
+| `input` | `signal`, `role`, `high`, `low` | `line`, `compiler_type`, `true_column`, `complement_column` |
+| `product` | `resource`, `columns`, `count`, `first_fuse` | `array`, `row_width`, `max_terms`, `first_row_fuse` |
+| `output` | `products` | `array` |
+| `connection` | `source` | `line` |
+
+`signal`, `resource`, `products` and connection `group` use registry names.
+Connection sources explicitly select `signal(name)` or `product(name)`;
+this selection is independent of the retained `source_pin` flag. Product
+function is implicitly `array`. Other fields retain their symbolic enums,
+numeric ranges and established meanings, including compatibility metadata.
+Absent numeric fields are zero, text is empty, and compiler revision is one.
+
+Templates declare a parameter list and typed declarations. Instances supply
+exactly those parameters; expressions are evaluated after substitution.
+An `instances` block supplies equally sized, nonempty parameter lists and
+expands the template once per position, in list order. It never forms a
+Cartesian product. For example, `instances outputs : sum { pad = [19, 18]
+terms = [sum19, sum18] address = [0, 40] }` instantiates two sums.
+Declarations retain their order within each output section. A derived family
+or device replaces a matching named block in place; new blocks append.
+Attribute blocks and resource registries replace as a whole. Templates do
+not execute arbitrary code or invoke external fitters.
+
 ## Hardware representation
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
@@ -274,7 +342,7 @@ inputs.
 A `lincupl-device-catalog-set-1` manifest lists child catalog directories in
 precedence order. The first occurrence of each mnemonic wins.
 
-The root manifest uses `lincupl-device-catalog-set-2`. It first selects
+The hardware replacement form uses `lincupl-device-catalog-set-2`. It first selects
 `Atmel` before `cupl`, producing 660 entries from the 709 catalog descriptions,
 then replaces explicitly listed mnemonics with hardware descriptions:
 
@@ -300,6 +368,15 @@ catalog entry. It matches each generated node's `legacy_width` by array, pin
 and function, ignoring pin annotations on array declarations. Missing or
 ambiguous metadata matches are errors. All hardware fields come from the
 family model, including its documented corrections.
+
+Version `lincupl-device-catalog-set-3` additionally requires an `interfaces`
+field naming a direct child directory. Each JSON file there registers one
+interface source with `{"file": "family.dev", "devices": ["mnemonic"]}`.
+Its device list must exactly match the source's concrete devices. Registrations
+cannot overlap each other or hardware replacements. Interface images replace
+selected catalog entries without changing flags or order; all their metadata
+comes from the interface source. `--catalog-only` disables both replacement
+kinds. Separate registration files allow independent family additions.
 
 See [implementation and deliberate differences](device-implementation.md)
 for comparison rules and validation boundaries.

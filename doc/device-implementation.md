@@ -8,11 +8,13 @@
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
 | `devices/manifest.json` | 660 selected | Atmel precedence, then 77 explicit hardware replacements |
 | `devices/families/*.dev` | 77 interfaces | Default hardware models with the deliberate differences below |
+| `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and the seven hardware-family files. The manifest replaces 77
-entries in place; the other 583 images, lookup order and directory flags
-are unchanged. It needs no binary device library or target executable, including
+catalogs, hardware-family files and registered interface families. Hardware
+models replace 77 entries in place. The other 583 images, lookup order and
+directory flags are unchanged, including interfaces expressed with reusable
+templates. Registration files in `devices/interfaces` select these sources. It needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
 
@@ -28,6 +30,26 @@ package interfaces. Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
+
+## Reusable compiler interfaces
+
+The interface profile assigns signal, product and connection identifiers
+from named resource registries. Templates share repeated pin functions and
+complete product/control groups; family inheritance shares common declarations
+across package and option variants. Workspace sizes use registry lengths
+where that matches the established ABI. Explicit capacity overrides remain
+where the existing interface uses a different convention.
+
+PROM descriptions cover all fourteen address/data-width combinations. Their
+address inputs, data outputs, enable connections, programmer options and
+inactive operands are retained exactly. The fixed value 131072 in inactive
+fuse-address fields is retained rather than treated as a physical fuse.
+
+Every interface source compiles independently. `devinterfaces` checks all
+members of each converted group, every image byte, directory order and flags,
+subset selection, and native-reader output against the archival descriptions.
+These checks establish compiler-interface compatibility; they do not establish
+silicon-level correctness or add an unsupported fitter/simulator architecture.
 
 ## Storage and comparison rules
 
