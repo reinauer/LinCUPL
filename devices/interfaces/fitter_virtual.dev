@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_FITTER_VIRTUAL {
+    representation = interface
+
+    template alias_1 {
+        parameters = [arg_extension, arg_alias]
+        fitter_extension alias1 { extension = arg_extension alias = arg_alias }
+    }
+
+    template input_not_connected_1 {
+        parameters = [arg_config_first_fuse]
+        input input_not_connected1 {
+            signal = reserved
+            role = not_connected
+            config_first_fuse = arg_config_first_fuse
+        }
+    }
+
+    template cell_none_1 {
+        parameters = [arg_first_row_fuse]
+        output cell_none1 {
+            products = reserved
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_first_row_fuse
+        }
+    }
+}
+
+device atfvirtual : FAMILY_FITTER_VIRTUAL {
+    package { pins = 44 drawing_style = 1 internal_nodes = 255 }
+    power { }
+    compatibility { }
+    fuses { count = 99999 }
+    signature { }
+    compiler {
+        family = external_fitter
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 32 }
+    fitter {
+        input_format = 1
+        name = "find1504"
+        pla_options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    resources {
+        signals = [reserved, unused1, unused2, unused3, unused4, unused5, unused6, unused7, unused8,
+            unused9, unused10, unused11, unused12, unused13, unused14, unused15, unused16, unused17,
+            unused18, unused19, unused20, unused21, unused22, unused23, unused24, unused25, unused26,
+            unused27, unused28, unused29, unused30, unused31, unused32, unused33, unused34, unused35,
+            unused36, unused37, unused38, unused39, unused40, unused41, unused42, unused43, unused44,
+            unused45, unused46, unused47, unused48, unused49, unused50, unused51, unused52, unused53,
+            unused54, unused55, unused56, unused57, unused58, unused59, unused60, unused61, unused62,
+            unused63, unused64, unused65, unused66, unused67, unused68, unused69, unused70, unused71,
+            unused72, unused73, unused74, unused75, unused76, unused77, unused78, unused79, unused80,
+            unused81, unused82, unused83, unused84, unused85, unused86, unused87, unused88, unused89,
+            unused90, unused91, unused92, unused93, unused94, unused95, unused96, unused97, unused98,
+            unused99, unused100, unused101, unused102, unused103, unused104, unused105, unused106,
+            unused107, unused108]
+        products = [reserved]
+        groups = [reserved]
+    }
+    extension extension1 { name = "d" function = d }
+    extension extension2 { name = "t" function = t }
+    extension extension3 { name = "s" function = s }
+    extension extension4 { name = "r" function = r }
+    extension extension5 { name = "oe" function = oe }
+    extension extension6 { name = "oemux" function = oemux }
+    extension extension7 { name = "ck" function = ck }
+    extension extension8 { name = "ckmux" function = ckmux }
+    extension extension9 { name = "ar" function = ar }
+    extension extension10 { name = "dq" function = dq }
+    extension extension11 { name = "lq" function = lq }
+    extension extension12 { name = "io" function = io }
+    extension extension13 { name = "iod" function = iod }
+    extension extension14 { name = "iol" function = iol }
+    extension extension15 { name = "iock" function = iock }
+    extension extension16 { name = "ioar" function = ioar }
+    extension extension17 { name = "dfb" function = dfb }
+    extension extension18 { name = "lfb" function = lfb }
+    instances alias1 : alias_1 {
+        arg_extension = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le",
+            "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux",
+            "oemux", "j", "k", "ce", "reg", "dfb", "lfb"]
+        arg_alias = ["REG", "T", "L", "R", "R", "L", "OE", "AR", "AP", "P", "SR", "C", "LE", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q", "DFB", "LFB"]
+    }
+    instance input1 : input_not_connected_1 { arg_config_first_fuse = 65536 }
+    instance cell1 : cell_none_1 { arg_first_row_fuse = 65536 }
+    argument argument1 { }
+}
+
+device virtual : FAMILY_FITTER_VIRTUAL {
+    package { pins = 200 internal_nodes = 255 }
+    power { }
+    compatibility { }
+    fuses { count = 99999 }
+    signature { }
+    compiler {
+        family = external_fitter
+        extra_nodes_b = 255
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 199 }
+    fitter { input_format = 1 pla_options = [tool_header, jedec_keyword] }
+    resources { signals = [reserved] products = [reserved] groups = [reserved] }
+    instances alias1 : alias_1 {
+        arg_extension = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le",
+            "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux",
+            "oemux", "j", "k", "ce", "reg", "dfb", "tfb"]
+        arg_alias = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q", "DFB", "TFB"]
+    }
+    instance input1 : input_not_connected_1 { arg_config_first_fuse = 0 }
+    instance cell1 : cell_none_1 { arg_first_row_fuse = 0 }
+    argument argument1 { }
+}

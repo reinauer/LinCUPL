@@ -1,0 +1,21 @@
+{
+  "file": "fitter_lsi2032.dev",
+  "devices": [
+    "ispl2032_150lj44",
+    "ispl2032_135lj44",
+    "ispl2032_110lj44",
+    "ispl2032_80lj44",
+    "plsi2032_150lj44",
+    "plsi2032_135lj44",
+    "plsi2032_110lj44",
+    "plsi2032_80lj44",
+    "ispl2032_150lt44",
+    "ispl2032_135lt44",
+    "ispl2032_110lt44",
+    "ispl2032_80lt44",
+    "plsi2032_150lt44",
+    "plsi2032_135lt44",
+    "plsi2032_110lt44",
+    "plsi2032_80lt44"
+  ]
+}

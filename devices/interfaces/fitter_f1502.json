@@ -1,0 +1,9 @@
+{
+  "file": "fitter_f1502.dev",
+  "devices": [
+    "f1502plcc44",
+    "f1502ispplcc44",
+    "f1502tqfp44",
+    "f1502isptqfp44"
+  ]
+}

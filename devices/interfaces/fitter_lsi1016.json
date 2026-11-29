@@ -1,0 +1,23 @@
+{
+  "file": "fitter_lsi1016.dev",
+  "devices": [
+    "ispl1016_110lj44",
+    "ispl1016_90lj44",
+    "ispl1016_80lj44",
+    "ispl1016_60lh44",
+    "ispl1016_60lj44",
+    "ispl1016_60lj44i",
+    "plsi1016_110lj44",
+    "plsi1016_90lj44",
+    "plsi1016_80lj44",
+    "plsi1016_60lh44",
+    "plsi1016_60lj44",
+    "plsi1016_60lj44i",
+    "ispl1016_90lt44",
+    "ispl1016_80lt44",
+    "ispl1016_60lt44",
+    "plsi1016_90lt44",
+    "plsi1016_80lt44",
+    "plsi1016_60lt44"
+  ]
+}

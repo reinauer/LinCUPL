@@ -1,0 +1,711 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_FITTER_XC7372 {
+    representation = interface
+
+    template alias_1 {
+        parameters = [arg_extension, arg_alias]
+        fitter_extension alias1 { extension = arg_extension alias = arg_alias }
+    }
+
+    template input_not_connected_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_not_connected1 { signal = arg_signal pin = arg_pin role = not_connected }
+    }
+
+    template input_unspecified_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_unspecified1 { signal = arg_signal pin = arg_pin }
+    }
+
+    template input_ground_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_ground1 { signal = arg_signal pin = arg_pin role = ground }
+    }
+
+    template input_combinational_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_combinational1 { signal = arg_signal pin = arg_pin role = combinational }
+    }
+
+    template input_registered_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_registered1 { signal = arg_signal pin = arg_pin role = registered }
+    }
+
+    template input_registered_2 {
+        parameters = [arg_signal, arg_pin]
+        input input_registered1 { signal = arg_signal pin = arg_pin function = int role = registered }
+    }
+
+    template input_combinational_2 {
+        parameters = [arg_signal, arg_pin]
+        input input_combinational1 { signal = arg_signal pin = arg_pin function = io role = combinational }
+    }
+
+    template input_clock_input_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_clock_input1 { signal = arg_signal pin = arg_pin role = clock_input }
+    }
+
+    template input_supply_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_supply1 { signal = arg_signal pin = arg_pin role = supply }
+    }
+
+    template input_register_feedback_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_register_feedback1 { signal = arg_signal pin = arg_pin role = register_feedback }
+    }
+
+    template argument_1 {
+        parameters = [arg_kind]
+        argument argument1 { kind = arg_kind }
+    }
+
+    template input_combinational_3 {
+        parameters = [arg_signal, arg_pin]
+        input input_combinational1 { signal = arg_signal pin = arg_pin function = iod role = combinational }
+    }
+}
+
+device xc7372pc68 : FAMILY_FITTER_XC7372 {
+    package { pins = 68 drawing_style = 1 internal_nodes = 100 }
+    power { }
+    compatibility { }
+    fuses { count = 99999 }
+    signature { }
+    compiler {
+        revision = 3
+        family = external_fitter
+        extra_nodes_b = 32
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 1
+        extra_symbols = 128
+        download = jedec_and_hl
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 199 }
+    fitter { input_format = 2 name = "plaplus" pla_options = [tool_header, output_keyword] }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, ground1, combinational1,
+            combinational2, combinational3, not_connected1, not_connected2, not_connected3, ground2,
+            not_connected4, not_connected5, not_connected6, not_connected7, not_connected8, supply1,
+            combinational4, combinational5, combinational6, combinational7, combinational8,
+            combinational9, combinational10, combinational11, combinational12, supply2, combinational13,
+            combinational14, combinational15, ground3, combinational16, combinational17,
+            combinational18, combinational19, combinational20, combinational21, ground4,
+            combinational22, combinational23, combinational24, combinational25, combinational26,
+            combinational27, combinational28, ground5, supply3, not_connected9, not_connected10,
+            not_connected11, not_connected12, not_connected13, not_connected14, not_connected15,
+            not_connected16, supply4, combinational29, combinational30, combinational31, supply5,
+            input7, input8, input9, input10, input11, register_feedback1, register_feedback2,
+            register_feedback3, register_feedback4, register_feedback5, register_feedback6,
+            register_feedback7, register_feedback8, register_feedback9, register_feedback10,
+            register_feedback11, register_feedback12, register_feedback13, register_feedback14,
+            register_feedback15, register_feedback16, register_feedback17, register_feedback18,
+            register_feedback19, register_feedback20, register_feedback21, register_feedback22,
+            register_feedback23, register_feedback24, register_feedback25, register_feedback26,
+            register_feedback27, register_feedback28, register_feedback29, register_feedback30,
+            register_feedback31, register_feedback32, register_feedback33, register_feedback34,
+            register_feedback35, register_feedback36, register_feedback37, register_feedback38,
+            register_feedback39, register_feedback40, register_feedback41, register_feedback42,
+            register_feedback43, register_feedback44, register_feedback45, register_feedback46,
+            register_feedback47, register_feedback48, register_feedback49, register_feedback50,
+            register_feedback51, register_feedback52, register_feedback53, register_feedback54,
+            register_feedback55, register_feedback56, register_feedback57, register_feedback58,
+            register_feedback59, register_feedback60, register_feedback61, register_feedback62,
+            register_feedback63, register_feedback64, register_feedback65, register_feedback66,
+            register_feedback67, register_feedback68, register_feedback69, register_feedback70,
+            register_feedback71, register_feedback72, register_feedback73, register_feedback74,
+            register_feedback75, register_feedback76, register_feedback77, register_feedback78,
+            register_feedback79, register_feedback80, register_feedback81, unused150,
+            register_feedback82, register_feedback83, register_feedback84, register_feedback85,
+            register_feedback86, register_feedback87, register_feedback88, register_feedback89,
+            register_feedback90, register_feedback91, register_feedback92, register_feedback93,
+            register_feedback94, register_feedback95, register_feedback96, register_feedback97,
+            register_feedback98, register_feedback99, register_feedback100, register_feedback101]
+        products = [reserved]
+        groups = [reserved]
+    }
+    instances alias1 : alias_1 {
+        arg_extension = ["a1", "a2", "add", "ap", "ar", "ce", "cemux", "cin", "cout", "ck", "ckmux",
+            "d", "d1", "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "io", "iocemux",
+            "iockmux", "iock", "iod", "oe", "oemux", "l", "lq", "le", "lemux", "t", "reg"]
+        arg_alias = ["a1", "a2", "add", "ap", "ar", "cce", "cce", "cin", "cout", "c", "cc", "d", "d1",
+            "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "pin", "iocce", "iocc", "c", "iod",
+            "oe", "coe", "l", "lq", "le", "cle", "t", ""]
+    }
+    instance input1 : input_not_connected_1 { arg_signal = reserved arg_pin = 0 }
+    instances input2 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6]
+        arg_pin = [1, 2, 3, 4, 5, 6]
+    }
+    instance input8 : input_ground_1 { arg_signal = ground1 arg_pin = 7 }
+    instance input9 : input_combinational_1 { arg_signal = combinational1 arg_pin = 8 }
+    instance input10 : input_registered_1 { arg_signal = combinational1 arg_pin = 8 }
+    instance input11 : input_registered_2 { arg_signal = combinational1 arg_pin = 8 }
+    instance input12 : input_combinational_2 { arg_signal = combinational1 arg_pin = 8 }
+    instance input13 : input_clock_input_1 { arg_signal = combinational1 arg_pin = 8 }
+    instance input14 : input_combinational_1 { arg_signal = combinational2 arg_pin = 9 }
+    instance input15 : input_registered_1 { arg_signal = combinational2 arg_pin = 9 }
+    instance input16 : input_registered_2 { arg_signal = combinational2 arg_pin = 9 }
+    instance input17 : input_combinational_2 { arg_signal = combinational2 arg_pin = 9 }
+    instance input18 : input_clock_input_1 { arg_signal = combinational2 arg_pin = 9 }
+    instance input19 : input_combinational_1 { arg_signal = combinational3 arg_pin = 10 }
+    instance input20 : input_registered_1 { arg_signal = combinational3 arg_pin = 10 }
+    instance input21 : input_registered_2 { arg_signal = combinational3 arg_pin = 10 }
+    instance input22 : input_combinational_2 { arg_signal = combinational3 arg_pin = 10 }
+    instance input23 : input_clock_input_1 { arg_signal = combinational3 arg_pin = 10 }
+    instances input24 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3]
+        arg_pin = [11, 12, 13]
+    }
+    instance input27 : input_ground_1 { arg_signal = ground2 arg_pin = 14 }
+    instances input28 : input_not_connected_1 {
+        arg_signal = [not_connected4, not_connected5, not_connected6, not_connected7, not_connected8]
+        arg_pin = [15, 16, 17, 18, 19]
+    }
+    instance input33 : input_supply_1 { arg_signal = supply1 arg_pin = 20 }
+    instance input34 : input_combinational_1 { arg_signal = combinational4 arg_pin = 21 }
+    instance input35 : input_registered_1 { arg_signal = combinational4 arg_pin = 21 }
+    instance input36 : input_registered_2 { arg_signal = combinational4 arg_pin = 21 }
+    instance input37 : input_combinational_2 { arg_signal = combinational4 arg_pin = 21 }
+    instance input38 : input_combinational_1 { arg_signal = combinational5 arg_pin = 22 }
+    instance input39 : input_registered_1 { arg_signal = combinational5 arg_pin = 22 }
+    instance input40 : input_registered_2 { arg_signal = combinational5 arg_pin = 22 }
+    instance input41 : input_combinational_2 { arg_signal = combinational5 arg_pin = 22 }
+    instance input42 : input_combinational_1 { arg_signal = combinational6 arg_pin = 23 }
+    instance input43 : input_registered_1 { arg_signal = combinational6 arg_pin = 23 }
+    instance input44 : input_registered_2 { arg_signal = combinational6 arg_pin = 23 }
+    instance input45 : input_combinational_2 { arg_signal = combinational6 arg_pin = 23 }
+    instance input46 : input_combinational_1 { arg_signal = combinational7 arg_pin = 24 }
+    instance input47 : input_registered_1 { arg_signal = combinational7 arg_pin = 24 }
+    instance input48 : input_registered_2 { arg_signal = combinational7 arg_pin = 24 }
+    instance input49 : input_combinational_2 { arg_signal = combinational7 arg_pin = 24 }
+    instance input50 : input_combinational_1 { arg_signal = combinational8 arg_pin = 25 }
+    instance input51 : input_registered_1 { arg_signal = combinational8 arg_pin = 25 }
+    instance input52 : input_registered_2 { arg_signal = combinational8 arg_pin = 25 }
+    instance input53 : input_combinational_2 { arg_signal = combinational8 arg_pin = 25 }
+    instance input54 : input_combinational_1 { arg_signal = combinational9 arg_pin = 26 }
+    instance input55 : input_registered_1 { arg_signal = combinational9 arg_pin = 26 }
+    instance input56 : input_registered_2 { arg_signal = combinational9 arg_pin = 26 }
+    instance input57 : input_combinational_2 { arg_signal = combinational9 arg_pin = 26 }
+    instance input58 : input_combinational_1 { arg_signal = combinational10 arg_pin = 27 }
+    instance input59 : input_registered_1 { arg_signal = combinational10 arg_pin = 27 }
+    instance input60 : input_registered_2 { arg_signal = combinational10 arg_pin = 27 }
+    instance input61 : input_combinational_2 { arg_signal = combinational10 arg_pin = 27 }
+    instance input62 : input_combinational_1 { arg_signal = combinational11 arg_pin = 28 }
+    instance input63 : input_registered_1 { arg_signal = combinational11 arg_pin = 28 }
+    instance input64 : input_registered_2 { arg_signal = combinational11 arg_pin = 28 }
+    instance input65 : input_combinational_2 { arg_signal = combinational11 arg_pin = 28 }
+    instance input66 : input_combinational_1 { arg_signal = combinational12 arg_pin = 29 }
+    instance input67 : input_registered_1 { arg_signal = combinational12 arg_pin = 29 }
+    instance input68 : input_registered_2 { arg_signal = combinational12 arg_pin = 29 }
+    instance input69 : input_combinational_2 { arg_signal = combinational12 arg_pin = 29 }
+    instance input70 : input_supply_1 { arg_signal = supply2 arg_pin = 30 }
+    instance input71 : input_combinational_1 { arg_signal = combinational13 arg_pin = 31 }
+    instance input72 : input_registered_1 { arg_signal = combinational13 arg_pin = 31 }
+    instance input73 : input_registered_2 { arg_signal = combinational13 arg_pin = 31 }
+    instance input74 : input_combinational_2 { arg_signal = combinational13 arg_pin = 31 }
+    instance input75 : input_combinational_1 { arg_signal = combinational14 arg_pin = 32 }
+    instance input76 : input_registered_1 { arg_signal = combinational14 arg_pin = 32 }
+    instance input77 : input_registered_2 { arg_signal = combinational14 arg_pin = 32 }
+    instance input78 : input_combinational_2 { arg_signal = combinational14 arg_pin = 32 }
+    instance input79 : input_combinational_1 { arg_signal = combinational15 arg_pin = 33 }
+    instance input80 : input_registered_1 { arg_signal = combinational15 arg_pin = 33 }
+    instance input81 : input_registered_2 { arg_signal = combinational15 arg_pin = 33 }
+    instance input82 : input_combinational_2 { arg_signal = combinational15 arg_pin = 33 }
+    instance input83 : input_ground_1 { arg_signal = ground3 arg_pin = 34 }
+    instance input84 : input_combinational_1 { arg_signal = combinational16 arg_pin = 35 }
+    instance input85 : input_registered_1 { arg_signal = combinational16 arg_pin = 35 }
+    instance input86 : input_registered_2 { arg_signal = combinational16 arg_pin = 35 }
+    instance input87 : input_combinational_2 { arg_signal = combinational16 arg_pin = 35 }
+    instance input88 : input_combinational_1 { arg_signal = combinational17 arg_pin = 36 }
+    instance input89 : input_registered_1 { arg_signal = combinational17 arg_pin = 36 }
+    instance input90 : input_registered_2 { arg_signal = combinational17 arg_pin = 36 }
+    instance input91 : input_combinational_2 { arg_signal = combinational17 arg_pin = 36 }
+    instance input92 : input_combinational_1 { arg_signal = combinational18 arg_pin = 37 }
+    instance input93 : input_registered_1 { arg_signal = combinational18 arg_pin = 37 }
+    instance input94 : input_registered_2 { arg_signal = combinational18 arg_pin = 37 }
+    instance input95 : input_combinational_2 { arg_signal = combinational18 arg_pin = 37 }
+    instance input96 : input_combinational_1 { arg_signal = combinational19 arg_pin = 38 }
+    instance input97 : input_registered_1 { arg_signal = combinational19 arg_pin = 38 }
+    instance input98 : input_registered_2 { arg_signal = combinational19 arg_pin = 38 }
+    instance input99 : input_combinational_2 { arg_signal = combinational19 arg_pin = 38 }
+    instance input100 : input_combinational_1 { arg_signal = combinational20 arg_pin = 39 }
+    instance input101 : input_registered_1 { arg_signal = combinational20 arg_pin = 39 }
+    instance input102 : input_registered_2 { arg_signal = combinational20 arg_pin = 39 }
+    instance input103 : input_combinational_2 { arg_signal = combinational20 arg_pin = 39 }
+    instance input104 : input_combinational_1 { arg_signal = combinational21 arg_pin = 40 }
+    instance input105 : input_registered_1 { arg_signal = combinational21 arg_pin = 40 }
+    instance input106 : input_registered_2 { arg_signal = combinational21 arg_pin = 40 }
+    instance input107 : input_combinational_2 { arg_signal = combinational21 arg_pin = 40 }
+    instance input108 : input_ground_1 { arg_signal = ground4 arg_pin = 41 }
+    instance input109 : input_combinational_1 { arg_signal = combinational22 arg_pin = 42 }
+    instance input110 : input_registered_1 { arg_signal = combinational22 arg_pin = 42 }
+    instance input111 : input_registered_2 { arg_signal = combinational22 arg_pin = 42 }
+    instance input112 : input_combinational_2 { arg_signal = combinational22 arg_pin = 42 }
+    instance input113 : input_combinational_1 { arg_signal = combinational23 arg_pin = 43 }
+    instance input114 : input_registered_1 { arg_signal = combinational23 arg_pin = 43 }
+    instance input115 : input_registered_2 { arg_signal = combinational23 arg_pin = 43 }
+    instance input116 : input_combinational_2 { arg_signal = combinational23 arg_pin = 43 }
+    instance input117 : input_combinational_1 { arg_signal = combinational24 arg_pin = 44 }
+    instance input118 : input_registered_1 { arg_signal = combinational24 arg_pin = 44 }
+    instance input119 : input_registered_2 { arg_signal = combinational24 arg_pin = 44 }
+    instance input120 : input_combinational_2 { arg_signal = combinational24 arg_pin = 44 }
+    instance input121 : input_combinational_1 { arg_signal = combinational25 arg_pin = 45 }
+    instance input122 : input_registered_1 { arg_signal = combinational25 arg_pin = 45 }
+    instance input123 : input_registered_2 { arg_signal = combinational25 arg_pin = 45 }
+    instance input124 : input_combinational_2 { arg_signal = combinational25 arg_pin = 45 }
+    instance input125 : input_combinational_1 { arg_signal = combinational26 arg_pin = 46 }
+    instance input126 : input_registered_1 { arg_signal = combinational26 arg_pin = 46 }
+    instance input127 : input_registered_2 { arg_signal = combinational26 arg_pin = 46 }
+    instance input128 : input_combinational_2 { arg_signal = combinational26 arg_pin = 46 }
+    instance input129 : input_combinational_1 { arg_signal = combinational27 arg_pin = 47 }
+    instance input130 : input_registered_1 { arg_signal = combinational27 arg_pin = 47 }
+    instance input131 : input_registered_2 { arg_signal = combinational27 arg_pin = 47 }
+    instance input132 : input_combinational_2 { arg_signal = combinational27 arg_pin = 47 }
+    instance input133 : input_combinational_1 { arg_signal = combinational28 arg_pin = 48 }
+    instance input134 : input_registered_1 { arg_signal = combinational28 arg_pin = 48 }
+    instance input135 : input_registered_2 { arg_signal = combinational28 arg_pin = 48 }
+    instance input136 : input_combinational_2 { arg_signal = combinational28 arg_pin = 48 }
+    instance input137 : input_ground_1 { arg_signal = ground5 arg_pin = 49 }
+    instance input138 : input_supply_1 { arg_signal = supply3 arg_pin = 50 }
+    instances input139 : input_not_connected_1 {
+        arg_signal = [not_connected9, not_connected10, not_connected11, not_connected12,
+            not_connected13, not_connected14, not_connected15, not_connected16]
+        arg_pin = [51, 52, 53, 54, 55, 56, 57, 58]
+    }
+    instance input147 : input_supply_1 { arg_signal = supply4 arg_pin = 59 }
+    instance input148 : input_combinational_1 { arg_signal = combinational29 arg_pin = 60 }
+    instance input149 : input_registered_1 { arg_signal = combinational29 arg_pin = 60 }
+    instance input150 : input_registered_2 { arg_signal = combinational29 arg_pin = 60 }
+    instance input151 : input_combinational_2 { arg_signal = combinational29 arg_pin = 60 }
+    instance input152 : input_combinational_1 { arg_signal = combinational30 arg_pin = 61 }
+    instance input153 : input_registered_1 { arg_signal = combinational30 arg_pin = 61 }
+    instance input154 : input_registered_2 { arg_signal = combinational30 arg_pin = 61 }
+    instance input155 : input_combinational_2 { arg_signal = combinational30 arg_pin = 61 }
+    instance input156 : input_combinational_1 { arg_signal = combinational31 arg_pin = 62 }
+    instance input157 : input_registered_1 { arg_signal = combinational31 arg_pin = 62 }
+    instance input158 : input_registered_2 { arg_signal = combinational31 arg_pin = 62 }
+    instance input159 : input_combinational_2 { arg_signal = combinational31 arg_pin = 62 }
+    instance input160 : input_supply_1 { arg_signal = supply5 arg_pin = 63 }
+    instances input161 : input_unspecified_1 {
+        arg_signal = [input7, input8, input9, input10, input11]
+        arg_pin = [64, 65, 66, 67, 68]
+    }
+    instances input166 : input_register_feedback_1 {
+        arg_signal = [register_feedback1, register_feedback2, register_feedback3, register_feedback4,
+            register_feedback5, register_feedback6, register_feedback7, register_feedback8,
+            register_feedback9, register_feedback10, register_feedback11, register_feedback12,
+            register_feedback13, register_feedback14, register_feedback15, register_feedback16,
+            register_feedback17, register_feedback18, register_feedback19, register_feedback20,
+            register_feedback21, register_feedback22, register_feedback23, register_feedback24,
+            register_feedback25, register_feedback26, register_feedback27, register_feedback28,
+            register_feedback29, register_feedback30, register_feedback31, register_feedback32,
+            register_feedback33, register_feedback34, register_feedback35, register_feedback36,
+            register_feedback37, register_feedback38, register_feedback39, register_feedback40,
+            register_feedback41, register_feedback42, register_feedback43, register_feedback44,
+            register_feedback45, register_feedback46, register_feedback47, register_feedback48,
+            register_feedback49, register_feedback50, register_feedback51, register_feedback52,
+            register_feedback53, register_feedback54, register_feedback55, register_feedback56,
+            register_feedback57, register_feedback58, register_feedback59, register_feedback60,
+            register_feedback61, register_feedback62, register_feedback63, register_feedback64,
+            register_feedback65, register_feedback66, register_feedback67, register_feedback68,
+            register_feedback69, register_feedback70, register_feedback71, register_feedback62,
+            register_feedback73, register_feedback74, register_feedback75, register_feedback76,
+            register_feedback77, register_feedback78, register_feedback79, register_feedback80,
+            register_feedback81, register_feedback72, register_feedback82, register_feedback83,
+            register_feedback84, register_feedback85, register_feedback86, register_feedback87,
+            register_feedback88, register_feedback89, register_feedback90, register_feedback91,
+            register_feedback92, register_feedback93, register_feedback94, register_feedback95,
+            register_feedback96, register_feedback97, register_feedback98, register_feedback99,
+            register_feedback100, register_feedback101]
+        arg_pin = [69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
+            110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127,
+            128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145,
+            146, 147, 148, 149, 140, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163,
+            164, 165, 166, 167, 168, 169, 170]
+    }
+    output cell1 { products = reserved config_first_fuse = 131072 }
+    instances argument1 : argument_1 { arg_kind = [pla_file, none] }
+}
+
+device xc7372pc84 : FAMILY_FITTER_XC7372 {
+    package { pins = 84 drawing_style = 1 internal_nodes = 100 }
+    power { }
+    compatibility { }
+    fuses { count = 99999 }
+    signature { }
+    compiler {
+        revision = 3
+        family = external_fitter
+        extra_nodes_b = 32
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 1
+        extra_symbols = 128
+        download = jedec_and_hl
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 199 }
+    fitter { input_format = 2 name = "plaplus" pla_options = [tool_header, output_keyword] }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, combinational1, ground1,
+            combinational2, combinational3, combinational4, combinational5, not_connected1,
+            not_connected2, not_connected3, ground2, not_connected4, not_connected5, not_connected6,
+            not_connected7, not_connected8, supply1, combinational6, combinational7, combinational8,
+            combinational9, ground3, combinational10, combinational11, combinational12, combinational13,
+            combinational14, combinational15, combinational16, combinational17, combinational18,
+            combinational19, supply2, combinational20, combinational21, combinational22, ground4,
+            combinational23, combinational24, combinational25, combinational26, combinational27,
+            combinational28, ground5, combinational29, combinational30, combinational31,
+            combinational32, combinational33, combinational34, combinational35, combinational36,
+            combinational37, combinational38, ground6, combinational39, combinational40,
+            combinational41, supply3, not_connected9, not_connected10, not_connected11, not_connected12,
+            not_connected13, not_connected14, not_connected15, not_connected16, supply4,
+            combinational42, combinational43, combinational44, combinational45, supply5, input7, input8,
+            input9, input10, input11, input12, register_feedback1, register_feedback2,
+            register_feedback3, register_feedback4, register_feedback5, register_feedback6,
+            register_feedback7, register_feedback8, register_feedback9, register_feedback10,
+            register_feedback11, register_feedback12, register_feedback13, register_feedback14,
+            register_feedback15, register_feedback16, register_feedback17, register_feedback18,
+            register_feedback19, register_feedback20, register_feedback21, register_feedback22,
+            register_feedback23, register_feedback24, register_feedback25, register_feedback26,
+            register_feedback27, register_feedback28, register_feedback29, register_feedback30,
+            register_feedback31, register_feedback32, register_feedback33, register_feedback34,
+            register_feedback35, register_feedback36, register_feedback37, register_feedback38,
+            register_feedback39, register_feedback40, register_feedback41, register_feedback42,
+            register_feedback43, register_feedback44, register_feedback45, register_feedback46,
+            register_feedback47, register_feedback48, register_feedback49, register_feedback50,
+            register_feedback51, register_feedback52, register_feedback53, register_feedback54,
+            register_feedback55, register_feedback56, register_feedback57, register_feedback58,
+            register_feedback59, register_feedback60, register_feedback61, register_feedback62,
+            register_feedback63, register_feedback64, register_feedback65, unused150,
+            register_feedback66, register_feedback67, register_feedback68, register_feedback69,
+            register_feedback70, register_feedback71, register_feedback72, register_feedback73,
+            register_feedback74, register_feedback75, register_feedback76, register_feedback77,
+            register_feedback78, register_feedback79, register_feedback80, register_feedback81,
+            register_feedback82, register_feedback83, register_feedback84, register_feedback85,
+            register_feedback86, register_feedback87, register_feedback88, register_feedback89,
+            register_feedback90, register_feedback91, register_feedback92, register_feedback93,
+            register_feedback94, register_feedback95, register_feedback96, register_feedback97,
+            register_feedback98, register_feedback99, register_feedback100, register_feedback101,
+            register_feedback102, register_feedback103, register_feedback104, register_feedback105,
+            register_feedback106, register_feedback107, register_feedback108, register_feedback109,
+            register_feedback110, register_feedback111, register_feedback112, register_feedback113,
+            register_feedback114, register_feedback115, register_feedback116, register_feedback117,
+            register_feedback118, register_feedback119, register_feedback120, register_feedback121,
+            register_feedback122, register_feedback123, register_feedback124, register_feedback125,
+            register_feedback126, register_feedback127, register_feedback128, register_feedback129,
+            register_feedback130, register_feedback131, register_feedback132, register_feedback133,
+            register_feedback134, register_feedback135, register_feedback136, register_feedback137,
+            register_feedback138, register_feedback139, register_feedback140, register_feedback141,
+            register_feedback142, register_feedback143, register_feedback144, register_feedback145,
+            register_feedback146, register_feedback147, register_feedback148, register_feedback149,
+            register_feedback150, register_feedback151, register_feedback152, register_feedback153,
+            register_feedback154, register_feedback155, register_feedback156, register_feedback157,
+            register_feedback158, register_feedback159, register_feedback160, register_feedback161,
+            register_feedback162, register_feedback163, register_feedback164, register_feedback165,
+            register_feedback166, register_feedback167, register_feedback168, register_feedback169,
+            register_feedback170]
+        products = [reserved]
+        groups = [reserved]
+    }
+    instances alias1 : alias_1 {
+        arg_extension = ["a1", "a2", "add", "ap", "ar", "ce", "cemux", "cin", "cout", "ck", "ckmux",
+            "d", "d1", "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "io", "iocemux",
+            "iockmux", "iock", "iod", "oe", "oemux", "l", "lq", "le", "lemux", "t", "reg"]
+        arg_alias = ["a1", "a2", "add", "ap", "ar", "cce", "cce", "cin", "cout", "c", "cc", "d", "d1",
+            "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "pin", "iocce", "iocc", "c", "iod",
+            "oe", "coe", "l", "lq", "le", "cle", "t", ""]
+    }
+    instance input1 : input_not_connected_1 { arg_signal = reserved arg_pin = 0 }
+    instances input2 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6]
+        arg_pin = [1, 2, 3, 4, 5, 6]
+    }
+    instance input8 : input_combinational_3 { arg_signal = combinational1 arg_pin = 7 }
+    instance input9 : input_registered_1 { arg_signal = combinational1 arg_pin = 7 }
+    instance input10 : input_registered_2 { arg_signal = combinational1 arg_pin = 7 }
+    instance input11 : input_combinational_2 { arg_signal = combinational1 arg_pin = 7 }
+    instance input12 : input_clock_input_1 { arg_signal = combinational1 arg_pin = 7 }
+    instance input13 : input_ground_1 { arg_signal = ground1 arg_pin = 8 }
+    instance input14 : input_combinational_3 { arg_signal = combinational2 arg_pin = 9 }
+    instance input15 : input_registered_1 { arg_signal = combinational2 arg_pin = 9 }
+    instance input16 : input_registered_2 { arg_signal = combinational2 arg_pin = 9 }
+    instance input17 : input_combinational_2 { arg_signal = combinational2 arg_pin = 9 }
+    instance input18 : input_clock_input_1 { arg_signal = combinational2 arg_pin = 9 }
+    instance input19 : input_combinational_3 { arg_signal = combinational3 arg_pin = 10 }
+    instance input20 : input_registered_1 { arg_signal = combinational3 arg_pin = 10 }
+    instance input21 : input_registered_2 { arg_signal = combinational3 arg_pin = 10 }
+    instance input22 : input_combinational_2 { arg_signal = combinational3 arg_pin = 10 }
+    instance input23 : input_clock_input_1 { arg_signal = combinational3 arg_pin = 10 }
+    instance input24 : input_combinational_3 { arg_signal = combinational4 arg_pin = 11 }
+    instance input25 : input_registered_1 { arg_signal = combinational4 arg_pin = 11 }
+    instance input26 : input_registered_2 { arg_signal = combinational4 arg_pin = 11 }
+    instance input27 : input_combinational_2 { arg_signal = combinational4 arg_pin = 11 }
+    instance input28 : input_clock_input_1 { arg_signal = combinational4 arg_pin = 11 }
+    instance input29 : input_unspecified_1 { arg_signal = combinational4 arg_pin = 11 }
+    instance input30 : input_combinational_3 { arg_signal = combinational5 arg_pin = 12 }
+    instance input31 : input_registered_1 { arg_signal = combinational5 arg_pin = 12 }
+    instance input32 : input_registered_2 { arg_signal = combinational5 arg_pin = 12 }
+    instance input33 : input_combinational_2 { arg_signal = combinational5 arg_pin = 12 }
+    instance input34 : input_clock_input_1 { arg_signal = combinational5 arg_pin = 12 }
+    instances input35 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3]
+        arg_pin = [13, 14, 15]
+    }
+    instance input38 : input_ground_1 { arg_signal = ground2 arg_pin = 16 }
+    instances input39 : input_not_connected_1 {
+        arg_signal = [not_connected4, not_connected5, not_connected6, not_connected7, not_connected8]
+        arg_pin = [17, 18, 19, 20, 21]
+    }
+    instance input44 : input_supply_1 { arg_signal = supply1 arg_pin = 22 }
+    instance input45 : input_combinational_3 { arg_signal = combinational6 arg_pin = 23 }
+    instance input46 : input_registered_1 { arg_signal = combinational6 arg_pin = 23 }
+    instance input47 : input_registered_2 { arg_signal = combinational6 arg_pin = 23 }
+    instance input48 : input_combinational_2 { arg_signal = combinational6 arg_pin = 23 }
+    instance input49 : input_combinational_3 { arg_signal = combinational7 arg_pin = 24 }
+    instance input50 : input_registered_1 { arg_signal = combinational7 arg_pin = 24 }
+    instance input51 : input_registered_2 { arg_signal = combinational7 arg_pin = 24 }
+    instance input52 : input_combinational_2 { arg_signal = combinational7 arg_pin = 24 }
+    instance input53 : input_combinational_3 { arg_signal = combinational8 arg_pin = 25 }
+    instance input54 : input_registered_1 { arg_signal = combinational8 arg_pin = 25 }
+    instance input55 : input_registered_2 { arg_signal = combinational8 arg_pin = 25 }
+    instance input56 : input_combinational_2 { arg_signal = combinational8 arg_pin = 25 }
+    instance input57 : input_combinational_3 { arg_signal = combinational9 arg_pin = 26 }
+    instance input58 : input_registered_1 { arg_signal = combinational9 arg_pin = 26 }
+    instance input59 : input_registered_2 { arg_signal = combinational9 arg_pin = 26 }
+    instance input60 : input_combinational_2 { arg_signal = combinational9 arg_pin = 26 }
+    instance input61 : input_ground_1 { arg_signal = ground3 arg_pin = 27 }
+    instance input62 : input_combinational_3 { arg_signal = combinational10 arg_pin = 28 }
+    instance input63 : input_registered_1 { arg_signal = combinational10 arg_pin = 28 }
+    instance input64 : input_registered_2 { arg_signal = combinational10 arg_pin = 28 }
+    instance input65 : input_combinational_2 { arg_signal = combinational10 arg_pin = 28 }
+    instance input66 : input_combinational_3 { arg_signal = combinational11 arg_pin = 29 }
+    instance input67 : input_registered_1 { arg_signal = combinational11 arg_pin = 29 }
+    instance input68 : input_registered_2 { arg_signal = combinational11 arg_pin = 29 }
+    instance input69 : input_combinational_2 { arg_signal = combinational11 arg_pin = 29 }
+    instance input70 : input_combinational_3 { arg_signal = combinational12 arg_pin = 30 }
+    instance input71 : input_registered_1 { arg_signal = combinational12 arg_pin = 30 }
+    instance input72 : input_registered_2 { arg_signal = combinational12 arg_pin = 30 }
+    instance input73 : input_combinational_2 { arg_signal = combinational12 arg_pin = 30 }
+    instance input74 : input_combinational_3 { arg_signal = combinational13 arg_pin = 31 }
+    instance input75 : input_registered_1 { arg_signal = combinational13 arg_pin = 31 }
+    instance input76 : input_registered_2 { arg_signal = combinational13 arg_pin = 31 }
+    instance input77 : input_combinational_2 { arg_signal = combinational13 arg_pin = 31 }
+    instance input78 : input_combinational_3 { arg_signal = combinational14 arg_pin = 32 }
+    instance input79 : input_registered_1 { arg_signal = combinational14 arg_pin = 32 }
+    instance input80 : input_registered_2 { arg_signal = combinational14 arg_pin = 32 }
+    instance input81 : input_combinational_2 { arg_signal = combinational14 arg_pin = 32 }
+    instance input82 : input_combinational_3 { arg_signal = combinational15 arg_pin = 33 }
+    instance input83 : input_registered_1 { arg_signal = combinational15 arg_pin = 33 }
+    instance input84 : input_registered_2 { arg_signal = combinational15 arg_pin = 33 }
+    instance input85 : input_combinational_2 { arg_signal = combinational15 arg_pin = 33 }
+    instance input86 : input_combinational_3 { arg_signal = combinational16 arg_pin = 34 }
+    instance input87 : input_registered_1 { arg_signal = combinational16 arg_pin = 34 }
+    instance input88 : input_registered_2 { arg_signal = combinational16 arg_pin = 34 }
+    instance input89 : input_combinational_2 { arg_signal = combinational16 arg_pin = 34 }
+    instance input90 : input_combinational_3 { arg_signal = combinational17 arg_pin = 35 }
+    instance input91 : input_registered_1 { arg_signal = combinational17 arg_pin = 35 }
+    instance input92 : input_registered_2 { arg_signal = combinational17 arg_pin = 35 }
+    instance input93 : input_combinational_2 { arg_signal = combinational17 arg_pin = 35 }
+    instance input94 : input_combinational_3 { arg_signal = combinational18 arg_pin = 36 }
+    instance input95 : input_registered_1 { arg_signal = combinational18 arg_pin = 36 }
+    instance input96 : input_registered_2 { arg_signal = combinational18 arg_pin = 36 }
+    instance input97 : input_combinational_2 { arg_signal = combinational18 arg_pin = 36 }
+    instance input98 : input_combinational_3 { arg_signal = combinational19 arg_pin = 37 }
+    instance input99 : input_registered_1 { arg_signal = combinational19 arg_pin = 37 }
+    instance input100 : input_registered_2 { arg_signal = combinational19 arg_pin = 37 }
+    instance input101 : input_combinational_2 { arg_signal = combinational19 arg_pin = 37 }
+    instance input102 : input_supply_1 { arg_signal = supply2 arg_pin = 38 }
+    instance input103 : input_combinational_3 { arg_signal = combinational20 arg_pin = 39 }
+    instance input104 : input_registered_1 { arg_signal = combinational20 arg_pin = 39 }
+    instance input105 : input_registered_2 { arg_signal = combinational20 arg_pin = 39 }
+    instance input106 : input_combinational_2 { arg_signal = combinational20 arg_pin = 39 }
+    instance input107 : input_combinational_3 { arg_signal = combinational21 arg_pin = 40 }
+    instance input108 : input_registered_1 { arg_signal = combinational21 arg_pin = 40 }
+    instance input109 : input_registered_2 { arg_signal = combinational21 arg_pin = 40 }
+    instance input110 : input_combinational_2 { arg_signal = combinational21 arg_pin = 40 }
+    instance input111 : input_combinational_3 { arg_signal = combinational22 arg_pin = 41 }
+    instance input112 : input_registered_1 { arg_signal = combinational22 arg_pin = 41 }
+    instance input113 : input_registered_2 { arg_signal = combinational22 arg_pin = 41 }
+    instance input114 : input_combinational_2 { arg_signal = combinational22 arg_pin = 41 }
+    instance input115 : input_ground_1 { arg_signal = ground4 arg_pin = 42 }
+    instance input116 : input_combinational_3 { arg_signal = combinational23 arg_pin = 43 }
+    instance input117 : input_registered_1 { arg_signal = combinational23 arg_pin = 43 }
+    instance input118 : input_registered_2 { arg_signal = combinational23 arg_pin = 43 }
+    instance input119 : input_combinational_2 { arg_signal = combinational23 arg_pin = 43 }
+    instance input120 : input_combinational_3 { arg_signal = combinational24 arg_pin = 44 }
+    instance input121 : input_registered_1 { arg_signal = combinational24 arg_pin = 44 }
+    instance input122 : input_registered_2 { arg_signal = combinational24 arg_pin = 44 }
+    instance input123 : input_combinational_2 { arg_signal = combinational24 arg_pin = 44 }
+    instance input124 : input_combinational_3 { arg_signal = combinational25 arg_pin = 45 }
+    instance input125 : input_registered_1 { arg_signal = combinational25 arg_pin = 45 }
+    instance input126 : input_registered_2 { arg_signal = combinational25 arg_pin = 45 }
+    instance input127 : input_combinational_2 { arg_signal = combinational25 arg_pin = 45 }
+    instance input128 : input_combinational_3 { arg_signal = combinational26 arg_pin = 46 }
+    instance input129 : input_registered_1 { arg_signal = combinational26 arg_pin = 46 }
+    instance input130 : input_registered_2 { arg_signal = combinational26 arg_pin = 46 }
+    instance input131 : input_combinational_2 { arg_signal = combinational26 arg_pin = 46 }
+    instance input132 : input_combinational_3 { arg_signal = combinational27 arg_pin = 47 }
+    instance input133 : input_registered_1 { arg_signal = combinational27 arg_pin = 47 }
+    instance input134 : input_registered_2 { arg_signal = combinational27 arg_pin = 47 }
+    instance input135 : input_combinational_2 { arg_signal = combinational27 arg_pin = 47 }
+    instance input136 : input_combinational_3 { arg_signal = combinational28 arg_pin = 48 }
+    instance input137 : input_registered_1 { arg_signal = combinational28 arg_pin = 48 }
+    instance input138 : input_registered_2 { arg_signal = combinational28 arg_pin = 48 }
+    instance input139 : input_combinational_2 { arg_signal = combinational28 arg_pin = 48 }
+    instance input140 : input_ground_1 { arg_signal = ground5 arg_pin = 49 }
+    instance input141 : input_combinational_3 { arg_signal = combinational29 arg_pin = 50 }
+    instance input142 : input_registered_1 { arg_signal = combinational29 arg_pin = 50 }
+    instance input143 : input_registered_2 { arg_signal = combinational29 arg_pin = 50 }
+    instance input144 : input_combinational_2 { arg_signal = combinational29 arg_pin = 50 }
+    instance input145 : input_combinational_3 { arg_signal = combinational30 arg_pin = 51 }
+    instance input146 : input_registered_1 { arg_signal = combinational30 arg_pin = 51 }
+    instance input147 : input_registered_2 { arg_signal = combinational30 arg_pin = 51 }
+    instance input148 : input_combinational_2 { arg_signal = combinational30 arg_pin = 51 }
+    instance input149 : input_combinational_3 { arg_signal = combinational31 arg_pin = 52 }
+    instance input150 : input_registered_1 { arg_signal = combinational31 arg_pin = 52 }
+    instance input151 : input_registered_2 { arg_signal = combinational31 arg_pin = 52 }
+    instance input152 : input_combinational_2 { arg_signal = combinational31 arg_pin = 52 }
+    instance input153 : input_combinational_3 { arg_signal = combinational32 arg_pin = 53 }
+    instance input154 : input_registered_1 { arg_signal = combinational32 arg_pin = 53 }
+    instance input155 : input_registered_2 { arg_signal = combinational32 arg_pin = 53 }
+    instance input156 : input_combinational_2 { arg_signal = combinational32 arg_pin = 53 }
+    instance input157 : input_combinational_3 { arg_signal = combinational33 arg_pin = 54 }
+    instance input158 : input_registered_1 { arg_signal = combinational33 arg_pin = 54 }
+    instance input159 : input_registered_2 { arg_signal = combinational33 arg_pin = 54 }
+    instance input160 : input_combinational_2 { arg_signal = combinational33 arg_pin = 54 }
+    instance input161 : input_combinational_3 { arg_signal = combinational34 arg_pin = 55 }
+    instance input162 : input_registered_1 { arg_signal = combinational34 arg_pin = 55 }
+    instance input163 : input_registered_2 { arg_signal = combinational34 arg_pin = 55 }
+    instance input164 : input_combinational_2 { arg_signal = combinational34 arg_pin = 55 }
+    instance input165 : input_combinational_3 { arg_signal = combinational35 arg_pin = 56 }
+    instance input166 : input_registered_1 { arg_signal = combinational35 arg_pin = 56 }
+    instance input167 : input_registered_2 { arg_signal = combinational35 arg_pin = 56 }
+    instance input168 : input_combinational_2 { arg_signal = combinational35 arg_pin = 56 }
+    instance input169 : input_combinational_3 { arg_signal = combinational36 arg_pin = 57 }
+    instance input170 : input_registered_1 { arg_signal = combinational36 arg_pin = 57 }
+    instance input171 : input_registered_2 { arg_signal = combinational36 arg_pin = 57 }
+    instance input172 : input_combinational_2 { arg_signal = combinational36 arg_pin = 57 }
+    instance input173 : input_combinational_3 { arg_signal = combinational37 arg_pin = 58 }
+    instance input174 : input_registered_1 { arg_signal = combinational37 arg_pin = 58 }
+    instance input175 : input_registered_2 { arg_signal = combinational37 arg_pin = 58 }
+    instance input176 : input_combinational_2 { arg_signal = combinational37 arg_pin = 58 }
+    instance input177 : input_combinational_3 { arg_signal = combinational38 arg_pin = 59 }
+    instance input178 : input_registered_1 { arg_signal = combinational38 arg_pin = 59 }
+    instance input179 : input_registered_2 { arg_signal = combinational38 arg_pin = 59 }
+    instance input180 : input_combinational_2 { arg_signal = combinational38 arg_pin = 59 }
+    instance input181 : input_ground_1 { arg_signal = ground6 arg_pin = 60 }
+    instance input182 : input_combinational_3 { arg_signal = combinational39 arg_pin = 61 }
+    instance input183 : input_registered_1 { arg_signal = combinational39 arg_pin = 61 }
+    instance input184 : input_registered_2 { arg_signal = combinational39 arg_pin = 61 }
+    instance input185 : input_combinational_2 { arg_signal = combinational39 arg_pin = 61 }
+    instance input186 : input_combinational_3 { arg_signal = combinational40 arg_pin = 62 }
+    instance input187 : input_registered_1 { arg_signal = combinational40 arg_pin = 62 }
+    instance input188 : input_registered_2 { arg_signal = combinational40 arg_pin = 62 }
+    instance input189 : input_combinational_2 { arg_signal = combinational40 arg_pin = 62 }
+    instance input190 : input_combinational_3 { arg_signal = combinational41 arg_pin = 63 }
+    instance input191 : input_registered_1 { arg_signal = combinational41 arg_pin = 63 }
+    instance input192 : input_registered_2 { arg_signal = combinational41 arg_pin = 63 }
+    instance input193 : input_combinational_2 { arg_signal = combinational41 arg_pin = 63 }
+    instance input194 : input_supply_1 { arg_signal = supply3 arg_pin = 64 }
+    instances input195 : input_not_connected_1 {
+        arg_signal = [not_connected9, not_connected10, not_connected11, not_connected12,
+            not_connected13, not_connected14, not_connected15, not_connected16]
+        arg_pin = [65, 66, 67, 68, 69, 70, 71, 72]
+    }
+    instance input203 : input_supply_1 { arg_signal = supply4 arg_pin = 73 }
+    instance input204 : input_combinational_3 { arg_signal = combinational42 arg_pin = 74 }
+    instance input205 : input_registered_1 { arg_signal = combinational42 arg_pin = 74 }
+    instance input206 : input_registered_2 { arg_signal = combinational42 arg_pin = 74 }
+    instance input207 : input_combinational_2 { arg_signal = combinational42 arg_pin = 74 }
+    instance input208 : input_combinational_3 { arg_signal = combinational43 arg_pin = 75 }
+    instance input209 : input_registered_1 { arg_signal = combinational43 arg_pin = 75 }
+    instance input210 : input_registered_2 { arg_signal = combinational43 arg_pin = 75 }
+    instance input211 : input_combinational_2 { arg_signal = combinational43 arg_pin = 75 }
+    instance input212 : input_combinational_3 { arg_signal = combinational44 arg_pin = 76 }
+    instance input213 : input_registered_1 { arg_signal = combinational44 arg_pin = 76 }
+    instance input214 : input_registered_2 { arg_signal = combinational44 arg_pin = 76 }
+    instance input215 : input_combinational_2 { arg_signal = combinational44 arg_pin = 76 }
+    instance input216 : input_combinational_3 { arg_signal = combinational45 arg_pin = 77 }
+    instance input217 : input_registered_1 { arg_signal = combinational45 arg_pin = 77 }
+    instance input218 : input_registered_2 { arg_signal = combinational45 arg_pin = 77 }
+    instance input219 : input_combinational_2 { arg_signal = combinational45 arg_pin = 77 }
+    instance input220 : input_supply_1 { arg_signal = supply5 arg_pin = 78 }
+    instances input221 : input_unspecified_1 {
+        arg_signal = [input7, input8, input9, input10, input11, input12]
+        arg_pin = [79, 80, 81, 82, 83, 84]
+    }
+    instances input227 : input_register_feedback_1 {
+        arg_signal = [register_feedback1, register_feedback2, register_feedback3, register_feedback4,
+            register_feedback5, register_feedback6, register_feedback7, register_feedback8,
+            register_feedback9, register_feedback10, register_feedback11, register_feedback12,
+            register_feedback13, register_feedback14, register_feedback15, register_feedback16,
+            register_feedback17, register_feedback18, register_feedback19, register_feedback20,
+            register_feedback21, register_feedback22, register_feedback23, register_feedback24,
+            register_feedback25, register_feedback26, register_feedback27, register_feedback28,
+            register_feedback29, register_feedback30, register_feedback31, register_feedback32,
+            register_feedback33, register_feedback34, register_feedback35, register_feedback36,
+            register_feedback37, register_feedback38, register_feedback39, register_feedback40,
+            register_feedback41, register_feedback42, register_feedback43, register_feedback44,
+            register_feedback45, register_feedback46, register_feedback47, register_feedback48,
+            register_feedback49, register_feedback50, register_feedback51, register_feedback52,
+            register_feedback53, register_feedback54, register_feedback55, register_feedback46,
+            register_feedback57, register_feedback58, register_feedback59, register_feedback60,
+            register_feedback61, register_feedback62, register_feedback63, register_feedback64,
+            register_feedback65, register_feedback56, register_feedback66, register_feedback67,
+            register_feedback68, register_feedback69, register_feedback70, register_feedback71,
+            register_feedback72, register_feedback73, register_feedback74, register_feedback75,
+            register_feedback76, register_feedback77, register_feedback78, register_feedback79,
+            register_feedback80, register_feedback81, register_feedback82, register_feedback83,
+            register_feedback84, register_feedback85, register_feedback86, register_feedback87,
+            register_feedback88, register_feedback89, register_feedback90, register_feedback91,
+            register_feedback92, register_feedback93, register_feedback94, register_feedback95,
+            register_feedback96, register_feedback97, register_feedback98, register_feedback99,
+            register_feedback100, register_feedback101, register_feedback102, register_feedback103,
+            register_feedback104, register_feedback105, register_feedback106, register_feedback107,
+            register_feedback108, register_feedback109, register_feedback110, register_feedback111,
+            register_feedback112, register_feedback113, register_feedback114, register_feedback115,
+            register_feedback116, register_feedback117, register_feedback118, register_feedback119,
+            register_feedback120, register_feedback121, register_feedback122, register_feedback123,
+            register_feedback124, register_feedback125, register_feedback126, register_feedback127,
+            register_feedback128, register_feedback129, register_feedback130, register_feedback131,
+            register_feedback132, register_feedback133, register_feedback134, register_feedback135,
+            register_feedback136, register_feedback137, register_feedback138, register_feedback139,
+            register_feedback140, register_feedback141, register_feedback142, register_feedback143,
+            register_feedback144, register_feedback145, register_feedback146, register_feedback147,
+            register_feedback148, register_feedback149, register_feedback150, register_feedback151,
+            register_feedback152, register_feedback153, register_feedback154, register_feedback155,
+            register_feedback156, register_feedback157, register_feedback158, register_feedback159,
+            register_feedback160, register_feedback161, register_feedback162, register_feedback163,
+            register_feedback164, register_feedback165, register_feedback166, register_feedback167,
+            register_feedback168, register_feedback169, register_feedback170]
+        arg_pin = [85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
+            105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122,
+            123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140,
+            141, 142, 143, 144, 145, 146, 147, 148, 149, 140, 151, 152, 153, 154, 155, 156, 157, 158,
+            159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176,
+            177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194,
+            195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212,
+            213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230,
+            231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248,
+            249, 250, 251, 252, 253, 254, 255]
+    }
+    output cell1 { products = reserved config_first_fuse = 131072 }
+    instances argument1 : argument_1 { arg_kind = [pla_file, none] }
+}

@@ -1,0 +1,7 @@
+{
+  "file": "fitter_lsi_generic.dev",
+  "devices": [
+    "plsi",
+    "isplsi"
+  ]
+}

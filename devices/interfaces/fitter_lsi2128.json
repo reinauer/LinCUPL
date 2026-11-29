@@ -1,0 +1,9 @@
+{
+  "file": "fitter_lsi2128.dev",
+  "devices": [
+    "ispl2128_10lm160",
+    "ispl2128_80lm160",
+    "plsi2128_10lm160",
+    "plsi2128_80lm160"
+  ]
+}

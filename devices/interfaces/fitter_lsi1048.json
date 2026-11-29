@@ -1,0 +1,21 @@
+{
+  "file": "fitter_lsi1048.dev",
+  "devices": [
+    "ispl1048_80lq120",
+    "ispl1048_70lq120",
+    "ispl1048_50lq120",
+    "ispl1048_50lq20i",
+    "plsi1048_80lq120",
+    "plsi1048_70lq120",
+    "plsi1048_50lq120",
+    "plsi1048_50lq12i",
+    "ispl1048c_70lq28",
+    "ispl1048c_50lg33",
+    "ispl1048c_50lq28",
+    "ispl1048c_50lq8i",
+    "plsi1048c_70lq28",
+    "plsi1048c_50lg33",
+    "plsi1048c_50lq28",
+    "plsi1048c_50lq8i"
+  ]
+}

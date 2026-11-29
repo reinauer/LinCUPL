@@ -1,0 +1,7 @@
+{
+  "file": "fitter_xc95144.dev",
+  "devices": [
+    "xc95144pq100",
+    "xc95144pq160"
+  ]
+}
