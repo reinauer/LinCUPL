@@ -555,6 +555,16 @@ int find_feedback_node(int sym)
     return -1;
 }
 
+/* Both feedback extensions of a 750 macrocell observe the primary
+ * register, regardless of its selected D/T mode. */
+int feedback_is_750_register(int sym, int node)
+{
+    return !g_vsima && node >= 0 &&
+        strncasecmp(g_device_name, "v750", 4) == 0 &&
+        (g_cells[sym].pin_type == 0x22 || g_cells[sym].pin_type == 0x24) &&
+        (g_cells[node].node_type == 1 || g_cells[node].node_type == 0x1b);
+}
+
 /* A node symbol on the same pin with the given cell type. */
 static int find_node_of_type(int sym, int type)
 {
@@ -1341,6 +1351,9 @@ static void init_feedback_register(int sym, int pin_type, int node_type, const c
         fatal_error(0x405, name);
     }
     node = feedback_node_or_die(sym);
+    if (feedback_is_750_register(sym, node)) {
+        return;
+    }
     if (g_cells[node].node_type != node_type) {
         int term;
         int polarity_slot = (pin_type == 0x22) ? 12 : 11;

@@ -548,6 +548,7 @@ void jedec_find_power_pins(void);   /* mark the supply pins for the V fields */
 int vector_is_preload(void);        /* the current vector is a register preload */
 SIM_EXTERN char g_abs_jedec_name[0x1e]; /* output file name from the .abs header */
 int find_feedback_node(int sym_index); /* the node symbol marked as fed back */
+int feedback_is_750_register(int sym_index, int node_index);
 int sym_type_code(const sym_t *s);   /* vsima: cell type code of the symbol's extension */
 SIM_EXTERN int g_next_pin_rec;      /* vsima: next free pin record number */
 int node_kind_default(int kind);    /* default cell.true_out by node record kind */

@@ -518,6 +518,10 @@ if(Python3_EXECUTABLE)
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devatfrevisions PROPERTIES TIMEOUT 600)
 
+    add_test(NAME csim_750_extensions
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_750_extensions.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_750_extensions PROPERTIES TIMEOUT 600)
     add_test(NAME csim_atf750_alias
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf750_alias.py"
                 "$<TARGET_FILE_DIR:cupl>")
