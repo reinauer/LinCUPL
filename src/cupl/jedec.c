@@ -665,6 +665,13 @@ static void set_input_pin_fuses(void)
             && pin8(s->pin_index, PIN_CFG_BITS) < 3 && !pin_has_registered_output(s->pin)) {
             value = value == 1 ? 0 : 1;
         }
+        if (strcmp(g.device_name, "p26v12") == 0 &&
+            pin8(s->pin_index, PIN_EXT) == 0x22 && pin_has_registered_output(s->pin)) {
+            /* S3 preserves the S1 feedback choice when set. A registered
+             * output already selects the register; clearing S3 selects
+             * the pad instead. Combinational outputs need S3 clear. */
+            value = 1;
+        }
         set_fuse_bits(pin32(s->pin_index, PIN_CFG_FUSE), value, (int)pin8(s->pin_index, PIN_CFG_BITS));
     }
 }
