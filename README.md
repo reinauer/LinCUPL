@@ -114,7 +114,7 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, PAL26V12, GAL22V10, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
+PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
 files read back from a part or written by another compiler.
 
 ```sh
@@ -132,6 +132,9 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   numbers of a PLCC part. The mode of a GAL16V8 or GAL20V8 (simple,
   complex, registered) is read from its SYN and AC0 fuses; a mode can also
   be named (`g16v8ms`, `g16v8ma`, `g16v8s`).
+- GAL26CV12 maps have 6432 fuses, or 6368 without the signature. The
+  decoder includes all 12 macrocells, polarity, output enables, register
+  feedback and the shared reset/preset terms.
 - V8 CP maps have 2195 or 2707 fuses; 22V10 CP maps have 5893.
   With the extra option bit set,
   power-down is active high on DIP pin 4 or PLCC pin 5. Drive `P4` or `P5`

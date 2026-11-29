@@ -68,7 +68,7 @@ csim ends with exit status 1 when a vector fails.</p>
 <h2 id="jedec">Simulating a JEDEC file</h2>
 <p><tt>csim -f</tt> takes the design from the fuse map in
 <i>name</i><tt>.jed</tt> instead of the absolute file.  It is meant for a
-GAL16V8, GAL20V8, PALCE16V8HD, PAL26V12, GAL22V10, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
+GAL16V8, GAL20V8, PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
 back from a part, or one written by another compiler.  The vectors come
 from <i>name</i><tt>.si</tt> as usual.</p>
 <pre class="shell">csim -lf u12              # u12.jed and u12.si: listing u12.so, waveforms u12.wo
@@ -93,6 +93,9 @@ fuses.  A mode can be named as well (<tt>g16v8ms</tt>, <tt>g16v8ma</tt>,
 <tt>[0038sa]</tt> says so.  Other devices are refused with
 <tt>[0037sa]</tt>, a number of fuses that none of these devices has with
 <tt>[0036sa]</tt>.</li>
+<li><b>GAL26CV12.</b> Maps have 6432 fuses, or 6368 without the signature.
+The decoder includes all twelve macrocells, output polarity and enables,
+register feedback, asynchronous reset and synchronous preset.</li>
 <li><b>PALCE16V8HD.</b> The <tt>g16v8h*</tt> family has 2226 fuses;
 <tt>QP28</tt> selects PLCC, otherwise DIP24 is assumed. The decoder handles
 all three modes, D/T registers, input and feedback latches, output polarity,

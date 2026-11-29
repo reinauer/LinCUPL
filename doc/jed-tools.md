@@ -89,7 +89,7 @@ Current proof scope:
   signature. OR/XOR data paths and output enables are decoded. Registered
   outputs and physical feedback are supported by `--sequential`, including
   explicit raw-Q preload states.
-- Combinational GAL16V8, GAL20V8, GAL22V10 and PAL26V12 maps, including decoded PLCC
+- Combinational GAL16V8, GAL20V8, GAL22V10, GAL26CV12 and PAL26V12 maps, including decoded PLCC
   packages and a GAL22V10 map without its signature fuses.
 - Combinational ATF1502AS/1504AS/1508AS maps in the fitter's supported packages,
   including internal feedback, foldback, product-term cascades and output
@@ -114,8 +114,8 @@ jedcompare --sequential left.jed right.jed
 jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed right.jed
 ```
 
-Sequential mode supports GAL16V8, GAL20V8, GAL22V10, PAL26V12, ATF750, ATF2500 and
-ATF150x maps. It explores reachable pairs of states from their configured
+Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL26V12,
+ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.

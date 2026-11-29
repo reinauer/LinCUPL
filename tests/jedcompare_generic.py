@@ -94,6 +94,7 @@ def main():
 
         for mode in ('g20xv10', 'g20xv10i', 'g20xv10f'):
             families += [(mode, (1, 2, 23, 13)), (mode + 'lcc', (2, 3, 27, 16))]
+        families.append(('g26cv12', (1, 2, 27, 0)))
 
         for device, pins in families:
             left = compile_map(device, pins, 'd', 'q.d=a;')
@@ -131,6 +132,7 @@ def main():
 
         for device, pins, reset, other in [
             ('g22v10', (1, 2, 23, 0), 3, 22),
+            ('g26cv12', (1, 2, 27, 0), 3, 26),
             ('v750c', (1, 2, 23, 0), 3, 22),
             ('v750clcc', (2, 3, 27, 0), 4, 26),
             ('v2500c', (1, 2, 4, 0), 3, 5),
