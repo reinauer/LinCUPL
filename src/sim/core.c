@@ -184,6 +184,12 @@ static void init_levels(void)
         if (t == 0x33 || t == 0x34) {
             g_reg_state[i] = (uint8_t)level;
         }
+        /* HD specifies reset for its output flip-flops, not the input
+         * and feedback latches. Require a capture before trusting them. */
+        if (!g_vsima && rd32(hdr + 0x15) == 2226) {
+            if (t == 0x18) g_reg_q[i] = LV_UNKNOWN;
+            if (t == 0x34) g_reg_state[i] = LV_UNKNOWN;
+        }
     }
     for (int i = 0; i < g_nsyms; i++) {
         switch (g_cells[i].node_type) {
@@ -505,6 +511,26 @@ static void report_unstable(void)
     }
 }
 
+/* HD input latches are transparent paths, including between logic levels. */
+static int settle_hd_latches(int pass)
+{
+    int changed = 0;
+    if (g_vsima || rd32(dev_header() + 0x15) != 2226) return 0;
+    for (int i = 0; i < g_nsyms; i++) {
+        int type = g_cells[i].pin_type;
+        if (type == 0x18) {
+            int before = g_reg_q[i];
+            eval_input_latch(i, pass);
+            changed |= before != g_reg_q[i];
+        } else if (type == 0x34) {
+            int before = g_reg_state[i];
+            eval_io_latch(i, pass);
+            changed |= before != g_reg_state[i];
+        }
+    }
+    return changed;
+}
+
 /* Evaluate the whole design until nothing changes any more (at most
  * MAX_SETTLE_PASSES times). */
 static void settle(int pass)
@@ -512,6 +538,7 @@ static void settle(int pass)
     if (jed150x_active()) { jed150x_step(pass); return; }
     int twice = dev_header()[0x11] == 3;
     memset(g_fb_undefined, 0, g_plane_words * sizeof(uint16_t));
+    settle_hd_latches(pass);
     for (int iteration = 0;; ) {
         int changed = 0;
         for (int round = 0; round < (twice ? 2 : 1); round++) {
@@ -525,6 +552,9 @@ static void settle(int pass)
                 }
             }
         }
+        /* Transparent input paths settle before a clock captures D, and
+         * between logic levels when feedback passes through more latches. */
+        changed |= settle_hd_latches(pass);
         if (!changed) {
             break;
         }

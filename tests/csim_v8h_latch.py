@@ -81,14 +81,16 @@ def main():
                                        for a, le, value in events]
                         si = directory / 'test.si'
                         si.write_text(f'ORDER:{order};\nVECTORS:\n' + '\n'.join(vectors) + '\n')
-                        run('csim', ['-l', '-u', library, 'test'], directory)
-                        assert len(vector_lines((directory / 'test.so').read_text())) == len(events)
+                        for flags in ('-l', '-fl'):
+                            run('csim', [flags, '-u', library, 'test'], directory)
+                            assert len(vector_lines((directory / 'test.so').read_text())) == len(events)
                         vectors[1] = vectors[1][:-1] + 'LH'[events[1][2] ^ 1 ^ inverted]
                         si.write_text(f'ORDER:{order};\nVECTORS:\n' + '\n'.join(vectors) + '\n')
-                        diagnostic = run('csim', ['-l', '-u', library, 'test'], directory, 1)
-                        assert 'for q' in diagnostic, diagnostic
+                        for flags in ('-l', '-fl'):
+                            diagnostic = run('csim', [flags, '-u', library, 'test'], directory, 1)
+                            assert 'for q' in diagnostic, diagnostic
                         checks += 1
-    print(f'PASS: {checks} input-latch traces with wrong-value controls')
+    print(f'PASS: {checks} input-latch traces in ABS and JEDEC modes with wrong-value controls')
 
 
 if __name__ == '__main__':

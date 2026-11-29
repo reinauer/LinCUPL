@@ -151,7 +151,12 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
     int mode = -1;
     int first = -1;
     int enable;
-    (void)sym;
+    int buffer = g_vsima ? -1 : g_cells[sym].buffer_control;
+    if (buffer >= 0 && value != LV_LOW) {
+        int choice = g_sig_value[buffer];
+        if (choice == LV_LOW && value == LV_HIGH) value = LV_HIGHZ;
+        else if (choice != LV_HIGH) value = LV_UNKNOWN;
+    }
     if (oe_pin >= 0) {
         first = oe_pin;
         mode = 0;
@@ -216,6 +221,7 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
         }
         break;
     }
+    if (value == LV_HIGHZ && buffer >= 0) return LV_HIGHZ;
     return (int8_t)k_buffer[level_index(enable) + level_index(value) * 3];
 }
 
@@ -256,7 +262,11 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     if (g_feedback_sym[sym] == 0) {
         return pin_level;
     }
-    if (kind == 7 || kind == 0x10) {
+    if (!g_vsima && rd32(dev_header() + 0x15) == 2226 && !registered && pin_level == LV_HIGHZ) {
+        /* Restore the external drive explicitly: an earlier settling
+         * pass may have overwritten this pin's input plane. */
+        feedback = vector_level_of_pin(sym, c->number);
+    } else if (kind == 7 || kind == 0x10) {
         if (pin_level != LV_HIGHZ) {
             feedback = pin_level;
         } else if (g_vec_level[sym] == LV_HIGH || g_vec_level[sym] == LV_LOW) {
@@ -404,6 +414,17 @@ int eval_input_latch(int sym, int pass)
     const int *s = g_cells[sym].pin_state->s;
     uint8_t *q = &g_reg_q[s[1]];
     check_pin_type(sym, 0x18, 0x407, VTEXT("dl", "l-type input evaluation"));
+    if (!g_vsima && rd32(dev_header() + 0x15) == 2226) {
+        if (pass != 0) {
+            int enable = s[10] < 0 ? LV_UNKNOWN : g_vec_level[s[10]];
+            int value = g_pin_reg_input[s[0]];
+            if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
+            if (enable == LV_HIGH) *q = (uint8_t)value;
+            else if (enable != LV_LOW && *q != value) *q = LV_UNKNOWN;
+        }
+        set_input_from_reg(s[1], s[0]);
+        return 0;
+    }
     if (both_high_vsima(s[6], s[7])) {
         *q = LV_UNKNOWN;
     } else if (g_dev_is_7c33x && is_high(s[6]) && is_high(s[7])) {
@@ -999,6 +1020,24 @@ int eval_io_d(int sym, int pass)
 int eval_io_latch(int sym, int pass)
 {
     check_pin_type(sym, 0x34, 0x407, VTEXT("iol", "iol feedback evaluation"));
+    if (!g_vsima && rd32(dev_header() + 0x15) == 2226) {
+        const int *s = g_cells[sym].pin_state->s;
+        int source = s[0];
+        int type = g_cells[source].node_type;
+        int value = type == 1 || type == 0x1b ? invert(g_reg_state[source]) : g_sig_out[source];
+        if (value == LV_HIGHZ) value = vector_level_of_pin(sym, g_cells[sym].number);
+        if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
+        if (pass != 0) {
+            int enable = s[9] < 0 ? LV_UNKNOWN : g_vec_level[s[9]];
+            if (enable == LV_HIGH) g_reg_state[sym] = (uint8_t)value;
+            else if (enable != LV_LOW && g_reg_state[sym] != value) g_reg_state[sym] = LV_UNKNOWN;
+        }
+        /* This latch feeds the array; the output buffer remains driven by
+         * the selected register or combinational sum, not the held value. */
+        g_sig_out[sym] = g_sig_out[source];
+        set_input_value(g_reg_state[sym], sym);
+        return 0;
+    }
     return eval_io_register(sym, pass, 1);
 }
 

@@ -226,11 +226,34 @@ power-down states after an initial awake transition.
 
 ## Validation
 
+The PALCE16V8HD JEDEC decoder uses the selected mode's pin columns and
+product-term arrays. SL0 selects register bypass independently of SL5's
+D/T choice; SL2/SL3 select the input paths and SL4 the output buffers.
+One-bit buffer descriptors become constant simulation terms. The same
+buffer model also handles `.tec` in compiled ABS designs.
+
+Transparent input and feedback latches settle before clock capture and
+between combinational stages. Register feedback samples the internal
+inverted register output before OE and the buffer; combinational feedback
+samples the physical pad. A released pad requires an explicit external
+drive to have a known feedback value. The published reset guarantee covers
+output flip-flops; the simulator conservatively starts input and feedback
+latches unknown. Unknown LE merges capture and hold outcomes.
+
+`csim_v8h_jed` constructs independent 2226-fuse maps for both packages,
+every macrocell, all three modes, both polarities, D/T selection, every
+SL2/SL3 input path, product-term disable and open-drain outputs. It checks
+transparent latch chains, clock capture, disabled register feedback,
+external pad drive, invalid mode/package maps and equivalence results.
+`csim_v8h_latch` runs its compiler-generated traces through both ABS and
+JEDEC simulation, with deliberately wrong expectations as negative controls.
+
 The `g16v8hmslcc` reader replaces an unknown power-up state with the low
 register reset specified for PALCE16V8HD in the AMD PAL Device Handbook,
 page 2-143. `csim_v8h_reset` checks all eight D/T registers in both packages
-and output polarities before any clock edge, including output-disable and
-re-enable transitions. The archival PLCC attribute remains unchanged.
+and output polarities in ABS and JEDEC modes before any clock edge, including
+output-disable and re-enable transitions. The archival PLCC attribute remains
+unchanged.
 
 `devcatalog_sources` compiles all 709 descriptions and the combined 660-entry
 catalog without reference binaries. Independent mutation checks cover all 19
@@ -285,7 +308,7 @@ JEDEC maps, cleared options and invalid power-down literals. Independent
 expected traces and deliberately wrong expectations test the simulation;
 interleaved sequential models test state restoration after awake inputs.
 
-`csim_v8h_latch` checks 240 ABS simulation traces for `.lq` and `.iol`
+`csim_v8h_latch` checks 240 traces in ABS and JEDEC modes for `.lq` and `.iol`
 across the DIP24 and PLCC28 interfaces, all fixed modes, available input
 paths and both output polarities. Each trace checks transparent capture,
 held data and a deliberately wrong expectation. Latches update even when
@@ -293,8 +316,8 @@ the selected output mode has no registers. Their shared enable uses the
 physical LE pin (4 in DIP24, 5 in PLCC28), including when that pin also
 has a latched input alias. This resolves missing or mismatched catalog
 connection rows without altering the archival descriptions.
-These tests do not cover a 2,226-fuse JEDEC decoder or open-drain output
-simulation; those remain unsupported.
+The JEDEC and open-drain simulation checks are covered separately by
+`csim_v8h_jed`, including independent maps and external pad drive.
 
 `devpalce16v8hd` compares every generated record against the archival entry
 using the specific rules above, checks complete fuse ownership and rejects
