@@ -1,0 +1,20 @@
+{
+  "file": "pal_p1016.dev",
+  "devices": [
+    "p1016c4",
+    "p1016et6",
+    "p1016ld8",
+    "p1016rd8",
+    "p1016lm4",
+    "p1016p4",
+    "p1016p8",
+    "p1016pe8",
+    "p1016rd4",
+    "p1016rm4",
+    "p1016et6lcc",
+    "p1016ld4lcc",
+    "p1016rd4lcc",
+    "p1016ld8lcc",
+    "p1016rd8lcc"
+  ]
+}

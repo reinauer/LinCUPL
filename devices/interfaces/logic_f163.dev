@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_F163 {
+    representation = interface
+
+    template input_unspecified_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_unspecified1 { signal = arg_signal pin = arg_pin high = arg_high low = arg_low }
+    }
+
+    template cell_terms_none_none_1 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse, arg_first_row_fuse]
+        product cell_terms_none_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = programmable
+            first_fuse = arg_first_fuse
+            legacy_width = 24
+            columns = 24
+            count = 1
+        }
+        output cell_terms_none_none2 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+        output cell_terms_none_none3 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+    }
+
+    template plot_setup_loop_1 {
+        parameters = [arg_group, arg_b, arg_c, arg_d]
+        plot_step plot_setup_loop1 {
+            operation = setup_loop
+            group = arg_group
+            text = " "
+            a = 8
+            b = arg_b
+            c = arg_c
+            d = arg_d
+        }
+    }
+
+    template plot_text_1 {
+        parameters = [arg_group, arg_text]
+        plot_step plot_text1 { operation = text group = arg_group text = arg_text }
+    }
+
+    template plot_fuses_reverse_1 {
+        parameters = [arg_group, arg_text, arg_c, arg_d]
+        plot_step plot_fuses_reverse1 {
+            operation = fuses_reverse
+            group = arg_group
+            text = arg_text
+            a = arg_group
+            c = arg_c
+            d = arg_d
+        }
+    }
+
+    template plot_newline_1 {
+        parameters = [arg_group]
+        plot_step plot_newline1 { operation = newline group = arg_group text = " " a = 1 }
+    }
+
+    template plot_end_row_1 {
+        parameters = [arg_group, arg_c, arg_d]
+        plot_step plot_end_row1 { operation = end_row group = arg_group text = " " c = arg_c d = arg_d }
+    }
+
+    template plot_address_1 {
+        parameters = [arg_group]
+        plot_step plot_address1 { operation = address group = arg_group a = 1 }
+    }
+
+    template plot_fuses_forward_1 {
+        parameters = [arg_group, arg_text, arg_c, arg_d]
+        plot_step plot_fuses_forward1 {
+            operation = fuses_forward
+            group = arg_group
+            text = arg_text
+            a = 1
+            c = arg_c
+            d = arg_d
+        }
+    }
+
+    template link_2 {
+        parameters = [arg_source, arg_pin]
+        connection link1 { source = arg_source pin = arg_pin group = reserved }
+    }
+}
+
+device f163 : FAMILY_LOGIC_F163 {
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 225 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 9
+        initial_term_capacity = 70
+        array_slots = 10
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 9 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, output_enable1, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9,
+            unused10, unused11, unused12, unused13]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [6, 5, 4, 3, 2, 1, 23, 22, 21, 20, 19, 18]
+        arg_high = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    input input13 { signal = output_enable1 pin = 17 role = output_enable }
+    input input14 { signal = ground1 pin = 12 role = ground }
+    input input15 { signal = supply1 pin = 24 role = supply }
+    instances cell1 : cell_terms_none_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9]
+        arg_pin = [16, 15, 14, 13, 11, 10, 9, 8, 7]
+        arg_first_fuse = [0, 24, 48, 72, 96, 120, 144, 168, 192]
+        arg_first_row_fuse = [216, 217, 218, 219, 220, 221, 222, 223, 224]
+    }
+    plot_step plot1 { operation = begin_hl }
+    instance plot2 : plot_setup_loop_1 { arg_group = 0 arg_b = 1 arg_c = 0 arg_d = 216 }
+    instance plot3 : plot_text_1 { arg_group = 0 arg_text = "*POL" }
+    instance plot4 : plot_fuses_reverse_1 { arg_group = 0 arg_text = "LH" arg_c = 1 arg_d = 9 }
+    instance plot5 : plot_newline_1 { arg_group = 0 }
+    instance plot6 : plot_end_row_1 { arg_group = 0 arg_c = 0 arg_d = 0 }
+    plot_step plot7 { operation = set group = 1 text = " " a = 7 }
+    instance plot8 : plot_setup_loop_1 { arg_group = 1 arg_b = 9 arg_c = 1 arg_d = 0 }
+    plot_step plot9 { operation = print_two_digits group = 1 text = "*G " a = 7 b = 1 }
+    instance plot10 : plot_text_1 { arg_group = 1 arg_text = "*I" }
+    instance plot11 : plot_fuses_reverse_1 { arg_group = 1 arg_text = "0HL-" arg_c = 2 arg_d = 24 }
+    instance plot12 : plot_newline_1 { arg_group = 1 }
+    instance plot13 : plot_end_row_1 { arg_group = 1 arg_c = 1 arg_d = 24 }
+    plot_step plot14 { operation = end }
+    plot_step plot15 { operation = begin_fuses }
+    instance plot16 : plot_setup_loop_1 { arg_group = 3 arg_b = 1 arg_c = 1 arg_d = 216 }
+    instance plot17 : plot_address_1 { arg_group = 3 }
+    instance plot18 : plot_text_1 { arg_group = 3 arg_text = "Pol" }
+    instance plot19 : plot_fuses_forward_1 { arg_group = 3 arg_text = "LH" arg_c = 1 arg_d = 9 }
+    instance plot20 : plot_newline_1 { arg_group = 3 }
+    instance plot21 : plot_end_row_1 { arg_group = 3 arg_c = 0 arg_d = 0 }
+    instance plot22 : plot_setup_loop_1 { arg_group = 4 arg_b = 9 arg_c = 1 arg_d = 0 }
+    instance plot23 : plot_address_1 { arg_group = 4 }
+    instance plot24 : plot_fuses_forward_1 { arg_group = 4 arg_text = "0HL-" arg_c = 2 arg_d = 24 }
+    instance plot25 : plot_newline_1 { arg_group = 4 }
+    instance plot26 : plot_end_row_1 { arg_group = 4 arg_c = 1 arg_d = 24 }
+    plot_step plot27 { operation = end }
+    connection link1 {
+        source = product(unused13)
+        pin = 17
+        function = oe_term
+        group = reserved
+        member = 1
+        source_pin = 1
+    }
+    instances link2 : link_2 {
+        arg_source = [product(logic1), product(logic2), product(logic3), product(logic4),
+            product(logic5), product(logic6), product(logic7), product(logic8), product(logic9)]
+        arg_pin = [16, 15, 14, 13, 11, 10, 9, 8, 7]
+    }
+    argument argument1 { }
+}

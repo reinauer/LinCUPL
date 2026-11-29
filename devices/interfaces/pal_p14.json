@@ -1,0 +1,12 @@
+{
+  "file": "pal_p14.dev",
+  "devices": [
+    "p14l8",
+    "p14p8",
+    "p14p4",
+    "p14p4v",
+    "p14l8lcc",
+    "p14l8mlcc",
+    "p14p8lcc"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "file": "ifl_f506.dev",
+  "devices": [
+    "f506",
+    "f506lcc"
+  ]
+}

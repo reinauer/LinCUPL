@@ -1,0 +1,707 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_PAL_P12 {
+    representation = interface
+
+    template input_unspecified_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_unspecified1 { signal = arg_signal pin = arg_pin high = arg_high low = arg_low }
+    }
+
+    template input_ground_1 {
+        parameters = [arg_pin]
+        input input_ground1 { signal = ground1 pin = arg_pin role = ground }
+    }
+
+    template input_supply_1 {
+        parameters = [arg_pin]
+        input input_supply1 { signal = supply1 pin = arg_pin role = supply }
+    }
+
+    template cell_terms_none_1 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse]
+        product cell_terms_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 40
+            columns = 24
+            count = 2
+        }
+        output cell_terms_none2 { products = arg_resource pin = arg_pin polarity = negative active = yes }
+    }
+
+    template plot_set_1 {
+        parameters = [arg_group, arg_b]
+        plot_step plot_set1 { operation = set group = arg_group text = " " a = 2 b = arg_b }
+    }
+
+    template plot_setup_loop_1 {
+        parameters = [arg_group, arg_b, arg_c, arg_d]
+        plot_step plot_setup_loop1 {
+            operation = setup_loop
+            group = arg_group
+            text = " "
+            a = 1
+            b = arg_b
+            c = arg_c
+            d = arg_d
+        }
+    }
+
+    template plot_loop_1 {
+        parameters = [arg_group, arg_a, arg_c, arg_d]
+        plot_step plot_loop1 { operation = loop group = arg_group text = " " a = arg_a c = arg_c d = arg_d }
+    }
+
+    template plot_print_decrement_1 {
+        parameters = [arg_group, arg_c]
+        plot_step plot_print_decrement1 {
+            operation = print_decrement
+            group = arg_group
+            text = "Pin #"
+            a = 2
+            b = 1
+            c = arg_c
+        }
+    }
+
+    template plot_address_1 {
+        parameters = [arg_group, arg_a]
+        plot_step plot_address1 { operation = address group = arg_group text = " " a = arg_a }
+    }
+
+    template plot_fuses_forward_1 {
+        parameters = [arg_group, arg_a, arg_d]
+        plot_step plot_fuses_forward1 {
+            operation = fuses_forward
+            group = arg_group
+            text = "x-"
+            a = arg_a
+            c = 1
+            d = arg_d
+        }
+    }
+
+    template plot_newline_1 {
+        parameters = [arg_group, arg_text]
+        plot_step plot_newline1 { operation = newline group = arg_group text = arg_text a = 1 }
+    }
+
+    template plot_end_row_1 {
+        parameters = [arg_group]
+        plot_step plot_end_row1 { operation = end_row group = arg_group text = " " d = 24 }
+    }
+
+    template cell_terms_none_none_1 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse, arg_first_row_fuse]
+        product cell_terms_none_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 32
+            columns = 24
+            count = 4
+        }
+        output cell_terms_none_none2 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+        output cell_terms_none_none3 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+    }
+
+    template cell_terms_none_none_2 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse, arg_legacy_width, arg_first_row_fuse]
+        product cell_terms_none_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = arg_legacy_width
+            columns = 24
+            count = 2
+        }
+        output cell_terms_none_none2 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+        output cell_terms_none_none3 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+    }
+
+    template plot_text_1 {
+        parameters = [arg_group, arg_text]
+        plot_step plot_text1 { operation = text group = arg_group text = arg_text }
+    }
+
+    template plot_add_1 {
+        parameters = [arg_group, arg_b]
+        plot_step plot_add1 { operation = add group = arg_group a = 4 b = arg_b }
+    }
+
+    template cell_terms_none_none_3 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse, arg_first_row_fuse]
+        product cell_terms_none_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 32
+            columns = 24
+            count = 8
+        }
+        output cell_terms_none_none2 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+        output cell_terms_none_none3 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+            active = yes
+        }
+    }
+
+    template initial_1 {
+        parameters = [arg_first_fuse, arg_value]
+        initialize initial1 { first_fuse = arg_first_fuse last_fuse = arg_first_fuse value = arg_value }
+    }
+
+    template input_not_connected_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_not_connected1 { signal = arg_signal pin = arg_pin role = not_connected }
+    }
+
+    template plot_if_equal_1 {
+        parameters = [arg_c]
+        plot_step plot_if_equal1 { operation = if_equal group = 1 text = " " a = 1 b = 11 c = arg_c d = 1 }
+    }
+}
+
+device p12l10 : FAMILY_PAL_P12 {
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 480 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 20
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 10 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 12 }
+    instance input14 : input_supply_1 { arg_pin = 24 }
+    instances cell1 : cell_terms_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        arg_pin = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 23 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 20 arg_c = 0 arg_d = 0 }
+    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 3 arg_c = 2 arg_d = 1 }
+    instance plot5 : plot_print_decrement_1 { arg_group = 1 arg_c = 1 }
+    instance plot6 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot7 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot8 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot9 : plot_end_row_1 { arg_group = 1 }
+    plot_step plot10 { operation = end }
+    argument argument1 { }
+}
+
+device p12p6 : FAMILY_PAL_P12 {
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 390 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 16
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 6 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [2, 1, 3, 19, 4, 5, 6, 7, 8, 12, 9, 11]
+        arg_high = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 10 }
+    instance input14 : input_supply_1 { arg_pin = 20 }
+    instance cell1 : cell_terms_none_none_1 {
+        arg_resource = logic1
+        arg_pin = 18
+        arg_first_fuse = 0
+        arg_first_row_fuse = 384
+    }
+    instances cell2 : cell_terms_none_none_2 {
+        arg_resource = [logic2, logic3, logic4, logic5]
+        arg_pin = [17, 16, 15, 14]
+        arg_first_fuse = [96, 144, 192, 240]
+        arg_legacy_width = [32, 32, 32, 32]
+        arg_first_row_fuse = [385, 386, 387, 388]
+    }
+    instance cell6 : cell_terms_none_none_1 {
+        arg_resource = logic6
+        arg_pin = 13
+        arg_first_fuse = 288
+        arg_first_row_fuse = 389
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 18 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 4 arg_c = 4 arg_d = 384 }
+    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 4 arg_d = 6 }
+    instance plot5 : plot_print_decrement_1 { arg_group = 1 arg_c = 0 }
+    instance plot6 : plot_address_1 { arg_group = 1 arg_a = 4 }
+    instance plot7 : plot_text_1 { arg_group = 1 arg_text = " Pol" }
+    instance plot8 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 1 }
+    instance plot9 : plot_newline_1 { arg_group = 1 arg_text = "" }
+    instance plot10 : plot_add_1 { arg_group = 1 arg_b = 1 }
+    instance plot11 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot12 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot13 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot14 : plot_end_row_1 { arg_group = 1 }
+    instance plot15 : plot_setup_loop_1 { arg_group = 2 arg_b = 8 arg_c = 4 arg_d = 385 }
+    instance plot16 : plot_loop_1 { arg_group = 2 arg_a = 7 arg_c = 2 arg_d = 6 }
+    instance plot17 : plot_print_decrement_1 { arg_group = 2 arg_c = 0 }
+    instance plot18 : plot_address_1 { arg_group = 2 arg_a = 4 }
+    instance plot19 : plot_text_1 { arg_group = 2 arg_text = " Pol" }
+    instance plot20 : plot_fuses_forward_1 { arg_group = 2 arg_a = 4 arg_d = 1 }
+    instance plot21 : plot_newline_1 { arg_group = 2 arg_text = "" }
+    instance plot22 : plot_add_1 { arg_group = 2 arg_b = 1 }
+    instance plot23 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot24 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 24 }
+    instance plot25 : plot_newline_1 { arg_group = 2 arg_text = " " }
+    instance plot26 : plot_end_row_1 { arg_group = 2 }
+    instance plot27 : plot_setup_loop_1 { arg_group = 3 arg_b = 4 arg_c = 4 arg_d = 389 }
+    instance plot28 : plot_loop_1 { arg_group = 3 arg_a = 7 arg_c = 4 arg_d = 6 }
+    instance plot29 : plot_print_decrement_1 { arg_group = 3 arg_c = 0 }
+    instance plot30 : plot_address_1 { arg_group = 3 arg_a = 4 }
+    instance plot31 : plot_text_1 { arg_group = 3 arg_text = " Pol" }
+    instance plot32 : plot_fuses_forward_1 { arg_group = 3 arg_a = 4 arg_d = 1 }
+    instance plot33 : plot_newline_1 { arg_group = 3 arg_text = "" }
+    instance plot34 : plot_add_1 { arg_group = 3 arg_b = 1 }
+    instance plot35 : plot_address_1 { arg_group = 3 arg_a = 0 }
+    instance plot36 : plot_fuses_forward_1 { arg_group = 3 arg_a = 0 arg_d = 24 }
+    instance plot37 : plot_newline_1 { arg_group = 3 arg_text = " " }
+    instance plot38 : plot_end_row_1 { arg_group = 3 }
+    plot_step plot39 { operation = end }
+    argument argument1 { }
+}
+
+device p12p6v : FAMILY_PAL_P12 {
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 786 }
+    signature { }
+    compiler {
+        product_rows = 32
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 6 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [2, 1, 3, 19, 4, 5, 6, 7, 8, 12, 9, 11]
+        arg_high = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 10 }
+    instance input14 : input_supply_1 { arg_pin = 20 }
+    instance cell1 : cell_terms_none_none_3 {
+        arg_resource = logic1
+        arg_pin = 18
+        arg_first_fuse = 0
+        arg_first_row_fuse = 770
+    }
+    instances cell2 : cell_terms_none_none_1 {
+        arg_resource = [logic2, logic3, logic4, logic5]
+        arg_pin = [17, 16, 15, 14]
+        arg_first_fuse = [192, 288, 384, 480]
+        arg_first_row_fuse = [773, 776, 779, 782]
+    }
+    instance cell6 : cell_terms_none_none_3 {
+        arg_resource = logic6
+        arg_pin = 13
+        arg_first_fuse = 576
+        arg_first_row_fuse = 785
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 18 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 8 arg_c = 4 arg_d = 768 }
+    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 8 arg_d = 9 }
+    instance plot5 : plot_print_decrement_1 { arg_group = 1 arg_c = 0 }
+    instance plot6 : plot_address_1 { arg_group = 1 arg_a = 4 }
+    instance plot7 : plot_text_1 { arg_group = 1 arg_text = " Mode" }
+    instance plot8 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 2 }
+    instance plot9 : plot_add_1 { arg_group = 1 arg_b = 2 }
+    instance plot10 : plot_text_1 { arg_group = 1 arg_text = "Pol" }
+    instance plot11 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 1 }
+    instance plot12 : plot_newline_1 { arg_group = 1 arg_text = "" }
+    instance plot13 : plot_add_1 { arg_group = 1 arg_b = 1 }
+    instance plot14 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot15 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot16 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot17 : plot_end_row_1 { arg_group = 1 }
+    instance plot18 : plot_setup_loop_1 { arg_group = 2 arg_b = 16 arg_c = 4 arg_d = 771 }
+    instance plot19 : plot_loop_1 { arg_group = 2 arg_a = 7 arg_c = 4 arg_d = 9 }
+    instance plot20 : plot_print_decrement_1 { arg_group = 2 arg_c = 0 }
+    instance plot21 : plot_address_1 { arg_group = 2 arg_a = 4 }
+    instance plot22 : plot_text_1 { arg_group = 1 arg_text = " Mode" }
+    instance plot23 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 2 }
+    instance plot24 : plot_add_1 { arg_group = 1 arg_b = 2 }
+    instance plot25 : plot_text_1 { arg_group = 2 arg_text = "Pol" }
+    instance plot26 : plot_fuses_forward_1 { arg_group = 2 arg_a = 4 arg_d = 1 }
+    instance plot27 : plot_newline_1 { arg_group = 2 arg_text = "" }
+    instance plot28 : plot_add_1 { arg_group = 2 arg_b = 1 }
+    instance plot29 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot30 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 24 }
+    instance plot31 : plot_newline_1 { arg_group = 2 arg_text = " " }
+    instance plot32 : plot_end_row_1 { arg_group = 2 }
+    instance plot33 : plot_setup_loop_1 { arg_group = 3 arg_b = 8 arg_c = 4 arg_d = 783 }
+    instance plot34 : plot_loop_1 { arg_group = 3 arg_a = 7 arg_c = 8 arg_d = 9 }
+    instance plot35 : plot_print_decrement_1 { arg_group = 3 arg_c = 0 }
+    instance plot36 : plot_address_1 { arg_group = 3 arg_a = 4 }
+    instance plot37 : plot_text_1 { arg_group = 1 arg_text = " Mode" }
+    instance plot38 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 2 }
+    instance plot39 : plot_add_1 { arg_group = 1 arg_b = 2 }
+    instance plot40 : plot_text_1 { arg_group = 3 arg_text = "Pol" }
+    instance plot41 : plot_fuses_forward_1 { arg_group = 3 arg_a = 4 arg_d = 1 }
+    instance plot42 : plot_newline_1 { arg_group = 3 arg_text = "" }
+    instance plot43 : plot_add_1 { arg_group = 3 arg_b = 1 }
+    instance plot44 : plot_address_1 { arg_group = 3 arg_a = 0 }
+    instance plot45 : plot_fuses_forward_1 { arg_group = 3 arg_a = 0 arg_d = 24 }
+    instance plot46 : plot_newline_1 { arg_group = 3 arg_text = " " }
+    instance plot47 : plot_end_row_1 { arg_group = 3 }
+    plot_step plot48 { operation = end }
+    instances initial1 : initial_1 {
+        arg_first_fuse = [768, 769, 771, 772, 774, 775, 777, 778, 780, 781, 783, 784]
+        arg_value = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+    }
+    argument argument1 { }
+}
+
+device p12p10 : FAMILY_PAL_P12 {
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 490 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 20
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 10 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 12 }
+    instance input14 : input_supply_1 { arg_pin = 24 }
+    instances cell1 : cell_terms_none_none_2 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        arg_pin = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
+        arg_legacy_width = [40, 40, 40, 40, 40, 40, 40, 40, 40, 40]
+        arg_first_row_fuse = [480, 481, 482, 483, 484, 485, 486, 487, 488, 489]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 23 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 20 arg_c = 4 arg_d = 480 }
+    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 2 arg_d = 6 }
+    instance plot5 : plot_print_decrement_1 { arg_group = 1 arg_c = 0 }
+    instance plot6 : plot_address_1 { arg_group = 1 arg_a = 4 }
+    instance plot7 : plot_text_1 { arg_group = 1 arg_text = " Pol" }
+    instance plot8 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 1 }
+    instance plot9 : plot_newline_1 { arg_group = 1 arg_text = "" }
+    instance plot10 : plot_add_1 { arg_group = 1 arg_b = 1 }
+    instance plot11 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot12 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot13 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot14 : plot_end_row_1 { arg_group = 1 }
+    plot_step plot15 { operation = end }
+    argument argument1 { }
+}
+
+device p12l10lcc : FAMILY_PAL_P12 {
+    package { pins = 28 drawing_style = 4 }
+    power { ground = 14 supply = 28 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 480 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 20
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 10 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1, not_connected1, not_connected2, not_connected3,
+            not_connected4]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 16]
+        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 14 }
+    instance input14 : input_supply_1 { arg_pin = 28 }
+    instances input15 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
+        arg_pin = [1, 8, 15, 22]
+    }
+    instances cell1 : cell_terms_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        arg_pin = [27, 26, 25, 24, 23, 21, 20, 19, 16, 17]
+        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 27 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 20 arg_c = 0 arg_d = 0 }
+    instance plot4 : plot_if_equal_1 { arg_c = 2 }
+    instance plot5 : plot_set_1 { arg_group = 1 arg_b = 21 }
+    instance plot6 : plot_loop_1 { arg_group = 1 arg_a = 3 arg_c = 2 arg_d = 1 }
+    instance plot7 : plot_print_decrement_1 { arg_group = 1 arg_c = 1 }
+    instance plot8 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot9 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot10 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot11 : plot_end_row_1 { arg_group = 1 }
+    plot_step plot12 { operation = end }
+    argument argument1 { }
+}
+
+device p12l10mlcc : FAMILY_PAL_P12 {
+    package { pins = 28 drawing_style = 4 }
+    power { ground = 15 supply = 28 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 480 }
+    signature { }
+    compiler {
+        revision = 8
+        product_rows = 20
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 10 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1, not_connected1, not_connected2, not_connected3,
+            not_connected4]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 16]
+        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 15 }
+    instance input14 : input_supply_1 { arg_pin = 28 }
+    instances input15 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
+        arg_pin = [5, 8, 11, 19]
+    }
+    instances cell1 : cell_terms_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        arg_pin = [27, 26, 25, 24, 23, 22, 21, 20, 18, 17]
+        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 27 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 16 arg_c = 0 arg_d = 0 }
+    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 3 arg_c = 2 arg_d = 1 }
+    instance plot5 : plot_print_decrement_1 { arg_group = 1 arg_c = 1 }
+    instance plot6 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot7 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot8 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot9 : plot_end_row_1 { arg_group = 1 }
+    instance plot10 : plot_set_1 { arg_group = 2 arg_b = 18 }
+    instance plot11 : plot_setup_loop_1 { arg_group = 2 arg_b = 4 arg_c = 0 arg_d = 384 }
+    instance plot12 : plot_loop_1 { arg_group = 2 arg_a = 3 arg_c = 2 arg_d = 1 }
+    instance plot13 : plot_print_decrement_1 { arg_group = 2 arg_c = 1 }
+    instance plot14 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot15 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 24 }
+    instance plot16 : plot_newline_1 { arg_group = 2 arg_text = " " }
+    instance plot17 : plot_end_row_1 { arg_group = 2 }
+    plot_step plot18 { operation = end }
+    argument argument1 { }
+}
+
+device p12p10lcc : FAMILY_PAL_P12 {
+    package { pins = 28 drawing_style = 4 }
+    power { ground = 14 supply = 28 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 490 }
+    signature { }
+    compiler {
+        revision = 7
+        product_rows = 20
+        initial_term_capacity = 40
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 10 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
+            input10, input11, input12, ground1, supply1, not_connected1, not_connected2, not_connected3,
+            not_connected4]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        groups = [reserved]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
+            input11, input12]
+        arg_pin = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 16]
+        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
+    }
+    instance input13 : input_ground_1 { arg_pin = 14 }
+    instance input14 : input_supply_1 { arg_pin = 28 }
+    instances input15 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
+        arg_pin = [1, 8, 15, 22]
+    }
+    instances cell1 : cell_terms_none_none_2 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
+        arg_pin = [27, 26, 25, 24, 23, 21, 20, 19, 18, 17]
+        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
+        arg_legacy_width = [40, 40, 40, 40, 40, 40, 40, 40, 40, 40]
+        arg_first_row_fuse = [480, 481, 482, 483, 484, 485, 486, 487, 488, 489]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 27 }
+    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 20 arg_c = 4 arg_d = 480 }
+    instance plot4 : plot_if_equal_1 { arg_c = 0 }
+    instance plot5 : plot_set_1 { arg_group = 1 arg_b = 21 }
+    instance plot6 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 2 arg_d = 6 }
+    instance plot7 : plot_print_decrement_1 { arg_group = 1 arg_c = 0 }
+    instance plot8 : plot_address_1 { arg_group = 1 arg_a = 4 }
+    instance plot9 : plot_text_1 { arg_group = 1 arg_text = " Pol" }
+    instance plot10 : plot_fuses_forward_1 { arg_group = 1 arg_a = 4 arg_d = 1 }
+    instance plot11 : plot_newline_1 { arg_group = 1 arg_text = "" }
+    instance plot12 : plot_add_1 { arg_group = 1 arg_b = 1 }
+    instance plot13 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot14 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
+    instance plot15 : plot_newline_1 { arg_group = 1 arg_text = " " }
+    instance plot16 : plot_end_row_1 { arg_group = 1 }
+    plot_step plot17 { operation = end }
+    argument argument1 { }
+}

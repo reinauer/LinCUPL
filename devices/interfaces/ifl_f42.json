@@ -1,0 +1,7 @@
+{
+  "file": "ifl_f42.dev",
+  "devices": [
+    "f42va12",
+    "f42va12lcc"
+  ]
+}

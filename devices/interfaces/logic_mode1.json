@@ -1,0 +1,26 @@
+{
+  "file": "logic_mode1.dev",
+  "devices": [
+    "p1020g8",
+    "p1020p8",
+    "p20rs4",
+    "p20rs8",
+    "p20rs10",
+    "p20s10",
+    "p22ip6",
+    "p32r16",
+    "p64r32",
+    "p1020g8lcc",
+    "p1020p8lcc",
+    "p20rs10lcc",
+    "p20rs10mlcc",
+    "p20rs4lcc",
+    "p20rs4mlcc",
+    "p20rs8lcc",
+    "p20rs8mlcc",
+    "p20s10lcc",
+    "p20s10mlcc",
+    "p32r16lcc",
+    "p64r32pga"
+  ]
+}

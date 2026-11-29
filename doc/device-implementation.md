@@ -40,6 +40,13 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
+Native interface families cover the remaining 346 PAL, IFL and special logic
+entries. They retain programmable OR planes, register and latch functions,
+feedback links, selector encodings, initialization and plot programs. Existing
+compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
+preserve the archival images, including discrepancies between pin annotations,
+workspace capacities and physical counts; they do not silently repair them.
+
 PROM descriptions cover all fourteen address/data-width combinations. Their
 address inputs, data outputs, enable connections, programmer options and
 inactive operands are retained exactly. The fixed value 131072 in inactive
