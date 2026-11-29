@@ -7,7 +7,7 @@
  *
  * Supported are the GAL16V8 and GAL20V8 in their three modes, including
  * the CP power-down option, PALCE16V8HD, PAL26V12, GAL22V10 (also CP), ATF750
- * and ATF2500, GAL20XV10, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
+ * and ATF2500, GAL20XV10, GAL26CV12, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
  * PAL14L4/H4 and PAL16L2/H2 with an explicit device name.
  * ATF row sharing and clock routing are
  * decoded here into the existing combinational, D and T cell models.
@@ -129,6 +129,8 @@ static const struct {
     { 5893, 0, "g22v10", 0 },
     { 5892, 0, "g22v10", 0 },
     { 5828, 0, "g22v10", 0 },       /* 22V10 without the 64 signature fuses */
+    { 6432, 0, "g26cv12", 0 },
+    { 6368, 0, "g26cv12", 0 },
     { 14394, 28, "v750lcc", 0 },
     { 14435, 28, "v750blcc", 0 },
     { 14504, 28, "v750clcc", 0 },
@@ -603,7 +605,7 @@ static void choose_device(const char *jed_name, int strict)
             if (simple_pal_fuses(g_jed.nfuses))
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "simple PAL maps require a device name; L/H polarity is not encoded in the fuses");
-            snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, GAL20XV10, PALCE16V8HD, PAL26V12, GAL22V10, ATF750, ATF2500)",
+            snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, GAL20XV10, PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500)",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
         }
