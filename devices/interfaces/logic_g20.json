@@ -1,0 +1,21 @@
+{
+  "file": "logic_g20.dev",
+  "devices": [
+    "g20xv10",
+    "g20xv10i",
+    "g20xv10f",
+    "g20vp8",
+    "g20vp8s",
+    "g20vp8ma",
+    "g20vp8ms",
+    "g20ra10",
+    "g20ra10lcc",
+    "g20vp8lcc",
+    "g20vp8malcc",
+    "g20vp8mslcc",
+    "g20vp8slcc",
+    "g20xv10lcc",
+    "g20xv10flcc",
+    "g20xv10ilcc"
+  ]
+}

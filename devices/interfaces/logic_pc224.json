@@ -1,0 +1,7 @@
+{
+  "file": "logic_pc224.dev",
+  "devices": [
+    "pc224",
+    "pc224lcc"
+  ]
+}

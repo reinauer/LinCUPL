@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_GDS22 {
+    representation = interface
+
+    template input_feedback_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_config_first_fuse]
+        input input_feedback1 {
+            signal = arg_signal
+            pin = arg_pin
+            role = feedback
+            high = arg_high
+            low = 11
+            config_bits = 1
+            config_first_fuse = arg_config_first_fuse
+        }
+    }
+
+    template input_not_connected_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_not_connected1 { signal = arg_signal pin = arg_pin role = not_connected }
+    }
+
+    template cell_terms_none_none_1 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse, arg_first_row_fuse, arg_config_first_fuse]
+        product cell_terms_none_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 11
+            columns = 11
+            count = 1
+        }
+        output cell_terms_none_none2 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 5378
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            row_width = 2
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_terms_none_none3 {
+            products = arg_resource
+            pin = arg_pin
+            polarity = programmable_negative
+            select_value = 5376
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            row_width = 2
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+    }
+
+    template plot_set_1 {
+        parameters = [arg_a, arg_b]
+        plot_step plot_set1 { operation = set group = 1 text = " " a = arg_a b = arg_b }
+    }
+
+    template plot_setup_loop_1 {
+        parameters = [arg_group, arg_b]
+        plot_step plot_setup_loop1 { operation = setup_loop group = arg_group text = " " a = 5 b = arg_b }
+    }
+
+    template plot_if_equal_1 {
+        parameters = [arg_b]
+        plot_step plot_if_equal1 { operation = if_equal group = 1 a = 4 b = arg_b d = 1 }
+    }
+
+    template plot_address_1 {
+        parameters = [arg_group, arg_a]
+        plot_step plot_address1 { operation = address group = arg_group text = " " a = arg_a }
+    }
+
+    template plot_text_1 {
+        parameters = [arg_text]
+        plot_step plot_text1 { operation = text group = 1 text = arg_text }
+    }
+
+    template plot_fuses_forward_1 {
+        parameters = [arg_group, arg_a, arg_d]
+        plot_step plot_fuses_forward1 {
+            operation = fuses_forward
+            group = arg_group
+            text = "x-"
+            a = arg_a
+            c = 1
+            d = arg_d
+        }
+    }
+
+    template plot_newline_1 {
+        parameters = [arg_group, arg_text]
+        plot_step plot_newline1 { operation = newline group = arg_group text = arg_text a = 1 }
+    }
+
+    template plot_subtract_1 {
+        parameters = [arg_a, arg_c, arg_d]
+        plot_step plot_subtract1 { operation = subtract group = 1 a = arg_a b = 1 c = arg_c d = arg_d }
+    }
+
+    template plot_end_row_1 {
+        parameters = [arg_group, arg_d]
+        plot_step plot_end_row1 { operation = end_row group = arg_group text = " " d = arg_d }
+    }
+
+    template initial_1 {
+        parameters = [arg_first_fuse, arg_last_fuse, arg_value]
+        initialize initial1 { first_fuse = arg_first_fuse last_fuse = arg_last_fuse value = arg_value }
+    }
+}
+
+device gds22 : FAMILY_LOGIC_GDS22 {
+    package { pins = 28 }
+    power { ground = 21 supply = 7 }
+    compatibility { attribute_5 = 18 attribute_20 = 1 }
+    fuses { count = 219 }
+    signature { bits = 32 first_fuse = 121 }
+    compiler {
+        product_rows = 11
+        initial_term_capacity = 70
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { }
+    sequence { }
+    prom { data_width = 22 }
+    fitter { }
+    resources {
+        signals = [reserved, feedback1, feedback2, feedback3, feedback4, feedback5, feedback6,
+            feedback7, feedback8, feedback9, feedback10, feedback11, feedback12, feedback13, feedback14,
+            feedback15, feedback16, feedback17, feedback18, feedback19, feedback20, feedback21,
+            feedback22, clock1, supply1, ground1, not_connected1, not_connected2, not_connected3]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9,
+            logic10, logic11, logic12, logic13, logic14, logic15, logic16, logic17, logic18, logic19,
+            logic20, logic21, logic22]
+        groups = [reserved]
+    }
+    extension extension1 { name = "oe" function = oe }
+    extension extension2 { name = "d" function = d }
+    instances input1 : input_feedback_1 {
+        arg_signal = [feedback1, feedback2, feedback3, feedback4, feedback5, feedback6, feedback7,
+            feedback8, feedback9, feedback10, feedback11, feedback12, feedback13, feedback14,
+            feedback15, feedback16, feedback17, feedback18, feedback19, feedback20, feedback21,
+            feedback22]
+        arg_pin = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 26, 27, 28]
+        arg_high = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        arg_config_first_fuse = [196, 195, 194, 193, 192, 191, 190, 189, 188, 187, 186, 185, 184, 183,
+            182, 181, 180, 179, 178, 177, 176, 175]
+    }
+    input input23 { signal = clock1 pin = 18 role = clock }
+    input input24 { signal = supply1 pin = 7 role = supply }
+    input input25 { signal = ground1 pin = 21 role = ground }
+    instances input26 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2, not_connected3]
+        arg_pin = [4, 11, 25]
+    }
+    instances cell1 : cell_terms_none_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10,
+            logic11, logic12, logic13, logic14, logic15, logic16, logic17, logic18, logic19, logic20,
+            logic21, logic22]
+        arg_pin = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 26, 27, 28]
+        arg_first_fuse = [0, 11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 0, 11, 22, 33, 44, 55, 66, 77, 88, 99, 110]
+        arg_first_row_fuse = [174, 173, 172, 171, 170, 169, 168, 167, 166, 165, 164, 163, 162, 161, 160,
+            159, 158, 157, 156, 155, 154, 153]
+        arg_config_first_fuse = [218, 217, 216, 215, 214, 213, 212, 211, 210, 209, 208, 207, 206, 205,
+            204, 203, 202, 201, 200, 199, 198, 197]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    instances plot2 : plot_set_1 { arg_a = [4, 1, 2, 3] arg_b = [1, 174, 196, 218] }
+    instance plot6 : plot_setup_loop_1 { arg_group = 1 arg_b = 22 }
+    instance plot7 : plot_if_equal_1 { arg_b = 4 }
+    plot_step plot8 { operation = add group = 1 a = 4 b = 1 }
+    instance plot9 : plot_if_equal_1 { arg_b = 7 }
+    plot_step plot10 { operation = add group = 1 a = 4 b = 1 }
+    instance plot11 : plot_if_equal_1 { arg_b = 11 }
+    plot_step plot12 { operation = add group = 1 a = 4 b = 1 }
+    instance plot13 : plot_if_equal_1 { arg_b = 18 }
+    plot_step plot14 { operation = add group = 1 a = 4 b = 1 }
+    instance plot15 : plot_if_equal_1 { arg_b = 21 }
+    plot_step plot16 { operation = add group = 1 a = 4 b = 1 }
+    instance plot17 : plot_if_equal_1 { arg_b = 25 }
+    plot_step plot18 { operation = add group = 1 a = 4 b = 1 }
+    plot_step plot19 { operation = print_increment group = 1 text = "Pin #" a = 4 b = 1 }
+    instance plot20 : plot_address_1 { arg_group = 1 arg_a = 1 }
+    instance plot21 : plot_text_1 { arg_text = " C0" }
+    instance plot22 : plot_fuses_forward_1 { arg_group = 1 arg_a = 1 arg_d = 1 }
+    instance plot23 : plot_address_1 { arg_group = 1 arg_a = 2 }
+    instance plot24 : plot_text_1 { arg_text = " C1" }
+    instance plot25 : plot_fuses_forward_1 { arg_group = 1 arg_a = 2 arg_d = 1 }
+    instance plot26 : plot_address_1 { arg_group = 1 arg_a = 3 }
+    instance plot27 : plot_text_1 { arg_text = " C2" }
+    instance plot28 : plot_fuses_forward_1 { arg_group = 1 arg_a = 3 arg_d = 1 }
+    instance plot29 : plot_newline_1 { arg_group = 1 arg_text = "" }
+    instances plot30 : plot_subtract_1 { arg_a = [1, 3] arg_c = [2, 0] arg_d = [1, 0] }
+    instance plot32 : plot_end_row_1 { arg_group = 1 arg_d = 0 }
+    instance plot33 : plot_setup_loop_1 { arg_group = 2 arg_b = 11 }
+    instance plot34 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot35 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 11 }
+    instance plot36 : plot_newline_1 { arg_group = 2 arg_text = " " }
+    instance plot37 : plot_end_row_1 { arg_group = 2 arg_d = 11 }
+    plot_step plot38 { operation = end }
+    instances initial1 : initial_1 {
+        arg_first_fuse = [121, 153, 175, 197]
+        arg_last_fuse = [152, 174, 196, 218]
+        arg_value = [0, 1, 1, 1]
+    }
+    argument argument1 { }
+}

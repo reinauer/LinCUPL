@@ -1,0 +1,17 @@
+{
+  "file": "logic_mode2.dev",
+  "devices": [
+    "p16rsp4",
+    "p16rsp6",
+    "p16rsp8",
+    "p16sp8",
+    "p20rsp4",
+    "p20rsp6",
+    "p20rsp8",
+    "p20sp8",
+    "p20rsp4lcc",
+    "p20rsp6lcc",
+    "p20rsp8lcc",
+    "p20sp8lcc"
+  ]
+}

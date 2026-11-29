@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_F529 {
+    representation = interface
+
+    template input_unspecified_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_unspecified1 { signal = arg_signal pin = arg_pin high = arg_high low = arg_low }
+    }
+
+    template input_output_enable_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_output_enable1 { signal = arg_signal pin = arg_pin role = output_enable }
+    }
+
+    template cell_terms_none_1 {
+        parameters = [arg_resource, arg_pin, arg_first_fuse]
+        product cell_terms_none1 {
+            resource = arg_resource
+            pin = arg_pin
+            polarity = programmable
+            first_fuse = arg_first_fuse
+            legacy_width = 16
+            columns = 16
+            count = 1
+        }
+        output cell_terms_none2 { products = arg_resource pin = arg_pin polarity = negative active = yes }
+    }
+
+    template link_1 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = oe_term
+            group = arg_group
+            member = 1
+            source_pin = 1
+        }
+    }
+
+    template link_2 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 { source = arg_source pin = arg_pin group = arg_group }
+    }
+}
+
+device f529 : FAMILY_LOGIC_F529 {
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 128 }
+    signature { }
+    compiler {
+        product_rows = 8
+        initial_term_capacity = 70
+        array_slots = 9
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { output_enable_mode = 1 }
+    sequence { }
+    prom { data_width = 8 }
+    fitter { }
+    resources {
+        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8,
+            output_enable1, output_enable2, ground1, supply1]
+        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, unused9, unused10]
+        groups = [reserved, link1, link2]
+    }
+    instances input1 : input_unspecified_1 {
+        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8]
+        arg_pin = [2, 3, 4, 5, 6, 7, 8, 9]
+        arg_high = [0, 2, 4, 6, 8, 10, 12, 14]
+        arg_low = [1, 3, 5, 7, 9, 11, 13, 15]
+    }
+    instances input9 : input_output_enable_1 { arg_signal = [output_enable1, output_enable2] arg_pin = [1, 19] }
+    input input11 { signal = ground1 pin = 10 role = ground }
+    input input12 { signal = supply1 pin = 20 role = supply }
+    instances cell1 : cell_terms_none_1 {
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
+        arg_pin = [18, 17, 16, 15, 14, 13, 12, 11]
+        arg_first_fuse = [0, 16, 32, 48, 64, 80, 96, 112]
+    }
+    plot_step plot1 { operation = begin_fuses }
+    plot_step plot2 { operation = setup_loop group = 2 text = " " a = 8 b = 8 c = 1 }
+    plot_step plot3 { operation = address group = 2 text = " " a = 1 }
+    plot_step plot4 { operation = fuses_forward group = 2 text = "0HL-" a = 1 c = 2 d = 16 }
+    plot_step plot5 { operation = newline group = 2 text = " " a = 1 }
+    plot_step plot6 { operation = end_row group = 2 text = " " c = 1 d = 16 }
+    plot_step plot7 { operation = end }
+    instance link1 : link_1 { arg_source = product(unused9) arg_pin = 1 arg_group = link1 }
+    instances link2 : link_2 {
+        arg_source = [product(logic1), product(logic2), product(logic3), product(logic4)]
+        arg_pin = [18, 17, 16, 15]
+        arg_group = [link1, link1, link1, link1]
+    }
+    instance link6 : link_1 { arg_source = product(unused10) arg_pin = 19 arg_group = link2 }
+    instances link7 : link_2 {
+        arg_source = [product(logic5), product(logic6), product(logic7), product(logic8)]
+        arg_pin = [14, 13, 12, 11]
+        arg_group = [link2, link2, link2, link2]
+    }
+    argument argument1 { }
+}

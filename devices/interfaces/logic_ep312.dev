@@ -1,0 +1,5135 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_EP312 {
+    representation = interface
+
+    template input_clock_input_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_clock_input1 {
+            signal = arg_signal
+            pin = arg_pin
+            role = clock_input
+            high = arg_high
+            low = arg_low
+        }
+    }
+
+    template input_unspecified_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low, arg_config_first_fuse]
+        input input_unspecified1 {
+            signal = arg_signal
+            pin = arg_pin
+            function = dq
+            high = arg_high
+            low = arg_low
+            config_bits = 1
+            config_first_fuse = arg_config_first_fuse
+        }
+    }
+
+    template input_unspecified_2 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low, arg_config_first_fuse]
+        input input_unspecified1 {
+            signal = arg_signal
+            pin = arg_pin
+            function = lq
+            high = arg_high
+            low = arg_low
+            config_value = 1
+            config_bits = 1
+            config_first_fuse = arg_config_first_fuse
+        }
+    }
+
+    template input_unspecified_3 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_unspecified1 { signal = arg_signal pin = arg_pin high = arg_high low = arg_low }
+    }
+
+    template input_ground_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_ground1 { signal = arg_signal pin = arg_pin role = ground }
+    }
+
+    template input_supply_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_supply1 { signal = arg_signal pin = arg_pin role = supply }
+    }
+
+    template input_feedback_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_feedback1 { signal = arg_signal pin = arg_pin role = feedback high = arg_high low = arg_low }
+    }
+
+    template input_feedback_2 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_feedback1 {
+            signal = arg_signal
+            pin = arg_pin
+            function = io
+            role = feedback
+            high = arg_high
+            low = arg_low
+        }
+    }
+
+    template input_register_feedback_1 {
+        parameters = [arg_signal, arg_pin, arg_high, arg_low]
+        input input_register_feedback1 {
+            signal = arg_signal
+            pin = arg_pin
+            function = int
+            role = register_feedback
+            high = arg_high
+            low = arg_low
+        }
+    }
+
+    template input_register_feedback_2 {
+        parameters = [arg_signal, arg_pin, arg_variant, arg_high, arg_low]
+        input input_register_feedback1 {
+            signal = arg_signal
+            pin = arg_pin
+            role = register_feedback
+            variant = arg_variant
+            high = arg_high
+            low = arg_low
+        }
+    }
+
+    template cell_none_none_d_d_1 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse, arg_config_first_fuse]
+        output cell_none_none_d_d1 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d2 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d3 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_positive
+            select_value = 5
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d4 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_negative
+            select_value = 4
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d5 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_positive
+            select_value = 5
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d6 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_negative
+            select_value = 4
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+    }
+
+    template cell_d_d_t_t_1 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse, arg_config_first_fuse]
+        output cell_d_d_t_t1 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_positive
+            select_value = 5
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t2 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_negative
+            select_value = 4
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t3 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_positive
+            select_value = 5
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t4 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_negative
+            select_value = 4
+            config_value = 1
+            first_row_fuse = arg_first_row_fuse
+            config_first_fuse = arg_config_first_fuse
+            legacy_width = 3
+            row_width = 3
+            config_bits = 1
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t5 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t6 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+    }
+
+    template cell_terms_1 {
+        parameters = [arg_resource, arg_first_fuse]
+        product cell_terms1 {
+            resource = arg_resource
+            polarity = control
+            first_fuse = arg_first_fuse
+            legacy_width = 68
+            columns = 68
+            count = 8
+        }
+    }
+
+    template cell_oe_1 {
+        parameters = [arg_products, arg_pin]
+        output cell_oe1 {
+            products = arg_products
+            pin = arg_pin
+            function = oe
+            polarity = control
+            default_rule = 2
+        }
+    }
+
+    template cell_terms_2 {
+        parameters = [arg_resource, arg_first_fuse]
+        product cell_terms1 {
+            resource = arg_resource
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 68
+            columns = 68
+            count = 2
+        }
+    }
+
+    template cell_ap_1 {
+        parameters = [arg_products, arg_pin]
+        output cell_ap1 {
+            products = arg_products
+            pin = arg_pin
+            function = ap
+            polarity = control
+            default_rule = 3
+        }
+    }
+
+    template cell_ck_1 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse]
+        output cell_ck1 {
+            products = arg_products
+            pin = arg_pin
+            function = ck
+            polarity = control
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+        }
+    }
+
+    template cell_ar_1 {
+        parameters = [arg_products, arg_pin]
+        output cell_ar1 {
+            products = arg_products
+            pin = arg_pin
+            function = ar
+            polarity = control
+            default_rule = 3
+        }
+    }
+
+    template cell_ckmux_1 {
+        parameters = [arg_products, arg_pin, arg_pair_first_fuse]
+        output cell_ckmux1 {
+            products = arg_products
+            pin = arg_pin
+            function = ckmux
+            polarity = control
+            pair_first_fuse = arg_pair_first_fuse
+            pair_bits = 1
+        }
+    }
+
+    template cell_terms_3 {
+        parameters = [arg_resource, arg_first_fuse]
+        product cell_terms1 {
+            resource = arg_resource
+            polarity = negative
+            first_fuse = arg_first_fuse
+            legacy_width = 68
+            columns = 68
+            count = 1
+        }
+    }
+
+    template cell_le_1 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse]
+        output cell_le1 {
+            products = arg_products
+            pin = arg_pin
+            function = le
+            polarity = control
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            row_width = 1
+        }
+    }
+
+    template cell_lemux_1 {
+        parameters = [arg_products, arg_pin, arg_pair_first_fuse]
+        output cell_lemux1 {
+            products = arg_products
+            pin = arg_pin
+            function = lemux
+            polarity = control
+            pair_first_fuse = arg_pair_first_fuse
+            pair_bits = 1
+        }
+    }
+
+    template plot_set_1 {
+        parameters = [arg_group, arg_a, arg_b]
+        plot_step plot_set1 { operation = set group = arg_group text = " " a = arg_a b = arg_b }
+    }
+
+    template plot_setup_loop_1 {
+        parameters = [arg_group, arg_b, arg_d]
+        plot_step plot_setup_loop1 {
+            operation = setup_loop
+            group = arg_group
+            text = " "
+            a = 1
+            b = arg_b
+            d = arg_d
+        }
+    }
+
+    template plot_print_increment_1 {
+        parameters = [arg_group, arg_text, arg_a]
+        plot_step plot_print_increment1 {
+            operation = print_increment
+            group = arg_group
+            text = arg_text
+            a = arg_a
+            b = 1
+        }
+    }
+
+    template plot_address_1 {
+        parameters = [arg_group, arg_a]
+        plot_step plot_address1 { operation = address group = arg_group text = " " a = arg_a }
+    }
+
+    template plot_text_1 {
+        parameters = [arg_group, arg_text]
+        plot_step plot_text1 { operation = text group = arg_group text = arg_text }
+    }
+
+    template plot_fuses_forward_1 {
+        parameters = [arg_group, arg_a, arg_d]
+        plot_step plot_fuses_forward1 {
+            operation = fuses_forward
+            group = arg_group
+            text = "x-"
+            a = arg_a
+            c = 1
+            d = arg_d
+        }
+    }
+
+    template plot_newline_1 {
+        parameters = [arg_group]
+        plot_step plot_newline1 { operation = newline group = arg_group text = " " a = 1 }
+    }
+
+    template plot_subtract_1 {
+        parameters = [arg_a]
+        plot_step plot_subtract1 { operation = subtract group = 1 text = " " a = arg_a b = 1 }
+    }
+
+    template plot_end_row_1 {
+        parameters = [arg_group]
+        plot_step plot_end_row1 { operation = end_row group = arg_group text = " " d = 68 }
+    }
+
+    template plot_loop_1 {
+        parameters = [arg_d]
+        plot_step plot_loop1 { operation = loop group = 2 text = " " a = 3 c = 16 d = arg_d }
+    }
+
+    template plot_add_1 {
+        parameters = [arg_group, arg_a, arg_b]
+        plot_step plot_add1 { operation = add group = arg_group text = " " a = arg_a b = arg_b }
+    }
+
+    template plot_if_equal_1 {
+        parameters = [arg_group, arg_a, arg_b]
+        plot_step plot_if_equal1 {
+            operation = if_equal
+            group = arg_group
+            text = " "
+            a = arg_a
+            b = arg_b
+            d = arg_group
+        }
+    }
+
+    template initial_1 {
+        parameters = [arg_first_fuse, arg_last_fuse, arg_value]
+        initialize initial1 { first_fuse = arg_first_fuse last_fuse = arg_last_fuse value = arg_value }
+    }
+
+    template link_1 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = ar
+            group = arg_group
+            member = 1
+            compiler_link = yes
+        }
+    }
+
+    template link_2 {
+        parameters = [arg_source, arg_pin, arg_group, arg_compiler_link]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = d
+            group = arg_group
+            compiler_link = arg_compiler_link
+        }
+    }
+
+    template link_3 {
+        parameters = [arg_source, arg_pin, arg_group, arg_compiler_link]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = t
+            group = arg_group
+            compiler_link = arg_compiler_link
+        }
+    }
+
+    template link_4 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = ap
+            group = arg_group
+            member = 1
+            compiler_link = yes
+        }
+    }
+
+    template link_5 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = oe
+            group = arg_group
+            member = 1
+            compiler_link = yes
+        }
+    }
+
+    template link_6 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 { source = arg_source pin = arg_pin group = arg_group compiler_link = yes }
+    }
+
+    template link_7 {
+        parameters = [arg_source, arg_pin, arg_group, arg_source_pin]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = ck
+            group = arg_group
+            member = 1
+            source_pin = arg_source_pin
+        }
+    }
+
+    template link_8 {
+        parameters = [arg_source, arg_pin, arg_group, arg_source_pin]
+        connection link1 {
+            source = arg_source
+            pin = arg_pin
+            function = le
+            group = arg_group
+            member = 1
+            source_pin = arg_source_pin
+        }
+    }
+
+    template link_9 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 { source = arg_source pin = arg_pin function = dq group = arg_group source_pin = 1 }
+    }
+
+    template link_10 {
+        parameters = [arg_source, arg_pin, arg_group]
+        connection link1 { source = arg_source pin = arg_pin function = lq group = arg_group source_pin = 1 }
+    }
+
+    template input_not_connected_1 {
+        parameters = [arg_signal, arg_pin]
+        input input_not_connected1 { signal = arg_signal pin = arg_pin role = not_connected }
+    }
+
+    template cell_none_none_d_d_2 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse, arg_first_row_fuse3]
+        output cell_none_none_d_d1 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d2 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d3 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_positive
+            select_value = 1026
+            first_row_fuse = arg_first_row_fuse3
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d4 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_negative
+            select_value = 1024
+            first_row_fuse = arg_first_row_fuse3
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d5 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_positive
+            select_value = 1027
+            first_row_fuse = arg_first_row_fuse3
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_none_none_d_d6 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_negative
+            select_value = 1025
+            first_row_fuse = arg_first_row_fuse3
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+    }
+
+    template cell_d_d_t_t_2 {
+        parameters = [arg_products, arg_pin, arg_first_row_fuse, arg_first_row_fuse5]
+        output cell_d_d_t_t1 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_positive
+            select_value = 1026
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t2 {
+            products = arg_products
+            pin = arg_pin
+            function = d
+            polarity = programmable_negative
+            select_value = 1024
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t3 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_positive
+            select_value = 1027
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t4 {
+            products = arg_products
+            pin = arg_pin
+            function = t
+            polarity = programmable_negative
+            select_value = 1025
+            first_row_fuse = arg_first_row_fuse
+            legacy_width = 2
+            row_width = 2
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t5 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_positive
+            select_value = 1
+            first_row_fuse = arg_first_row_fuse5
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+        output cell_d_d_t_t6 {
+            products = arg_products
+            pin = arg_pin
+            polarity = programmable_negative
+            first_row_fuse = arg_first_row_fuse5
+            legacy_width = 3
+            row_width = 3
+            has_default = yes
+            sharing_mode = 1
+            active = yes
+        }
+    }
+}
+
+device ep312 : FAMILY_LOGIC_EP312 {
+    package { pins = 24 internal_nodes = 12 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_5 = 1 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 13713 }
+    signature { }
+    compiler {
+        revision = 7
+        register_resources = 34
+        clocked_resources = 12
+        product_rows = 200
+        initial_term_capacity = 240
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 36
+        download = jedec
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 12 }
+    fitter { }
+    resources {
+        signals = [reserved, clock_input1, input1, input2, input3, input4, input5, input6, clock_input2,
+            input7, input8, ground1, supply1, feedback1, register_feedback1, feedback2,
+            register_feedback2, feedback3, register_feedback3, feedback4, register_feedback4, feedback5,
+            register_feedback5, feedback6, register_feedback6, feedback7, register_feedback7, feedback8,
+            register_feedback8, feedback9, register_feedback9, feedback10, register_feedback10,
+            feedback11, register_feedback11, feedback12, register_feedback12]
+        products = [reserved, logic1, oe1, ap1, ck1, ar1, ckmux1, logic2, oe2, ap2, ck2, ar2, ckmux2,
+            logic3, oe3, ap3, ck3, ar3, ckmux3, logic4, oe4, ap4, ck4, ar4, ckmux4, logic5, oe5, ap5,
+            ck5, ar5, ckmux5, logic6, oe6, ap6, ck6, ar6, ckmux6, logic7, oe7, ap7, ck7, ar7, ckmux7,
+            logic8, oe8, ap8, ck8, ar8, ckmux8, logic9, oe9, ap9, ck9, ar9, ckmux9, logic10, oe10, ap10,
+            ck10, ar10, ckmux10, logic11, oe11, ap11, ck11, ar11, ckmux11, logic12, oe12, ap12, ck12,
+            ar12, ckmux12, ck13, le1, ckmux13, lemux1, ck14, le2, ckmux14, lemux2, ck15, le3, ckmux15,
+            lemux3, ck16, le4, ckmux16, lemux4, ck17, le5, ckmux17, lemux5, ck18, le6, ckmux18, lemux6,
+            ck19, le7, ckmux19, lemux7, ck20, le8, ckmux20, lemux8]
+        groups = [reserved, link1, link2, link3, link4, link5, link6, link7, link8, link9, link10,
+            link11, link12, link13, link14, link15, link16, link17, link18, link19, link20, link21,
+            link22, link23, link24, link25, link26, link27, link28, link29, link30, link31, link32,
+            link33, link34, link35, link36, link37, link38, link39, link40, link41, link42, link43,
+            link44, link45, link46, link47, link48, link49, link50, link51, link52, link53, link54,
+            link55, link56, link57, link58, link59, link60, link61, link62, link63, link64, link65,
+            link66, link67, link68, link69, link70, link71, link72, link73, link74, link75, link76,
+            link77, link78, link79, link80, link81, link82, link83, link84, link85, link86, link87,
+            link88, link89, link90, link91, link92]
+    }
+    extension extension1 { name = "d" function = d }
+    extension extension2 { name = "t" function = t }
+    extension extension3 { name = "dq" function = dq }
+    extension extension4 { name = "lq" function = lq }
+    extension extension5 { name = "ck" function = ck }
+    extension extension6 { name = "le" function = le }
+    extension extension7 { name = "ar" function = ar }
+    extension extension8 { name = "ap" function = ap }
+    extension extension9 { name = "int" function = int }
+    extension extension10 { name = "oe" function = oe }
+    extension extension11 { name = "ckmux" function = ckmux }
+    extension extension12 { name = "io" function = io }
+    extension extension13 { name = "lemux" function = lemux }
+    instance input1 : input_clock_input_1 { arg_signal = clock_input1 arg_pin = 1 arg_high = 1 arg_low = 0 }
+    instance input2 : input_unspecified_1 {
+        arg_signal = input1
+        arg_pin = 5
+        arg_high = 3
+        arg_low = 2
+        arg_config_first_fuse = 13709
+    }
+    instance input3 : input_unspecified_2 {
+        arg_signal = input1
+        arg_pin = 5
+        arg_high = 3
+        arg_low = 2
+        arg_config_first_fuse = 13709
+    }
+    instance input4 : input_unspecified_3 { arg_signal = input1 arg_pin = 5 arg_high = 3 arg_low = 2 }
+    instance input5 : input_unspecified_1 {
+        arg_signal = input2
+        arg_pin = 6
+        arg_high = 5
+        arg_low = 4
+        arg_config_first_fuse = 13708
+    }
+    instance input6 : input_unspecified_2 {
+        arg_signal = input2
+        arg_pin = 6
+        arg_high = 5
+        arg_low = 4
+        arg_config_first_fuse = 13708
+    }
+    instance input7 : input_unspecified_3 { arg_signal = input2 arg_pin = 6 arg_high = 5 arg_low = 4 }
+    instance input8 : input_unspecified_1 {
+        arg_signal = input3
+        arg_pin = 7
+        arg_high = 7
+        arg_low = 6
+        arg_config_first_fuse = 13707
+    }
+    instance input9 : input_unspecified_2 {
+        arg_signal = input3
+        arg_pin = 7
+        arg_high = 7
+        arg_low = 6
+        arg_config_first_fuse = 13707
+    }
+    instance input10 : input_unspecified_3 { arg_signal = input3 arg_pin = 7 arg_high = 7 arg_low = 6 }
+    instance input11 : input_unspecified_1 {
+        arg_signal = input4
+        arg_pin = 8
+        arg_high = 9
+        arg_low = 8
+        arg_config_first_fuse = 13706
+    }
+    instance input12 : input_unspecified_2 {
+        arg_signal = input4
+        arg_pin = 8
+        arg_high = 9
+        arg_low = 8
+        arg_config_first_fuse = 13706
+    }
+    instance input13 : input_unspecified_3 { arg_signal = input4 arg_pin = 8 arg_high = 9 arg_low = 8 }
+    instance input14 : input_unspecified_1 {
+        arg_signal = input5
+        arg_pin = 9
+        arg_high = 11
+        arg_low = 10
+        arg_config_first_fuse = 13705
+    }
+    instance input15 : input_unspecified_2 {
+        arg_signal = input5
+        arg_pin = 9
+        arg_high = 11
+        arg_low = 10
+        arg_config_first_fuse = 13705
+    }
+    instance input16 : input_unspecified_3 { arg_signal = input5 arg_pin = 9 arg_high = 11 arg_low = 10 }
+    instance input17 : input_unspecified_1 {
+        arg_signal = input6
+        arg_pin = 10
+        arg_high = 13
+        arg_low = 12
+        arg_config_first_fuse = 13704
+    }
+    instance input18 : input_unspecified_2 {
+        arg_signal = input6
+        arg_pin = 10
+        arg_high = 13
+        arg_low = 12
+        arg_config_first_fuse = 13704
+    }
+    instance input19 : input_unspecified_3 { arg_signal = input6 arg_pin = 10 arg_high = 13 arg_low = 12 }
+    instance input20 : input_clock_input_1 { arg_signal = clock_input2 arg_pin = 13 arg_high = 15 arg_low = 14 }
+    instance input21 : input_unspecified_1 {
+        arg_signal = input7
+        arg_pin = 3
+        arg_high = 17
+        arg_low = 16
+        arg_config_first_fuse = 13711
+    }
+    instance input22 : input_unspecified_2 {
+        arg_signal = input7
+        arg_pin = 3
+        arg_high = 17
+        arg_low = 16
+        arg_config_first_fuse = 13711
+    }
+    instance input23 : input_unspecified_3 { arg_signal = input7 arg_pin = 3 arg_high = 17 arg_low = 16 }
+    instance input24 : input_unspecified_1 {
+        arg_signal = input8
+        arg_pin = 4
+        arg_high = 19
+        arg_low = 18
+        arg_config_first_fuse = 13710
+    }
+    instance input25 : input_unspecified_2 {
+        arg_signal = input8
+        arg_pin = 4
+        arg_high = 19
+        arg_low = 18
+        arg_config_first_fuse = 13710
+    }
+    instance input26 : input_unspecified_3 { arg_signal = input8 arg_pin = 4 arg_high = 19 arg_low = 18 }
+    instance input27 : input_ground_1 { arg_signal = ground1 arg_pin = 12 }
+    instance input28 : input_supply_1 { arg_signal = supply1 arg_pin = 24 }
+    instance input29 : input_feedback_1 { arg_signal = feedback1 arg_pin = 2 arg_high = 45 arg_low = 44 }
+    instance input30 : input_feedback_2 { arg_signal = feedback1 arg_pin = 2 arg_high = 45 arg_low = 44 }
+    instance input31 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 2 arg_high = 21 arg_low = 20 }
+    instances input32 : input_register_feedback_2 {
+        arg_signal = [feedback1, feedback1, register_feedback1, register_feedback1, register_feedback1]
+        arg_pin = [2, 2, 25, 25, 25]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [21, 21, 21, 21, 21]
+        arg_low = [20, 20, 20, 20, 20]
+    }
+    instance input37 : input_feedback_1 { arg_signal = feedback2 arg_pin = 11 arg_high = 47 arg_low = 46 }
+    instance input38 : input_feedback_2 { arg_signal = feedback2 arg_pin = 11 arg_high = 47 arg_low = 46 }
+    instance input39 : input_register_feedback_1 {
+        arg_signal = feedback2
+        arg_pin = 11
+        arg_high = 23
+        arg_low = 22
+    }
+    instances input40 : input_register_feedback_2 {
+        arg_signal = [feedback2, feedback2, register_feedback2, register_feedback2, register_feedback2]
+        arg_pin = [11, 11, 26, 26, 26]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [23, 23, 23, 23, 23]
+        arg_low = [22, 22, 22, 22, 22]
+    }
+    instance input45 : input_feedback_1 { arg_signal = feedback3 arg_pin = 14 arg_high = 49 arg_low = 48 }
+    instance input46 : input_feedback_2 { arg_signal = feedback3 arg_pin = 14 arg_high = 49 arg_low = 48 }
+    instance input47 : input_register_feedback_1 {
+        arg_signal = feedback3
+        arg_pin = 14
+        arg_high = 25
+        arg_low = 24
+    }
+    instances input48 : input_register_feedback_2 {
+        arg_signal = [feedback3, feedback3, register_feedback3, register_feedback3, register_feedback3]
+        arg_pin = [14, 14, 27, 27, 27]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [25, 25, 25, 25, 25]
+        arg_low = [24, 24, 24, 24, 24]
+    }
+    instance input53 : input_feedback_1 { arg_signal = feedback4 arg_pin = 15 arg_high = 51 arg_low = 50 }
+    instance input54 : input_feedback_2 { arg_signal = feedback4 arg_pin = 15 arg_high = 51 arg_low = 50 }
+    instance input55 : input_register_feedback_1 {
+        arg_signal = feedback4
+        arg_pin = 15
+        arg_high = 27
+        arg_low = 26
+    }
+    instances input56 : input_register_feedback_2 {
+        arg_signal = [feedback4, feedback4, register_feedback4, register_feedback4, register_feedback4]
+        arg_pin = [15, 15, 28, 28, 28]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [27, 27, 27, 27, 27]
+        arg_low = [26, 26, 26, 26, 26]
+    }
+    instance input61 : input_feedback_1 { arg_signal = feedback5 arg_pin = 16 arg_high = 53 arg_low = 52 }
+    instance input62 : input_feedback_2 { arg_signal = feedback5 arg_pin = 16 arg_high = 53 arg_low = 52 }
+    instance input63 : input_register_feedback_1 {
+        arg_signal = feedback5
+        arg_pin = 16
+        arg_high = 29
+        arg_low = 28
+    }
+    instances input64 : input_register_feedback_2 {
+        arg_signal = [feedback5, feedback5, register_feedback5, register_feedback5, register_feedback5]
+        arg_pin = [16, 16, 29, 29, 29]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [29, 29, 29, 29, 29]
+        arg_low = [28, 28, 28, 28, 28]
+    }
+    instance input69 : input_feedback_1 { arg_signal = feedback6 arg_pin = 17 arg_high = 55 arg_low = 54 }
+    instance input70 : input_feedback_2 { arg_signal = feedback6 arg_pin = 17 arg_high = 55 arg_low = 54 }
+    instance input71 : input_register_feedback_1 {
+        arg_signal = feedback6
+        arg_pin = 17
+        arg_high = 31
+        arg_low = 30
+    }
+    instances input72 : input_register_feedback_2 {
+        arg_signal = [feedback6, feedback6, register_feedback6, register_feedback6, register_feedback6]
+        arg_pin = [17, 17, 30, 30, 30]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [31, 31, 31, 31, 31]
+        arg_low = [30, 30, 30, 30, 30]
+    }
+    instance input77 : input_feedback_1 { arg_signal = feedback7 arg_pin = 18 arg_high = 57 arg_low = 56 }
+    instance input78 : input_feedback_2 { arg_signal = feedback7 arg_pin = 18 arg_high = 57 arg_low = 56 }
+    instance input79 : input_register_feedback_1 {
+        arg_signal = feedback7
+        arg_pin = 18
+        arg_high = 33
+        arg_low = 32
+    }
+    instances input80 : input_register_feedback_2 {
+        arg_signal = [feedback7, feedback7, register_feedback7, register_feedback7, register_feedback7]
+        arg_pin = [18, 18, 31, 31, 31]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [33, 33, 33, 33, 33]
+        arg_low = [32, 32, 32, 32, 32]
+    }
+    instance input85 : input_feedback_1 { arg_signal = feedback8 arg_pin = 19 arg_high = 59 arg_low = 58 }
+    instance input86 : input_feedback_2 { arg_signal = feedback8 arg_pin = 19 arg_high = 59 arg_low = 58 }
+    instance input87 : input_register_feedback_1 {
+        arg_signal = feedback8
+        arg_pin = 19
+        arg_high = 35
+        arg_low = 34
+    }
+    instances input88 : input_register_feedback_2 {
+        arg_signal = [feedback8, feedback8, register_feedback8, register_feedback8, register_feedback8]
+        arg_pin = [19, 19, 32, 32, 32]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [35, 35, 35, 35, 35]
+        arg_low = [34, 34, 34, 34, 34]
+    }
+    instance input93 : input_feedback_1 { arg_signal = feedback9 arg_pin = 20 arg_high = 61 arg_low = 60 }
+    instance input94 : input_feedback_2 { arg_signal = feedback9 arg_pin = 20 arg_high = 61 arg_low = 60 }
+    instance input95 : input_register_feedback_1 {
+        arg_signal = feedback9
+        arg_pin = 20
+        arg_high = 37
+        arg_low = 36
+    }
+    instances input96 : input_register_feedback_2 {
+        arg_signal = [feedback9, feedback9, register_feedback9, register_feedback9, register_feedback9]
+        arg_pin = [20, 20, 33, 33, 33]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [37, 37, 37, 37, 37]
+        arg_low = [36, 36, 36, 36, 36]
+    }
+    instance input101 : input_feedback_1 { arg_signal = feedback10 arg_pin = 21 arg_high = 63 arg_low = 62 }
+    instance input102 : input_feedback_2 { arg_signal = feedback10 arg_pin = 21 arg_high = 63 arg_low = 62 }
+    instance input103 : input_register_feedback_1 {
+        arg_signal = feedback10
+        arg_pin = 21
+        arg_high = 39
+        arg_low = 38
+    }
+    instances input104 : input_register_feedback_2 {
+        arg_signal = [feedback10, feedback10, register_feedback10, register_feedback10, register_feedback10]
+        arg_pin = [21, 21, 34, 34, 34]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [39, 39, 39, 39, 39]
+        arg_low = [38, 38, 38, 38, 38]
+    }
+    instance input109 : input_feedback_1 { arg_signal = feedback11 arg_pin = 22 arg_high = 65 arg_low = 64 }
+    instance input110 : input_feedback_2 { arg_signal = feedback11 arg_pin = 22 arg_high = 65 arg_low = 64 }
+    instance input111 : input_register_feedback_1 {
+        arg_signal = feedback11
+        arg_pin = 22
+        arg_high = 41
+        arg_low = 40
+    }
+    instances input112 : input_register_feedback_2 {
+        arg_signal = [feedback11, feedback11, register_feedback11, register_feedback11, register_feedback11]
+        arg_pin = [22, 22, 35, 35, 35]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [41, 41, 41, 41, 41]
+        arg_low = [40, 40, 40, 40, 40]
+    }
+    instance input117 : input_feedback_1 { arg_signal = feedback12 arg_pin = 23 arg_high = 67 arg_low = 66 }
+    instance input118 : input_feedback_2 { arg_signal = feedback12 arg_pin = 23 arg_high = 67 arg_low = 66 }
+    instance input119 : input_register_feedback_1 {
+        arg_signal = feedback12
+        arg_pin = 23
+        arg_high = 43
+        arg_low = 42
+    }
+    instances input120 : input_register_feedback_2 {
+        arg_signal = [feedback12, feedback12, register_feedback12, register_feedback12, register_feedback12]
+        arg_pin = [23, 23, 36, 36, 36]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [43, 43, 43, 43, 43]
+        arg_low = [42, 42, 42, 42, 42]
+    }
+    instance cell1 : cell_none_none_d_d_1 {
+        arg_products = logic1
+        arg_pin = 11
+        arg_first_row_fuse = 13605
+        arg_config_first_fuse = 13600
+    }
+    instance cell2 : cell_d_d_t_t_1 {
+        arg_products = logic1
+        arg_pin = 26
+        arg_first_row_fuse = 13605
+        arg_config_first_fuse = 13600
+    }
+    instance cell3 : cell_terms_1 { arg_resource = logic1 arg_first_fuse = 0 }
+    instance cell4 : cell_oe_1 { arg_products = oe1 arg_pin = 11 }
+    instance cell5 : cell_terms_2 { arg_resource = oe1 arg_first_fuse = 544 }
+    instances cell6 : cell_ap_1 { arg_products = [ap1, ap1] arg_pin = [11, 26] }
+    instance cell8 : cell_terms_2 { arg_resource = ap1 arg_first_fuse = 680 }
+    instances cell9 : cell_ck_1 {
+        arg_products = [ck1, ck1]
+        arg_pin = [11, 26]
+        arg_first_row_fuse = [13606, 13606]
+    }
+    instance cell11 : cell_terms_2 { arg_resource = ck1 arg_first_fuse = 816 }
+    instances cell12 : cell_ar_1 { arg_products = [ar1, ar1] arg_pin = [11, 26] }
+    instance cell14 : cell_terms_2 { arg_resource = ar1 arg_first_fuse = 952 }
+    instances cell15 : cell_ckmux_1 {
+        arg_products = [ckmux1, ckmux1]
+        arg_pin = [11, 26]
+        arg_pair_first_fuse = [13606, 13606]
+    }
+    instance cell17 : cell_terms_2 { arg_resource = ckmux1 arg_first_fuse = 14000 }
+    instance cell18 : cell_none_none_d_d_1 {
+        arg_products = logic2
+        arg_pin = 14
+        arg_first_row_fuse = 13613
+        arg_config_first_fuse = 13608
+    }
+    instance cell19 : cell_d_d_t_t_1 {
+        arg_products = logic2
+        arg_pin = 27
+        arg_first_row_fuse = 13613
+        arg_config_first_fuse = 13608
+    }
+    instance cell20 : cell_terms_1 { arg_resource = logic2 arg_first_fuse = 1088 }
+    instance cell21 : cell_oe_1 { arg_products = oe2 arg_pin = 14 }
+    instance cell22 : cell_terms_2 { arg_resource = oe2 arg_first_fuse = 1632 }
+    instances cell23 : cell_ap_1 { arg_products = [ap2, ap2] arg_pin = [14, 27] }
+    instance cell25 : cell_terms_2 { arg_resource = ap2 arg_first_fuse = 1768 }
+    instances cell26 : cell_ck_1 {
+        arg_products = [ck2, ck2]
+        arg_pin = [14, 27]
+        arg_first_row_fuse = [13614, 13614]
+    }
+    instance cell28 : cell_terms_2 { arg_resource = ck2 arg_first_fuse = 1904 }
+    instances cell29 : cell_ar_1 { arg_products = [ar2, ar2] arg_pin = [14, 27] }
+    instance cell31 : cell_terms_2 { arg_resource = ar2 arg_first_fuse = 2040 }
+    instances cell32 : cell_ckmux_1 {
+        arg_products = [ckmux2, ckmux2]
+        arg_pin = [14, 27]
+        arg_pair_first_fuse = [13614, 13614]
+    }
+    instance cell34 : cell_terms_2 { arg_resource = ckmux2 arg_first_fuse = 14000 }
+    instance cell35 : cell_none_none_d_d_1 {
+        arg_products = logic3
+        arg_pin = 15
+        arg_first_row_fuse = 13621
+        arg_config_first_fuse = 13616
+    }
+    instance cell36 : cell_d_d_t_t_1 {
+        arg_products = logic3
+        arg_pin = 28
+        arg_first_row_fuse = 13621
+        arg_config_first_fuse = 13616
+    }
+    instance cell37 : cell_terms_1 { arg_resource = logic3 arg_first_fuse = 2176 }
+    instance cell38 : cell_oe_1 { arg_products = oe3 arg_pin = 15 }
+    instance cell39 : cell_terms_2 { arg_resource = oe3 arg_first_fuse = 2720 }
+    instances cell40 : cell_ap_1 { arg_products = [ap3, ap3] arg_pin = [15, 28] }
+    instance cell42 : cell_terms_2 { arg_resource = ap3 arg_first_fuse = 2856 }
+    instances cell43 : cell_ck_1 {
+        arg_products = [ck3, ck3]
+        arg_pin = [15, 28]
+        arg_first_row_fuse = [13622, 13622]
+    }
+    instance cell45 : cell_terms_2 { arg_resource = ck3 arg_first_fuse = 2992 }
+    instances cell46 : cell_ar_1 { arg_products = [ar3, ar3] arg_pin = [15, 28] }
+    instance cell48 : cell_terms_2 { arg_resource = ar3 arg_first_fuse = 3128 }
+    instances cell49 : cell_ckmux_1 {
+        arg_products = [ckmux3, ckmux3]
+        arg_pin = [15, 28]
+        arg_pair_first_fuse = [13622, 13622]
+    }
+    instance cell51 : cell_terms_2 { arg_resource = ckmux3 arg_first_fuse = 14000 }
+    instance cell52 : cell_none_none_d_d_1 {
+        arg_products = logic4
+        arg_pin = 16
+        arg_first_row_fuse = 13629
+        arg_config_first_fuse = 13624
+    }
+    instance cell53 : cell_d_d_t_t_1 {
+        arg_products = logic4
+        arg_pin = 29
+        arg_first_row_fuse = 13629
+        arg_config_first_fuse = 13624
+    }
+    instance cell54 : cell_terms_1 { arg_resource = logic4 arg_first_fuse = 3264 }
+    instance cell55 : cell_oe_1 { arg_products = oe4 arg_pin = 16 }
+    instance cell56 : cell_terms_2 { arg_resource = oe4 arg_first_fuse = 3808 }
+    instances cell57 : cell_ap_1 { arg_products = [ap4, ap4] arg_pin = [16, 29] }
+    instance cell59 : cell_terms_2 { arg_resource = ap4 arg_first_fuse = 3944 }
+    instances cell60 : cell_ck_1 {
+        arg_products = [ck4, ck4]
+        arg_pin = [16, 29]
+        arg_first_row_fuse = [13630, 13630]
+    }
+    instance cell62 : cell_terms_2 { arg_resource = ck4 arg_first_fuse = 4080 }
+    instances cell63 : cell_ar_1 { arg_products = [ar4, ar4] arg_pin = [16, 29] }
+    instance cell65 : cell_terms_2 { arg_resource = ar4 arg_first_fuse = 4216 }
+    instances cell66 : cell_ckmux_1 {
+        arg_products = [ckmux4, ckmux4]
+        arg_pin = [16, 29]
+        arg_pair_first_fuse = [13630, 13630]
+    }
+    instance cell68 : cell_terms_2 { arg_resource = ckmux4 arg_first_fuse = 14000 }
+    instance cell69 : cell_none_none_d_d_1 {
+        arg_products = logic5
+        arg_pin = 17
+        arg_first_row_fuse = 13637
+        arg_config_first_fuse = 13632
+    }
+    instance cell70 : cell_d_d_t_t_1 {
+        arg_products = logic5
+        arg_pin = 30
+        arg_first_row_fuse = 13637
+        arg_config_first_fuse = 13632
+    }
+    instance cell71 : cell_terms_1 { arg_resource = logic5 arg_first_fuse = 4352 }
+    instance cell72 : cell_oe_1 { arg_products = oe5 arg_pin = 17 }
+    instance cell73 : cell_terms_2 { arg_resource = oe5 arg_first_fuse = 4896 }
+    instances cell74 : cell_ap_1 { arg_products = [ap5, ap5] arg_pin = [17, 30] }
+    instance cell76 : cell_terms_2 { arg_resource = ap5 arg_first_fuse = 5032 }
+    instances cell77 : cell_ck_1 {
+        arg_products = [ck5, ck5]
+        arg_pin = [17, 30]
+        arg_first_row_fuse = [13638, 13638]
+    }
+    instance cell79 : cell_terms_2 { arg_resource = ck5 arg_first_fuse = 5168 }
+    instances cell80 : cell_ar_1 { arg_products = [ar5, ar5] arg_pin = [17, 30] }
+    instance cell82 : cell_terms_2 { arg_resource = ar5 arg_first_fuse = 5304 }
+    instances cell83 : cell_ckmux_1 {
+        arg_products = [ckmux5, ckmux5]
+        arg_pin = [17, 30]
+        arg_pair_first_fuse = [13638, 13638]
+    }
+    instance cell85 : cell_terms_2 { arg_resource = ckmux5 arg_first_fuse = 14000 }
+    instance cell86 : cell_none_none_d_d_1 {
+        arg_products = logic6
+        arg_pin = 18
+        arg_first_row_fuse = 13645
+        arg_config_first_fuse = 13640
+    }
+    instance cell87 : cell_d_d_t_t_1 {
+        arg_products = logic6
+        arg_pin = 31
+        arg_first_row_fuse = 13645
+        arg_config_first_fuse = 13640
+    }
+    instance cell88 : cell_terms_1 { arg_resource = logic6 arg_first_fuse = 5440 }
+    instance cell89 : cell_oe_1 { arg_products = oe6 arg_pin = 18 }
+    instance cell90 : cell_terms_2 { arg_resource = oe6 arg_first_fuse = 5984 }
+    instances cell91 : cell_ap_1 { arg_products = [ap6, ap6] arg_pin = [18, 31] }
+    instance cell93 : cell_terms_2 { arg_resource = ap6 arg_first_fuse = 6120 }
+    instances cell94 : cell_ck_1 {
+        arg_products = [ck6, ck6]
+        arg_pin = [18, 31]
+        arg_first_row_fuse = [13646, 13646]
+    }
+    instance cell96 : cell_terms_2 { arg_resource = ck6 arg_first_fuse = 6256 }
+    instances cell97 : cell_ar_1 { arg_products = [ar6, ar6] arg_pin = [18, 31] }
+    instance cell99 : cell_terms_2 { arg_resource = ar6 arg_first_fuse = 6392 }
+    instances cell100 : cell_ckmux_1 {
+        arg_products = [ckmux6, ckmux6]
+        arg_pin = [18, 31]
+        arg_pair_first_fuse = [13646, 13646]
+    }
+    instance cell102 : cell_terms_2 { arg_resource = ckmux6 arg_first_fuse = 14000 }
+    instance cell103 : cell_none_none_d_d_1 {
+        arg_products = logic7
+        arg_pin = 20
+        arg_first_row_fuse = 13653
+        arg_config_first_fuse = 13648
+    }
+    instance cell104 : cell_d_d_t_t_1 {
+        arg_products = logic7
+        arg_pin = 33
+        arg_first_row_fuse = 13653
+        arg_config_first_fuse = 13648
+    }
+    instance cell105 : cell_terms_1 { arg_resource = logic7 arg_first_fuse = 6528 }
+    instance cell106 : cell_oe_1 { arg_products = oe7 arg_pin = 20 }
+    instance cell107 : cell_terms_2 { arg_resource = oe7 arg_first_fuse = 7072 }
+    instances cell108 : cell_ap_1 { arg_products = [ap7, ap7] arg_pin = [20, 33] }
+    instance cell110 : cell_terms_2 { arg_resource = ap7 arg_first_fuse = 7208 }
+    instances cell111 : cell_ck_1 {
+        arg_products = [ck7, ck7]
+        arg_pin = [20, 33]
+        arg_first_row_fuse = [13654, 13654]
+    }
+    instance cell113 : cell_terms_2 { arg_resource = ck7 arg_first_fuse = 7344 }
+    instances cell114 : cell_ar_1 { arg_products = [ar7, ar7] arg_pin = [20, 33] }
+    instance cell116 : cell_terms_2 { arg_resource = ar7 arg_first_fuse = 7480 }
+    instances cell117 : cell_ckmux_1 {
+        arg_products = [ckmux7, ckmux7]
+        arg_pin = [20, 33]
+        arg_pair_first_fuse = [13654, 13654]
+    }
+    instance cell119 : cell_terms_2 { arg_resource = ckmux7 arg_first_fuse = 14000 }
+    instance cell120 : cell_none_none_d_d_1 {
+        arg_products = logic8
+        arg_pin = 19
+        arg_first_row_fuse = 13661
+        arg_config_first_fuse = 13656
+    }
+    instance cell121 : cell_d_d_t_t_1 {
+        arg_products = logic8
+        arg_pin = 32
+        arg_first_row_fuse = 13661
+        arg_config_first_fuse = 13656
+    }
+    instance cell122 : cell_terms_1 { arg_resource = logic8 arg_first_fuse = 7616 }
+    instance cell123 : cell_oe_1 { arg_products = oe8 arg_pin = 19 }
+    instance cell124 : cell_terms_2 { arg_resource = oe8 arg_first_fuse = 8160 }
+    instances cell125 : cell_ap_1 { arg_products = [ap8, ap8] arg_pin = [19, 32] }
+    instance cell127 : cell_terms_2 { arg_resource = ap8 arg_first_fuse = 8296 }
+    instances cell128 : cell_ck_1 {
+        arg_products = [ck8, ck8]
+        arg_pin = [19, 32]
+        arg_first_row_fuse = [13662, 13662]
+    }
+    instance cell130 : cell_terms_2 { arg_resource = ck8 arg_first_fuse = 8432 }
+    instances cell131 : cell_ar_1 { arg_products = [ar8, ar8] arg_pin = [19, 32] }
+    instance cell133 : cell_terms_2 { arg_resource = ar8 arg_first_fuse = 8568 }
+    instances cell134 : cell_ckmux_1 {
+        arg_products = [ckmux8, ckmux8]
+        arg_pin = [19, 32]
+        arg_pair_first_fuse = [13662, 13662]
+    }
+    instance cell136 : cell_terms_2 { arg_resource = ckmux8 arg_first_fuse = 14000 }
+    instance cell137 : cell_none_none_d_d_1 {
+        arg_products = logic9
+        arg_pin = 22
+        arg_first_row_fuse = 13669
+        arg_config_first_fuse = 13664
+    }
+    instance cell138 : cell_d_d_t_t_1 {
+        arg_products = logic9
+        arg_pin = 35
+        arg_first_row_fuse = 13669
+        arg_config_first_fuse = 13664
+    }
+    instance cell139 : cell_terms_1 { arg_resource = logic9 arg_first_fuse = 8704 }
+    instance cell140 : cell_oe_1 { arg_products = oe9 arg_pin = 22 }
+    instance cell141 : cell_terms_2 { arg_resource = oe9 arg_first_fuse = 9248 }
+    instances cell142 : cell_ap_1 { arg_products = [ap9, ap9] arg_pin = [22, 35] }
+    instance cell144 : cell_terms_2 { arg_resource = ap9 arg_first_fuse = 9384 }
+    instances cell145 : cell_ck_1 {
+        arg_products = [ck9, ck9]
+        arg_pin = [22, 35]
+        arg_first_row_fuse = [13670, 13670]
+    }
+    instance cell147 : cell_terms_2 { arg_resource = ck9 arg_first_fuse = 9520 }
+    instances cell148 : cell_ar_1 { arg_products = [ar9, ar9] arg_pin = [22, 35] }
+    instance cell150 : cell_terms_2 { arg_resource = ar9 arg_first_fuse = 9656 }
+    instances cell151 : cell_ckmux_1 {
+        arg_products = [ckmux9, ckmux9]
+        arg_pin = [22, 35]
+        arg_pair_first_fuse = [13670, 13670]
+    }
+    instance cell153 : cell_terms_2 { arg_resource = ckmux9 arg_first_fuse = 14000 }
+    instance cell154 : cell_none_none_d_d_1 {
+        arg_products = logic10
+        arg_pin = 21
+        arg_first_row_fuse = 13677
+        arg_config_first_fuse = 13672
+    }
+    instance cell155 : cell_d_d_t_t_1 {
+        arg_products = logic10
+        arg_pin = 34
+        arg_first_row_fuse = 13677
+        arg_config_first_fuse = 13672
+    }
+    instance cell156 : cell_terms_1 { arg_resource = logic10 arg_first_fuse = 9792 }
+    instance cell157 : cell_oe_1 { arg_products = oe10 arg_pin = 21 }
+    instance cell158 : cell_terms_2 { arg_resource = oe10 arg_first_fuse = 10336 }
+    instances cell159 : cell_ap_1 { arg_products = [ap10, ap10] arg_pin = [21, 34] }
+    instance cell161 : cell_terms_2 { arg_resource = ap10 arg_first_fuse = 10472 }
+    instances cell162 : cell_ck_1 {
+        arg_products = [ck10, ck10]
+        arg_pin = [21, 34]
+        arg_first_row_fuse = [13678, 13678]
+    }
+    instance cell164 : cell_terms_2 { arg_resource = ck10 arg_first_fuse = 10608 }
+    instances cell165 : cell_ar_1 { arg_products = [ar10, ar10] arg_pin = [21, 34] }
+    instance cell167 : cell_terms_2 { arg_resource = ar10 arg_first_fuse = 10744 }
+    instances cell168 : cell_ckmux_1 {
+        arg_products = [ckmux10, ckmux10]
+        arg_pin = [21, 34]
+        arg_pair_first_fuse = [13678, 13678]
+    }
+    instance cell170 : cell_terms_2 { arg_resource = ckmux10 arg_first_fuse = 14000 }
+    instance cell171 : cell_none_none_d_d_1 {
+        arg_products = logic11
+        arg_pin = 2
+        arg_first_row_fuse = 13685
+        arg_config_first_fuse = 13680
+    }
+    instance cell172 : cell_d_d_t_t_1 {
+        arg_products = logic11
+        arg_pin = 25
+        arg_first_row_fuse = 13685
+        arg_config_first_fuse = 13680
+    }
+    instance cell173 : cell_terms_1 { arg_resource = logic11 arg_first_fuse = 10880 }
+    instance cell174 : cell_oe_1 { arg_products = oe11 arg_pin = 2 }
+    instance cell175 : cell_terms_2 { arg_resource = oe11 arg_first_fuse = 11424 }
+    instances cell176 : cell_ap_1 { arg_products = [ap11, ap11] arg_pin = [2, 25] }
+    instance cell178 : cell_terms_2 { arg_resource = ap11 arg_first_fuse = 11560 }
+    instances cell179 : cell_ck_1 {
+        arg_products = [ck11, ck11]
+        arg_pin = [2, 25]
+        arg_first_row_fuse = [13686, 13686]
+    }
+    instance cell181 : cell_terms_2 { arg_resource = ck11 arg_first_fuse = 11696 }
+    instances cell182 : cell_ar_1 { arg_products = [ar11, ar11] arg_pin = [2, 25] }
+    instance cell184 : cell_terms_2 { arg_resource = ar11 arg_first_fuse = 11832 }
+    instances cell185 : cell_ckmux_1 {
+        arg_products = [ckmux11, ckmux11]
+        arg_pin = [2, 25]
+        arg_pair_first_fuse = [13686, 13686]
+    }
+    instance cell187 : cell_terms_2 { arg_resource = ckmux11 arg_first_fuse = 14000 }
+    instance cell188 : cell_none_none_d_d_1 {
+        arg_products = logic12
+        arg_pin = 23
+        arg_first_row_fuse = 13693
+        arg_config_first_fuse = 13688
+    }
+    instance cell189 : cell_d_d_t_t_1 {
+        arg_products = logic12
+        arg_pin = 36
+        arg_first_row_fuse = 13693
+        arg_config_first_fuse = 13688
+    }
+    instance cell190 : cell_terms_1 { arg_resource = logic12 arg_first_fuse = 11968 }
+    instance cell191 : cell_oe_1 { arg_products = oe12 arg_pin = 23 }
+    instance cell192 : cell_terms_2 { arg_resource = oe12 arg_first_fuse = 12512 }
+    instances cell193 : cell_ap_1 { arg_products = [ap12, ap12] arg_pin = [23, 36] }
+    instance cell195 : cell_terms_2 { arg_resource = ap12 arg_first_fuse = 12648 }
+    instances cell196 : cell_ck_1 {
+        arg_products = [ck12, ck12]
+        arg_pin = [23, 36]
+        arg_first_row_fuse = [13694, 13694]
+    }
+    instance cell198 : cell_terms_2 { arg_resource = ck12 arg_first_fuse = 12784 }
+    instances cell199 : cell_ar_1 { arg_products = [ar12, ar12] arg_pin = [23, 36] }
+    instance cell201 : cell_terms_2 { arg_resource = ar12 arg_first_fuse = 12920 }
+    instances cell202 : cell_ckmux_1 {
+        arg_products = [ckmux12, ckmux12]
+        arg_pin = [23, 36]
+        arg_pair_first_fuse = [13694, 13694]
+    }
+    instance cell204 : cell_terms_2 { arg_resource = ckmux12 arg_first_fuse = 14000 }
+    instance cell205 : cell_ck_1 { arg_products = ck13 arg_pin = 3 arg_first_row_fuse = 13703 }
+    instance cell206 : cell_terms_3 { arg_resource = ck13 arg_first_fuse = 13056 }
+    instance cell207 : cell_le_1 { arg_products = le1 arg_pin = 3 arg_first_row_fuse = 13703 }
+    instance cell208 : cell_terms_3 { arg_resource = le1 arg_first_fuse = 13056 }
+    instance cell209 : cell_ckmux_1 { arg_products = ckmux13 arg_pin = 3 arg_pair_first_fuse = 13703 }
+    instance cell210 : cell_terms_2 { arg_resource = ckmux13 arg_first_fuse = 14000 }
+    instance cell211 : cell_lemux_1 { arg_products = lemux1 arg_pin = 3 arg_pair_first_fuse = 13703 }
+    instance cell212 : cell_terms_2 { arg_resource = lemux1 arg_first_fuse = 14000 }
+    instance cell213 : cell_ck_1 { arg_products = ck14 arg_pin = 4 arg_first_row_fuse = 13702 }
+    instance cell214 : cell_terms_3 { arg_resource = ck14 arg_first_fuse = 13124 }
+    instance cell215 : cell_le_1 { arg_products = le2 arg_pin = 4 arg_first_row_fuse = 13702 }
+    instance cell216 : cell_terms_3 { arg_resource = le2 arg_first_fuse = 13124 }
+    instance cell217 : cell_ckmux_1 { arg_products = ckmux14 arg_pin = 4 arg_pair_first_fuse = 13702 }
+    instance cell218 : cell_terms_2 { arg_resource = ckmux14 arg_first_fuse = 14000 }
+    instance cell219 : cell_lemux_1 { arg_products = lemux2 arg_pin = 4 arg_pair_first_fuse = 13702 }
+    instance cell220 : cell_terms_2 { arg_resource = lemux2 arg_first_fuse = 14000 }
+    instance cell221 : cell_ck_1 { arg_products = ck15 arg_pin = 5 arg_first_row_fuse = 13701 }
+    instance cell222 : cell_terms_3 { arg_resource = ck15 arg_first_fuse = 13192 }
+    instance cell223 : cell_le_1 { arg_products = le3 arg_pin = 5 arg_first_row_fuse = 13701 }
+    instance cell224 : cell_terms_3 { arg_resource = le3 arg_first_fuse = 13192 }
+    instance cell225 : cell_ckmux_1 { arg_products = ckmux15 arg_pin = 5 arg_pair_first_fuse = 13701 }
+    instance cell226 : cell_terms_2 { arg_resource = ckmux15 arg_first_fuse = 14000 }
+    instance cell227 : cell_lemux_1 { arg_products = lemux3 arg_pin = 5 arg_pair_first_fuse = 13701 }
+    instance cell228 : cell_terms_2 { arg_resource = lemux3 arg_first_fuse = 14000 }
+    instance cell229 : cell_ck_1 { arg_products = ck16 arg_pin = 6 arg_first_row_fuse = 13700 }
+    instance cell230 : cell_terms_3 { arg_resource = ck16 arg_first_fuse = 13260 }
+    instance cell231 : cell_le_1 { arg_products = le4 arg_pin = 6 arg_first_row_fuse = 13700 }
+    instance cell232 : cell_terms_3 { arg_resource = le4 arg_first_fuse = 13260 }
+    instance cell233 : cell_ckmux_1 { arg_products = ckmux16 arg_pin = 6 arg_pair_first_fuse = 13700 }
+    instance cell234 : cell_terms_2 { arg_resource = ckmux16 arg_first_fuse = 14000 }
+    instance cell235 : cell_lemux_1 { arg_products = lemux4 arg_pin = 6 arg_pair_first_fuse = 13700 }
+    instance cell236 : cell_terms_2 { arg_resource = lemux4 arg_first_fuse = 14000 }
+    instance cell237 : cell_ck_1 { arg_products = ck17 arg_pin = 7 arg_first_row_fuse = 13699 }
+    instance cell238 : cell_terms_3 { arg_resource = ck17 arg_first_fuse = 13328 }
+    instance cell239 : cell_le_1 { arg_products = le5 arg_pin = 7 arg_first_row_fuse = 13699 }
+    instance cell240 : cell_terms_3 { arg_resource = le5 arg_first_fuse = 13328 }
+    instance cell241 : cell_ckmux_1 { arg_products = ckmux17 arg_pin = 7 arg_pair_first_fuse = 13699 }
+    instance cell242 : cell_terms_2 { arg_resource = ckmux17 arg_first_fuse = 14000 }
+    instance cell243 : cell_lemux_1 { arg_products = lemux5 arg_pin = 7 arg_pair_first_fuse = 13699 }
+    instance cell244 : cell_terms_2 { arg_resource = lemux5 arg_first_fuse = 14000 }
+    instance cell245 : cell_ck_1 { arg_products = ck18 arg_pin = 8 arg_first_row_fuse = 13698 }
+    instance cell246 : cell_terms_3 { arg_resource = ck18 arg_first_fuse = 13396 }
+    instance cell247 : cell_le_1 { arg_products = le6 arg_pin = 8 arg_first_row_fuse = 13698 }
+    instance cell248 : cell_terms_3 { arg_resource = le6 arg_first_fuse = 13396 }
+    instance cell249 : cell_ckmux_1 { arg_products = ckmux18 arg_pin = 8 arg_pair_first_fuse = 13698 }
+    instance cell250 : cell_terms_2 { arg_resource = ckmux18 arg_first_fuse = 14000 }
+    instance cell251 : cell_lemux_1 { arg_products = lemux6 arg_pin = 8 arg_pair_first_fuse = 13698 }
+    instance cell252 : cell_terms_2 { arg_resource = lemux6 arg_first_fuse = 14000 }
+    instance cell253 : cell_ck_1 { arg_products = ck19 arg_pin = 9 arg_first_row_fuse = 13697 }
+    instance cell254 : cell_terms_3 { arg_resource = ck19 arg_first_fuse = 13464 }
+    instance cell255 : cell_le_1 { arg_products = le7 arg_pin = 9 arg_first_row_fuse = 13697 }
+    instance cell256 : cell_terms_3 { arg_resource = le7 arg_first_fuse = 13464 }
+    instance cell257 : cell_ckmux_1 { arg_products = ckmux19 arg_pin = 9 arg_pair_first_fuse = 13697 }
+    instance cell258 : cell_terms_2 { arg_resource = ckmux19 arg_first_fuse = 14000 }
+    instance cell259 : cell_lemux_1 { arg_products = lemux7 arg_pin = 9 arg_pair_first_fuse = 13697 }
+    instance cell260 : cell_terms_2 { arg_resource = lemux7 arg_first_fuse = 14000 }
+    instance cell261 : cell_ck_1 { arg_products = ck20 arg_pin = 10 arg_first_row_fuse = 13696 }
+    instance cell262 : cell_terms_3 { arg_resource = ck20 arg_first_fuse = 13532 }
+    instance cell263 : cell_le_1 { arg_products = le8 arg_pin = 10 arg_first_row_fuse = 13696 }
+    instance cell264 : cell_terms_3 { arg_resource = le8 arg_first_fuse = 13532 }
+    instance cell265 : cell_ckmux_1 { arg_products = ckmux20 arg_pin = 10 arg_pair_first_fuse = 13696 }
+    instance cell266 : cell_terms_2 { arg_resource = ckmux20 arg_first_fuse = 14000 }
+    instance cell267 : cell_lemux_1 { arg_products = lemux8 arg_pin = 10 arg_pair_first_fuse = 13696 }
+    instance cell268 : cell_terms_2 { arg_resource = lemux8 arg_first_fuse = 14000 }
+    plot_step plot1 { operation = begin_fuses }
+    instances plot2 : plot_set_1 { arg_group = [1, 1, 1] arg_a = [7, 8, 2] arg_b = [13703, 13711, 3] }
+    instance plot5 : plot_setup_loop_1 { arg_group = 1 arg_b = 8 arg_d = 13056 }
+    instance plot6 : plot_print_increment_1 { arg_group = 1 arg_text = "PIN #" arg_a = 2 }
+    instance plot7 : plot_address_1 { arg_group = 1 arg_a = 7 }
+    instance plot8 : plot_text_1 { arg_group = 1 arg_text = "ASP " }
+    instance plot9 : plot_fuses_forward_1 { arg_group = 1 arg_a = 7 arg_d = 1 }
+    instance plot10 : plot_address_1 { arg_group = 1 arg_a = 8 }
+    instance plot11 : plot_text_1 { arg_group = 1 arg_text = "SIL " }
+    instance plot12 : plot_fuses_forward_1 { arg_group = 1 arg_a = 8 arg_d = 1 }
+    instance plot13 : plot_newline_1 { arg_group = 1 }
+    instance plot14 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot15 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 68 }
+    instance plot16 : plot_newline_1 { arg_group = 1 }
+    instances plot17 : plot_subtract_1 { arg_a = [7, 8] }
+    instance plot19 : plot_end_row_1 { arg_group = 1 }
+    instances plot20 : plot_set_1 { arg_group = [2, 2, 2, 2] arg_a = [7, 2, 8, 4] arg_b = [13600, 11, 26, 1] }
+    instance plot24 : plot_newline_1 { arg_group = 2 }
+    instance plot25 : plot_setup_loop_1 { arg_group = 2 arg_b = 192 arg_d = 0 }
+    instance plot26 : plot_loop_1 { arg_d = 29 }
+    instances plot27 : plot_print_increment_1 { arg_group = [2, 2] arg_text = ["PIN #", "Node #"] arg_a = [2, 8] }
+    instance plot29 : plot_address_1 { arg_group = 2 arg_a = 7 }
+    instance plot30 : plot_text_1 { arg_group = 2 arg_text = "ARCH " }
+    instance plot31 : plot_fuses_forward_1 { arg_group = 2 arg_a = 7 arg_d = 8 }
+    instance plot32 : plot_add_1 { arg_group = 2 arg_a = 7 arg_b = 8 }
+    instance plot33 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 1 }
+    instances plot34 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [14, 27] }
+    instance plot36 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 6 }
+    instances plot37 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [20, 33] }
+    instance plot39 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 7 }
+    instances plot40 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [19, 32] }
+    instance plot42 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 8 }
+    instances plot43 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [22, 35] }
+    instance plot45 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 9 }
+    instances plot46 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [21, 34] }
+    instance plot48 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 10 }
+    instances plot49 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [2, 25] }
+    instance plot51 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 11 }
+    instances plot52 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [23, 36] }
+    instance plot54 : plot_add_1 { arg_group = 2 arg_a = 4 arg_b = 1 }
+    instance plot55 : plot_newline_1 { arg_group = 2 }
+    instance plot56 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot57 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 68 }
+    instance plot58 : plot_newline_1 { arg_group = 2 }
+    instance plot59 : plot_end_row_1 { arg_group = 2 }
+    plot_step plot60 { operation = end }
+    instances initial1 : initial_1 {
+        arg_first_fuse = [13056, 13696, 13704, 13712]
+        arg_last_fuse = [13599, 13703, 13711, 13712]
+        arg_value = [1, 1, 1, 0]
+    }
+    instance link1 : link_1 { arg_source = product(ar1) arg_pin = 11 arg_group = link1 }
+    instance link2 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link1
+        arg_compiler_link = yes
+    }
+    instance link3 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link1
+        arg_compiler_link = yes
+    }
+    instance link4 : link_1 { arg_source = product(ar2) arg_pin = 14 arg_group = link2 }
+    instance link5 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link2
+        arg_compiler_link = yes
+    }
+    instance link6 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link2
+        arg_compiler_link = yes
+    }
+    instance link7 : link_1 { arg_source = product(ar3) arg_pin = 15 arg_group = link3 }
+    instance link8 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link3
+        arg_compiler_link = yes
+    }
+    instance link9 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link3
+        arg_compiler_link = yes
+    }
+    instance link10 : link_1 { arg_source = product(ar4) arg_pin = 16 arg_group = link4 }
+    instance link11 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link4
+        arg_compiler_link = yes
+    }
+    instance link12 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link4
+        arg_compiler_link = yes
+    }
+    instance link13 : link_1 { arg_source = product(ar5) arg_pin = 17 arg_group = link5 }
+    instance link14 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link5
+        arg_compiler_link = yes
+    }
+    instance link15 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link5
+        arg_compiler_link = yes
+    }
+    instance link16 : link_1 { arg_source = product(ar6) arg_pin = 18 arg_group = link6 }
+    instance link17 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link6
+        arg_compiler_link = yes
+    }
+    instance link18 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link6
+        arg_compiler_link = yes
+    }
+    instance link19 : link_1 { arg_source = product(ar7) arg_pin = 20 arg_group = link7 }
+    instance link20 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link7
+        arg_compiler_link = yes
+    }
+    instance link21 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link7
+        arg_compiler_link = yes
+    }
+    instance link22 : link_1 { arg_source = product(ar8) arg_pin = 19 arg_group = link8 }
+    instance link23 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link8
+        arg_compiler_link = yes
+    }
+    instance link24 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link8
+        arg_compiler_link = yes
+    }
+    instance link25 : link_1 { arg_source = product(ar9) arg_pin = 22 arg_group = link9 }
+    instance link26 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link9
+        arg_compiler_link = yes
+    }
+    instance link27 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link9
+        arg_compiler_link = yes
+    }
+    instance link28 : link_1 { arg_source = product(ar10) arg_pin = 21 arg_group = link10 }
+    instance link29 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link10
+        arg_compiler_link = yes
+    }
+    instance link30 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link10
+        arg_compiler_link = yes
+    }
+    instance link31 : link_1 { arg_source = product(ar11) arg_pin = 2 arg_group = link11 }
+    instance link32 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link11
+        arg_compiler_link = yes
+    }
+    instance link33 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link11
+        arg_compiler_link = yes
+    }
+    instance link34 : link_1 { arg_source = product(ar12) arg_pin = 23 arg_group = link12 }
+    instance link35 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link12
+        arg_compiler_link = yes
+    }
+    instance link36 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link12
+        arg_compiler_link = yes
+    }
+    instance link37 : link_4 { arg_source = product(ap1) arg_pin = 11 arg_group = link13 }
+    instance link38 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link13
+        arg_compiler_link = yes
+    }
+    instance link39 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link13
+        arg_compiler_link = yes
+    }
+    instance link40 : link_4 { arg_source = product(ap2) arg_pin = 14 arg_group = link14 }
+    instance link41 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link14
+        arg_compiler_link = yes
+    }
+    instance link42 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link14
+        arg_compiler_link = yes
+    }
+    instance link43 : link_4 { arg_source = product(ap3) arg_pin = 15 arg_group = link15 }
+    instance link44 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link15
+        arg_compiler_link = yes
+    }
+    instance link45 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link15
+        arg_compiler_link = yes
+    }
+    instance link46 : link_4 { arg_source = product(ap4) arg_pin = 16 arg_group = link16 }
+    instance link47 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link16
+        arg_compiler_link = yes
+    }
+    instance link48 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link16
+        arg_compiler_link = yes
+    }
+    instance link49 : link_4 { arg_source = product(ap5) arg_pin = 17 arg_group = link17 }
+    instance link50 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link17
+        arg_compiler_link = yes
+    }
+    instance link51 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link17
+        arg_compiler_link = yes
+    }
+    instance link52 : link_4 { arg_source = product(ap6) arg_pin = 18 arg_group = link18 }
+    instance link53 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link18
+        arg_compiler_link = yes
+    }
+    instance link54 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link18
+        arg_compiler_link = yes
+    }
+    instance link55 : link_4 { arg_source = product(ap7) arg_pin = 20 arg_group = link19 }
+    instance link56 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link19
+        arg_compiler_link = yes
+    }
+    instance link57 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link19
+        arg_compiler_link = yes
+    }
+    instance link58 : link_4 { arg_source = product(ap8) arg_pin = 19 arg_group = link20 }
+    instance link59 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link20
+        arg_compiler_link = yes
+    }
+    instance link60 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link20
+        arg_compiler_link = yes
+    }
+    instance link61 : link_4 { arg_source = product(ap9) arg_pin = 22 arg_group = link21 }
+    instance link62 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link21
+        arg_compiler_link = yes
+    }
+    instance link63 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link21
+        arg_compiler_link = yes
+    }
+    instance link64 : link_4 { arg_source = product(ap10) arg_pin = 21 arg_group = link22 }
+    instance link65 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link22
+        arg_compiler_link = yes
+    }
+    instance link66 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link22
+        arg_compiler_link = yes
+    }
+    instance link67 : link_4 { arg_source = product(ap11) arg_pin = 2 arg_group = link23 }
+    instance link68 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link23
+        arg_compiler_link = yes
+    }
+    instance link69 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link23
+        arg_compiler_link = yes
+    }
+    instance link70 : link_4 { arg_source = product(ap12) arg_pin = 23 arg_group = link24 }
+    instance link71 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link24
+        arg_compiler_link = yes
+    }
+    instance link72 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link24
+        arg_compiler_link = yes
+    }
+    instance link73 : link_5 { arg_source = product(oe1) arg_pin = 11 arg_group = link25 }
+    instance link74 : link_6 { arg_source = product(logic1) arg_pin = 11 arg_group = link25 }
+    instance link75 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link25
+        arg_compiler_link = yes
+    }
+    instance link76 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link25
+        arg_compiler_link = yes
+    }
+    instance link77 : link_5 { arg_source = product(oe2) arg_pin = 14 arg_group = link26 }
+    instance link78 : link_6 { arg_source = product(logic2) arg_pin = 14 arg_group = link26 }
+    instance link79 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link26
+        arg_compiler_link = yes
+    }
+    instance link80 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link26
+        arg_compiler_link = yes
+    }
+    instance link81 : link_5 { arg_source = product(oe3) arg_pin = 15 arg_group = link27 }
+    instance link82 : link_6 { arg_source = product(logic3) arg_pin = 15 arg_group = link27 }
+    instance link83 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link27
+        arg_compiler_link = yes
+    }
+    instance link84 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link27
+        arg_compiler_link = yes
+    }
+    instance link85 : link_5 { arg_source = product(oe4) arg_pin = 16 arg_group = link28 }
+    instance link86 : link_6 { arg_source = product(logic4) arg_pin = 16 arg_group = link28 }
+    instance link87 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link28
+        arg_compiler_link = yes
+    }
+    instance link88 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link28
+        arg_compiler_link = yes
+    }
+    instance link89 : link_5 { arg_source = product(oe5) arg_pin = 17 arg_group = link29 }
+    instance link90 : link_6 { arg_source = product(logic5) arg_pin = 17 arg_group = link29 }
+    instance link91 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link29
+        arg_compiler_link = yes
+    }
+    instance link92 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link29
+        arg_compiler_link = yes
+    }
+    instance link93 : link_5 { arg_source = product(oe6) arg_pin = 18 arg_group = link30 }
+    instance link94 : link_6 { arg_source = product(logic6) arg_pin = 18 arg_group = link30 }
+    instance link95 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link30
+        arg_compiler_link = yes
+    }
+    instance link96 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link30
+        arg_compiler_link = yes
+    }
+    instance link97 : link_5 { arg_source = product(oe7) arg_pin = 20 arg_group = link31 }
+    instance link98 : link_6 { arg_source = product(logic7) arg_pin = 20 arg_group = link31 }
+    instance link99 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link31
+        arg_compiler_link = yes
+    }
+    instance link100 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link31
+        arg_compiler_link = yes
+    }
+    instance link101 : link_5 { arg_source = product(oe8) arg_pin = 19 arg_group = link32 }
+    instance link102 : link_6 { arg_source = product(logic8) arg_pin = 19 arg_group = link32 }
+    instance link103 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link32
+        arg_compiler_link = yes
+    }
+    instance link104 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link32
+        arg_compiler_link = yes
+    }
+    instance link105 : link_5 { arg_source = product(oe9) arg_pin = 22 arg_group = link33 }
+    instance link106 : link_6 { arg_source = product(logic9) arg_pin = 22 arg_group = link33 }
+    instance link107 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link33
+        arg_compiler_link = yes
+    }
+    instance link108 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link33
+        arg_compiler_link = yes
+    }
+    instance link109 : link_5 { arg_source = product(oe10) arg_pin = 21 arg_group = link34 }
+    instance link110 : link_6 { arg_source = product(logic10) arg_pin = 21 arg_group = link34 }
+    instance link111 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link34
+        arg_compiler_link = yes
+    }
+    instance link112 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link34
+        arg_compiler_link = yes
+    }
+    instance link113 : link_5 { arg_source = product(oe11) arg_pin = 2 arg_group = link35 }
+    instance link114 : link_6 { arg_source = product(logic11) arg_pin = 2 arg_group = link35 }
+    instance link115 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link35
+        arg_compiler_link = yes
+    }
+    instance link116 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link35
+        arg_compiler_link = yes
+    }
+    instance link117 : link_5 { arg_source = product(oe12) arg_pin = 23 arg_group = link36 }
+    instance link118 : link_6 { arg_source = product(logic12) arg_pin = 23 arg_group = link36 }
+    instance link119 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link36
+        arg_compiler_link = yes
+    }
+    instance link120 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link36
+        arg_compiler_link = yes
+    }
+    instances link121 : link_7 {
+        arg_source = [product(ck1), product(logic1)]
+        arg_pin = [11, 1]
+        arg_group = [link37, link37]
+        arg_source_pin = [0, 1]
+    }
+    instance link123 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link37
+        arg_compiler_link = no
+    }
+    instance link124 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 11
+        arg_group = link37
+        arg_compiler_link = no
+    }
+    instances link125 : link_7 {
+        arg_source = [product(ck2), product(logic1)]
+        arg_pin = [14, 1]
+        arg_group = [link38, link38]
+        arg_source_pin = [0, 1]
+    }
+    instance link127 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link38
+        arg_compiler_link = no
+    }
+    instance link128 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 14
+        arg_group = link38
+        arg_compiler_link = no
+    }
+    instances link129 : link_7 {
+        arg_source = [product(ck3), product(logic1)]
+        arg_pin = [15, 1]
+        arg_group = [link39, link39]
+        arg_source_pin = [0, 1]
+    }
+    instance link131 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link39
+        arg_compiler_link = no
+    }
+    instance link132 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 15
+        arg_group = link39
+        arg_compiler_link = no
+    }
+    instances link133 : link_7 {
+        arg_source = [product(ck4), product(logic1)]
+        arg_pin = [16, 1]
+        arg_group = [link40, link40]
+        arg_source_pin = [0, 1]
+    }
+    instance link135 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link40
+        arg_compiler_link = no
+    }
+    instance link136 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 16
+        arg_group = link40
+        arg_compiler_link = no
+    }
+    instances link137 : link_7 {
+        arg_source = [product(ck5), product(logic1)]
+        arg_pin = [17, 1]
+        arg_group = [link41, link41]
+        arg_source_pin = [0, 1]
+    }
+    instance link139 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link41
+        arg_compiler_link = no
+    }
+    instance link140 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 17
+        arg_group = link41
+        arg_compiler_link = no
+    }
+    instances link141 : link_7 {
+        arg_source = [product(ck6), product(logic1)]
+        arg_pin = [18, 1]
+        arg_group = [link42, link42]
+        arg_source_pin = [0, 1]
+    }
+    instance link143 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link42
+        arg_compiler_link = no
+    }
+    instance link144 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 18
+        arg_group = link42
+        arg_compiler_link = no
+    }
+    instances link145 : link_7 {
+        arg_source = [product(ck7), product(logic1)]
+        arg_pin = [20, 1]
+        arg_group = [link43, link43]
+        arg_source_pin = [0, 1]
+    }
+    instance link147 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link43
+        arg_compiler_link = no
+    }
+    instance link148 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 20
+        arg_group = link43
+        arg_compiler_link = no
+    }
+    instances link149 : link_7 {
+        arg_source = [product(ck8), product(logic1)]
+        arg_pin = [19, 1]
+        arg_group = [link44, link44]
+        arg_source_pin = [0, 1]
+    }
+    instance link151 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link44
+        arg_compiler_link = no
+    }
+    instance link152 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 19
+        arg_group = link44
+        arg_compiler_link = no
+    }
+    instances link153 : link_7 {
+        arg_source = [product(ck9), product(logic1)]
+        arg_pin = [22, 1]
+        arg_group = [link45, link45]
+        arg_source_pin = [0, 1]
+    }
+    instance link155 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link45
+        arg_compiler_link = no
+    }
+    instance link156 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 22
+        arg_group = link45
+        arg_compiler_link = no
+    }
+    instances link157 : link_7 {
+        arg_source = [product(ck10), product(logic1)]
+        arg_pin = [21, 1]
+        arg_group = [link46, link46]
+        arg_source_pin = [0, 1]
+    }
+    instance link159 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link46
+        arg_compiler_link = no
+    }
+    instance link160 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 21
+        arg_group = link46
+        arg_compiler_link = no
+    }
+    instances link161 : link_7 {
+        arg_source = [product(ck11), product(logic1)]
+        arg_pin = [2, 1]
+        arg_group = [link47, link47]
+        arg_source_pin = [0, 1]
+    }
+    instance link163 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link47
+        arg_compiler_link = no
+    }
+    instance link164 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 2
+        arg_group = link47
+        arg_compiler_link = no
+    }
+    instances link165 : link_7 {
+        arg_source = [product(ck12), product(logic1)]
+        arg_pin = [23, 1]
+        arg_group = [link48, link48]
+        arg_source_pin = [0, 1]
+    }
+    instance link167 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link48
+        arg_compiler_link = no
+    }
+    instance link168 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 23
+        arg_group = link48
+        arg_compiler_link = no
+    }
+    instances link169 : link_7 {
+        arg_source = [product(ck13), product(logic3)]
+        arg_pin = [3, 13]
+        arg_group = [link49, link49]
+        arg_source_pin = [0, 1]
+    }
+    instances link171 : link_8 {
+        arg_source = [product(le1), product(logic3)]
+        arg_pin = [3, 13]
+        arg_group = [link49, link49]
+        arg_source_pin = [0, 1]
+    }
+    instance link173 : link_9 { arg_source = signal(input7) arg_pin = 3 arg_group = link49 }
+    instance link174 : link_10 { arg_source = signal(input7) arg_pin = 3 arg_group = link49 }
+    instances link175 : link_7 {
+        arg_source = [product(ck14), product(logic3)]
+        arg_pin = [4, 13]
+        arg_group = [link50, link50]
+        arg_source_pin = [0, 1]
+    }
+    instances link177 : link_8 {
+        arg_source = [product(le2), product(logic3)]
+        arg_pin = [4, 13]
+        arg_group = [link50, link50]
+        arg_source_pin = [0, 1]
+    }
+    instance link179 : link_9 { arg_source = signal(input8) arg_pin = 4 arg_group = link50 }
+    instance link180 : link_10 { arg_source = signal(input8) arg_pin = 4 arg_group = link50 }
+    instances link181 : link_7 {
+        arg_source = [product(ck15), product(logic3)]
+        arg_pin = [5, 13]
+        arg_group = [link51, link51]
+        arg_source_pin = [0, 1]
+    }
+    instances link183 : link_8 {
+        arg_source = [product(le3), product(logic3)]
+        arg_pin = [5, 13]
+        arg_group = [link51, link51]
+        arg_source_pin = [0, 1]
+    }
+    instance link185 : link_9 { arg_source = signal(input1) arg_pin = 5 arg_group = link51 }
+    instance link186 : link_10 { arg_source = signal(input1) arg_pin = 5 arg_group = link51 }
+    instances link187 : link_7 {
+        arg_source = [product(ck16), product(logic3)]
+        arg_pin = [6, 13]
+        arg_group = [link52, link52]
+        arg_source_pin = [0, 1]
+    }
+    instances link189 : link_8 {
+        arg_source = [product(le4), product(logic3)]
+        arg_pin = [6, 13]
+        arg_group = [link52, link52]
+        arg_source_pin = [0, 1]
+    }
+    instance link191 : link_9 { arg_source = signal(input2) arg_pin = 6 arg_group = link52 }
+    instance link192 : link_10 { arg_source = signal(input2) arg_pin = 6 arg_group = link52 }
+    instances link193 : link_7 {
+        arg_source = [product(ck17), product(logic3)]
+        arg_pin = [7, 13]
+        arg_group = [link53, link53]
+        arg_source_pin = [0, 1]
+    }
+    instances link195 : link_8 {
+        arg_source = [product(le5), product(logic3)]
+        arg_pin = [7, 13]
+        arg_group = [link53, link53]
+        arg_source_pin = [0, 1]
+    }
+    instance link197 : link_9 { arg_source = signal(input3) arg_pin = 7 arg_group = link53 }
+    instance link198 : link_10 { arg_source = signal(input3) arg_pin = 7 arg_group = link53 }
+    instances link199 : link_7 {
+        arg_source = [product(ck18), product(logic3)]
+        arg_pin = [8, 13]
+        arg_group = [link54, link54]
+        arg_source_pin = [0, 1]
+    }
+    instances link201 : link_8 {
+        arg_source = [product(le6), product(logic3)]
+        arg_pin = [8, 13]
+        arg_group = [link54, link54]
+        arg_source_pin = [0, 1]
+    }
+    instance link203 : link_9 { arg_source = signal(input4) arg_pin = 8 arg_group = link54 }
+    instance link204 : link_10 { arg_source = signal(input4) arg_pin = 8 arg_group = link54 }
+    instances link205 : link_7 {
+        arg_source = [product(ck19), product(logic3)]
+        arg_pin = [9, 13]
+        arg_group = [link55, link55]
+        arg_source_pin = [0, 1]
+    }
+    instances link207 : link_8 {
+        arg_source = [product(le7), product(logic3)]
+        arg_pin = [9, 13]
+        arg_group = [link55, link55]
+        arg_source_pin = [0, 1]
+    }
+    instance link209 : link_9 { arg_source = signal(input5) arg_pin = 9 arg_group = link55 }
+    instance link210 : link_10 { arg_source = signal(input5) arg_pin = 9 arg_group = link55 }
+    instances link211 : link_7 {
+        arg_source = [product(ck20), product(logic3)]
+        arg_pin = [10, 13]
+        arg_group = [link56, link56]
+        arg_source_pin = [0, 1]
+    }
+    instances link213 : link_8 {
+        arg_source = [product(le8), product(logic3)]
+        arg_pin = [10, 13]
+        arg_group = [link56, link56]
+        arg_source_pin = [0, 1]
+    }
+    instance link215 : link_9 { arg_source = signal(input6) arg_pin = 10 arg_group = link56 }
+    instance link216 : link_10 { arg_source = signal(input6) arg_pin = 10 arg_group = link56 }
+    instance link217 : link_1 { arg_source = product(ar11) arg_pin = 25 arg_group = link57 }
+    instance link218 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link57
+        arg_compiler_link = yes
+    }
+    instance link219 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link57
+        arg_compiler_link = yes
+    }
+    instance link220 : link_1 { arg_source = product(ar1) arg_pin = 26 arg_group = link58 }
+    instance link221 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link58
+        arg_compiler_link = yes
+    }
+    instance link222 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link58
+        arg_compiler_link = yes
+    }
+    instance link223 : link_1 { arg_source = product(ar2) arg_pin = 27 arg_group = link59 }
+    instance link224 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link59
+        arg_compiler_link = yes
+    }
+    instance link225 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link59
+        arg_compiler_link = yes
+    }
+    instance link226 : link_1 { arg_source = product(ar3) arg_pin = 28 arg_group = link60 }
+    instance link227 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link60
+        arg_compiler_link = yes
+    }
+    instance link228 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link60
+        arg_compiler_link = yes
+    }
+    instance link229 : link_1 { arg_source = product(ar4) arg_pin = 29 arg_group = link61 }
+    instance link230 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link61
+        arg_compiler_link = yes
+    }
+    instance link231 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link61
+        arg_compiler_link = yes
+    }
+    instance link232 : link_1 { arg_source = product(ar5) arg_pin = 30 arg_group = link62 }
+    instance link233 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link62
+        arg_compiler_link = yes
+    }
+    instance link234 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link62
+        arg_compiler_link = yes
+    }
+    instance link235 : link_1 { arg_source = product(ar6) arg_pin = 31 arg_group = link63 }
+    instance link236 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link63
+        arg_compiler_link = yes
+    }
+    instance link237 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link63
+        arg_compiler_link = yes
+    }
+    instance link238 : link_1 { arg_source = product(ar7) arg_pin = 33 arg_group = link64 }
+    instance link239 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link64
+        arg_compiler_link = yes
+    }
+    instance link240 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link64
+        arg_compiler_link = yes
+    }
+    instance link241 : link_1 { arg_source = product(ar8) arg_pin = 32 arg_group = link65 }
+    instance link242 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link65
+        arg_compiler_link = yes
+    }
+    instance link243 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link65
+        arg_compiler_link = yes
+    }
+    instance link244 : link_1 { arg_source = product(ar9) arg_pin = 35 arg_group = link66 }
+    instance link245 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link66
+        arg_compiler_link = yes
+    }
+    instance link246 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link66
+        arg_compiler_link = yes
+    }
+    instance link247 : link_1 { arg_source = product(ar10) arg_pin = 34 arg_group = link67 }
+    instance link248 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link67
+        arg_compiler_link = yes
+    }
+    instance link249 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link67
+        arg_compiler_link = yes
+    }
+    instance link250 : link_1 { arg_source = product(ar12) arg_pin = 36 arg_group = link68 }
+    instance link251 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link68
+        arg_compiler_link = yes
+    }
+    instance link252 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link68
+        arg_compiler_link = yes
+    }
+    instance link253 : link_4 { arg_source = product(ap1) arg_pin = 26 arg_group = link69 }
+    instance link254 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link69
+        arg_compiler_link = yes
+    }
+    instance link255 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link69
+        arg_compiler_link = yes
+    }
+    instance link256 : link_4 { arg_source = product(ap2) arg_pin = 27 arg_group = link70 }
+    instance link257 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link70
+        arg_compiler_link = yes
+    }
+    instance link258 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link70
+        arg_compiler_link = yes
+    }
+    instance link259 : link_4 { arg_source = product(ap3) arg_pin = 28 arg_group = link71 }
+    instance link260 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link71
+        arg_compiler_link = yes
+    }
+    instance link261 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link71
+        arg_compiler_link = yes
+    }
+    instance link262 : link_4 { arg_source = product(ap4) arg_pin = 29 arg_group = link72 }
+    instance link263 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link72
+        arg_compiler_link = yes
+    }
+    instance link264 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link72
+        arg_compiler_link = yes
+    }
+    instance link265 : link_4 { arg_source = product(ap5) arg_pin = 30 arg_group = link73 }
+    instance link266 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link73
+        arg_compiler_link = yes
+    }
+    instance link267 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link73
+        arg_compiler_link = yes
+    }
+    instance link268 : link_4 { arg_source = product(ap6) arg_pin = 31 arg_group = link74 }
+    instance link269 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link74
+        arg_compiler_link = yes
+    }
+    instance link270 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link74
+        arg_compiler_link = yes
+    }
+    instance link271 : link_4 { arg_source = product(ap7) arg_pin = 33 arg_group = link75 }
+    instance link272 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link75
+        arg_compiler_link = yes
+    }
+    instance link273 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link75
+        arg_compiler_link = yes
+    }
+    instance link274 : link_4 { arg_source = product(ap8) arg_pin = 32 arg_group = link76 }
+    instance link275 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link76
+        arg_compiler_link = yes
+    }
+    instance link276 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link76
+        arg_compiler_link = yes
+    }
+    instance link277 : link_4 { arg_source = product(ap9) arg_pin = 35 arg_group = link77 }
+    instance link278 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link77
+        arg_compiler_link = yes
+    }
+    instance link279 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link77
+        arg_compiler_link = yes
+    }
+    instance link280 : link_4 { arg_source = product(ap10) arg_pin = 34 arg_group = link78 }
+    instance link281 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link78
+        arg_compiler_link = yes
+    }
+    instance link282 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link78
+        arg_compiler_link = yes
+    }
+    instance link283 : link_4 { arg_source = product(ap11) arg_pin = 25 arg_group = link79 }
+    instance link284 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link79
+        arg_compiler_link = yes
+    }
+    instance link285 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link79
+        arg_compiler_link = yes
+    }
+    instance link286 : link_4 { arg_source = product(ap12) arg_pin = 36 arg_group = link80 }
+    instance link287 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link80
+        arg_compiler_link = yes
+    }
+    instance link288 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link80
+        arg_compiler_link = yes
+    }
+    instances link289 : link_7 {
+        arg_source = [product(ck1), product(logic1)]
+        arg_pin = [26, 1]
+        arg_group = [link81, link81]
+        arg_source_pin = [0, 1]
+    }
+    instance link291 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link81
+        arg_compiler_link = no
+    }
+    instance link292 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 26
+        arg_group = link81
+        arg_compiler_link = no
+    }
+    instances link293 : link_7 {
+        arg_source = [product(ck2), product(logic1)]
+        arg_pin = [27, 1]
+        arg_group = [link82, link82]
+        arg_source_pin = [0, 1]
+    }
+    instance link295 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link82
+        arg_compiler_link = no
+    }
+    instance link296 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 27
+        arg_group = link82
+        arg_compiler_link = no
+    }
+    instances link297 : link_7 {
+        arg_source = [product(ck3), product(logic1)]
+        arg_pin = [28, 1]
+        arg_group = [link83, link83]
+        arg_source_pin = [0, 1]
+    }
+    instance link299 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link83
+        arg_compiler_link = no
+    }
+    instance link300 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 28
+        arg_group = link83
+        arg_compiler_link = no
+    }
+    instances link301 : link_7 {
+        arg_source = [product(ck4), product(logic1)]
+        arg_pin = [29, 1]
+        arg_group = [link84, link84]
+        arg_source_pin = [0, 1]
+    }
+    instance link303 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link84
+        arg_compiler_link = no
+    }
+    instance link304 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 29
+        arg_group = link84
+        arg_compiler_link = no
+    }
+    instances link305 : link_7 {
+        arg_source = [product(ck5), product(logic1)]
+        arg_pin = [30, 1]
+        arg_group = [link85, link85]
+        arg_source_pin = [0, 1]
+    }
+    instance link307 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link85
+        arg_compiler_link = no
+    }
+    instance link308 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 30
+        arg_group = link85
+        arg_compiler_link = no
+    }
+    instances link309 : link_7 {
+        arg_source = [product(ck6), product(logic1)]
+        arg_pin = [31, 1]
+        arg_group = [link86, link86]
+        arg_source_pin = [0, 1]
+    }
+    instance link311 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link86
+        arg_compiler_link = no
+    }
+    instance link312 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 31
+        arg_group = link86
+        arg_compiler_link = no
+    }
+    instances link313 : link_7 {
+        arg_source = [product(ck7), product(logic1)]
+        arg_pin = [33, 1]
+        arg_group = [link87, link87]
+        arg_source_pin = [0, 1]
+    }
+    instance link315 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link87
+        arg_compiler_link = no
+    }
+    instance link316 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 33
+        arg_group = link87
+        arg_compiler_link = no
+    }
+    instances link317 : link_7 {
+        arg_source = [product(ck8), product(logic1)]
+        arg_pin = [32, 1]
+        arg_group = [link88, link88]
+        arg_source_pin = [0, 1]
+    }
+    instance link319 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link88
+        arg_compiler_link = no
+    }
+    instance link320 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 32
+        arg_group = link88
+        arg_compiler_link = no
+    }
+    instances link321 : link_7 {
+        arg_source = [product(ck9), product(logic1)]
+        arg_pin = [35, 1]
+        arg_group = [link89, link89]
+        arg_source_pin = [0, 1]
+    }
+    instance link323 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link89
+        arg_compiler_link = no
+    }
+    instance link324 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 35
+        arg_group = link89
+        arg_compiler_link = no
+    }
+    instances link325 : link_7 {
+        arg_source = [product(ck10), product(logic1)]
+        arg_pin = [34, 1]
+        arg_group = [link90, link90]
+        arg_source_pin = [0, 1]
+    }
+    instance link327 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link90
+        arg_compiler_link = no
+    }
+    instance link328 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 34
+        arg_group = link90
+        arg_compiler_link = no
+    }
+    instances link329 : link_7 {
+        arg_source = [product(ck11), product(logic1)]
+        arg_pin = [25, 1]
+        arg_group = [link91, link91]
+        arg_source_pin = [0, 1]
+    }
+    instance link331 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link91
+        arg_compiler_link = no
+    }
+    instance link332 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 25
+        arg_group = link91
+        arg_compiler_link = no
+    }
+    instances link333 : link_7 {
+        arg_source = [product(ck12), product(logic1)]
+        arg_pin = [36, 1]
+        arg_group = [link92, link92]
+        arg_source_pin = [0, 1]
+    }
+    instance link335 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link92
+        arg_compiler_link = no
+    }
+    instance link336 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 36
+        arg_group = link92
+        arg_compiler_link = no
+    }
+    argument argument1 { }
+}
+
+device ep312lcc : FAMILY_LOGIC_EP312 {
+    package { pins = 28 drawing_style = 2 internal_nodes = 12 }
+    power { ground = 14 supply = 1 }
+    compatibility { attribute_5 = 2 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 13713 }
+    signature { }
+    compiler {
+        register_resources = 34
+        clocked_resources = 12
+        product_rows = 200
+        initial_term_capacity = 240
+        array_slots = 104
+        input_line_slots = 40
+        extra_symbols = 36
+        download = jedec
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 12 }
+    fitter { }
+    resources {
+        signals = [reserved, clock_input1, input1, input2, input3, input4, input5, input6, clock_input2,
+            input7, input8, ground1, supply1, feedback1, register_feedback1, feedback2,
+            register_feedback2, feedback3, register_feedback3, feedback4, register_feedback4, feedback5,
+            register_feedback5, feedback6, register_feedback6, feedback7, register_feedback7, feedback8,
+            register_feedback8, feedback9, register_feedback9, feedback10, register_feedback10,
+            feedback11, register_feedback11, feedback12, register_feedback12, ground2, supply2,
+            not_connected1, not_connected2]
+        products = [reserved, logic1, oe1, ap1, ck1, ar1, ckmux1, logic2, oe2, ap2, ck2, ar2, ckmux2,
+            logic3, oe3, ap3, ck3, ar3, ckmux3, logic4, oe4, ap4, ck4, ar4, ckmux4, logic5, oe5, ap5,
+            ck5, ar5, ckmux5, logic6, oe6, ap6, ck6, ar6, ckmux6, logic7, oe7, ap7, ck7, ar7, ckmux7,
+            logic8, oe8, ap8, ck8, ar8, ckmux8, logic9, oe9, ap9, ck9, ar9, ckmux9, logic10, oe10, ap10,
+            ck10, ar10, ckmux10, logic11, oe11, ap11, ck11, ar11, ckmux11, logic12, oe12, ap12, ck12,
+            ar12, ckmux12, ck13, le1, ckmux13, lemux1, ck14, le2, ckmux14, lemux2, ck15, le3, ckmux15,
+            lemux3, ck16, le4, ckmux16, lemux4, ck17, le5, ckmux17, lemux5, ck18, le6, ckmux18, lemux6,
+            ck19, le7, ckmux19, lemux7, ck20, le8, ckmux20, lemux8]
+        groups = [reserved, link1, link2, link3, link4, link5, link6, link7, link8, link9, link10,
+            link11, link12, link13, link14, link15, link16, link17, link18, link19, link20, link21,
+            link22, link23, link24, link25, link26, link27, link28, link29, link30, link31, link32,
+            link33, link34, link35, link36, link37, link38, link39, link40, link41, link42, link43,
+            link44, link45, link46, link47, link48, link49, link50, link51, link52, link53, link54,
+            link55, link56, link57, link58, link59, link60, link61, link62, link63, link64, link65,
+            link66, link67, link68, link69, link70, link71, link72, link73, link74, link75, link76,
+            link77, link78, link79, link80, link81, link82, link83, link84, link85, link86, link87,
+            link88, link89, link90, link91, link92]
+    }
+    extension extension1 { name = "d" function = d }
+    extension extension2 { name = "t" function = t }
+    extension extension3 { name = "dq" function = dq }
+    extension extension4 { name = "lq" function = lq }
+    extension extension5 { name = "ck" function = ck }
+    extension extension6 { name = "le" function = le }
+    extension extension7 { name = "ar" function = ar }
+    extension extension8 { name = "ap" function = ap }
+    extension extension9 { name = "int" function = int }
+    extension extension10 { name = "le" function = le }
+    extension extension11 { name = "oe" function = oe }
+    extension extension12 { name = "ckmux" function = ckmux }
+    extension extension13 { name = "io" function = io }
+    extension extension14 { name = "lemux" function = lemux }
+    instance input1 : input_clock_input_1 { arg_signal = clock_input1 arg_pin = 2 arg_high = 1 arg_low = 0 }
+    instance input2 : input_unspecified_1 {
+        arg_signal = input1
+        arg_pin = 6
+        arg_high = 3
+        arg_low = 2
+        arg_config_first_fuse = 13709
+    }
+    instance input3 : input_unspecified_2 {
+        arg_signal = input1
+        arg_pin = 6
+        arg_high = 3
+        arg_low = 2
+        arg_config_first_fuse = 13709
+    }
+    instance input4 : input_unspecified_3 { arg_signal = input1 arg_pin = 6 arg_high = 3 arg_low = 2 }
+    instance input5 : input_unspecified_1 {
+        arg_signal = input2
+        arg_pin = 7
+        arg_high = 5
+        arg_low = 4
+        arg_config_first_fuse = 13708
+    }
+    instance input6 : input_unspecified_2 {
+        arg_signal = input2
+        arg_pin = 7
+        arg_high = 5
+        arg_low = 4
+        arg_config_first_fuse = 13708
+    }
+    instance input7 : input_unspecified_3 { arg_signal = input2 arg_pin = 7 arg_high = 5 arg_low = 4 }
+    instance input8 : input_unspecified_1 {
+        arg_signal = input3
+        arg_pin = 8
+        arg_high = 7
+        arg_low = 6
+        arg_config_first_fuse = 13707
+    }
+    instance input9 : input_unspecified_2 {
+        arg_signal = input3
+        arg_pin = 8
+        arg_high = 7
+        arg_low = 6
+        arg_config_first_fuse = 13707
+    }
+    instance input10 : input_unspecified_3 { arg_signal = input3 arg_pin = 8 arg_high = 7 arg_low = 6 }
+    instance input11 : input_unspecified_1 {
+        arg_signal = input4
+        arg_pin = 9
+        arg_high = 9
+        arg_low = 8
+        arg_config_first_fuse = 13706
+    }
+    instance input12 : input_unspecified_2 {
+        arg_signal = input4
+        arg_pin = 9
+        arg_high = 9
+        arg_low = 8
+        arg_config_first_fuse = 13706
+    }
+    instance input13 : input_unspecified_3 { arg_signal = input4 arg_pin = 9 arg_high = 9 arg_low = 8 }
+    instance input14 : input_unspecified_1 {
+        arg_signal = input5
+        arg_pin = 10
+        arg_high = 11
+        arg_low = 10
+        arg_config_first_fuse = 13705
+    }
+    instance input15 : input_unspecified_2 {
+        arg_signal = input5
+        arg_pin = 10
+        arg_high = 11
+        arg_low = 10
+        arg_config_first_fuse = 13705
+    }
+    instance input16 : input_unspecified_3 { arg_signal = input5 arg_pin = 10 arg_high = 11 arg_low = 10 }
+    instance input17 : input_unspecified_1 {
+        arg_signal = input6
+        arg_pin = 12
+        arg_high = 13
+        arg_low = 12
+        arg_config_first_fuse = 13704
+    }
+    instance input18 : input_unspecified_2 {
+        arg_signal = input6
+        arg_pin = 12
+        arg_high = 13
+        arg_low = 12
+        arg_config_first_fuse = 13704
+    }
+    instance input19 : input_unspecified_3 { arg_signal = input6 arg_pin = 12 arg_high = 13 arg_low = 12 }
+    instance input20 : input_clock_input_1 { arg_signal = clock_input2 arg_pin = 16 arg_high = 15 arg_low = 14 }
+    instance input21 : input_unspecified_1 {
+        arg_signal = input7
+        arg_pin = 4
+        arg_high = 17
+        arg_low = 16
+        arg_config_first_fuse = 13711
+    }
+    instance input22 : input_unspecified_2 {
+        arg_signal = input7
+        arg_pin = 4
+        arg_high = 17
+        arg_low = 16
+        arg_config_first_fuse = 13711
+    }
+    instance input23 : input_unspecified_3 { arg_signal = input7 arg_pin = 4 arg_high = 17 arg_low = 16 }
+    instance input24 : input_unspecified_1 {
+        arg_signal = input8
+        arg_pin = 5
+        arg_high = 19
+        arg_low = 18
+        arg_config_first_fuse = 13710
+    }
+    instance input25 : input_unspecified_2 {
+        arg_signal = input8
+        arg_pin = 5
+        arg_high = 19
+        arg_low = 18
+        arg_config_first_fuse = 13710
+    }
+    instance input26 : input_unspecified_3 { arg_signal = input8 arg_pin = 5 arg_high = 19 arg_low = 18 }
+    instance input27 : input_ground_1 { arg_signal = ground1 arg_pin = 14 }
+    instance input28 : input_supply_1 { arg_signal = supply1 arg_pin = 1 }
+    instance input29 : input_feedback_1 { arg_signal = feedback1 arg_pin = 3 arg_high = 45 arg_low = 44 }
+    instance input30 : input_feedback_2 { arg_signal = feedback1 arg_pin = 3 arg_high = 45 arg_low = 44 }
+    instance input31 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 3 arg_high = 21 arg_low = 20 }
+    instances input32 : input_register_feedback_2 {
+        arg_signal = [feedback1, feedback1, register_feedback1, register_feedback1, register_feedback1]
+        arg_pin = [3, 3, 29, 29, 29]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [21, 21, 21, 21, 21]
+        arg_low = [20, 20, 20, 20, 20]
+    }
+    instance input37 : input_feedback_1 { arg_signal = feedback2 arg_pin = 13 arg_high = 47 arg_low = 46 }
+    instance input38 : input_feedback_2 { arg_signal = feedback2 arg_pin = 13 arg_high = 47 arg_low = 46 }
+    instance input39 : input_register_feedback_1 {
+        arg_signal = feedback2
+        arg_pin = 13
+        arg_high = 23
+        arg_low = 22
+    }
+    instances input40 : input_register_feedback_2 {
+        arg_signal = [feedback2, feedback2, register_feedback2, register_feedback2, register_feedback2]
+        arg_pin = [13, 13, 30, 30, 30]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [23, 23, 23, 23, 23]
+        arg_low = [22, 22, 22, 22, 22]
+    }
+    instance input45 : input_feedback_1 { arg_signal = feedback3 arg_pin = 17 arg_high = 49 arg_low = 48 }
+    instance input46 : input_feedback_2 { arg_signal = feedback3 arg_pin = 17 arg_high = 49 arg_low = 48 }
+    instance input47 : input_register_feedback_1 {
+        arg_signal = feedback3
+        arg_pin = 17
+        arg_high = 25
+        arg_low = 24
+    }
+    instances input48 : input_register_feedback_2 {
+        arg_signal = [feedback3, feedback3, register_feedback3, register_feedback3, register_feedback3]
+        arg_pin = [17, 17, 31, 31, 31]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [25, 25, 25, 25, 25]
+        arg_low = [24, 24, 24, 24, 24]
+    }
+    instance input53 : input_feedback_1 { arg_signal = feedback4 arg_pin = 18 arg_high = 51 arg_low = 50 }
+    instance input54 : input_feedback_2 { arg_signal = feedback4 arg_pin = 18 arg_high = 51 arg_low = 50 }
+    instance input55 : input_register_feedback_1 {
+        arg_signal = feedback4
+        arg_pin = 18
+        arg_high = 27
+        arg_low = 26
+    }
+    instances input56 : input_register_feedback_2 {
+        arg_signal = [feedback4, feedback4, register_feedback4, register_feedback4, register_feedback4]
+        arg_pin = [18, 18, 32, 32, 32]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [27, 27, 27, 27, 27]
+        arg_low = [26, 26, 26, 26, 26]
+    }
+    instance input61 : input_feedback_1 { arg_signal = feedback5 arg_pin = 20 arg_high = 53 arg_low = 52 }
+    instance input62 : input_feedback_2 { arg_signal = feedback5 arg_pin = 20 arg_high = 53 arg_low = 52 }
+    instance input63 : input_register_feedback_1 {
+        arg_signal = feedback5
+        arg_pin = 20
+        arg_high = 29
+        arg_low = 28
+    }
+    instances input64 : input_register_feedback_2 {
+        arg_signal = [feedback5, feedback5, register_feedback5, register_feedback5, register_feedback5]
+        arg_pin = [20, 20, 33, 33, 33]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [29, 29, 29, 29, 29]
+        arg_low = [28, 28, 28, 28, 28]
+    }
+    instance input69 : input_feedback_1 { arg_signal = feedback6 arg_pin = 21 arg_high = 55 arg_low = 54 }
+    instance input70 : input_feedback_2 { arg_signal = feedback6 arg_pin = 21 arg_high = 55 arg_low = 54 }
+    instance input71 : input_register_feedback_1 {
+        arg_signal = feedback6
+        arg_pin = 21
+        arg_high = 31
+        arg_low = 30
+    }
+    instances input72 : input_register_feedback_2 {
+        arg_signal = [feedback6, feedback6, register_feedback6, register_feedback6, register_feedback6]
+        arg_pin = [21, 21, 34, 34, 34]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [31, 31, 31, 31, 31]
+        arg_low = [30, 30, 30, 30, 30]
+    }
+    instance input77 : input_feedback_1 { arg_signal = feedback7 arg_pin = 22 arg_high = 57 arg_low = 56 }
+    instance input78 : input_feedback_2 { arg_signal = feedback7 arg_pin = 22 arg_high = 57 arg_low = 56 }
+    instance input79 : input_register_feedback_1 {
+        arg_signal = feedback7
+        arg_pin = 22
+        arg_high = 33
+        arg_low = 32
+    }
+    instances input80 : input_register_feedback_2 {
+        arg_signal = [feedback7, feedback7, register_feedback7, register_feedback7, register_feedback7]
+        arg_pin = [22, 22, 35, 35, 35]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [33, 33, 33, 33, 33]
+        arg_low = [32, 32, 32, 32, 32]
+    }
+    instance input85 : input_feedback_1 { arg_signal = feedback8 arg_pin = 23 arg_high = 59 arg_low = 58 }
+    instance input86 : input_feedback_2 { arg_signal = feedback8 arg_pin = 23 arg_high = 59 arg_low = 58 }
+    instance input87 : input_register_feedback_1 {
+        arg_signal = feedback8
+        arg_pin = 23
+        arg_high = 35
+        arg_low = 34
+    }
+    instances input88 : input_register_feedback_2 {
+        arg_signal = [feedback8, feedback8, register_feedback8, register_feedback8, register_feedback8]
+        arg_pin = [23, 23, 36, 36, 36]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [35, 35, 35, 35, 35]
+        arg_low = [34, 34, 34, 34, 34]
+    }
+    instance input93 : input_feedback_1 { arg_signal = feedback9 arg_pin = 24 arg_high = 61 arg_low = 60 }
+    instance input94 : input_feedback_2 { arg_signal = feedback9 arg_pin = 24 arg_high = 61 arg_low = 60 }
+    instance input95 : input_register_feedback_1 {
+        arg_signal = feedback9
+        arg_pin = 24
+        arg_high = 37
+        arg_low = 36
+    }
+    instances input96 : input_register_feedback_2 {
+        arg_signal = [feedback9, feedback9, register_feedback9, register_feedback9, register_feedback9]
+        arg_pin = [24, 24, 37, 37, 37]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [37, 37, 37, 37, 37]
+        arg_low = [36, 36, 36, 36, 36]
+    }
+    instance input101 : input_feedback_1 { arg_signal = feedback10 arg_pin = 25 arg_high = 63 arg_low = 62 }
+    instance input102 : input_feedback_2 { arg_signal = feedback10 arg_pin = 25 arg_high = 63 arg_low = 62 }
+    instance input103 : input_register_feedback_1 {
+        arg_signal = feedback10
+        arg_pin = 25
+        arg_high = 39
+        arg_low = 38
+    }
+    instances input104 : input_register_feedback_2 {
+        arg_signal = [feedback10, feedback10, register_feedback10, register_feedback10, register_feedback10]
+        arg_pin = [25, 25, 38, 38, 38]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [39, 39, 39, 39, 39]
+        arg_low = [38, 38, 38, 38, 38]
+    }
+    instance input109 : input_feedback_1 { arg_signal = feedback11 arg_pin = 26 arg_high = 65 arg_low = 64 }
+    instance input110 : input_feedback_2 { arg_signal = feedback11 arg_pin = 26 arg_high = 65 arg_low = 64 }
+    instance input111 : input_register_feedback_1 {
+        arg_signal = feedback11
+        arg_pin = 26
+        arg_high = 41
+        arg_low = 40
+    }
+    instances input112 : input_register_feedback_2 {
+        arg_signal = [feedback11, feedback11, register_feedback11, register_feedback11, register_feedback11]
+        arg_pin = [26, 26, 39, 39, 39]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [41, 41, 41, 41, 41]
+        arg_low = [40, 40, 40, 40, 40]
+    }
+    instance input117 : input_feedback_1 { arg_signal = feedback12 arg_pin = 27 arg_high = 67 arg_low = 66 }
+    instance input118 : input_feedback_2 { arg_signal = feedback12 arg_pin = 27 arg_high = 67 arg_low = 66 }
+    instance input119 : input_register_feedback_1 {
+        arg_signal = feedback12
+        arg_pin = 27
+        arg_high = 43
+        arg_low = 42
+    }
+    instances input120 : input_register_feedback_2 {
+        arg_signal = [feedback12, feedback12, register_feedback12, register_feedback12, register_feedback12]
+        arg_pin = [27, 27, 40, 40, 40]
+        arg_variant = [t, d, t, d, default]
+        arg_high = [43, 43, 43, 43, 43]
+        arg_low = [42, 42, 42, 42, 42]
+    }
+    instance input125 : input_ground_1 { arg_signal = ground2 arg_pin = 15 }
+    instance input126 : input_supply_1 { arg_signal = supply2 arg_pin = 28 }
+    instances input127 : input_not_connected_1 {
+        arg_signal = [not_connected1, not_connected2]
+        arg_pin = [11, 19]
+    }
+    instance cell1 : cell_none_none_d_d_2 {
+        arg_products = logic1
+        arg_pin = 13
+        arg_first_row_fuse = 13605
+        arg_first_row_fuse3 = 13600
+    }
+    instance cell2 : cell_d_d_t_t_2 {
+        arg_products = logic1
+        arg_pin = 30
+        arg_first_row_fuse = 13600
+        arg_first_row_fuse5 = 13605
+    }
+    instance cell3 : cell_terms_1 { arg_resource = logic1 arg_first_fuse = 0 }
+    instance cell4 : cell_oe_1 { arg_products = oe1 arg_pin = 13 }
+    instance cell5 : cell_terms_2 { arg_resource = oe1 arg_first_fuse = 544 }
+    instances cell6 : cell_ap_1 { arg_products = [ap1, ap1] arg_pin = [13, 30] }
+    instance cell8 : cell_terms_2 { arg_resource = ap1 arg_first_fuse = 680 }
+    instances cell9 : cell_ck_1 {
+        arg_products = [ck1, ck1]
+        arg_pin = [13, 30]
+        arg_first_row_fuse = [13606, 13606]
+    }
+    instance cell11 : cell_terms_2 { arg_resource = ck1 arg_first_fuse = 816 }
+    instances cell12 : cell_ar_1 { arg_products = [ar1, ar1] arg_pin = [13, 30] }
+    instance cell14 : cell_terms_2 { arg_resource = ar1 arg_first_fuse = 952 }
+    instances cell15 : cell_ckmux_1 {
+        arg_products = [ckmux1, ckmux1]
+        arg_pin = [13, 30]
+        arg_pair_first_fuse = [13606, 13606]
+    }
+    instance cell17 : cell_terms_2 { arg_resource = ckmux1 arg_first_fuse = 14000 }
+    instance cell18 : cell_none_none_d_d_2 {
+        arg_products = logic2
+        arg_pin = 17
+        arg_first_row_fuse = 13613
+        arg_first_row_fuse3 = 13608
+    }
+    instance cell19 : cell_d_d_t_t_2 {
+        arg_products = logic2
+        arg_pin = 31
+        arg_first_row_fuse = 13608
+        arg_first_row_fuse5 = 13613
+    }
+    instance cell20 : cell_terms_1 { arg_resource = logic2 arg_first_fuse = 1088 }
+    instance cell21 : cell_oe_1 { arg_products = oe2 arg_pin = 17 }
+    instance cell22 : cell_terms_2 { arg_resource = oe2 arg_first_fuse = 1632 }
+    instances cell23 : cell_ap_1 { arg_products = [ap2, ap2] arg_pin = [17, 31] }
+    instance cell25 : cell_terms_2 { arg_resource = ap2 arg_first_fuse = 1768 }
+    instances cell26 : cell_ck_1 {
+        arg_products = [ck2, ck2]
+        arg_pin = [17, 31]
+        arg_first_row_fuse = [13614, 13614]
+    }
+    instance cell28 : cell_terms_2 { arg_resource = ck2 arg_first_fuse = 1904 }
+    instances cell29 : cell_ar_1 { arg_products = [ar2, ar2] arg_pin = [17, 31] }
+    instance cell31 : cell_terms_2 { arg_resource = ar2 arg_first_fuse = 2040 }
+    instances cell32 : cell_ckmux_1 {
+        arg_products = [ckmux2, ckmux2]
+        arg_pin = [17, 31]
+        arg_pair_first_fuse = [13614, 13614]
+    }
+    instance cell34 : cell_terms_2 { arg_resource = ckmux2 arg_first_fuse = 14000 }
+    instance cell35 : cell_none_none_d_d_2 {
+        arg_products = logic3
+        arg_pin = 18
+        arg_first_row_fuse = 13621
+        arg_first_row_fuse3 = 13616
+    }
+    instance cell36 : cell_d_d_t_t_2 {
+        arg_products = logic3
+        arg_pin = 32
+        arg_first_row_fuse = 13616
+        arg_first_row_fuse5 = 13621
+    }
+    instance cell37 : cell_terms_1 { arg_resource = logic3 arg_first_fuse = 2176 }
+    instance cell38 : cell_oe_1 { arg_products = oe3 arg_pin = 18 }
+    instance cell39 : cell_terms_2 { arg_resource = oe3 arg_first_fuse = 2720 }
+    instances cell40 : cell_ap_1 { arg_products = [ap3, ap3] arg_pin = [18, 32] }
+    instance cell42 : cell_terms_2 { arg_resource = ap3 arg_first_fuse = 2856 }
+    instances cell43 : cell_ck_1 {
+        arg_products = [ck3, ck3]
+        arg_pin = [18, 32]
+        arg_first_row_fuse = [13622, 13622]
+    }
+    instance cell45 : cell_terms_2 { arg_resource = ck3 arg_first_fuse = 2992 }
+    instances cell46 : cell_ar_1 { arg_products = [ar3, ar3] arg_pin = [18, 32] }
+    instance cell48 : cell_terms_2 { arg_resource = ar3 arg_first_fuse = 3128 }
+    instances cell49 : cell_ckmux_1 {
+        arg_products = [ckmux3, ckmux3]
+        arg_pin = [18, 32]
+        arg_pair_first_fuse = [13622, 13622]
+    }
+    instance cell51 : cell_terms_2 { arg_resource = ckmux3 arg_first_fuse = 14000 }
+    instance cell52 : cell_none_none_d_d_2 {
+        arg_products = logic4
+        arg_pin = 20
+        arg_first_row_fuse = 13629
+        arg_first_row_fuse3 = 13624
+    }
+    instance cell53 : cell_d_d_t_t_2 {
+        arg_products = logic4
+        arg_pin = 33
+        arg_first_row_fuse = 13624
+        arg_first_row_fuse5 = 13629
+    }
+    instance cell54 : cell_terms_1 { arg_resource = logic4 arg_first_fuse = 3264 }
+    instance cell55 : cell_oe_1 { arg_products = oe4 arg_pin = 20 }
+    instance cell56 : cell_terms_2 { arg_resource = oe4 arg_first_fuse = 3808 }
+    instances cell57 : cell_ap_1 { arg_products = [ap4, ap4] arg_pin = [20, 33] }
+    instance cell59 : cell_terms_2 { arg_resource = ap4 arg_first_fuse = 3944 }
+    instances cell60 : cell_ck_1 {
+        arg_products = [ck4, ck4]
+        arg_pin = [20, 33]
+        arg_first_row_fuse = [13630, 13630]
+    }
+    instance cell62 : cell_terms_2 { arg_resource = ck4 arg_first_fuse = 4080 }
+    instances cell63 : cell_ar_1 { arg_products = [ar4, ar4] arg_pin = [20, 33] }
+    instance cell65 : cell_terms_2 { arg_resource = ar4 arg_first_fuse = 4216 }
+    instances cell66 : cell_ckmux_1 {
+        arg_products = [ckmux4, ckmux4]
+        arg_pin = [20, 33]
+        arg_pair_first_fuse = [13630, 13630]
+    }
+    instance cell68 : cell_terms_2 { arg_resource = ckmux4 arg_first_fuse = 14000 }
+    instance cell69 : cell_none_none_d_d_2 {
+        arg_products = logic5
+        arg_pin = 21
+        arg_first_row_fuse = 13637
+        arg_first_row_fuse3 = 13632
+    }
+    instance cell70 : cell_d_d_t_t_2 {
+        arg_products = logic5
+        arg_pin = 34
+        arg_first_row_fuse = 13632
+        arg_first_row_fuse5 = 13637
+    }
+    instance cell71 : cell_terms_1 { arg_resource = logic5 arg_first_fuse = 4352 }
+    instance cell72 : cell_oe_1 { arg_products = oe5 arg_pin = 21 }
+    instance cell73 : cell_terms_2 { arg_resource = oe5 arg_first_fuse = 4896 }
+    instances cell74 : cell_ap_1 { arg_products = [ap5, ap5] arg_pin = [21, 34] }
+    instance cell76 : cell_terms_2 { arg_resource = ap5 arg_first_fuse = 5032 }
+    instances cell77 : cell_ck_1 {
+        arg_products = [ck5, ck5]
+        arg_pin = [21, 34]
+        arg_first_row_fuse = [13638, 13638]
+    }
+    instance cell79 : cell_terms_2 { arg_resource = ck5 arg_first_fuse = 5168 }
+    instances cell80 : cell_ar_1 { arg_products = [ar5, ar5] arg_pin = [21, 34] }
+    instance cell82 : cell_terms_2 { arg_resource = ar5 arg_first_fuse = 5304 }
+    instances cell83 : cell_ckmux_1 {
+        arg_products = [ckmux5, ckmux5]
+        arg_pin = [21, 34]
+        arg_pair_first_fuse = [13638, 13638]
+    }
+    instance cell85 : cell_terms_2 { arg_resource = ckmux5 arg_first_fuse = 14000 }
+    instance cell86 : cell_none_none_d_d_2 {
+        arg_products = logic6
+        arg_pin = 22
+        arg_first_row_fuse = 13645
+        arg_first_row_fuse3 = 13640
+    }
+    instance cell87 : cell_d_d_t_t_2 {
+        arg_products = logic6
+        arg_pin = 35
+        arg_first_row_fuse = 13640
+        arg_first_row_fuse5 = 13645
+    }
+    instance cell88 : cell_terms_1 { arg_resource = logic6 arg_first_fuse = 5440 }
+    instance cell89 : cell_oe_1 { arg_products = oe6 arg_pin = 22 }
+    instance cell90 : cell_terms_2 { arg_resource = oe6 arg_first_fuse = 5984 }
+    instances cell91 : cell_ap_1 { arg_products = [ap6, ap6] arg_pin = [22, 35] }
+    instance cell93 : cell_terms_2 { arg_resource = ap6 arg_first_fuse = 6120 }
+    instances cell94 : cell_ck_1 {
+        arg_products = [ck6, ck6]
+        arg_pin = [22, 35]
+        arg_first_row_fuse = [13646, 13646]
+    }
+    instance cell96 : cell_terms_2 { arg_resource = ck6 arg_first_fuse = 6256 }
+    instances cell97 : cell_ar_1 { arg_products = [ar6, ar6] arg_pin = [22, 35] }
+    instance cell99 : cell_terms_2 { arg_resource = ar6 arg_first_fuse = 6392 }
+    instances cell100 : cell_ckmux_1 {
+        arg_products = [ckmux6, ckmux6]
+        arg_pin = [22, 35]
+        arg_pair_first_fuse = [13646, 13646]
+    }
+    instance cell102 : cell_terms_2 { arg_resource = ckmux6 arg_first_fuse = 14000 }
+    instance cell103 : cell_none_none_d_d_2 {
+        arg_products = logic7
+        arg_pin = 24
+        arg_first_row_fuse = 13653
+        arg_first_row_fuse3 = 13648
+    }
+    instance cell104 : cell_d_d_t_t_2 {
+        arg_products = logic7
+        arg_pin = 36
+        arg_first_row_fuse = 13648
+        arg_first_row_fuse5 = 13653
+    }
+    instance cell105 : cell_terms_1 { arg_resource = logic7 arg_first_fuse = 6528 }
+    instance cell106 : cell_oe_1 { arg_products = oe7 arg_pin = 24 }
+    instance cell107 : cell_terms_2 { arg_resource = oe7 arg_first_fuse = 7072 }
+    instances cell108 : cell_ap_1 { arg_products = [ap7, ap7] arg_pin = [24, 36] }
+    instance cell110 : cell_terms_2 { arg_resource = ap7 arg_first_fuse = 7208 }
+    instances cell111 : cell_ck_1 {
+        arg_products = [ck7, ck7]
+        arg_pin = [24, 36]
+        arg_first_row_fuse = [13654, 13654]
+    }
+    instance cell113 : cell_terms_2 { arg_resource = ck7 arg_first_fuse = 7344 }
+    instances cell114 : cell_ar_1 { arg_products = [ar7, ar7] arg_pin = [24, 36] }
+    instance cell116 : cell_terms_2 { arg_resource = ar7 arg_first_fuse = 7480 }
+    instances cell117 : cell_ckmux_1 {
+        arg_products = [ckmux7, ckmux7]
+        arg_pin = [24, 36]
+        arg_pair_first_fuse = [13654, 13654]
+    }
+    instance cell119 : cell_terms_2 { arg_resource = ckmux7 arg_first_fuse = 14000 }
+    instance cell120 : cell_none_none_d_d_2 {
+        arg_products = logic8
+        arg_pin = 23
+        arg_first_row_fuse = 13661
+        arg_first_row_fuse3 = 13656
+    }
+    instance cell121 : cell_d_d_t_t_2 {
+        arg_products = logic8
+        arg_pin = 37
+        arg_first_row_fuse = 13656
+        arg_first_row_fuse5 = 13661
+    }
+    instance cell122 : cell_terms_1 { arg_resource = logic8 arg_first_fuse = 7616 }
+    instance cell123 : cell_oe_1 { arg_products = oe8 arg_pin = 23 }
+    instance cell124 : cell_terms_2 { arg_resource = oe8 arg_first_fuse = 8160 }
+    instances cell125 : cell_ap_1 { arg_products = [ap8, ap8] arg_pin = [23, 37] }
+    instance cell127 : cell_terms_2 { arg_resource = ap8 arg_first_fuse = 8296 }
+    instances cell128 : cell_ck_1 {
+        arg_products = [ck8, ck8]
+        arg_pin = [23, 37]
+        arg_first_row_fuse = [13662, 13662]
+    }
+    instance cell130 : cell_terms_2 { arg_resource = ck8 arg_first_fuse = 8432 }
+    instances cell131 : cell_ar_1 { arg_products = [ar8, ar8] arg_pin = [23, 37] }
+    instance cell133 : cell_terms_2 { arg_resource = ar8 arg_first_fuse = 8568 }
+    instances cell134 : cell_ckmux_1 {
+        arg_products = [ckmux8, ckmux8]
+        arg_pin = [23, 37]
+        arg_pair_first_fuse = [13662, 13662]
+    }
+    instance cell136 : cell_terms_2 { arg_resource = ckmux8 arg_first_fuse = 14000 }
+    instance cell137 : cell_none_none_d_d_2 {
+        arg_products = logic9
+        arg_pin = 26
+        arg_first_row_fuse = 13669
+        arg_first_row_fuse3 = 13664
+    }
+    instance cell138 : cell_d_d_t_t_2 {
+        arg_products = logic9
+        arg_pin = 38
+        arg_first_row_fuse = 13664
+        arg_first_row_fuse5 = 13669
+    }
+    instance cell139 : cell_terms_1 { arg_resource = logic9 arg_first_fuse = 8704 }
+    instance cell140 : cell_oe_1 { arg_products = oe9 arg_pin = 26 }
+    instance cell141 : cell_terms_2 { arg_resource = oe9 arg_first_fuse = 9248 }
+    instances cell142 : cell_ap_1 { arg_products = [ap9, ap9] arg_pin = [26, 38] }
+    instance cell144 : cell_terms_2 { arg_resource = ap9 arg_first_fuse = 9384 }
+    instances cell145 : cell_ck_1 {
+        arg_products = [ck9, ck9]
+        arg_pin = [26, 38]
+        arg_first_row_fuse = [13670, 13670]
+    }
+    instance cell147 : cell_terms_2 { arg_resource = ck9 arg_first_fuse = 9520 }
+    instances cell148 : cell_ar_1 { arg_products = [ar9, ar9] arg_pin = [26, 38] }
+    instance cell150 : cell_terms_2 { arg_resource = ar9 arg_first_fuse = 9656 }
+    instances cell151 : cell_ckmux_1 {
+        arg_products = [ckmux9, ckmux9]
+        arg_pin = [26, 38]
+        arg_pair_first_fuse = [13670, 13670]
+    }
+    instance cell153 : cell_terms_2 { arg_resource = ckmux9 arg_first_fuse = 14000 }
+    instance cell154 : cell_none_none_d_d_2 {
+        arg_products = logic10
+        arg_pin = 25
+        arg_first_row_fuse = 13677
+        arg_first_row_fuse3 = 13672
+    }
+    instance cell155 : cell_d_d_t_t_2 {
+        arg_products = logic10
+        arg_pin = 39
+        arg_first_row_fuse = 13672
+        arg_first_row_fuse5 = 13677
+    }
+    instance cell156 : cell_terms_1 { arg_resource = logic10 arg_first_fuse = 9792 }
+    instance cell157 : cell_oe_1 { arg_products = oe10 arg_pin = 25 }
+    instance cell158 : cell_terms_2 { arg_resource = oe10 arg_first_fuse = 10336 }
+    instances cell159 : cell_ap_1 { arg_products = [ap10, ap10] arg_pin = [25, 39] }
+    instance cell161 : cell_terms_2 { arg_resource = ap10 arg_first_fuse = 10472 }
+    instances cell162 : cell_ck_1 {
+        arg_products = [ck10, ck10]
+        arg_pin = [25, 39]
+        arg_first_row_fuse = [13678, 13678]
+    }
+    instance cell164 : cell_terms_2 { arg_resource = ck10 arg_first_fuse = 10608 }
+    instances cell165 : cell_ar_1 { arg_products = [ar10, ar10] arg_pin = [25, 39] }
+    instance cell167 : cell_terms_2 { arg_resource = ar10 arg_first_fuse = 10744 }
+    instances cell168 : cell_ckmux_1 {
+        arg_products = [ckmux10, ckmux10]
+        arg_pin = [25, 39]
+        arg_pair_first_fuse = [13678, 13678]
+    }
+    instance cell170 : cell_terms_2 { arg_resource = ckmux10 arg_first_fuse = 14000 }
+    instance cell171 : cell_none_none_d_d_2 {
+        arg_products = logic11
+        arg_pin = 3
+        arg_first_row_fuse = 13685
+        arg_first_row_fuse3 = 13680
+    }
+    instance cell172 : cell_d_d_t_t_2 {
+        arg_products = logic11
+        arg_pin = 29
+        arg_first_row_fuse = 13680
+        arg_first_row_fuse5 = 13685
+    }
+    instance cell173 : cell_terms_1 { arg_resource = logic11 arg_first_fuse = 10880 }
+    instance cell174 : cell_oe_1 { arg_products = oe11 arg_pin = 3 }
+    instance cell175 : cell_terms_2 { arg_resource = oe11 arg_first_fuse = 11424 }
+    instances cell176 : cell_ap_1 { arg_products = [ap11, ap11] arg_pin = [3, 29] }
+    instance cell178 : cell_terms_2 { arg_resource = ap11 arg_first_fuse = 11560 }
+    instances cell179 : cell_ck_1 {
+        arg_products = [ck11, ck11]
+        arg_pin = [3, 29]
+        arg_first_row_fuse = [13686, 13686]
+    }
+    instance cell181 : cell_terms_2 { arg_resource = ck11 arg_first_fuse = 11696 }
+    instances cell182 : cell_ar_1 { arg_products = [ar11, ar11] arg_pin = [3, 29] }
+    instance cell184 : cell_terms_2 { arg_resource = ar11 arg_first_fuse = 11832 }
+    instances cell185 : cell_ckmux_1 {
+        arg_products = [ckmux11, ckmux11]
+        arg_pin = [3, 29]
+        arg_pair_first_fuse = [13686, 13686]
+    }
+    instance cell187 : cell_terms_2 { arg_resource = ckmux11 arg_first_fuse = 14000 }
+    instance cell188 : cell_none_none_d_d_2 {
+        arg_products = logic12
+        arg_pin = 27
+        arg_first_row_fuse = 13693
+        arg_first_row_fuse3 = 13688
+    }
+    instance cell189 : cell_d_d_t_t_2 {
+        arg_products = logic12
+        arg_pin = 40
+        arg_first_row_fuse = 13688
+        arg_first_row_fuse5 = 13693
+    }
+    instance cell190 : cell_terms_1 { arg_resource = logic12 arg_first_fuse = 11968 }
+    instance cell191 : cell_oe_1 { arg_products = oe12 arg_pin = 27 }
+    instance cell192 : cell_terms_2 { arg_resource = oe12 arg_first_fuse = 12512 }
+    instances cell193 : cell_ap_1 { arg_products = [ap12, ap12] arg_pin = [27, 40] }
+    instance cell195 : cell_terms_2 { arg_resource = ap12 arg_first_fuse = 12648 }
+    instances cell196 : cell_ck_1 {
+        arg_products = [ck12, ck12]
+        arg_pin = [27, 40]
+        arg_first_row_fuse = [13694, 13694]
+    }
+    instance cell198 : cell_terms_2 { arg_resource = ck12 arg_first_fuse = 12784 }
+    instances cell199 : cell_ar_1 { arg_products = [ar12, ar12] arg_pin = [27, 40] }
+    instance cell201 : cell_terms_2 { arg_resource = ar12 arg_first_fuse = 12920 }
+    instances cell202 : cell_ckmux_1 {
+        arg_products = [ckmux12, ckmux12]
+        arg_pin = [27, 40]
+        arg_pair_first_fuse = [13694, 13694]
+    }
+    instance cell204 : cell_terms_2 { arg_resource = ckmux12 arg_first_fuse = 14000 }
+    instance cell205 : cell_ck_1 { arg_products = ck13 arg_pin = 4 arg_first_row_fuse = 13703 }
+    instance cell206 : cell_terms_3 { arg_resource = ck13 arg_first_fuse = 13056 }
+    instance cell207 : cell_le_1 { arg_products = le1 arg_pin = 4 arg_first_row_fuse = 13703 }
+    instance cell208 : cell_terms_3 { arg_resource = le1 arg_first_fuse = 13056 }
+    instance cell209 : cell_ckmux_1 { arg_products = ckmux13 arg_pin = 4 arg_pair_first_fuse = 13703 }
+    instance cell210 : cell_terms_2 { arg_resource = ckmux13 arg_first_fuse = 14000 }
+    instance cell211 : cell_lemux_1 { arg_products = lemux1 arg_pin = 4 arg_pair_first_fuse = 13703 }
+    instance cell212 : cell_terms_2 { arg_resource = lemux1 arg_first_fuse = 14000 }
+    instance cell213 : cell_ck_1 { arg_products = ck14 arg_pin = 5 arg_first_row_fuse = 13702 }
+    instance cell214 : cell_terms_3 { arg_resource = ck14 arg_first_fuse = 13124 }
+    instance cell215 : cell_le_1 { arg_products = le2 arg_pin = 5 arg_first_row_fuse = 13702 }
+    instance cell216 : cell_terms_3 { arg_resource = le2 arg_first_fuse = 13124 }
+    instance cell217 : cell_ckmux_1 { arg_products = ckmux14 arg_pin = 5 arg_pair_first_fuse = 13702 }
+    instance cell218 : cell_terms_2 { arg_resource = ckmux14 arg_first_fuse = 14000 }
+    instance cell219 : cell_lemux_1 { arg_products = lemux2 arg_pin = 5 arg_pair_first_fuse = 13702 }
+    instance cell220 : cell_terms_2 { arg_resource = lemux2 arg_first_fuse = 14000 }
+    instance cell221 : cell_ck_1 { arg_products = ck15 arg_pin = 6 arg_first_row_fuse = 13701 }
+    instance cell222 : cell_terms_3 { arg_resource = ck15 arg_first_fuse = 13192 }
+    instance cell223 : cell_le_1 { arg_products = le3 arg_pin = 6 arg_first_row_fuse = 13701 }
+    instance cell224 : cell_terms_3 { arg_resource = le3 arg_first_fuse = 13192 }
+    instance cell225 : cell_ckmux_1 { arg_products = ckmux15 arg_pin = 6 arg_pair_first_fuse = 13701 }
+    instance cell226 : cell_terms_2 { arg_resource = ckmux15 arg_first_fuse = 14000 }
+    instance cell227 : cell_lemux_1 { arg_products = lemux3 arg_pin = 6 arg_pair_first_fuse = 13701 }
+    instance cell228 : cell_terms_2 { arg_resource = lemux3 arg_first_fuse = 14000 }
+    instance cell229 : cell_ck_1 { arg_products = ck16 arg_pin = 7 arg_first_row_fuse = 13700 }
+    instance cell230 : cell_terms_3 { arg_resource = ck16 arg_first_fuse = 13260 }
+    instance cell231 : cell_le_1 { arg_products = le4 arg_pin = 7 arg_first_row_fuse = 13700 }
+    instance cell232 : cell_terms_3 { arg_resource = le4 arg_first_fuse = 13260 }
+    instance cell233 : cell_ckmux_1 { arg_products = ckmux16 arg_pin = 7 arg_pair_first_fuse = 13700 }
+    instance cell234 : cell_terms_2 { arg_resource = ckmux16 arg_first_fuse = 14000 }
+    instance cell235 : cell_lemux_1 { arg_products = lemux4 arg_pin = 7 arg_pair_first_fuse = 13700 }
+    instance cell236 : cell_terms_2 { arg_resource = lemux4 arg_first_fuse = 14000 }
+    instance cell237 : cell_ck_1 { arg_products = ck17 arg_pin = 8 arg_first_row_fuse = 13699 }
+    instance cell238 : cell_terms_3 { arg_resource = ck17 arg_first_fuse = 13328 }
+    instance cell239 : cell_le_1 { arg_products = le5 arg_pin = 8 arg_first_row_fuse = 13699 }
+    instance cell240 : cell_terms_3 { arg_resource = le5 arg_first_fuse = 13328 }
+    instance cell241 : cell_ckmux_1 { arg_products = ckmux17 arg_pin = 8 arg_pair_first_fuse = 13699 }
+    instance cell242 : cell_terms_2 { arg_resource = ckmux17 arg_first_fuse = 14000 }
+    instance cell243 : cell_lemux_1 { arg_products = lemux5 arg_pin = 8 arg_pair_first_fuse = 13699 }
+    instance cell244 : cell_terms_2 { arg_resource = lemux5 arg_first_fuse = 14000 }
+    instance cell245 : cell_ck_1 { arg_products = ck18 arg_pin = 9 arg_first_row_fuse = 13698 }
+    instance cell246 : cell_terms_3 { arg_resource = ck18 arg_first_fuse = 13396 }
+    instance cell247 : cell_le_1 { arg_products = le6 arg_pin = 9 arg_first_row_fuse = 13698 }
+    instance cell248 : cell_terms_3 { arg_resource = le6 arg_first_fuse = 13396 }
+    instance cell249 : cell_ckmux_1 { arg_products = ckmux18 arg_pin = 9 arg_pair_first_fuse = 13698 }
+    instance cell250 : cell_terms_2 { arg_resource = ckmux18 arg_first_fuse = 14000 }
+    instance cell251 : cell_lemux_1 { arg_products = lemux6 arg_pin = 9 arg_pair_first_fuse = 13698 }
+    instance cell252 : cell_terms_2 { arg_resource = lemux6 arg_first_fuse = 14000 }
+    instance cell253 : cell_ck_1 { arg_products = ck19 arg_pin = 10 arg_first_row_fuse = 13697 }
+    instance cell254 : cell_terms_3 { arg_resource = ck19 arg_first_fuse = 13464 }
+    instance cell255 : cell_le_1 { arg_products = le7 arg_pin = 10 arg_first_row_fuse = 13697 }
+    instance cell256 : cell_terms_3 { arg_resource = le7 arg_first_fuse = 13464 }
+    instance cell257 : cell_ckmux_1 { arg_products = ckmux19 arg_pin = 10 arg_pair_first_fuse = 13697 }
+    instance cell258 : cell_terms_2 { arg_resource = ckmux19 arg_first_fuse = 14000 }
+    instance cell259 : cell_lemux_1 { arg_products = lemux7 arg_pin = 10 arg_pair_first_fuse = 13697 }
+    instance cell260 : cell_terms_2 { arg_resource = lemux7 arg_first_fuse = 14000 }
+    instance cell261 : cell_ck_1 { arg_products = ck20 arg_pin = 12 arg_first_row_fuse = 13696 }
+    instance cell262 : cell_terms_3 { arg_resource = ck20 arg_first_fuse = 13532 }
+    instance cell263 : cell_le_1 { arg_products = le8 arg_pin = 12 arg_first_row_fuse = 13696 }
+    instance cell264 : cell_terms_3 { arg_resource = le8 arg_first_fuse = 13532 }
+    instance cell265 : cell_ckmux_1 { arg_products = ckmux20 arg_pin = 12 arg_pair_first_fuse = 13696 }
+    instance cell266 : cell_terms_2 { arg_resource = ckmux20 arg_first_fuse = 14000 }
+    instance cell267 : cell_lemux_1 { arg_products = lemux8 arg_pin = 12 arg_pair_first_fuse = 13696 }
+    instance cell268 : cell_terms_2 { arg_resource = lemux8 arg_first_fuse = 14000 }
+    plot_step plot1 { operation = begin_fuses }
+    instances plot2 : plot_set_1 { arg_group = [1, 1, 1] arg_a = [7, 8, 2] arg_b = [13703, 13711, 4] }
+    instance plot5 : plot_setup_loop_1 { arg_group = 1 arg_b = 8 arg_d = 13056 }
+    instance plot6 : plot_if_equal_1 { arg_group = 1 arg_a = 3 arg_b = 7 }
+    instance plot7 : plot_set_1 { arg_group = 1 arg_a = 2 arg_b = 12 }
+    instance plot8 : plot_print_increment_1 { arg_group = 1 arg_text = "PIN #" arg_a = 2 }
+    instance plot9 : plot_address_1 { arg_group = 1 arg_a = 7 }
+    instance plot10 : plot_text_1 { arg_group = 1 arg_text = "ASP " }
+    instance plot11 : plot_fuses_forward_1 { arg_group = 1 arg_a = 7 arg_d = 1 }
+    instance plot12 : plot_address_1 { arg_group = 1 arg_a = 8 }
+    instance plot13 : plot_text_1 { arg_group = 1 arg_text = "SIL " }
+    instance plot14 : plot_fuses_forward_1 { arg_group = 1 arg_a = 8 arg_d = 1 }
+    instance plot15 : plot_newline_1 { arg_group = 1 }
+    instance plot16 : plot_address_1 { arg_group = 1 arg_a = 0 }
+    instance plot17 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 68 }
+    instance plot18 : plot_newline_1 { arg_group = 1 }
+    instances plot19 : plot_subtract_1 { arg_a = [7, 8] }
+    instance plot21 : plot_add_1 { arg_group = 1 arg_a = 3 arg_b = 1 }
+    instance plot22 : plot_end_row_1 { arg_group = 1 }
+    instances plot23 : plot_set_1 {
+        arg_group = [2, 2, 2, 2, 2]
+        arg_a = [3, 7, 2, 8, 4]
+        arg_b = [0, 13600, 13, 30, 1]
+    }
+    instance plot28 : plot_newline_1 { arg_group = 2 }
+    instance plot29 : plot_setup_loop_1 { arg_group = 2 arg_b = 192 arg_d = 0 }
+    instance plot30 : plot_loop_1 { arg_d = 32 }
+    instances plot31 : plot_print_increment_1 { arg_group = [2, 2] arg_text = ["PIN #", "Node #"] arg_a = [2, 8] }
+    instance plot33 : plot_address_1 { arg_group = 2 arg_a = 7 }
+    instance plot34 : plot_text_1 { arg_group = 2 arg_text = "ARCH " }
+    instance plot35 : plot_fuses_forward_1 { arg_group = 2 arg_a = 7 arg_d = 8 }
+    instance plot36 : plot_add_1 { arg_group = 2 arg_a = 7 arg_b = 8 }
+    instance plot37 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 1 }
+    instances plot38 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [17, 31] }
+    instance plot40 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 3 }
+    instances plot41 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [20, 33] }
+    instance plot43 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 6 }
+    instances plot44 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [24, 36] }
+    instance plot46 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 7 }
+    instances plot47 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [23, 37] }
+    instance plot49 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 8 }
+    instances plot50 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [26, 38] }
+    instance plot52 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 9 }
+    instances plot53 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [25, 39] }
+    instance plot55 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 10 }
+    instances plot56 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [3, 29] }
+    instance plot58 : plot_if_equal_1 { arg_group = 2 arg_a = 4 arg_b = 11 }
+    instances plot59 : plot_set_1 { arg_group = [2, 2] arg_a = [2, 8] arg_b = [27, 40] }
+    instance plot61 : plot_add_1 { arg_group = 2 arg_a = 4 arg_b = 1 }
+    instance plot62 : plot_newline_1 { arg_group = 2 }
+    instance plot63 : plot_address_1 { arg_group = 2 arg_a = 0 }
+    instance plot64 : plot_fuses_forward_1 { arg_group = 2 arg_a = 0 arg_d = 68 }
+    instance plot65 : plot_newline_1 { arg_group = 2 }
+    instance plot66 : plot_end_row_1 { arg_group = 2 }
+    plot_step plot67 { operation = end }
+    instances initial1 : initial_1 {
+        arg_first_fuse = [13056, 13607, 13615, 13623, 13631, 13639, 13647, 13655, 13663, 13671, 13679,
+            13687, 13695, 13696, 13704, 13712]
+        arg_last_fuse = [13599, 13607, 13615, 13623, 13631, 13639, 13647, 13655, 13663, 13671, 13679,
+            13687, 13695, 13703, 13711, 13712]
+        arg_value = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]
+    }
+    instance link1 : link_1 { arg_source = product(ar1) arg_pin = 13 arg_group = link1 }
+    instance link2 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link1
+        arg_compiler_link = yes
+    }
+    instance link3 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link1
+        arg_compiler_link = yes
+    }
+    instance link4 : link_1 { arg_source = product(ar2) arg_pin = 17 arg_group = link2 }
+    instance link5 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link2
+        arg_compiler_link = yes
+    }
+    instance link6 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link2
+        arg_compiler_link = yes
+    }
+    instance link7 : link_1 { arg_source = product(ar3) arg_pin = 18 arg_group = link3 }
+    instance link8 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link3
+        arg_compiler_link = yes
+    }
+    instance link9 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link3
+        arg_compiler_link = yes
+    }
+    instance link10 : link_1 { arg_source = product(ar4) arg_pin = 20 arg_group = link4 }
+    instance link11 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link4
+        arg_compiler_link = yes
+    }
+    instance link12 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link4
+        arg_compiler_link = yes
+    }
+    instance link13 : link_1 { arg_source = product(ar5) arg_pin = 21 arg_group = link5 }
+    instance link14 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link5
+        arg_compiler_link = yes
+    }
+    instance link15 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link5
+        arg_compiler_link = yes
+    }
+    instance link16 : link_1 { arg_source = product(ar6) arg_pin = 22 arg_group = link6 }
+    instance link17 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link6
+        arg_compiler_link = yes
+    }
+    instance link18 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link6
+        arg_compiler_link = yes
+    }
+    instance link19 : link_1 { arg_source = product(ar7) arg_pin = 24 arg_group = link7 }
+    instance link20 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link7
+        arg_compiler_link = yes
+    }
+    instance link21 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link7
+        arg_compiler_link = yes
+    }
+    instance link22 : link_1 { arg_source = product(ar8) arg_pin = 23 arg_group = link8 }
+    instance link23 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link8
+        arg_compiler_link = yes
+    }
+    instance link24 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link8
+        arg_compiler_link = yes
+    }
+    instance link25 : link_1 { arg_source = product(ar9) arg_pin = 26 arg_group = link9 }
+    instance link26 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link9
+        arg_compiler_link = yes
+    }
+    instance link27 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link9
+        arg_compiler_link = yes
+    }
+    instance link28 : link_1 { arg_source = product(ar10) arg_pin = 25 arg_group = link10 }
+    instance link29 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link10
+        arg_compiler_link = yes
+    }
+    instance link30 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link10
+        arg_compiler_link = yes
+    }
+    instance link31 : link_1 { arg_source = product(ar11) arg_pin = 3 arg_group = link11 }
+    instance link32 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link11
+        arg_compiler_link = yes
+    }
+    instance link33 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link11
+        arg_compiler_link = yes
+    }
+    instance link34 : link_1 { arg_source = product(ar12) arg_pin = 27 arg_group = link12 }
+    instance link35 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link12
+        arg_compiler_link = yes
+    }
+    instance link36 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link12
+        arg_compiler_link = yes
+    }
+    instance link37 : link_4 { arg_source = product(ap1) arg_pin = 13 arg_group = link13 }
+    instance link38 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link13
+        arg_compiler_link = yes
+    }
+    instance link39 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link13
+        arg_compiler_link = yes
+    }
+    instance link40 : link_4 { arg_source = product(ap2) arg_pin = 17 arg_group = link14 }
+    instance link41 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link14
+        arg_compiler_link = yes
+    }
+    instance link42 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link14
+        arg_compiler_link = yes
+    }
+    instance link43 : link_4 { arg_source = product(ap3) arg_pin = 18 arg_group = link15 }
+    instance link44 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link15
+        arg_compiler_link = yes
+    }
+    instance link45 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link15
+        arg_compiler_link = yes
+    }
+    instance link46 : link_4 { arg_source = product(ap4) arg_pin = 20 arg_group = link16 }
+    instance link47 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link16
+        arg_compiler_link = yes
+    }
+    instance link48 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link16
+        arg_compiler_link = yes
+    }
+    instance link49 : link_4 { arg_source = product(ap5) arg_pin = 21 arg_group = link17 }
+    instance link50 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link17
+        arg_compiler_link = yes
+    }
+    instance link51 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link17
+        arg_compiler_link = yes
+    }
+    instance link52 : link_4 { arg_source = product(ap6) arg_pin = 22 arg_group = link18 }
+    instance link53 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link18
+        arg_compiler_link = yes
+    }
+    instance link54 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link18
+        arg_compiler_link = yes
+    }
+    instance link55 : link_4 { arg_source = product(ap7) arg_pin = 24 arg_group = link19 }
+    instance link56 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link19
+        arg_compiler_link = yes
+    }
+    instance link57 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link19
+        arg_compiler_link = yes
+    }
+    instance link58 : link_4 { arg_source = product(ap8) arg_pin = 23 arg_group = link20 }
+    instance link59 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link20
+        arg_compiler_link = yes
+    }
+    instance link60 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link20
+        arg_compiler_link = yes
+    }
+    instance link61 : link_4 { arg_source = product(ap9) arg_pin = 26 arg_group = link21 }
+    instance link62 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link21
+        arg_compiler_link = yes
+    }
+    instance link63 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link21
+        arg_compiler_link = yes
+    }
+    instance link64 : link_4 { arg_source = product(ap10) arg_pin = 25 arg_group = link22 }
+    instance link65 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link22
+        arg_compiler_link = yes
+    }
+    instance link66 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link22
+        arg_compiler_link = yes
+    }
+    instance link67 : link_4 { arg_source = product(ap11) arg_pin = 3 arg_group = link23 }
+    instance link68 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link23
+        arg_compiler_link = yes
+    }
+    instance link69 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link23
+        arg_compiler_link = yes
+    }
+    instance link70 : link_4 { arg_source = product(ap12) arg_pin = 27 arg_group = link24 }
+    instance link71 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link24
+        arg_compiler_link = yes
+    }
+    instance link72 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link24
+        arg_compiler_link = yes
+    }
+    instance link73 : link_5 { arg_source = product(oe1) arg_pin = 13 arg_group = link25 }
+    instance link74 : link_6 { arg_source = product(logic1) arg_pin = 13 arg_group = link25 }
+    instance link75 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link25
+        arg_compiler_link = yes
+    }
+    instance link76 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link25
+        arg_compiler_link = yes
+    }
+    instance link77 : link_5 { arg_source = product(oe2) arg_pin = 17 arg_group = link26 }
+    instance link78 : link_6 { arg_source = product(logic2) arg_pin = 17 arg_group = link26 }
+    instance link79 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link26
+        arg_compiler_link = yes
+    }
+    instance link80 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link26
+        arg_compiler_link = yes
+    }
+    instance link81 : link_5 { arg_source = product(oe3) arg_pin = 18 arg_group = link27 }
+    instance link82 : link_6 { arg_source = product(logic3) arg_pin = 18 arg_group = link27 }
+    instance link83 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link27
+        arg_compiler_link = yes
+    }
+    instance link84 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link27
+        arg_compiler_link = yes
+    }
+    instance link85 : link_5 { arg_source = product(oe4) arg_pin = 20 arg_group = link28 }
+    instance link86 : link_6 { arg_source = product(logic4) arg_pin = 20 arg_group = link28 }
+    instance link87 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link28
+        arg_compiler_link = yes
+    }
+    instance link88 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link28
+        arg_compiler_link = yes
+    }
+    instance link89 : link_5 { arg_source = product(oe5) arg_pin = 21 arg_group = link29 }
+    instance link90 : link_6 { arg_source = product(logic5) arg_pin = 21 arg_group = link29 }
+    instance link91 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link29
+        arg_compiler_link = yes
+    }
+    instance link92 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link29
+        arg_compiler_link = yes
+    }
+    instance link93 : link_5 { arg_source = product(oe6) arg_pin = 22 arg_group = link30 }
+    instance link94 : link_6 { arg_source = product(logic6) arg_pin = 22 arg_group = link30 }
+    instance link95 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link30
+        arg_compiler_link = yes
+    }
+    instance link96 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link30
+        arg_compiler_link = yes
+    }
+    instance link97 : link_5 { arg_source = product(oe7) arg_pin = 24 arg_group = link31 }
+    instance link98 : link_6 { arg_source = product(logic7) arg_pin = 24 arg_group = link31 }
+    instance link99 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link31
+        arg_compiler_link = yes
+    }
+    instance link100 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link31
+        arg_compiler_link = yes
+    }
+    instance link101 : link_5 { arg_source = product(oe8) arg_pin = 23 arg_group = link32 }
+    instance link102 : link_6 { arg_source = product(logic8) arg_pin = 23 arg_group = link32 }
+    instance link103 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link32
+        arg_compiler_link = yes
+    }
+    instance link104 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link32
+        arg_compiler_link = yes
+    }
+    instance link105 : link_5 { arg_source = product(oe9) arg_pin = 26 arg_group = link33 }
+    instance link106 : link_6 { arg_source = product(logic9) arg_pin = 26 arg_group = link33 }
+    instance link107 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link33
+        arg_compiler_link = yes
+    }
+    instance link108 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link33
+        arg_compiler_link = yes
+    }
+    instance link109 : link_5 { arg_source = product(oe10) arg_pin = 25 arg_group = link34 }
+    instance link110 : link_6 { arg_source = product(logic10) arg_pin = 25 arg_group = link34 }
+    instance link111 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link34
+        arg_compiler_link = yes
+    }
+    instance link112 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link34
+        arg_compiler_link = yes
+    }
+    instance link113 : link_5 { arg_source = product(oe11) arg_pin = 3 arg_group = link35 }
+    instance link114 : link_6 { arg_source = product(logic11) arg_pin = 3 arg_group = link35 }
+    instance link115 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link35
+        arg_compiler_link = yes
+    }
+    instance link116 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link35
+        arg_compiler_link = yes
+    }
+    instance link117 : link_5 { arg_source = product(oe12) arg_pin = 27 arg_group = link36 }
+    instance link118 : link_6 { arg_source = product(logic12) arg_pin = 27 arg_group = link36 }
+    instance link119 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link36
+        arg_compiler_link = yes
+    }
+    instance link120 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link36
+        arg_compiler_link = yes
+    }
+    instances link121 : link_7 {
+        arg_source = [product(ck1), product(logic1)]
+        arg_pin = [13, 2]
+        arg_group = [link37, link37]
+        arg_source_pin = [0, 1]
+    }
+    instance link123 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link37
+        arg_compiler_link = no
+    }
+    instance link124 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 13
+        arg_group = link37
+        arg_compiler_link = no
+    }
+    instances link125 : link_7 {
+        arg_source = [product(ck2), product(logic1)]
+        arg_pin = [17, 2]
+        arg_group = [link38, link38]
+        arg_source_pin = [0, 1]
+    }
+    instance link127 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link38
+        arg_compiler_link = no
+    }
+    instance link128 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 17
+        arg_group = link38
+        arg_compiler_link = no
+    }
+    instances link129 : link_7 {
+        arg_source = [product(ck3), product(logic1)]
+        arg_pin = [18, 2]
+        arg_group = [link39, link39]
+        arg_source_pin = [0, 1]
+    }
+    instance link131 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link39
+        arg_compiler_link = no
+    }
+    instance link132 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 18
+        arg_group = link39
+        arg_compiler_link = no
+    }
+    instances link133 : link_7 {
+        arg_source = [product(ck4), product(logic1)]
+        arg_pin = [20, 2]
+        arg_group = [link40, link40]
+        arg_source_pin = [0, 1]
+    }
+    instance link135 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link40
+        arg_compiler_link = no
+    }
+    instance link136 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 20
+        arg_group = link40
+        arg_compiler_link = no
+    }
+    instances link137 : link_7 {
+        arg_source = [product(ck5), product(logic1)]
+        arg_pin = [21, 2]
+        arg_group = [link41, link41]
+        arg_source_pin = [0, 1]
+    }
+    instance link139 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link41
+        arg_compiler_link = no
+    }
+    instance link140 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 21
+        arg_group = link41
+        arg_compiler_link = no
+    }
+    instances link141 : link_7 {
+        arg_source = [product(ck6), product(logic1)]
+        arg_pin = [22, 2]
+        arg_group = [link42, link42]
+        arg_source_pin = [0, 1]
+    }
+    instance link143 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link42
+        arg_compiler_link = no
+    }
+    instance link144 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 22
+        arg_group = link42
+        arg_compiler_link = no
+    }
+    instances link145 : link_7 {
+        arg_source = [product(ck7), product(logic1)]
+        arg_pin = [24, 2]
+        arg_group = [link43, link43]
+        arg_source_pin = [0, 1]
+    }
+    instance link147 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link43
+        arg_compiler_link = no
+    }
+    instance link148 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 24
+        arg_group = link43
+        arg_compiler_link = no
+    }
+    instances link149 : link_7 {
+        arg_source = [product(ck8), product(logic1)]
+        arg_pin = [23, 2]
+        arg_group = [link44, link44]
+        arg_source_pin = [0, 1]
+    }
+    instance link151 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link44
+        arg_compiler_link = no
+    }
+    instance link152 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 23
+        arg_group = link44
+        arg_compiler_link = no
+    }
+    instances link153 : link_7 {
+        arg_source = [product(ck9), product(logic1)]
+        arg_pin = [26, 2]
+        arg_group = [link45, link45]
+        arg_source_pin = [0, 1]
+    }
+    instance link155 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link45
+        arg_compiler_link = no
+    }
+    instance link156 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 26
+        arg_group = link45
+        arg_compiler_link = no
+    }
+    instances link157 : link_7 {
+        arg_source = [product(ck10), product(logic1)]
+        arg_pin = [25, 2]
+        arg_group = [link46, link46]
+        arg_source_pin = [0, 1]
+    }
+    instance link159 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link46
+        arg_compiler_link = no
+    }
+    instance link160 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 25
+        arg_group = link46
+        arg_compiler_link = no
+    }
+    instances link161 : link_7 {
+        arg_source = [product(ck11), product(logic1)]
+        arg_pin = [3, 2]
+        arg_group = [link47, link47]
+        arg_source_pin = [0, 1]
+    }
+    instance link163 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link47
+        arg_compiler_link = no
+    }
+    instance link164 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 3
+        arg_group = link47
+        arg_compiler_link = no
+    }
+    instances link165 : link_7 {
+        arg_source = [product(ck12), product(logic1)]
+        arg_pin = [27, 2]
+        arg_group = [link48, link48]
+        arg_source_pin = [0, 1]
+    }
+    instance link167 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link48
+        arg_compiler_link = no
+    }
+    instance link168 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 27
+        arg_group = link48
+        arg_compiler_link = no
+    }
+    instances link169 : link_7 {
+        arg_source = [product(ck13), product(logic3)]
+        arg_pin = [4, 16]
+        arg_group = [link49, link49]
+        arg_source_pin = [0, 1]
+    }
+    instances link171 : link_8 {
+        arg_source = [product(le1), product(logic3)]
+        arg_pin = [4, 16]
+        arg_group = [link49, link49]
+        arg_source_pin = [0, 1]
+    }
+    instance link173 : link_9 { arg_source = signal(input7) arg_pin = 4 arg_group = link49 }
+    instance link174 : link_10 { arg_source = signal(input7) arg_pin = 4 arg_group = link49 }
+    instances link175 : link_7 {
+        arg_source = [product(ck14), product(logic3)]
+        arg_pin = [5, 16]
+        arg_group = [link50, link50]
+        arg_source_pin = [0, 1]
+    }
+    instances link177 : link_8 {
+        arg_source = [product(le2), product(logic3)]
+        arg_pin = [5, 16]
+        arg_group = [link50, link50]
+        arg_source_pin = [0, 1]
+    }
+    instance link179 : link_9 { arg_source = signal(input8) arg_pin = 5 arg_group = link50 }
+    instance link180 : link_10 { arg_source = signal(input8) arg_pin = 5 arg_group = link50 }
+    instances link181 : link_7 {
+        arg_source = [product(ck15), product(logic3)]
+        arg_pin = [6, 16]
+        arg_group = [link51, link51]
+        arg_source_pin = [0, 1]
+    }
+    instances link183 : link_8 {
+        arg_source = [product(le3), product(logic3)]
+        arg_pin = [6, 16]
+        arg_group = [link51, link51]
+        arg_source_pin = [0, 1]
+    }
+    instance link185 : link_9 { arg_source = signal(input1) arg_pin = 6 arg_group = link51 }
+    instance link186 : link_10 { arg_source = signal(input1) arg_pin = 6 arg_group = link51 }
+    instances link187 : link_7 {
+        arg_source = [product(ck16), product(logic3)]
+        arg_pin = [7, 16]
+        arg_group = [link52, link52]
+        arg_source_pin = [0, 1]
+    }
+    instances link189 : link_8 {
+        arg_source = [product(le4), product(logic3)]
+        arg_pin = [7, 16]
+        arg_group = [link52, link52]
+        arg_source_pin = [0, 1]
+    }
+    instance link191 : link_9 { arg_source = signal(input2) arg_pin = 7 arg_group = link52 }
+    instance link192 : link_10 { arg_source = signal(input2) arg_pin = 7 arg_group = link52 }
+    instances link193 : link_7 {
+        arg_source = [product(ck17), product(logic3)]
+        arg_pin = [8, 16]
+        arg_group = [link53, link53]
+        arg_source_pin = [0, 1]
+    }
+    instances link195 : link_8 {
+        arg_source = [product(le5), product(logic3)]
+        arg_pin = [8, 16]
+        arg_group = [link53, link53]
+        arg_source_pin = [0, 1]
+    }
+    instance link197 : link_9 { arg_source = signal(input3) arg_pin = 8 arg_group = link53 }
+    instance link198 : link_10 { arg_source = signal(input3) arg_pin = 8 arg_group = link53 }
+    instances link199 : link_7 {
+        arg_source = [product(ck18), product(logic3)]
+        arg_pin = [9, 16]
+        arg_group = [link54, link54]
+        arg_source_pin = [0, 1]
+    }
+    instances link201 : link_8 {
+        arg_source = [product(le6), product(logic3)]
+        arg_pin = [9, 16]
+        arg_group = [link54, link54]
+        arg_source_pin = [0, 1]
+    }
+    instance link203 : link_9 { arg_source = signal(input4) arg_pin = 9 arg_group = link54 }
+    instance link204 : link_10 { arg_source = signal(input4) arg_pin = 9 arg_group = link54 }
+    instances link205 : link_7 {
+        arg_source = [product(ck19), product(logic3)]
+        arg_pin = [10, 16]
+        arg_group = [link55, link55]
+        arg_source_pin = [0, 1]
+    }
+    instances link207 : link_8 {
+        arg_source = [product(le7), product(logic3)]
+        arg_pin = [10, 16]
+        arg_group = [link55, link55]
+        arg_source_pin = [0, 1]
+    }
+    instance link209 : link_9 { arg_source = signal(input5) arg_pin = 10 arg_group = link55 }
+    instance link210 : link_10 { arg_source = signal(input5) arg_pin = 10 arg_group = link55 }
+    instances link211 : link_7 {
+        arg_source = [product(ck20), product(logic3)]
+        arg_pin = [12, 16]
+        arg_group = [link56, link56]
+        arg_source_pin = [0, 1]
+    }
+    instances link213 : link_8 {
+        arg_source = [product(le8), product(logic3)]
+        arg_pin = [12, 16]
+        arg_group = [link56, link56]
+        arg_source_pin = [0, 1]
+    }
+    instance link215 : link_9 { arg_source = signal(input6) arg_pin = 12 arg_group = link56 }
+    instance link216 : link_10 { arg_source = signal(input6) arg_pin = 12 arg_group = link56 }
+    instance link217 : link_1 { arg_source = product(ar11) arg_pin = 29 arg_group = link57 }
+    instance link218 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link57
+        arg_compiler_link = yes
+    }
+    instance link219 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link57
+        arg_compiler_link = yes
+    }
+    instance link220 : link_1 { arg_source = product(ar1) arg_pin = 30 arg_group = link58 }
+    instance link221 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link58
+        arg_compiler_link = yes
+    }
+    instance link222 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link58
+        arg_compiler_link = yes
+    }
+    instance link223 : link_1 { arg_source = product(ar2) arg_pin = 31 arg_group = link59 }
+    instance link224 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link59
+        arg_compiler_link = yes
+    }
+    instance link225 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link59
+        arg_compiler_link = yes
+    }
+    instance link226 : link_1 { arg_source = product(ar3) arg_pin = 32 arg_group = link60 }
+    instance link227 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link60
+        arg_compiler_link = yes
+    }
+    instance link228 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link60
+        arg_compiler_link = yes
+    }
+    instance link229 : link_1 { arg_source = product(ar4) arg_pin = 33 arg_group = link61 }
+    instance link230 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link61
+        arg_compiler_link = yes
+    }
+    instance link231 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link61
+        arg_compiler_link = yes
+    }
+    instance link232 : link_1 { arg_source = product(ar5) arg_pin = 34 arg_group = link62 }
+    instance link233 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link62
+        arg_compiler_link = yes
+    }
+    instance link234 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link62
+        arg_compiler_link = yes
+    }
+    instance link235 : link_1 { arg_source = product(ar6) arg_pin = 35 arg_group = link63 }
+    instance link236 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link63
+        arg_compiler_link = yes
+    }
+    instance link237 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link63
+        arg_compiler_link = yes
+    }
+    instance link238 : link_1 { arg_source = product(ar7) arg_pin = 37 arg_group = link64 }
+    instance link239 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link64
+        arg_compiler_link = yes
+    }
+    instance link240 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link64
+        arg_compiler_link = yes
+    }
+    instance link241 : link_1 { arg_source = product(ar8) arg_pin = 36 arg_group = link65 }
+    instance link242 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link65
+        arg_compiler_link = yes
+    }
+    instance link243 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link65
+        arg_compiler_link = yes
+    }
+    instance link244 : link_1 { arg_source = product(ar9) arg_pin = 39 arg_group = link66 }
+    instance link245 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link66
+        arg_compiler_link = yes
+    }
+    instance link246 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link66
+        arg_compiler_link = yes
+    }
+    instance link247 : link_1 { arg_source = product(ar10) arg_pin = 38 arg_group = link67 }
+    instance link248 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link67
+        arg_compiler_link = yes
+    }
+    instance link249 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link67
+        arg_compiler_link = yes
+    }
+    instance link250 : link_1 { arg_source = product(ar12) arg_pin = 40 arg_group = link68 }
+    instance link251 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link68
+        arg_compiler_link = yes
+    }
+    instance link252 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link68
+        arg_compiler_link = yes
+    }
+    instance link253 : link_4 { arg_source = product(ap1) arg_pin = 30 arg_group = link69 }
+    instance link254 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link69
+        arg_compiler_link = yes
+    }
+    instance link255 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link69
+        arg_compiler_link = yes
+    }
+    instance link256 : link_4 { arg_source = product(ap2) arg_pin = 31 arg_group = link70 }
+    instance link257 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link70
+        arg_compiler_link = yes
+    }
+    instance link258 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link70
+        arg_compiler_link = yes
+    }
+    instance link259 : link_4 { arg_source = product(ap3) arg_pin = 32 arg_group = link71 }
+    instance link260 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link71
+        arg_compiler_link = yes
+    }
+    instance link261 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link71
+        arg_compiler_link = yes
+    }
+    instance link262 : link_4 { arg_source = product(ap4) arg_pin = 33 arg_group = link72 }
+    instance link263 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link72
+        arg_compiler_link = yes
+    }
+    instance link264 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link72
+        arg_compiler_link = yes
+    }
+    instance link265 : link_4 { arg_source = product(ap5) arg_pin = 34 arg_group = link73 }
+    instance link266 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link73
+        arg_compiler_link = yes
+    }
+    instance link267 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link73
+        arg_compiler_link = yes
+    }
+    instance link268 : link_4 { arg_source = product(ap6) arg_pin = 35 arg_group = link74 }
+    instance link269 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link74
+        arg_compiler_link = yes
+    }
+    instance link270 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link74
+        arg_compiler_link = yes
+    }
+    instance link271 : link_4 { arg_source = product(ap7) arg_pin = 37 arg_group = link75 }
+    instance link272 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link75
+        arg_compiler_link = yes
+    }
+    instance link273 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link75
+        arg_compiler_link = yes
+    }
+    instance link274 : link_4 { arg_source = product(ap8) arg_pin = 36 arg_group = link76 }
+    instance link275 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link76
+        arg_compiler_link = yes
+    }
+    instance link276 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link76
+        arg_compiler_link = yes
+    }
+    instance link277 : link_4 { arg_source = product(ap9) arg_pin = 39 arg_group = link77 }
+    instance link278 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link77
+        arg_compiler_link = yes
+    }
+    instance link279 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link77
+        arg_compiler_link = yes
+    }
+    instance link280 : link_4 { arg_source = product(ap10) arg_pin = 38 arg_group = link78 }
+    instance link281 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link78
+        arg_compiler_link = yes
+    }
+    instance link282 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link78
+        arg_compiler_link = yes
+    }
+    instance link283 : link_4 { arg_source = product(ap11) arg_pin = 29 arg_group = link79 }
+    instance link284 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link79
+        arg_compiler_link = yes
+    }
+    instance link285 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link79
+        arg_compiler_link = yes
+    }
+    instance link286 : link_4 { arg_source = product(ap12) arg_pin = 40 arg_group = link80 }
+    instance link287 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link80
+        arg_compiler_link = yes
+    }
+    instance link288 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link80
+        arg_compiler_link = yes
+    }
+    instances link289 : link_7 {
+        arg_source = [product(ck1), product(logic1)]
+        arg_pin = [30, 2]
+        arg_group = [link81, link81]
+        arg_source_pin = [0, 1]
+    }
+    instance link291 : link_2 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link81
+        arg_compiler_link = no
+    }
+    instance link292 : link_3 {
+        arg_source = product(logic1)
+        arg_pin = 30
+        arg_group = link81
+        arg_compiler_link = no
+    }
+    instances link293 : link_7 {
+        arg_source = [product(ck2), product(logic1)]
+        arg_pin = [31, 2]
+        arg_group = [link82, link82]
+        arg_source_pin = [0, 1]
+    }
+    instance link295 : link_2 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link82
+        arg_compiler_link = no
+    }
+    instance link296 : link_3 {
+        arg_source = product(logic2)
+        arg_pin = 31
+        arg_group = link82
+        arg_compiler_link = no
+    }
+    instances link297 : link_7 {
+        arg_source = [product(ck3), product(logic1)]
+        arg_pin = [32, 2]
+        arg_group = [link83, link83]
+        arg_source_pin = [0, 1]
+    }
+    instance link299 : link_2 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link83
+        arg_compiler_link = no
+    }
+    instance link300 : link_3 {
+        arg_source = product(logic3)
+        arg_pin = 32
+        arg_group = link83
+        arg_compiler_link = no
+    }
+    instances link301 : link_7 {
+        arg_source = [product(ck4), product(logic1)]
+        arg_pin = [33, 2]
+        arg_group = [link84, link84]
+        arg_source_pin = [0, 1]
+    }
+    instance link303 : link_2 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link84
+        arg_compiler_link = no
+    }
+    instance link304 : link_3 {
+        arg_source = product(logic4)
+        arg_pin = 33
+        arg_group = link84
+        arg_compiler_link = no
+    }
+    instances link305 : link_7 {
+        arg_source = [product(ck5), product(logic1)]
+        arg_pin = [34, 2]
+        arg_group = [link85, link85]
+        arg_source_pin = [0, 1]
+    }
+    instance link307 : link_2 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link85
+        arg_compiler_link = no
+    }
+    instance link308 : link_3 {
+        arg_source = product(logic5)
+        arg_pin = 34
+        arg_group = link85
+        arg_compiler_link = no
+    }
+    instances link309 : link_7 {
+        arg_source = [product(ck6), product(logic1)]
+        arg_pin = [35, 2]
+        arg_group = [link86, link86]
+        arg_source_pin = [0, 1]
+    }
+    instance link311 : link_2 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link86
+        arg_compiler_link = no
+    }
+    instance link312 : link_3 {
+        arg_source = product(logic6)
+        arg_pin = 35
+        arg_group = link86
+        arg_compiler_link = no
+    }
+    instances link313 : link_7 {
+        arg_source = [product(ck7), product(logic1)]
+        arg_pin = [37, 2]
+        arg_group = [link87, link87]
+        arg_source_pin = [0, 1]
+    }
+    instance link315 : link_2 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link87
+        arg_compiler_link = no
+    }
+    instance link316 : link_3 {
+        arg_source = product(logic7)
+        arg_pin = 37
+        arg_group = link87
+        arg_compiler_link = no
+    }
+    instances link317 : link_7 {
+        arg_source = [product(ck8), product(logic1)]
+        arg_pin = [36, 2]
+        arg_group = [link88, link88]
+        arg_source_pin = [0, 1]
+    }
+    instance link319 : link_2 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link88
+        arg_compiler_link = no
+    }
+    instance link320 : link_3 {
+        arg_source = product(logic8)
+        arg_pin = 36
+        arg_group = link88
+        arg_compiler_link = no
+    }
+    instances link321 : link_7 {
+        arg_source = [product(ck9), product(logic1)]
+        arg_pin = [39, 2]
+        arg_group = [link89, link89]
+        arg_source_pin = [0, 1]
+    }
+    instance link323 : link_2 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link89
+        arg_compiler_link = no
+    }
+    instance link324 : link_3 {
+        arg_source = product(logic9)
+        arg_pin = 39
+        arg_group = link89
+        arg_compiler_link = no
+    }
+    instances link325 : link_7 {
+        arg_source = [product(ck10), product(logic1)]
+        arg_pin = [38, 2]
+        arg_group = [link90, link90]
+        arg_source_pin = [0, 1]
+    }
+    instance link327 : link_2 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link90
+        arg_compiler_link = no
+    }
+    instance link328 : link_3 {
+        arg_source = product(logic10)
+        arg_pin = 38
+        arg_group = link90
+        arg_compiler_link = no
+    }
+    instances link329 : link_7 {
+        arg_source = [product(ck11), product(logic1)]
+        arg_pin = [29, 2]
+        arg_group = [link91, link91]
+        arg_source_pin = [0, 1]
+    }
+    instance link331 : link_2 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link91
+        arg_compiler_link = no
+    }
+    instance link332 : link_3 {
+        arg_source = product(logic11)
+        arg_pin = 29
+        arg_group = link91
+        arg_compiler_link = no
+    }
+    instances link333 : link_7 {
+        arg_source = [product(ck12), product(logic1)]
+        arg_pin = [40, 2]
+        arg_group = [link92, link92]
+        arg_source_pin = [0, 1]
+    }
+    instance link335 : link_2 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link92
+        arg_compiler_link = no
+    }
+    instance link336 : link_3 {
+        arg_source = product(logic12)
+        arg_pin = 40
+        arg_group = link92
+        arg_compiler_link = no
+    }
+    argument argument1 { }
+}

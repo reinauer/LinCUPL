@@ -1,0 +1,8 @@
+{
+  "file": "logic_f20.dev",
+  "devices": [
+    "f20v8",
+    "f20v8d",
+    "f20v8s"
+  ]
+}

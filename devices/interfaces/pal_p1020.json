@@ -1,0 +1,10 @@
+{
+  "file": "pal_p1020.dev",
+  "devices": [
+    "p1020eg8",
+    "p1020ev8",
+    "p1020rp4",
+    "p1020eg8lcc",
+    "p1020ev8lcc"
+  ]
+}

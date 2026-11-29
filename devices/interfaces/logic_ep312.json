@@ -1,0 +1,7 @@
+{
+  "file": "logic_ep312.dev",
+  "devices": [
+    "ep312",
+    "ep312lcc"
+  ]
+}
