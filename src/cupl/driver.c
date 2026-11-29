@@ -476,13 +476,12 @@ static int cuplk_dispatch_phase(
     const char *arg_str,
     int argc,
     char **argv,
-    int unused1,
+    int retry_minimize,
     int *phase_ret,
     int unused2)
 {
     (void)override_proc;
     (void)arg_str;
-    (void)unused1;
     (void)unused2;
 
     switch (phase->id) {
@@ -496,7 +495,7 @@ static int cuplk_dispatch_phase(
         *phase_ret = expand_run(argc, argv);
         return 0;
     case 5:
-        *phase_ret = fusemap_run(argc, argv);
+        *phase_ret = fusemap_run(argc, argv, retry_minimize);
         return 0;
     case 6:
         *phase_ret = minimize_run(argc, argv);
@@ -529,6 +528,9 @@ int cupl_driver_run(const struct cupl_options *opt)
     int dispatch_err = 0;
     int total_status = 0;
     int failed_phase = 0;
+    int retry_minimize = strlen(opt->flags) + 2 < sizeof(g_flags_buf);
+    for (char level = '0'; level <= '4'; level++)
+        if (has_flag_pair(opt->flags, 'm', level)) retry_minimize = 0;
 
     time_t start_time = time(NULL);
 
@@ -607,11 +609,21 @@ int cupl_driver_run(const struct cupl_options *opt)
             } else {
                 dispatch_err = cuplk_dispatch_phase(
                     phase, phase->name, phase->name,
-                    local_arg_buf, g_na_argc, (char **)g_na, 0, &phase_ret, 0);
+                    local_arg_buf, g_na_argc, (char **)g_na, retry_minimize, &phase_ret, 0);
             }
             time_t phase_end = time(NULL);
             if (phase->id != 9) {
                 print_flushed("time: %ld secs\n\r", (long)(phase_end - phase_start));
+            }
+            if (phase->id == 5 && phase_ret == CUPL_RETRY_MINIMIZATION && !dispatch_err) {
+                print_flushed("Product terms exceed device capacity; retrying with Espresso (-m4).\n\r");
+                strcat(g_flags_buf, "m4");
+                retry_minimize = 0;
+                phase_ret = 0;
+                /* Every phase consumes its predecessor's temporary file.
+                 * Rebuild them so all outputs describe the final cover. */
+                phase = &g_phases[1];
+                continue;
             }
             total_status += phase_ret + dispatch_err;
             if (phase_ret != 0 || dispatch_err != 0) {

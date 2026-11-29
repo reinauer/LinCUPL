@@ -34,6 +34,8 @@
 #include "cupl_phases.h"
 
 struct cuplc_state g;
+static int g_retry_minimize;
+static int g_capacity_errors;
 
 /* Message texts, indexed by error number (ERR_xxx) */
 static const char *const k_error_text[] = {
@@ -294,6 +296,10 @@ static void emit_message(int code, const char *fmt,
 void report_error(int code, const char *detail)
 {
     g.error_count++;
+    if (g_retry_minimize && code == ERR_TOO_MANY_PTERMS) {
+        g_capacity_errors++;
+        return;
+    }
     emit_message(code, "%s\n", print_error, detail, "");
 }
 
@@ -307,6 +313,10 @@ void report_warning(int code, const char *detail)
 void report_symbol_error(int code, const symbol_t *sym)
 {
     g.error_count++;
+    if (g_retry_minimize && code == ERR_TOO_MANY_PTERMS) {
+        g_capacity_errors++;
+        return;
+    }
     if (SYM_EXT(sym)[0] == ' ' || SYM_EXT(sym)[0] == '\0') {
         emit_message(code, "%s\n", print_error, sym->name, "");
     } else {
@@ -1659,12 +1669,15 @@ void modules_reset(void)
 }
 
 /* Entry point of the phase, called by the kernel with the phase arguments
- * Returns 0 on success, 1 on error. */
-int fusemap_run(int argc, char **argv)
+ * Returns 0 on success, 1 on error, or CUPL_RETRY_MINIMIZATION when only
+ * product capacity failed and the caller permits another attempt. */
+int fusemap_run(int argc, char **argv, int retry_minimize)
 {
     static char *safe_argv[11];
     int rc;
     memset(&g, 0, sizeof(g));
+    g_retry_minimize = retry_minimize;
+    g_capacity_errors = 0;
     phase_begin(&g_rt);
     strcpy(g.temp_name, "CCXXXXXX");
     for (int i = 0; i < 10; i++) {
@@ -1684,6 +1697,8 @@ int fusemap_run(int argc, char **argv)
     } else {
         rc = 1;
     }
+    if (rc && g_capacity_errors > 0 && g_capacity_errors == g.error_count)
+        rc = CUPL_RETRY_MINIMIZATION;
     phase_end(&g_rt);
     return rc;
 }
