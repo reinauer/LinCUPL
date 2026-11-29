@@ -278,7 +278,7 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
         if (c->node_type == 0) {
             if (pin_level != LV_HIGHZ) {
                 feedback = pin_level;
-            } else if (g_order[sym].value == T_VAL_Z) {     /* deliberately indexed by symbol */
+            } else if (g_sig_hiz[sym] == T_VAL_Z) {
                 feedback = registered ? LV_HIGH : LV_UNKNOWN;
             } else {
                 skip = 1;
