@@ -149,6 +149,27 @@ static void correct_v8h_simple_input(uint8_t *image, size_t size)
     }
 }
 
+static void correct_atf750_output_feedback(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *attrs = image_records(image, size, 3, 152, &count);
+    if (count != 1) {
+        return;
+    }
+    unsigned npins = attrs[8];
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned pin = rd16(n + 2);
+        if (pin > 0 && pin <= npins && (n[4] == 1 || n[4] == 0x1b) &&
+            (n[5] == 6 || n[5] == 7)) {
+            /* Register feedback taps Q before the output inverter. The
+             * mapper and ABS simulator need the inverse of pad polarity. */
+            n[6] = n[5] == 6;
+        }
+    }
+}
+
 static void correct_atf750_feedback(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -385,6 +406,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "v2500b") == 0 || strcasecmp(name, "v2500blcc") == 0 ||
         strcasecmp(name, "v2500c") == 0 || strcasecmp(name, "v2500clcc") == 0) {
         correct_2500_buried_functions(image, got);
+    }
+    if (strncasecmp(name, "v750", 4) == 0) {
+        correct_atf750_output_feedback(image, got);
     }
     if (strncasecmp(name, "v750c", 5) == 0) {
         correct_atf750_feedback(image, got);

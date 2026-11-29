@@ -112,6 +112,9 @@ def canonical(image, repairs=True, family='atf750c', compatibility=True):
         changes['unsupported buried combinational assignment records'] += len(removed)
         result[7] = [r for r in result[7] if not (npins < u16(r, 2) <= npins + 24 and r[4] == 0)]
     if repairs and family == 'atf750c':
+        for n in result[7]:
+            if 0 < u16(n, 2) <= npins and n[4] in (1, 27) and n[5] in (6, 7):
+                replace(n, 6, bytes([int(n[5] == 6)]), 'register feedback before output inverter')
         for p in result[6]:
             if p[4] == TFB:
                 replace(p, 11, b'\0', 'TFB must not configure register type')

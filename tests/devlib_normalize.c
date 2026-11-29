@@ -281,11 +281,46 @@ static int check_atf750_alias_columns(void)
     wr16(input + 508, 44);
     input[512] = 0;
     CHECK(read_image(input, sizeof(input), "v750cext", 0, fixed) == 0);
-    CHECK(fixed[513] == 79 && fixed[514] == 78);
+    CHECK(fixed[513] == 78 && fixed[514] == 79);
+    CHECK(fixed[457] == 0);
     CHECK(memcmp(fixed + 490, input + 490, 16) == 0);
     CHECK(read_image(fixed, sizeof(fixed), "v750cext", 0, again) == 0);
     CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
     CHECK(read_image(input, sizeof(input), "v750", 0, fixed) == 0);
+    CHECK(fixed[457] == 0);
+    fixed[457] = input[457];
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
+static int check_atf750_output_feedback(void)
+{
+    uint8_t input[768] = { 0 }, fixed[768], expected[768], again[768];
+    section(input, 3, 1, 152, 260);
+    input[268] = 24;
+    section(input, 7, 8, 39, 412);
+    for (unsigned i = 0; i < 8; i++) {
+        uint8_t *n = input + 412 + 39 * i;
+        wr16(n + 2, i < 4 ? 23 : 44);
+        n[4] = i & 2 ? 0x1b : 1;
+        n[5] = i & 1 ? 7 : 6;
+        n[6] = i & 1;
+    }
+    memcpy(expected, input, sizeof(input));
+    for (unsigned i = 0; i < 4; i++) {
+        expected[412 + 39 * i + 6] = !(i & 1);
+    }
+    const char *devices[] = { "v750", "v750lcc", "v750b", "v750blcc",
+        "v750c", "V750CEXTLCC" };
+    for (unsigned i = 0; i < sizeof(devices) / sizeof(devices[0]); i++) {
+        CHECK(read_image(input, sizeof(input), devices[i], 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(fixed)) == 0);
+        CHECK(read_image(fixed, sizeof(fixed), devices[i], 0, again) == 0);
+        CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
+    }
+    CHECK(read_image(input, sizeof(input), "v2500", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "v750c", 1, fixed) == 0);
     CHECK(memcmp(input, fixed, sizeof(input)) == 0);
     return 0;
 }
@@ -372,6 +407,7 @@ int main(void)
     CHECK(check_v8h_simple_input() == 0);
     CHECK(check_pal26_feedback() == 0);
     CHECK(check_atf750_feedback() == 0);
+    CHECK(check_atf750_output_feedback() == 0);
     CHECK(check_atf750_alias_columns() == 0);
     uint8_t original[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
     section(original, 7, 1, 39, 260);

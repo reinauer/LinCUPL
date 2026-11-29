@@ -1083,26 +1083,27 @@ static void build_symbols(void)
         for (int c = 0; c < g_jed.ncolumns; c++) {
             column_t *col = &g_jed.columns[c];
             if (g_jed.atf) {
+                if (pin->alias >= 0)
+                    continue;
                 if (pin->in_rec >= 0 &&
                     (dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->true_col ||
                      dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->comp_col)) {
                     col->sym = pin->io_sym >= 0 ? pin->io_sym : pin->sym;
                     col->inverted = dev_pin(pin->in_rec)[PIN_TRUE_COL] != col->true_col;
                 }
-                if (pin->alias >= 0)
-                    continue;
                 if (pin->reg_rec >= 0 &&
                     (dev_pin(pin->reg_rec)[PIN_TRUE_COL] == col->true_col ||
                      dev_pin(pin->reg_rec)[PIN_TRUE_COL] == col->comp_col) &&
                     (p > g_jed.npins || registered_node(pin->node))) {
                     col->sym = pin->sym;
                     col->inverted = dev_pin(pin->reg_rec)[PIN_TRUE_COL] != col->true_col;
-                    /* ATF750 feedback taps Q before the output inverter.
-                     * The shared register model publishes feedback with
-                     * output polarity applied; undo it for the array. */
-                    if (g_jed.atf == 750 && p <= g_jed.npins &&
-                        dev_node(pin->node)[5] == 6)
-                        col->inverted = !col->inverted;
+                    /* The 750 array sees raw Q. Undo both output polarity
+                     * and the library's feedback inversion applied by the
+                     * shared register model, including original revisions. */
+                    if (g_jed.atf == 750 && p <= g_jed.npins) {
+                        const uint8_t *node = dev_node(pin->node);
+                        col->inverted ^= (node[5] == 6) != (node[6] != 0);
+                    }
                 }
             } else if (col->pin == p) {
                 col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->sym;

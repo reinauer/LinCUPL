@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Compare generated ATF750C data with installed libraries and the C reader.
 
-The base and EXT+PPK entries must match after documented normalization.
-The EXT and PPK entries have separate, explicit legacy feedback discrepancies;
+The base, EXT and EXT+PPK entries match after documented normalization.
+The PPK entry has separate, explicit legacy feedback discrepancies;
 the generated model must agree with its base architecture for those variants.
 """
 import argparse
@@ -46,13 +46,13 @@ def main():
     original_data = reference.read_bytes()
     comparison = compare_libraries(data, original_data)
     expected_sections = {'v750c': set(), 'v750cextppk': set(),
-                         'v750cext': {'pins', 'nodes'}, 'v750cppk': {'pins'}}
+                         'v750cext': set(), 'v750cppk': {'pins'}}
     for name, result in comparison.items():
         assert {d['section'] for d in result['differences']} == expected_sections[name], result
         assert not result['generated_normalizations'], result
         for d in result['differences']:
             assert d['record_count_delta'] == 0
-            assert d['different_bytes'] == (6 if name == 'v750cppk' else 20), d
+            assert d['different_bytes'] == 6, d
     runs = 0
     same, different, diagnostics, variant_consistency = Counter(), Counter(), 0, 0
     mismatch_cases = []
@@ -127,7 +127,7 @@ def main():
                     same[device] += 1
                 else:
                     different[device] += 1
-                    assert device in ('v750cext', 'v750cppk'), (path.name, number, device)
+                    assert device == 'v750cppk', (path.name, number, device)
                     assert results[0][1:] == results[1][1:], 'unexpected simulation-vector change'
                     mismatch_cases.append(dict(case=path.stem, variant=number, device=device,
                                                changed_fuses=sum(a != b for a, b in zip(results[0][0], results[1][0]))))
@@ -158,8 +158,8 @@ def main():
             documents.append(doc[doc.index('Fuse Plot'):])
         assert documents[0] == documents[1], 'generated fuse plot or pin diagram differs'
 
-    assert not different['v750c'] and not different['v750cextppk']
-    assert different['v750cext'] > 0 and different['v750cppk'] > 0
+    assert not any(different[n] for n in ('v750c', 'v750cext', 'v750cextppk'))
+    assert different['v750cppk'] > 0
     report = dict(reference=str(reference), binary_comparison=comparison,
                   equal_design_cases=dict(same), differing_design_cases=dict(different),
                   matching_diagnostic_cases=diagnostics, variant_consistency_checks=variant_consistency,
@@ -168,7 +168,7 @@ def main():
     report['connection_fuses'] = connection_fuses
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
-    print('PASS: base and EXT+PPK canonical records, C reader agreement, independent feedback audit, '
+    print('PASS: base, EXT and EXT+PPK canonical records, C reader agreement, independent feedback audit, '
           'fuse plot and option invariance')
     print(f'Design comparisons: {sum(same.values())} equal; {sum(different.values())} legacy variant '
           f'differences ({dict(different)}); {runs} tool runs')

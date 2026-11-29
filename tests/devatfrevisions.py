@@ -34,14 +34,7 @@ def check_records(generated, reference):
                 p[8] = 55
             if name == 'v750blcc':
                 aliases = [p for p in b[6] if u16(p, 2) in range(39, 49)]
-                assert len(aliases) == 10
-                for p in aliases:
-                    assert p[7] == p[8] + 1
-                    p[7], p[8] = p[8], p[7]
-                flips = [n for n in b[7] if n[4] in (1, 27) and n[5] == 7]
-                assert len(flips) == 20 and all(n[6] == 1 for n in flips)
-                for n in flips:
-                    n[6] = 0
+                assert len(aliases) == 10 and all(p[8] == p[7] + 1 for p in aliases)
                 arrays = [n for n in b[7] if n[4] == 14 and u16(n, 0) >= 72]
                 assert len(arrays) == 30 and all(n[5] == 1 for n in arrays)
                 for n in arrays:
@@ -227,9 +220,9 @@ def main():
             for cell in m['cells']:
                 for role in ('complement', 'tfb', 'alias'):
                     for inverted in (False, True):
-                        # Active-low physical feedback and ABS .tfb typing
-                        # need separate runtime work; aliases are checked
-                        # at both polarities here, as raw register-Q paths.
+                        # The dedicated feedback regression covers both
+                        # physical-output polarities. Keep these cases for
+                        # the catalog differences and raw register aliases.
                         if inverted and role != 'alias':
                             continue
                         work = root / f'{name}-{cell["pin"]}-{role}-{inverted}-feedback'

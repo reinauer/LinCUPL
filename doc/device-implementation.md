@@ -175,15 +175,15 @@ are reported.
 | `g20v8cpms`, `g20v8cps` | Reserve DIP pin 4 for power-down. The catalog incorrectly reserves pin 3 in registered mode and pin 23 in simple mode. Restore those pins as ordinary logic inputs. |
 | `g20v8alcc`, `g20v8cplcc`, `g20v8aslcc`, `g20v8cpslcc` | Use the four-sided package drawing instead of the DIP style. |
 | `g20v8aslcc`, `g20v8cpslcc` | Assign distinct NC line IDs 23–26 instead of repeating 25. Automatic GAL20V8 PLCC views likewise use IDs 25–28. |
+| 750, all revisions and packages | Set each physical D/T record's feedback inversion to the inverse of output polarity. Q feeds the array before the programmable output inverter. The native reader applies the same rule to archival libraries. |
 | ATF750C, all | Encode the existing `.tfb`, register-alias column and buried-D polarity repairs directly. Clear inactive pin configuration operands and the inconsistent pin-22 OE array annotation. |
-| `v750c`, `v750cextppk` | Canonical records match the reference. |
-| `v750cext` | Use consistent D/T feedback polarity instead of extra inversion flags on these functions and their aliases. |
+| `v750c`, `v750cext`, `v750cextppk` | Canonical records match the corrected reference. |
 | `v750cppk` | Use the base device's pin-16 D/T feedback columns and alias columns. |
-| ATF750C PLCC variants | Apply DIP silicon behavior through the package map: remove extra feedback inversion flags, correct two reversed pairs in the base entry, and use the modeled kind for 30 clock-selector array records. |
+| ATF750C PLCC variants | Apply DIP silicon behavior through the package map: normalize register feedback polarity, correct two reversed pairs in the base entry, and use the modeled kind for 30 clock-selector array records. |
 | ATV750, both packages | Emit the existing buried-D polarity correction directly, clear inactive pin operands and generate the fuse plot from geometry. Use revision 3 for both packages (the PLCC catalog says 7). |
 | ATV750B, both packages | Make `.tfb` a read-only feedback path: reading it cannot select T mode for a D register. Emit fixed positive polarity for buried D aliases. |
 | `v750b` | Use column 55 for complemented pin-20 T feedback; the catalog repeats true column 54. |
-| `v750blcc` | Use the shared DIP feedback behavior: correct ten primary-alias column pairs, clear twenty physical D/T feedback inversion flags and use the modeled kind for thirty clock-selector arrays. |
+| `v750blcc` | Use the shared DIP feedback behavior and the modeled kind for thirty clock-selector arrays. Primary aliases keep their raw-Q column pairs. |
 | `g22v10` | Canonical records match the reference. |
 | Other modeled 22V10 interfaces | Use a common reset connection group and consistent revision markers. |
 | `g22v10lcc`, `g22v10i` | Generate plot labels at the actual product-row boundaries for the first five outputs. |
@@ -310,15 +310,17 @@ enable. Separate 750B tests cover complemented feedback at positive output
 polarity, JEDEC `.tfb` reads and primary aliases with both output polarities.
 The test audits every changed record byte, rejects invalid fixed-register
 and inheritance descriptions,
-checks reader stability and verifies fuse-plot coverage. Existing C-revision
-generated images retain their previous bytes.
+checks reader stability and verifies fuse-plot coverage.
 
-Two existing 750 runtime limitations remain outside these description changes:
-active-low physical-output feedback can disagree between ABS and JEDEC
-simulation, and ABS simulation can treat a D register referenced through
-`.tfb` as T. Both reproduce with the previous C-revision family image.
-Raw-Q aliases have independent coverage at both output polarities; the
-`.tfb` programming check verifies that a read leaves the D/T fuse unchanged.
+`csim_750_feedback` checks direct and complemented register feedback,
+raw-Q aliases, JEDEC `.dfb`/`.tfb` reads and clocked feedback loops at both
+output polarities. It covers
+all original/B/C interfaces and macrocells with expected ABS/JEDEC vectors,
+explicit fuse-column checks and independent handwritten maps. Output-enable
+changes cannot alter register feedback. The decoder resolves a primary alias
+to the same Q state without replacing that state's array-column mapping.
+The `.tfb` programming checks separately verify that a read leaves the D/T
+fuse unchanged.
 
 `devgal16v8` checks automatic mode selection, both polarities on every
 output, global and product output enables, registered feedback while the
