@@ -4,12 +4,182 @@
     {
       "label": "pin 19 combinational data follows its OE row",
       "source": "pin 3 = input; pin 19 = output;\noutput = input;\n",
-      "fuses": {"2356": 0, "2357": 1, "2640": 0, "2687": 0}
+      "fuses": {
+        "2356": 0,
+        "2357": 1,
+        "2640": 0,
+        "2687": 0
+      }
     },
     {
       "label": "unused register terms remain false",
       "source": "pin 1 = clk; pin 3 = input; pin 19 = output;\noutput.d = input;\n",
-      "fuses": {"2308": 0, "2309": 1, "2640": 0, "2687": 0}
+      "fuses": {
+        "2308": 0,
+        "2309": 1,
+        "2640": 0,
+        "2687": 0
+      }
+    },
+    {
+      "label": "registered pin 26 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 26=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 26 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 26=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 25 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 25=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 25 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 25=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 24 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 24=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 24 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 24=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 23 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 23=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 23 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 23=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 22 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 22=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 22 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 22=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 20 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 20=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 20 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 20=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 19 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 19=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 19 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 19=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 18 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 18=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 18 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 18=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 17 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 17=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 17 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 17=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 16 high polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 16=q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000H\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "registered pin 16 low polarity follows global OE",
+      "source": "pin 1=clk;pin 2=a;pin 15=disable;pin 16=!q;q.d=a;\n",
+      "vectors": "ORDER:clk,a,disable,q;\nVECTORS:\n000L\nC10H\n001Z\nC01Z\n000L\n",
+      "simulate": [
+        "abs"
+      ]
     }
   ]
 }

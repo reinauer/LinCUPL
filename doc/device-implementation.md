@@ -65,6 +65,12 @@ contain native product and connection graphs; those graphs remain intact.
 Declaring an external interface does not supply its external fitter or add
 fuse-level simulation. ATF150x devices use the existing built-in fitter path.
 
+The shared library reader also corrects the registered `g24v10ms` output
+on pin 26 to join the global output-enable group through its D array (3),
+rather than the combinational OE array (1). This makes the registered output
+follow pin 15 like the other nine cells. Archival descriptions retain the
+stored connection; the correction applies when tools load the device.
+
 ## Storage and comparison rules
 
 Generated headers contain name `LinCUPL`, revision `v1.0` and description

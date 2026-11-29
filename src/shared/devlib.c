@@ -233,6 +233,16 @@ static void correct_gal24v10_rows(uint8_t *image, size_t size)
             }
         }
     }
+    uint8_t *links = image_records(image, size, 10, 13, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *c = links + 13 * i;
+        /* Pin 26's D output is array 3. Array 1 is its combinational OE
+         * term and cannot identify the registered member of this group. */
+        if (rd16(c) == 1 && rd16(c + 2) == 26 && c[5] == 1 &&
+            rd16(c + 7) == 1 && c[9] == 0 && c[10] == 0) {
+            wr16(c, 3);
+        }
+    }
     uint8_t *initializers = image_records(image, size, INIT_SECTION, INIT_SIZE, &count);
     for (unsigned i = 0; i < count;) {
         uint8_t *r = initializers + i * INIT_SIZE;
