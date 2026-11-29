@@ -314,8 +314,7 @@ add_custom_target(lincupl_data ALL
 set(LINCUPL_MERGED_DL "${LINCUPL_BUILD_SHARE_DIR}/lincupl.dl")
 file(GLOB_RECURSE _device_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/devices/*.dev"
-    "${CMAKE_CURRENT_SOURCE_DIR}/devices/manifest.json"
-    "${CMAKE_CURRENT_SOURCE_DIR}/devices/*/manifest.json")
+    "${CMAKE_CURRENT_SOURCE_DIR}/devices/*.json")
 file(GLOB _device_compiler CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/devlang/*.py")
 add_custom_command(
@@ -373,6 +372,12 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompile.py")
     add_test(NAME devcatalog
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog.py")
+    add_test(NAME devinterface
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devinterface.py")
+    add_test(NAME devinterfaces
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devinterfaces.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devinterfaces PROPERTIES TIMEOUT 300)
     add_test(NAME devcatalog_sources
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog_sources.py")
     add_test(NAME devdefault

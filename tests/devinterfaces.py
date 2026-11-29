@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""Check complete interface groups against archival bytes and native readers."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import devcompile
+from devlang import catalog
+
+
+def category(image):
+    family = catalog.records(image)[3][0][17]
+    return 'fitter' if family == 9 else 'prom' if family == 4 else 'native'
+
+
+def main():
+    bindir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
+    manifest = json.loads((ROOT / 'devices/manifest.json').read_text())
+    hardware = {n for h in manifest['hardware'] for n in h['devices']}
+    archive = catalog.entries(devcompile.compile_directory(ROOT / 'devices', hardware=False))
+    originals = {e['name']: e for e in archive}
+    folder = ROOT / 'devices' / manifest['interfaces']
+    expected = {group: {e['name'] for e in archive if e['name'] not in hardware and category(e['image']) == group}
+                for group in ('native', 'fitter', 'prom')}
+    found = {}
+    sources = set()
+    for registration in sorted(folder.glob('*.json')):
+        definition = json.loads(registration.read_text())
+        source = folder / definition['file']
+        sources.add(source.name)
+        entries = catalog.entries(devcompile.compile_text(source.read_text(), str(source)))
+        assert [e['name'] for e in entries] == definition['devices'], registration
+        for entry in entries:
+            name = entry['name']
+            assert name not in found and name not in hardware, name
+            assert entry['image'] == originals[name]['image'], name
+            found[name] = entry
+    assert sources == {p.name for p in folder.glob('*.dev')}, 'unregistered interface source'
+    # Each published group is complete. Missing members cannot silently fall
+    # back to the archive while a partially converted group passes this test.
+    for group, names in expected.items():
+        selected = names & found.keys()
+        if selected:
+            assert selected == names, (group, sorted(names - selected))
+            print(f'{group}: all {len(names)} interfaces match every archival image byte', flush=True)
+    assert found
+    default = catalog.entries(devcompile.compile_directory(ROOT / 'devices'))
+    assert [(e['name'], e['flags']) for e in default] == [(e['name'], e['flags']) for e in archive]
+    for entry in default:
+        if entry['name'] in found:
+            assert entry['image'] == found[entry['name']]['image']
+    chosen = list(found)[::37]
+    selected = catalog.entries(devcompile.compile_directory(ROOT / 'devices', chosen))
+    assert [(e['name'], e['image'], e['flags']) for e in selected] == [
+        (e['name'], e['image'], e['flags']) for e in default if e['name'] in chosen]
+    if bindir:
+        executable = bindir / ('devlib_read_test.exe' if os.name == 'nt' else 'devlib_read_test')
+        with tempfile.TemporaryDirectory(prefix='devinterfaces-') as temp:
+            work = Path(temp)
+            old, new = work / 'archival.dl', work / 'interfaces.dl'
+            old.write_bytes(catalog.pack_library([originals[n] for n in found]))
+            new.write_bytes(catalog.pack_library(list(found.values())))
+            for name in found:
+                outputs = []
+                for source in (old, new):
+                    output = work / (source.stem + '.image')
+                    p = subprocess.run([str(executable), str(source), name, str(output)],
+                                       capture_output=True, text=True, timeout=15)
+                    assert p.returncode == 0, (name, p.stdout, p.stderr)
+                    outputs.append(output.read_bytes())
+                assert outputs[0] == outputs[1], name
+    print(f'PASS: {len(found)} registered interfaces, standalone compilation, default selection and native readers')
+
+
+if __name__ == '__main__':
+    main()
