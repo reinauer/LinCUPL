@@ -145,6 +145,13 @@ preserving the registered data array's eight rows and the archival record.
 Designs needing more than one enable product term are rejected before
 those terms can overlap the data equation.
 
+The GAL20XV10 input and feedback interfaces select simulation polarity mode 2
+when loaded. Their programmable XOR is before D and their output buffer
+inverts Q, so every registered output starts high after Q resets to zero.
+The stored interface records remain unchanged. `csim_gal20x_powerup` checks
+both packages, both global modes, all ten outputs and both declared polarities,
+including clocked data and output-enable behavior.
+
 For `g16v8hslcc`, the reader corrects the simple-mode unlatched input
 from pin 20 to pin 12 when its matching `.lq` record confirms the route.
 Both use line 16, columns 30/31 and selector fuse 2209; pin 20 is ground.

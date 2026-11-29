@@ -64,6 +64,30 @@ static int check_gal24_enable_capacity(void)
     return 0;
 }
 
+static int check_gal20x_register_polarity(void)
+{
+    uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    wr32(input + 260 + 0x15, 1671);
+    const char *devices[] = { "g20xv10i", "g20xv10f", "g20xv10ilcc", "G20XV10FLCC" };
+    for (unsigned i = 0; i < sizeof(devices) / sizeof(devices[0]); i++) {
+        CHECK(read_image(input, sizeof(input), devices[i], 0, fixed) == 0);
+        CHECK(fixed[260 + 0x2f] == 2);
+        CHECK(read_image(fixed, sizeof(fixed), devices[i], 0, again) == 0);
+        CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
+    }
+    CHECK(read_image(input, sizeof(input), "g20xv10i", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "g20v8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, 400, "g20xv10i", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 400) == 0);
+    input[260 + 0x2f] = 1;
+    CHECK(read_image(input, sizeof(input), "g20xv10i", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_vp8_enable_pin(void)
 {
     uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
@@ -520,6 +544,7 @@ int main(void)
 
     CHECK(check_ecl_reset_polarity() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
+    CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
     return 0;
 }
