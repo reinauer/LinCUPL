@@ -185,8 +185,8 @@ def sections(model, options):
                 if extension == T:
                     values.update(value=c['registers']['primary'].kind.encode('t'),
                                   config=c['registers']['primary'].kind.positions[0], bits=1)
-                if not enhanced and extension == D:
-                    values['invert'] = positive
+                if extension in register_types:
+                    values['invert'] = 1 - positive
                 node(**values)
         for extension in register_types:
             node(array=a, pin=q0, extension=extension, kind=POSITIVE if extension == D else CONTROL,

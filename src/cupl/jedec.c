@@ -712,6 +712,13 @@ int input_inverted(int symbol, int pin_index)
     if (node >= 0 && node8(node, NODE_INVERT) != 0) {
         inv = !inv;
     }
+    if (node >= 0 && strncasecmp(g.device_name, "v750", 4) == 0 &&
+        (pin8(pin_index, PIN_EXT) == 0x22 || pin8(pin_index, PIN_EXT) == 0x24) &&
+        (node8(node, NODE_EXT) == 1 || node8(node, NODE_EXT) == 0x1b)) {
+        /* Both 750 feedback extensions see the selected register's Q.
+         * Do not apply the other mode's inversion to cross-type reads. */
+        return inv;
+    }
     /* Feedback inherits the selected output node. Do not apply that
      * register's inversion a second time through its explicit extension. */
     switch (pin8(pin_index, PIN_EXT)) {
