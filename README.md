@@ -114,8 +114,8 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-GAL22V10, ATF750, ATF2500 and ATF1502/1504/1508 maps, including files read
-back from a part or written by another compiler.
+PALCE16V8HD, GAL22V10, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
+files read back from a part or written by another compiler.
 
 ```sh
 csim -lf u12              # reads u12.jed and u12.si, writes u12.so and u12.wo
@@ -139,6 +139,18 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including high impedance. A cleared option bit leaves that pin available
   for ordinary logic. Wake-up timing and electrical pin keepers are not
   simulated.
+- PALCE16V8HD (`g16v8h*`) maps have 2226 fuses. QP28 selects PLCC;
+  otherwise the default is DIP24. The decoder reads the simple, complex
+  and registered modes, D/T selection, input and feedback latches,
+  output polarity, enables and open-drain selection. Latches are
+  transparent while LE is high (DIP pin 4, PLCC pin 5). Their initial
+  state is unknown until captured; output registers reset low internally.
+  An open-drain high is `Z`. Apply `0` or `1` in a vector to supply an
+  external level to released combinational pad feedback. No pull-up or
+  electrical termination is assumed. Register feedback is independent
+  of the output buffer. `jedcompare` uses the same decoder; active input
+  latches require sequential analysis and can leave the initial state
+  indeterminate.
 - ATF750 maps have 14394, 14435 or 14504 fuses; ATF2500 maps have
   71648, 71745 or 71816. Their QP28 or QP44 field selects the PLCC
   package. C-revision feedback and pin-keeper option bits select the

@@ -41,21 +41,23 @@ def main():
                     for i, pin in enumerate(pins):
                         source += f'pin {pin}={names[i]}; q{i}.{kind}=a;\n'
                     (directory / 'test.pld').write_text(source)
-                    run('cupl', ['-am1', '-u', library, 'test.pld'], directory)
+                    run('cupl', ['-jam1', '-u', library, 'test.pld'], directory)
                     order = 'ORDER:clk,a,disable,' + ','.join(names) + ';\nVECTORS:\n'
                     # No clock edge: output enable may hide the reset state,
                     # but neither data nor OE changes the stored state.
                     vectors = ['000' + 'H' * 8, '011' + 'Z' * 8, '010' + 'H' * 8]
                     si = directory / 'test.si'
                     si.write_text(order + '\n'.join(vectors) + '\n')
-                    run('csim', ['-l', '-u', library, 'test'], directory)
-                    assert len(vector_lines((directory / 'test.so').read_text())) == 3
+                    for flags in ('-l', '-fl'):
+                        run('csim', [flags, '-u', library, 'test'], directory)
+                        assert len(vector_lines((directory / 'test.so').read_text())) == 3
                     vectors[0] = vectors[0][:-1] + 'L'
                     si.write_text(order + '\n'.join(vectors) + '\n')
-                    diagnostic = run('csim', ['-l', '-u', library, 'test'], directory, 1)
-                    assert 'for q7' in diagnostic, diagnostic
+                    for flags in ('-l', '-fl'):
+                        diagnostic = run('csim', [flags, '-u', library, 'test'], directory, 1)
+                        assert 'for q7' in diagnostic, diagnostic
                     checks += 1
-    print(f'PASS: {checks} reset traces covering all eight D/T registers')
+    print(f'PASS: {checks} ABS and JEDEC reset traces covering all eight D/T registers')
 
 
 if __name__ == '__main__':

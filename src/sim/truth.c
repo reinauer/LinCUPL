@@ -56,6 +56,8 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
             return fail(error, size, "P%u feeds the array; use --sequential to compare output feedback", pin);
     }
     for (int i = 0; i < g_nsyms; i++) {
+        if (g_cells[i].pin_type == 0x18 || g_cells[i].pin_type == 0x34)
+            return fail(error, size, "input latches are present; use --sequential for reachable-state equivalence");
         if (g_syms[i].pin > table->npins && g_cells[i].is_node &&
             (g_cells[i].node_type == 1 || g_cells[i].node_type == 0x1b))
             return fail(error, size, "buried registers are present; use --sequential for reachable-state equivalence");

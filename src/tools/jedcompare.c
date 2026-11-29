@@ -19,7 +19,7 @@ static void usage(FILE *out)
                  "                   [--preload-left MAP] [--preload-right MAP]] LEFT RIGHT\n"
                  "       jedcompare [-u LIBRARY] [-d DEVICE] --list-state FILE\n"
                  "Prove physical pin equivalence of two JEDEC files.\n"
-                 "Uses csim's GAL16V8, GAL20V8, GAL22V10, ATF750, ATF2500 and ATF150x decoders.\n"
+                 "Uses csim's GAL16V8, GAL20V8, PALCE16V8HD, GAL22V10, ATF750, ATF2500 and ATF150x decoders.\n"
                  "The default checks every combinational binary input and output enable (0/1/Z).\n"
                  "--sequential explores all reachable paired states from configured power-up.\n"
                  "Sequential mode includes physical output feedback and prints shortest input traces.\n"

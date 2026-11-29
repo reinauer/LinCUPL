@@ -6,8 +6,8 @@
  * on it unchanged.
  *
  * Supported are the GAL16V8 and GAL20V8 in their three modes, including
- * the CP power-down option, and the
- * GAL22V10, ATF750 and ATF2500. ATF row sharing and clock routing are
+ * the CP power-down option, PALCE16V8HD, GAL22V10, ATF750 and ATF2500.
+ * ATF row sharing and clock routing are
  * decoded here into the existing combinational, D and T cell models.
  *
  * How the library describes the fuses (see also src/cupl/fusemap.h and
@@ -38,8 +38,10 @@ enum {
     HDR_UES_BITS = 0x3d,        /* u8 */
     HDR_UES_FUSE = 0x3e,        /* u32 */
     PIN_NUMBER = 0x02,          /* u16 */
+    PIN_EXTENSION = 0x04,       /* u8 */
     PIN_TRUE_COL = 0x07,        /* u8 */
     PIN_COMP_COL = 0x08,        /* u8 */
+    PIN_SELECT_FUSE = 0x0c,     /* u32 */
     NODE_ARRAY = 0x00,          /* u16 */
     NODE_NUMBER = 0x02,         /* u16 */
     NODE_TYPE = 0x04,           /* u8: NT_xxx */
@@ -68,7 +70,8 @@ enum {
     NT_CLOCK = 0x0f,
     NT_TOGGLE = 0x1b,
     NT_CLOCK_ENABLE = 0x1f,
-    NT_CLOCK_SELECT = 0x2a
+    NT_CLOCK_SELECT = 0x2a,
+    NT_BUFFER = 0x2d
 };
 
 enum { PIN_KIND_REGISTER_FEEDBACK = 11, PIN_KIND_ENABLE = 9 };
@@ -95,6 +98,8 @@ static const struct {
     const char *device;
     uint32_t ptd_fuse;
 } k_families[] = {
+    { 2226, 28, "g16v8hlcc", 2128 },
+    { 2226, 0, "g16v8h", 2128 },
     { 2707, 28, "g20v8cplcc", 2640 },
     { 2707, 28, "g20v8lcc", 2640 }, /* extra option fuse cleared */
     { 2706, 28, "g20v8lcc", 2640 },
@@ -150,6 +155,7 @@ typedef struct {
     int16_t preset_sym;
     int16_t clock, clock_sym, clock_select, clock_select_sym;
     int16_t io_rec, io_sym;     /* separate physical input of an ATF output */
+    int16_t latch_rec, latch_sym, buffer, buffer_sym;
     int16_t alias;              /* same flip-flop as this pin, or -1 */
     uint8_t named;              /* the name is from the .pld file */
     uint8_t low;                /* and declared active low (!name) */
@@ -174,6 +180,8 @@ static struct {
     int npins;
     int nsignals;              /* includes the numbered buried registers */
     int atf;                   /* 750 or 2500, zero for GAL devices */
+    int hd;                    /* PALCE16V8HD latch and buffer controls */
+    int input_latches;         /* selected input paths need the LE pin */
     int power_pin;             /* V8 CP input reserved by the option fuse */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
@@ -423,7 +431,13 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
             break;
-        case NT_CLOCK: case NT_TOGGLE: case NT_CLOCK_ENABLE: case NT_CLOCK_SELECT:
+        case NT_TOGGLE:
+            ok = atf_family() != 0 || fuses == 2226;
+            break;
+        case NT_BUFFER:
+            ok = fuses == 2226;
+            break;
+        case NT_CLOCK: case NT_CLOCK_ENABLE: case NT_CLOCK_SELECT:
             ok = atf_family() != 0;
             break;
         default:
@@ -532,7 +546,7 @@ static void choose_device(const char *jed_name, int strict)
             }
         }
         if (!found && first_code < 0) {
-            snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, GAL22V10, ATF750, ATF2500)",
+            snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, PALCE16V8HD, GAL22V10, ATF750, ATF2500)",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
         }
@@ -595,6 +609,7 @@ static void collect_pins(void)
     g_jed.npins = dev_header()[HDR_PINS];
     g_jed.nsignals = g_jed.npins;
     g_jed.atf = atf_family();
+    g_jed.hd = g_jed.nfuses == 2226;
     memset(g_jed.row_mask, 0xff, sizeof(g_jed.row_mask));
     g_jed.ncolumns = 0;
     for (int p = 0; p <= MAX_PINS; p++) {
@@ -605,6 +620,7 @@ static void collect_pins(void)
         pin->sym = pin->out_sym = pin->enable_sym = pin->reset_sym = pin->preset_sym = -1;
         pin->clock = pin->clock_sym = pin->clock_select = pin->clock_select_sym = -1;
         pin->io_rec = pin->io_sym = pin->alias = -1;
+        pin->latch_rec = pin->latch_sym = pin->buffer = pin->buffer_sym = -1;
         snprintf(pin->name, sizeof(pin->name), "P%d", p);
     }
     for (int i = 0; i < count; i++) {
@@ -617,6 +633,9 @@ static void collect_pins(void)
         if (number > g_jed.nsignals)
             g_jed.nsignals = number;
         pin = &g_jed.pins[number];
+        if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->latch_rec = (int16_t)i;
+        if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
+        if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -689,7 +708,7 @@ static void scan_arrays(void)
         terms = (int)rd16(a + NODE_MAX_TERMS);
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
-        if (g_jed.atf && width == 1)  /* a clock-selection descriptor */
+        if ((g_jed.atf || g_jed.hd) && width == 1)  /* clock or buffer selector */
             continue;
         if (!g_jed.atf && width != 2 * g_jed.ncolumns) {
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
@@ -731,11 +750,19 @@ static void configure_macrocells(void)
         const uint8_t *n = dev_node(i);
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
-        if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER) || number < 1 ||
+        if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER &&
+             !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE)) || number < 1 ||
             number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0)) {
             continue;
         }
         pin = &g_jed.pins[number];
+        /* HD D/T records select SL5; SL0 independently bypasses the FF. */
+        if (g_jed.hd && n[NODE_TYPE] != NT_COMBINATORIAL) {
+            uint32_t polarity = rd32(n + NODE_ROW_FUSE);
+            if (polarity < 2048 || polarity >= 2056)
+                fatal_error(ERR_JEDEC_DEVICE, "invalid HD polarity selector");
+            if (fuse(2120 + polarity - 2048)) continue;
+        }
         if (pin->array < 0) {
             pin->array = (int16_t)rd16(n + NODE_ARRAY);
         }
@@ -759,7 +786,7 @@ static void configure_macrocells(void)
             continue;
         }
         n = dev_node(pin->node);
-        registered = n[NODE_TYPE] == NT_REGISTER;
+        registered = registered_node(pin->node);
         pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
         if (array_rows((int)rd16(n + NODE_ARRAY)) == 0 && pin->enable >= 0 &&
             array_rows((int)rd16(dev_node(pin->enable) + NODE_ARRAY)) == 0 &&
@@ -989,13 +1016,27 @@ static void build_symbols(void)
             continue;
         if (g_jed.atf && registered_node(pin->node))
             used = SYMF_INPUT;
+        int latched = g_jed.hd && used && pin->latch_rec >= 0 &&
+                      !fuse(rd32(dev_pin(pin->latch_rec) + PIN_SELECT_FUSE));
+        if (latched) g_jed.input_latches = 1;
         if (pin->node < 0) {
-            pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low, pin->in_rec, -1);
+            pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low,
+                                           latched ? pin->latch_rec : pin->in_rec, -1);
             if (pin->named && pin->off_enable >= 0) {
                 pin->enable = pin->off_enable;
                 pin->enable_sym = (int16_t)add_symbol(pin->name, "oe", p, ext_kind, SYMF_OUTPUT, -1, pin->enable);
             }
             continue;
+        }
+        if (g_jed.hd) {
+            for (int j = 0; j < node_count(); j++) {
+                if (dev_node(j)[NODE_TYPE] == NT_BUFFER && (int)rd16(dev_node(j) + NODE_NUMBER) == p) {
+                    pin->buffer = (int16_t)j;
+                    pin->buffer_sym = (int16_t)add_symbol(pin->name, "tec", p, ext_kind,
+                                                         SYMF_OUTPUT, -1, j);
+                    break;
+                }
+            }
         }
         if (registered_node(pin->node)) {
             pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low,
@@ -1029,6 +1070,11 @@ static void build_symbols(void)
             pin->clock_select_sym = (int16_t)add_symbol(pin->name, "ckmux", p,
                 ext_kind, SYMF_OUTPUT, -1, pin->clock_select);
         }
+        if (latched) {
+            if (pin->io_rec < 0) fatal_error(ERR_JEDEC_DEVICE, "missing HD feedback latch");
+            pin->latch_sym = (int16_t)add_symbol(pin->name, "iol", p, ext_kind,
+                                                SYMF_INPUT, pin->io_rec, pin->node);
+        }
     }
     for (int p = 1; p <= g_jed.nsignals; p++) {
         jpin_t *pin = &g_jed.pins[p];
@@ -1059,7 +1105,7 @@ static void build_symbols(void)
                         col->inverted = !col->inverted;
                 }
             } else if (col->pin == p) {
-                col->sym = pin->sym;
+                col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->sym;
             }
         }
     }
@@ -1075,10 +1121,10 @@ static int array_outputs(int array, uint16_t *outputs)
     int n = 0;
     for (int p = 1; p <= g_jed.nsignals; p++) {
         const jpin_t *pin = &g_jed.pins[p];
-        const int16_t node[6] = { pin->node, pin->enable, pin->reset, pin->preset, pin->clock, pin->clock_select };
-        const int16_t sym[6] = { pin->out_sym, pin->enable_sym, pin->reset_sym, pin->preset_sym,
-                                 pin->clock_sym, pin->clock_select_sym };
-        for (int k = 0; k < 6; k++) {
+        const int16_t node[7] = { pin->node, pin->enable, pin->reset, pin->preset, pin->clock, pin->clock_select, pin->buffer };
+        const int16_t sym[7] = { pin->out_sym, pin->enable_sym, pin->reset_sym, pin->preset_sym,
+                                 pin->clock_sym, pin->clock_select_sym, pin->buffer_sym };
+        for (int k = 0; k < 7; k++) {
             int target = k == 0 && g_jed.atf ? pin->array : (int)rd16(dev_node(node[k]) + NODE_ARRAY);
             if (node[k] >= 0 && sym[k] >= 0 && target == array) {
                 if (outputs != NULL) {
@@ -1115,7 +1161,8 @@ static frame_t *build_frame(int array)
     uint32_t first = rd32(a + NODE_ROW_FUSE);
     int width = a[NODE_ROW_WIDTH];
     int clock_select = g_jed.atf && width == 1;
-    int rows = clock_select ? 1 : array_rows(array);
+    int buffer_select = g_jed.hd && width == 1;
+    int rows = clock_select || buffer_select ? 1 : array_rows(array);
     f->index = (uint16_t)array;
     f->nsyms = g_nsyms;
     f->nrows = (uint16_t)(rows > 0 ? rows : 1);
@@ -1134,6 +1181,12 @@ static frame_t *build_frame(int array)
         uint32_t row = first + (uint32_t)(r * width);
         int inputs;
         array_outputs(array, out);
+        if (buffer_select) {
+            int value = fuse(first);
+            bit_set(used + 1, value);
+            bit_set(high + 1, value);
+            continue;
+        }
         if (clock_select) {
             int clock = global_clock_symbol();
             bit_set(used + 1, clock);
@@ -2170,7 +2223,8 @@ void jedec_truth_pins(sim_truth_t *table)
             }
             table->role[p] = SIM_PIN_INPUT;
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
-                kind == PIN_KIND_POWER_DOWN) {
+                kind == PIN_KIND_POWER_DOWN ||
+                (g_jed.input_latches && p == (g_jed.npins == 28 ? 5 : 4))) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }
         }
