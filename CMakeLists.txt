@@ -466,13 +466,15 @@ if(Python3_EXECUTABLE)
     set_tests_properties(fit150x_eqn fit150x_eqn_extended PROPERTIES TIMEOUT 120)
     add_test(NAME fit150x_yosys
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_yosys.py"
-            "$<TARGET_FILE_DIR:cupl>")
+            "$<TARGET_FILE_DIR:cupl>" legacy
+            --report "${CMAKE_CURRENT_BINARY_DIR}/test-results/yosys-legacy.json")
     add_test(NAME fit150x_edif_extended
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_edif.py"
             "$<TARGET_FILE_DIR:cupl>" extended)
     add_test(NAME fit150x_yosys_extended
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_yosys.py"
-            "$<TARGET_FILE_DIR:cupl>" extended)
+            "$<TARGET_FILE_DIR:cupl>" extended
+            --report "${CMAKE_CURRENT_BINARY_DIR}/test-results/yosys-extended.json")
     set_tests_properties(fit150x_edif fit150x_yosys fit150x_edif_extended
         fit150x_yosys_extended PROPERTIES TIMEOUT 300)
     set_tests_properties(fit150x_yosys fit150x_yosys_extended PROPERTIES SKIP_RETURN_CODE 77)
