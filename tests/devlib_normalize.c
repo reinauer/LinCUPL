@@ -401,8 +401,32 @@ static int check_ecl_reset_polarity(void)
     return 0;
 }
 
+static int check_gal24_register_enable(void)
+{
+    uint8_t original[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
+    section(original, 10, 2, 13, 260);
+    for (unsigned i = 0; i < 2; i++) {
+        uint8_t *c = original + 260 + i * 13;
+        wr16(c, 1);
+        wr16(c + 2, 26);
+        c[5] = i == 0 ? 1 : 0; /* D output versus combinational output */
+        wr16(c + 7, 1);
+    }
+    CHECK(read_image(original, sizeof(original), "g24v10ms", 0, fixed) == 0);
+    CHECK(rd16(fixed + 260) == 3);
+    CHECK(memcmp(fixed + 273, original + 273, 13) == 0);
+    CHECK(read_image(fixed, sizeof(fixed), "g24v10ms", 0, again) == 0);
+    CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
+    CHECK(read_image(original, sizeof(original), "g24v10ma", 0, again) == 0);
+    CHECK(memcmp(original, again, sizeof(original)) == 0);
+    CHECK(read_image(original, 280, "g24v10ms", 0, again) == 0);
+    CHECK(memcmp(original, again, 280) == 0);
+    return 0;
+}
+
 int main(void)
 {
+    CHECK(check_gal24_register_enable() == 0);
     CHECK(check_vp8_enable_pin() == 0);
     CHECK(check_v8h_simple_input() == 0);
     CHECK(check_pal26_feedback() == 0);
