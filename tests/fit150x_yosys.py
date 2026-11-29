@@ -3,6 +3,9 @@
 Exercise synthesis, EDIF import, fitting and fuse-map simulation without
 asserting timing equivalence. Yosys and Icarus are optional.
 """
+import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +14,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from defects import fuses
 
 
 def run(args, directory, env=None, expected=0):
@@ -216,12 +221,33 @@ def simulate_jedec(bindir, work, ports, trace, env):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('bindir', type=Path)
+    parser.add_argument('mode', nargs='?', choices=('legacy', 'extended'), default='legacy')
+    parser.add_argument('--report', type=Path, help='write tool versions and per-fit validation results')
+    args = parser.parse_args()
+    report = dict(format='lincupl-yosys-regression-1', mode=args.mode,
+                  started=datetime.now(timezone.utc).isoformat(), status='running', checks=[])
+
+    def save_report():
+        if args.report:
+            args.report.parent.mkdir(parents=True, exist_ok=True)
+            args.report.write_text(json.dumps(report, indent=2) + '\n')
+
+    # Invalidate an earlier success before starting any checks. An interrupted
+    # or failed run must not leave a previous report marked as passing.
+    save_report()
     tools = {name: shutil.which(name) for name in ('yosys', 'iverilog', 'vvp')}
     if not all(tools.values()):
+        report.update(status='skipped', missing=[name for name, path in tools.items() if not path])
+        save_report()
         print('SKIP: Yosys and Icarus Verilog are required')
         return 77
-    bindir = Path(sys.argv[1]).resolve()
+    report['tools'] = {name: run([path, '-V'], Path.cwd()).splitlines()[0]
+                       for name, path in tools.items()}
+    bindir = args.bindir.resolve()
     source = Path(__file__).resolve().parent / 'edif/designs.v'
+    report['rtl_sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
     suffix = '.exe' if os.name == 'nt' else ''
     checks = 0
     with tempfile.TemporaryDirectory(prefix='lincupl-edif-yosys-') as tmp:
@@ -229,7 +255,7 @@ def main():
         empty = root / 'empty'
         empty.mkdir()
         env = dict(os.environ, FITTERDIR=str(empty))
-        env['LINCUPL_FIT150X_MODE'] = sys.argv[2] if len(sys.argv) > 2 else 'legacy'
+        env['LINCUPL_FIT150X_MODE'] = args.mode
         for top in ('and2', 'adder', 'counter', 'preset', 'latch', 'tristate', 'fsm', 'offset'):
             work = root / top
             work.mkdir()
@@ -251,7 +277,14 @@ def main():
                      'designs.v', 'fitted.v', 'tb.v'], work)
                 trace = run([tools['vvp'], 'simulation'], work)
                 simulate_jedec(bindir, work, ports, trace, env)
+                report['checks'].append(dict(
+                    design=top, device=f'ATF{part}{tech}', package=package,
+                    vectors=sum(line.startswith('VECTOR ') for line in trace.splitlines()),
+                    fuse_sha256=hashlib.sha256(bytes(fuses(work / 'design.jed'))).hexdigest(),
+                    rtl_readback=True, jedec_simulation=True, negative_control=True))
                 checks += 1
+    report.update(status='passed', completed=datetime.now(timezone.utc).isoformat())
+    save_report()
     print(f'PASS: {checks} Yosys EDIF fits with RTL and JEDEC comparisons')
     return 0
 

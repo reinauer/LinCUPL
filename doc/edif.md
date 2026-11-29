@@ -143,6 +143,27 @@ unavailable. Both suites run in the legacy and extended fitter modes. The
 Yosys suite covers all three AS devices in both modes and all three BE
 devices in extended mode. Linux regression jobs install the synthesis and
 simulation tools so these checks run in CI.
+
+CTest writes `test-results/yosys-legacy.json` and
+`test-results/yosys-extended.json` under the build directory. Each report
+records tool versions, the RTL source hash, per-design device/package choices,
+vector counts and fuse hashes. A passing entry confirms RTL/readback agreement,
+JEDEC simulation and rejection of a deliberately wrong output expectation.
+The suites cover 24 legacy fits and 48 extended fits, using the ordinary Yosys
+flow above without a custom technology library or patched Yosys build.
+
+To retain reports from a standalone run:
+
+```sh
+python3 tests/fit150x_yosys.py build/bin legacy --report build/yosys-legacy.json
+python3 tests/fit150x_yosys.py build/bin extended --report build/yosys-extended.json
+```
+
+A new run invalidates an earlier passing report before testing. Missing tools
+produce `status: skipped`; an interrupted or failed run cannot retain a
+previous `status: passed`. These results establish logical behavior for the
+tested designs, not physical timing or coverage of arbitrary RTL constructs.
+
 The `csim_150x_jed_legacy` and `csim_150x_jed_extended` suites additionally
 decode the emitted fuse maps and check physical pin vectors. They cover
 Boolean logic, cascades, foldback, internal and pad feedback, global and
