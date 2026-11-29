@@ -38,7 +38,8 @@
     },
     {
       "file": "families/gal22v10.dev",
-      "devices": ["g22v10", "g22v10lcc", "g22v10i", "p22v10", "p22v10lcc"]
+      "devices": ["g22v10", "g22v10lcc", "g22v10i", "p22v10", "p22v10lcc",
+                  "g22v10cp", "g22v10cplcc"]
     },
     {
       "file": "families/atf2500.dev",

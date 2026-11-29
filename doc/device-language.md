@@ -185,13 +185,14 @@ paths without assigning a latch to the wrong physical output. Both banks
 generate `.lq` aliases; feedback-capable outputs also get `.iol`. The
 backend derives their connection lines from the selected pin routes.
 
-The optional V8 `power_down` block reserves `control = pin(4)` in reference
+The optional V8 and 22V10 `power_down` block reserves `control = pin(4)` in reference
 package coordinates. It declares the extra `fuse`, its `disabled = 0` and
 `pin_controlled = 1` encodings, and `selection = pin_controlled`. Package
 mapping turns that reference pin into PLCC pin 5. The block describes
 compiler allocation and fuse emission. `csim -f` decodes the option from
 the extra fuse and holds the logic state and output enables while the
-physical control pin is high.
+physical control pin is high. For 22V10, the extra fuse is 5892 and the
+complete map has 5893 fuses, including the 64-bit user signature.
 
 A `macrocell_template` declares integer parameters. A
 `macrocell Name : Template` supplies those parameters; expressions in the

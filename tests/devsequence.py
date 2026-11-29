@@ -146,7 +146,7 @@ def main():
                     assert attrs[51:57] == bytes([1, 0, 1, 1, 0, 1])
                 check(library, family, entry['name'], 'd', pins, family in ('atf750c', 'atf2500'))
                 modeled += 1
-        assert modeled == 46
+        assert modeled == 48
 
         # Even currently inactive next-function descriptors are retained and
         # compared. They must not silently return to the exclusion list.
@@ -196,7 +196,7 @@ def main():
             actual = [int(any(out[i] == '1' for out in enabled)) for i in range(len(outputs))]
             assert actual == [a & (1 - q), a, a ^ q, a ^ q] + [1] * (len(outputs) - 4)
 
-    print(f'PASS: {cases} default-register comparisons, all 38 registered hardware interfaces, '
+    print(f'PASS: {cases} default-register comparisons, all {modeled} registered hardware interfaces, '
           f'enabled-D fitter equations, and {runs} native checks')
     return 0
 

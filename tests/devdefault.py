@@ -27,7 +27,7 @@ FAMILIES = {
     'atf750c': {'v750', 'v750lcc', 'v750b', 'v750blcc',
                 'v750c', 'v750cext', 'v750cppk', 'v750cextppk',
                 'v750clcc', 'v750cextlcc', 'v750cppklcc', 'v750cextppklcc'},
-    'gal22v10': {'g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc'},
+    'gal22v10': {'g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc', 'g22v10cp', 'g22v10cplcc'},
     'atf2500': {'v2500', 'v2500lcc', 'v2500b', 'v2500blcc',
                 'v2500c', 'v2500cppk', 'v2500clcc', 'v2500cppklcc'},
 }
@@ -73,7 +73,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 67
+    assert len(models) == 69
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -257,7 +257,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 67 default hardware interfaces, 593 unchanged fallbacks, metadata and selection checks')
+    print('PASS: 69 default hardware interfaces, 591 unchanged fallbacks, metadata and selection checks')
 
 
 if __name__ == '__main__':
