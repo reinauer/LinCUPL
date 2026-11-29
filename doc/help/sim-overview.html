@@ -68,7 +68,7 @@ csim ends with exit status 1 when a vector fails.</p>
 <h2 id="jedec">Simulating a JEDEC file</h2>
 <p><tt>csim -f</tt> takes the design from the fuse map in
 <i>name</i><tt>.jed</tt> instead of the absolute file.  It is meant for a
-GAL16V8, GAL20V8, PALCE16V8HD, GAL22V10, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
+GAL16V8, GAL20V8, PALCE16V8HD, PAL26V12, GAL22V10, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
 back from a part, or one written by another compiler.  The vectors come
 from <i>name</i><tt>.si</tt> as usual.</p>
 <pre class="shell">csim -lf u12              # u12.jed and u12.si: listing u12.so, waveforms u12.wo
@@ -104,6 +104,9 @@ is assumed. Register feedback is independent of the output buffer.</li>
 <li><b>GAL20XV10.</b> Maps have 1671 fuses, or 1631 without the signature.
 Both global modes and DIP24/PLCC28 packages support OR/XOR data paths,
 registers, term/global output enables and feedback.</li>
+<li><b>PAL26V12.</b> Maps have 7848 fuses. Both clock inputs, independent
+output and feedback selection, output enables, and shared reset/preset
+terms are decoded. Combinational outputs can retain registered feedback.</li>
 <li><b>ATF devices.</b> ATF750 maps have 14394, 14435 or 14504 fuses;
 ATF2500 maps have 71648, 71745 or 71816. <tt>QP28</tt> and <tt>QP44</tt>
 select their PLCC packages. C-revision feedback and pin-keeper option bits

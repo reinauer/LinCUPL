@@ -114,7 +114,7 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, GAL22V10, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
+PALCE16V8HD, PAL26V12, GAL22V10, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
 files read back from a part or written by another compiler.
 
 ```sh
@@ -156,6 +156,8 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with
   `csim -f` and combinational or sequential `jedcompare`.
+- PAL26V12 maps have 7848 fuses. Both clock inputs, independent output and
+  feedback selection, output enables, and shared reset/preset terms are decoded.
 - ATF750 maps have 14394, 14435 or 14504 fuses; ATF2500 maps have
   71648, 71745 or 71816. Their QP28 or QP44 field selects the PLCC
   package. C-revision feedback and pin-keeper option bits select the
