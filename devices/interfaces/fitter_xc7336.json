@@ -1,0 +1,7 @@
+{
+  "file": "fitter_xc7336.dev",
+  "devices": [
+    "xc7336pc44",
+    "xc7336pq44"
+  ]
+}

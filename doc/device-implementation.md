@@ -58,6 +58,13 @@ subset selection, and native-reader output against the archival descriptions.
 These checks establish compiler-interface compatibility; they do not establish
 silicon-level correctness or add an unsupported fitter/simulator architecture.
 
+External-fitter descriptions cover all 223 selected interfaces. They retain
+ports, internal resource declarations, extension aliases, option lists,
+argument ordering and part names. The MACH110/120/130/210/215/220 entries also
+contain native product and connection graphs; those graphs remain intact.
+Declaring an external interface does not supply its external fitter or add
+fuse-level simulation. ATF150x devices use the existing built-in fitter path.
+
 ## Storage and comparison rules
 
 Generated headers contain name `LinCUPL`, revision `v1.0` and description

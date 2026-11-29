@@ -1,0 +1,15 @@
+{
+  "file": "fitter_lsi1024.dev",
+  "devices": [
+    "ispl1024_90lj68",
+    "ispl1024_80lj68",
+    "ispl1024_60lh68",
+    "ispl1024_60lj68",
+    "ispl1024_60lj68i",
+    "plsi1024_90lj68",
+    "plsi1024_80lj68",
+    "plsi1024_60lh68",
+    "plsi1024_60lj68",
+    "plsi1024_60lj68i"
+  ]
+}
