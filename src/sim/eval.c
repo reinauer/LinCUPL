@@ -827,6 +827,16 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
     const cell_t *nc = &g_cells[node >= 0 ? node : sym];
     const int *s;
     check_pin_type(sym, pin_type, 0x407, name);
+    if (feedback_is_750_register(sym, node)) {
+        /* Use the selected register's feedback polarity, matching the
+         * mapper even when loading older device descriptions. */
+        int value = (int8_t)g_reg_state[nc->node_state->s[1]];
+        if ((nc->true_out == 0) != (nc->true_fb == 0)) {
+            value = invert(value);
+        }
+        set_input_value(value, sym);
+        return 0;
+    }
     if (nc->node_type == node_type) {
         s = nc->node_state->s;
     } else {
@@ -862,9 +872,6 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
         g_reg_q[s[1]] = g_reg_state[s[1]];
     } else {
         g_reg_q[s[1]] = (uint8_t)invert((int8_t)g_reg_state[s[1]]);
-    }
-    if (pin_type == 0x22 && !g_vsima && strcmp(g_device_name, "v750") == 0) {
-        g_reg_q[s[1]] = (g_reg_q[s[1]] == LV_LOW) ? LV_HIGH : LV_LOW;
     }
     set_input_from_reg(s[1], sym);
     if (pin_type == 0x22) {
