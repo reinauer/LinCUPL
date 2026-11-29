@@ -3,6 +3,13 @@
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
+      "file": "families/palce16v8hd.dev",
+      "devices": [
+        "g16v8h", "g16v8hms", "g16v8hma", "g16v8hs",
+        "g16v8hlcc", "g16v8hmslcc", "g16v8hmalcc", "g16v8hslcc"
+      ]
+    },
+    {
       "file": "families/gal16v8.dev",
       "devices": [
         "g16v8", "g16v8ms", "g16v8ma", "g16v8s",

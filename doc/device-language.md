@@ -115,7 +115,8 @@ and numeric interpreter operands, not encoded byte strings.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `gal16v8`, `gal20v8`, `atf750c`, `gal22v10` and `atf2500`; complete examples are in
+are `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750c`, `gal22v10` and `atf2500`;
+complete examples are in
 [`devices/families/`](../devices/families/).
 
 An array defines its rows, columns, first fuse, address order, and connected
@@ -142,6 +143,32 @@ sum and the seven-term sum plus output-enable product. `cell_mode` gives
 the AC1 encodings for both registered and simple modes; `product_disable`
 describes the per-row disable bits. Each family supplies its modes and
 option variants through inheritance. GAL20V8 also supplies a PLCC28 map.
+
+`palce16v8hd` shares this V8 geometry and mode lowering. Its `power` block
+lists all ground and supply pins in DIP24 coordinates; a PLCC28 `pin_map`
+maps those pins along with the logic pins. Each macrocell adds a
+`register_type` selector (`d` or `t`) and a `buffer` selector (`totem_pole`
+or `open_drain`). The register and output refer to those named selectors.
+
+Two `latch_bank` blocks describe the input and feedback latch banks:
+
+```text
+latch_bank inputs {
+    pins = [2..9]
+    fuses = [2194..2201]
+    enable = pin(4)
+    transparent = high
+    bypass = 1
+    latched = 0
+}
+```
+
+The `feedback` bank uses `true_columns` instead of `pins`. Each selector
+belongs to an array column pair, whose source comes from `pin_columns`
+for the selected mode. This describes the alternate simple-mode feedback
+paths without assigning a latch to the wrong physical output. Both banks
+generate `.lq` aliases; feedback-capable outputs also get `.iol`. The
+backend derives their connection lines from the selected pin routes.
 
 The optional V8 `power_down` block reserves `control = pin(4)` in reference
 package coordinates. It declares the extra `fuse`, its `disabled = 0` and

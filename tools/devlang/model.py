@@ -18,7 +18,7 @@ def shape(block, fields=(), children=()):
             f'unknown {sorted(set(block.fields) - set(fields))}')
     require(all(c.kind in children for c in block.children),
             f'{block.kind}: unsupported child block')
-    repeated = {'device', 'family', 'pin', 'setting', 'routing', 'register', 'variant'}
+    repeated = {'device', 'family', 'pin', 'setting', 'routing', 'register', 'variant', 'latch_bank'}
     named = repeated | {'array'}
     for kind in children:
         require(kind in repeated or len(block.all(kind)) <= 1,
@@ -290,7 +290,7 @@ def compile_model(device):
     if architecture == 'gal22v10':
         from .gal22v10 import compile_model as lower
         return lower(device)
-    if architecture in ('gal16v8', 'gal20v8'):
+    if architecture in ('gal16v8', 'gal20v8', 'palce16v8hd'):
         from .galv8 import compile_model as lower
         return lower(device)
     if architecture == 'atf2500':
