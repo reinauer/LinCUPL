@@ -3,7 +3,7 @@
 import re
 from copy import deepcopy
 from .syntax import Error, Expr, expanded, symbol
-from .hardware import Array, Feedback, FuseMap, Mux, Package, Register, Selector
+from .hardware import Array, Feedback, FixedClock, FuseMap, Mux, Package, Register, Selector
 
 
 def require(condition, message):
@@ -67,7 +67,11 @@ def compile_atf750c(device):
               'inputs', 'outputs', 'global_clock', 'synchronous_preset'),
           ('power', 'array', 'pin_columns', 'signature', 'setting',
            'compatibility_fuses', 'variant', 'pin_map'))
-    expect(d, dict(architecture='atf750c', default_fuse=0, global_clock='pin(1)'))
+    require(atom(d.fields['architecture']) in ('atf750', 'atf750c'), 'unsupported 750 architecture')
+    nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
+    require(nfuses in (14394, 14435, 14504), 'unsupported 750 fuse count')
+    enhanced, signature_options = nfuses != 14394, nfuses == 14504
+    expect(d, dict(default_fuse=0, global_clock='pin(1)' if enhanced else 'none'))
     package_name = atom(d.fields['package'])
     if d.all('pin_map'):
         mapping = d.one('pin_map')
@@ -83,11 +87,11 @@ def compile_atf750c(device):
         expect(d, dict(package='DIP24', pins=24))
         package = Package('DIP24', 24, tuple(range(1, 25)))
         suffix = ''
-    require(len(d.all('array')) == 1, 'ATF750C requires one logic array')
-    require(len(d.all('setting')) == 2, 'ATF750C requires power_down and pin_keeper settings')
+    require(len(d.all('array')) == 1, '750 requires one logic array')
+    require(len(d.all('setting')) == (2 if signature_options else 0), 'unsupported 750 device settings')
     mnemonic = atom(d.fields['mnemonic'])
-    require(mnemonic == 'v750c' + suffix, 'ATF750C mnemonic must match its package')
-    nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
+    base = {14394: 'v750', 14435: 'v750b', 14504: 'v750c'}[nfuses]
+    require(mnemonic == base + suffix, '750 mnemonic must match its revision and package')
     power = d.one('power')
     shape(power, ('ground', 'supply'))
     expect(power, dict(ground=12, supply=24))
@@ -110,37 +114,42 @@ def compile_atf750c(device):
         shape(p, ('high', 'low'))
         pin_columns[p.name] = tuple(integer(p.fields[k], 0, 83, f'pin {p.name} {k}')
                                     for k in ('high', 'low'))
-    signature = d.one('signature')
-    shape(signature, ('first_fuse', 'bits', 'byte_order', 'bit_order', 'default_bit'))
-    expect(signature, dict(bits=64, byte_order='text_order',
-                           bit_order='most_significant_first', default_bit=0))
-    power_down = d.one('setting', 'power_down')
-    shape(power_down, ('fuse', 'disabled', 'pin_controlled', 'default', 'control_pin',
-                       'active', 'pin_controlled_replaces', 'functional_test_level'))
-    expect(power_down, dict(disabled=0, pin_controlled=1, default='disabled', control_pin=4,
-                            active='high', pin_controlled_replaces='logic_input', functional_test_level='low'))
-    keeper = d.one('setting', 'pin_keeper')
-    shape(keeper, ('fuse', 'disabled', 'enabled', 'default'))
-    expect(keeper, dict(disabled=0, enabled=1, default='disabled'))
-    compatibility = d.one('compatibility_fuses')
-    shape(compatibility, ('positions', 'value', 'purpose'))
-    expect(compatibility, dict(value=0, purpose='undocumented'))
-    require(isinstance(compatibility.fields['positions'], list), 'compatibility positions must be a list')
+    signature = power_down = keeper = None
+    require(bool(d.all('signature')) == signature_options, 'signature is only available on ATF750C')
+    if signature_options:
+        signature = d.one('signature')
+        shape(signature, ('first_fuse', 'bits', 'byte_order', 'bit_order', 'default_bit'))
+        expect(signature, dict(bits=64, byte_order='text_order',
+                               bit_order='most_significant_first', default_bit=0))
+        power_down = d.one('setting', 'power_down')
+        shape(power_down, ('fuse', 'disabled', 'pin_controlled', 'default', 'control_pin',
+                           'active', 'pin_controlled_replaces', 'functional_test_level'))
+        expect(power_down, dict(disabled=0, pin_controlled=1, default='disabled', control_pin=4,
+                                active='high', pin_controlled_replaces='logic_input', functional_test_level='low'))
+        keeper = d.one('setting', 'pin_keeper')
+        shape(keeper, ('fuse', 'disabled', 'enabled', 'default'))
+        expect(keeper, dict(disabled=0, enabled=1, default='disabled'))
+    compatibility = d.one('compatibility_fuses') if d.all('compatibility_fuses') else None
+    if compatibility:
+        shape(compatibility, ('positions', 'value', 'purpose'))
+        expect(compatibility, dict(value=0, purpose='undocumented'))
+        require(isinstance(compatibility.fields['positions'], list), 'compatibility positions must be a list')
 
     fuse_map = FuseMap(nfuses)
     def own(first, count, label):
         fuse_map.claim_range(first, count, label)
 
     own(logic.first_fuse, logic.fuse_count, 'AND array')
-    own(signature.fields['first_fuse'], signature.fields['bits'], 'signature')
-    own(power_down.fields['fuse'], 1, 'power_down')
-    own(keeper.fields['fuse'], 1, 'pin_keeper')
-    for fuse in compatibility.fields['positions']:
+    if signature:
+        own(signature.fields['first_fuse'], signature.fields['bits'], 'signature')
+        own(power_down.fields['fuse'], 1, 'power_down')
+        own(keeper.fields['fuse'], 1, 'pin_keeper')
+    for fuse in compatibility.fields['positions'] if compatibility else ():
         own(fuse, 1, 'compatibility')
     presets = call(d.fields['synchronous_preset'], 'product', 2)
     require(presets == (symbol('logic'), 170), 'common preset must occupy logic row 170')
     require(len(template_blocks) == 1 and len(instance_blocks) == 10,
-            'ATF750C requires one dual-register template and ten macrocells')
+            '750 requires one dual-register template and ten macrocells')
     template = template_blocks[0]
     shape(template, ('parameters',), ('product_terms', 'setting', 'routing', 'register', 'output', 'feedback'))
     parameters = [atom(x) for x in expanded(type(template)(template.kind, fields=template.fields)).fields['parameters']]
@@ -202,11 +211,20 @@ def compile_atf750c(device):
             expect(reg, dict(data=f'term_routing.{name}', asynchronous_reset=f'reset_{name}',
                              synchronous_preset='device.synchronous_preset', power_up='low'))
             clk = reg.one('clock')
+            typ = reg.one('type')
+            if not enhanced:
+                shape(clk, ('edge', 'source'))
+                expect(clk, dict(edge='rising', source=f'clock_{name}'))
+                shape(typ, ('fixed',))
+                expect(typ, dict(fixed='d'))
+                registers[name] = Register(name, reg.fields['data'],
+                    FixedClock(products[f'clock_{name}']), 'd',
+                    products[f'reset_{name}'], logic.product(presets[1]), 'low')
+                continue
             shape(clk, ('edge', 'select_fuse', 'product_term', 'global_pin',
                         'product_term_source', 'global_pin_source'))
             expect(clk, dict(edge='rising', product_term=0, global_pin=1,
                              product_term_source=f'clock_{name}', global_pin_source='device.global_clock'))
-            typ = reg.one('type')
             shape(typ, ('select_fuse', 'd', 't'))
             expect(typ, dict(d=0, t=1))
             for b in (clk, typ):
@@ -219,9 +237,11 @@ def compile_atf750c(device):
                                         global_pin=d.fields['global_clock'])),
                 Selector((typ.fields['select_fuse'],), {key: typ.fields[key] for key in ('d', 't')}),
                 products[f'reset_{name}'], logic.product(presets[1]), atom(reg.fields['power_up']))
-        clock0, type0, clock1, type1 = register_fuses
-        require((clock1, type0, type1) == (clock0 + 1, clock0 + 2, clock0 + 3),
-                'clock/type selectors must occupy four adjacent fuses')
+        clock0 = 0
+        if enhanced:
+            clock0, type0, clock1, type1 = register_fuses
+            require((clock1, type0, type1) == (clock0 + 1, clock0 + 2, clock0 + 3),
+                    'clock/type selectors must occupy four adjacent fuses')
         output = cell.one('output')
         shape(output, ('pin', 'source', 'registered', 'combinational', 'polarity', 'enable'))
         pin = integer(output.fields['pin'], 14, 23, 'output pin')
@@ -258,11 +278,12 @@ def compile_atf750c(device):
     for i, c in enumerate(cells):
         require(c['primary'] == c['pin'] + 21 and c['secondary'] == c['pin'] + 11 and
                 c['config'] == cells[0]['config'] + 3 * i and
-                c['clock'] == cells[0]['clock'] + 4 * i,
-                'ATF750C backend requires regular aliases and selector strides')
+                (not enhanced or c['clock'] == cells[0]['clock'] + 4 * i),
+                '750 backend requires regular aliases and selector strides')
     require([c['start'] for c in cells] == sorted(c['start'] for c in cells),
             'product rows must follow descending output pin order')
     variants = {mnemonic: (0, 0)}
+    require(signature_options or not d.all('variant'), '750 option variants require C revision')
     for v in d.all('variant'):
         require(v.parent is None and not v.children and v.fields and
                 set(v.fields) <= {'power_down', 'pin_keeper'}, f'{v.name}: invalid variant')
@@ -277,15 +298,16 @@ def compile_atf750c(device):
         require(v.name == expected, 'variant mnemonic must match the ATF750C runtime selection')
         variants[v.name] = tuple(values)
     return dict(name=device.name, architecture='atf750c', mnemonic=mnemonic, fuses=nfuses, cells=cells,
-                columns=pin_columns, signature=signature.fields, power_down=power_down.fields,
-                keeper=keeper.fields, compatibility=compatibility.fields, variants=variants,
+                enhanced=enhanced, columns=pin_columns, signature=signature.fields if signature else None,
+                power_down=power_down.fields if power_down else None, keeper=keeper.fields if keeper else None,
+                compatibility=compatibility.fields if compatibility else dict(positions=[]), variants=variants,
                 array=logic, package=package,
                 fuse_owners=fuse_map.owners)
 
 
 def compile_model(device):
     architecture = atom(device.fields.get('architecture'))
-    if architecture == 'atf750c':
+    if architecture in ('atf750', 'atf750c'):
         return compile_atf750c(device)
     if architecture == 'gal22v10':
         from .gal22v10 import compile_model as lower
@@ -322,7 +344,16 @@ def inherited_devices(tree):
             replacements = {(child.kind, child.name): child for child in block.children}
             if block.all('variant'):
                 parent.children = [c for c in parent.children if c.kind != 'variant']
-            merged = [replacements.pop((c.kind, c.name), c) for c in parent.children]
+            merged = []
+            for c in parent.children:
+                replacement = replacements.pop((c.kind, c.name), None)
+                if replacement is not None and c.kind == 'macrocell':
+                    require(not replacement.children and replacement.parent in (None, c.parent),
+                            'macrocell override must retain its template and only change parameters')
+                    c.fields.update(replacement.fields)
+                    merged.append(c)
+                else:
+                    merged.append(replacement if replacement is not None else c)
             merged.extend(replacements.values())
             block.fields, block.children = parent.fields, merged
         block.parent = None

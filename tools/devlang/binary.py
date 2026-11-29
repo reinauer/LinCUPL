@@ -91,16 +91,17 @@ def plot_program(model):
         for absent in sorted(set(range(min(outputs), max(outputs) + 1)) - outputs, reverse=True):
             emit(IF_EQUAL, 2, pin, absent, 0, 1)
             emit(SUBTRACT, 2, pin, 1)
-    emit(IF_EQUAL, 2, new_cell, 1, 0, 11)
+    emit(IF_EQUAL, 2, new_cell, 1, 0, 11 if model['enhanced'] else 9)
     emit(PRINT_DECREMENT, 2, pin, 1, text='Pin #')
     emit(PRINT_DECREMENT, 2, q1, 1, text='Node ')
     emit(PRINT_DECREMENT, 2, q0, 1, text=',')
     emit(ADDRESS, 2, output_fuse)
     emit(TEXT, 2, text='Mode ')
     emit(FUSES, 2, output_fuse, 0, 1, 3, 'x-')
-    emit(ADDRESS, 2, clock_fuse)
-    emit(FUSES, 2, clock_fuse, 0, 1, 4, 'x-')
-    emit(ADD, 2, output_fuse, 3, clock_fuse, 4)
+    if model['enhanced']:
+        emit(ADDRESS, 2, clock_fuse)
+        emit(FUSES, 2, clock_fuse, 0, 1, 4, 'x-')
+    emit(ADD, 2, output_fuse, 3, clock_fuse, 4 if model['enhanced'] else 0)
     emit(NEWLINE, 2, 1)
     emit(SUBTRACT, 2, new_cell, 1)
     emit(ADDRESS, 2, address)
@@ -123,20 +124,23 @@ def sections(model, options):
         return lower(model, options)
     sections = [[] for _ in range(SECTION_COUNT)]
     cells, columns, logic = model['cells'], model['columns'], model['array']
+    enhanced = model['enhanced']
+    register_types = (D, T) if enhanced else (D,)
     count = len(cells)
     common_sp = 7 * count + 1
     attr = bytearray(152)
-    for offset, code, value in [(0, 'H', 2), (2, 'B', 12), (3, 'B', 24), (8, 'B', 24),
+    for offset, code, value in [(0, 'H', 2 if enhanced else 3), (2, 'B', 12), (3, 'B', 24), (8, 'B', 24),
                                 (11, 'B', 0), (12, 'H', 2 * count),
                                 (21, 'I', model['fuses']), (25, 'H', 2 * count), (27, 'B', 2 * count),
-                                (29, 'H', logic.rows), (37, 'H', 250), (39, 'H', common_sp + 3 * count + 1),
+                                (29, 'H', logic.rows), (37, 'H', 250), (39, 'H', common_sp + (3 * count if enhanced else 0) + 1),
                                 (41, 'H', 16 + 3 * count), (43, 'B', 1), (44, 'H', 3 * count),
-                                (49, 'B', 1), (61, 'B', model['signature']['bits']),
-                                (62, 'I', model['signature']['first_fuse'])]:
+                                (49, 'B', 1), (61, 'B', model['signature']['bits'] if model['signature'] else 0),
+                                (62, 'I', model['signature']['first_fuse'] if model['signature'] else 0)]:
         struct.pack_into('<' + code, attr, offset, value)
     attr[51:57] = bytes([D, 0, 1, D, 0, 1])
     sections[3] = [bytes(attr)]
-    sections[4] = [text_field(name, 20) + bytes([code]) for name, code in EXTENSIONS]
+    sections[4] = [text_field(name, 20) + bytes([code]) for name, code in EXTENSIONS
+                   if enhanced or code not in (T, TFB, CKMUX)]
 
     def pin(**values):
         sections[6].append(record(16, PIN_FIELDS, values))
@@ -150,13 +154,13 @@ def sections(model, options):
         node(array=number, pin=p, extension=extension, kind=CONTROL, **values)
 
     for p in range(1, 14):
-        if p == model['power_down']['control_pin'] and options[0]:
+        if model['power_down'] and p == model['power_down']['control_pin'] and options[0]:
             continue
         if p == 12:
             pin(line=p, pin=p, kind=GROUND)
         else:
             high, low = columns[p]
-            pin(line=p, pin=p, kind=CLOCK if p == 1 else INPUT, high=high, low=low)
+            pin(line=p, pin=p, kind=CLOCK if p == 1 and enhanced else INPUT, high=high, low=low)
     pin(line=14, pin=24, kind=SUPPLY)
     for index, c in enumerate(cells):
         p, q0, q1 = c['pin'], c['primary'], c['secondary']
@@ -164,16 +168,16 @@ def sections(model, options):
         high, low = columns[p]
         pin(line=line, pin=p, kind=COMBINATIONAL, high=high, low=low,
             value=c['selectors']['output_source'].encode('combinational'), bits=1, fuse=c['config'])
-        for ext in (D, T):
+        for ext in register_types:
             pin(line=line, pin=p, kind=REGISTER, variant=ext, high=c['q0'][0], low=c['q0'][1])
         pin(line=line, pin=p, extension=IO, kind=COMBINATIONAL, high=high, low=low)
-        for ext in (DFB, TFB):
+        for ext in ((DFB, TFB) if enhanced else (DFB,)):
             pin(line=line, pin=p, extension=ext, kind=FEEDBACK, high=c['q0'][0], low=c['q0'][1])
-        pin(line=line + 1, pin=q0, kind=REGISTER, high=c['q0'][0], low=c['q0'][1])
-        pin(line=line + 2, pin=q1, kind=REGISTER, high=c['q1'][0], low=c['q1'][1])
+        pin(line=line + 1, pin=q0, kind=REGISTER if enhanced else FEEDBACK, high=c['q0'][0], low=c['q0'][1])
+        pin(line=line + 2, pin=q1, kind=REGISTER if enhanced else FEEDBACK, high=c['q1'][0], low=c['q1'][1])
 
         array(a, c['start'], c['terms'])
-        for extension in (NONE, D, T):
+        for extension in (NONE, *register_types):
             for kind, positive in [(INVERTED_OUTPUT, 0), (NORMAL_OUTPUT, 1)]:
                 values = dict(array=a, pin=p, extension=extension, kind=kind,
                               select=int(extension == NONE) + 4 * positive,
@@ -181,27 +185,30 @@ def sections(model, options):
                 if extension == T:
                     values.update(value=c['registers']['primary'].kind.encode('t'),
                                   config=c['registers']['primary'].kind.positions[0], bits=1)
+                if not enhanced and extension == D:
+                    values['invert'] = positive
                 node(**values)
-        for extension in (D, T):
+        for extension in register_types:
             node(array=a, pin=q0, extension=extension, kind=POSITIVE if extension == D else CONTROL,
-                 select=int(extension == T), first=c['clock'] + 2, width=1,
+                 select=int(extension == T), first=c['clock'] + 2 if enhanced else 0, width=int(enhanced),
                  has_default=1, sharing=1, active=1)
         for slot, role, row, pins in [(a + 1, AR, c['products']['reset_primary'].first_row, [p, q0]),
                                       (a + 2, CK, c['products']['clock_primary'].first_row, [p, q0]),
                                       (a + 3, OE, c['products']['output_enable'].first_row, [p])]:
             array(slot, row, 1)
             for number in pins:
-                control(slot, number, role, default=2 if role == OE else 0)
+                control(slot, number, role, default=2 if role == OE else 3 if role == CK and not enhanced else 0)
         array(a + 4, c['start'] + c['terms'] // 2, c['terms'] // 2)
-        for extension in (D, T):
+        for extension in register_types:
             node(array=a + 4, pin=q1, extension=extension,
                  kind=POSITIVE if extension == D else CONTROL, select=1,
                  first=c['config'] + 1, width=1, value=int(extension == T),
-                 config=c['clock'] + 3, bits=1, has_default=1, sharing=1, active=1)
+                 config=c['clock'] + 3 if enhanced else 0, bits=int(enhanced),
+                 has_default=1, sharing=int(enhanced), active=1)
         for slot, role, row in [(a + 5, CK, c['products']['clock_secondary'].first_row),
                                 (a + 6, AR, c['products']['reset_secondary'].first_row)]:
             array(slot, row, 1)
-            control(slot, q1, role)
+            control(slot, q1, role, default=3 if role == CK and not enhanced else 0)
     # Historical record order is retained to make comparisons inspectable.
     registers = [(c, 'pin') for c in cells]
     registers += sorted(((c, role) for c in cells for role in ('secondary', 'primary')),
@@ -210,6 +217,8 @@ def sections(model, options):
     for c, role in registers:
         control(common_sp, c[role], SP, default=3)
     for index, (c, role) in enumerate(registers, common_sp + 1):
+        if not enhanced:
+            break
         reg = c['registers']['secondary' if role == 'secondary' else 'primary']
         control(index, c[role], CKMUX, pair=reg.clock.selector.positions[0], pair_bits=1)
         node(array=index, extension=ARRAY, width=1, terms=1, sharing=3)
@@ -217,11 +226,11 @@ def sections(model, options):
     signature = model['signature']
     initial = [(signature['first_fuse'], signature['first_fuse'] + signature['bits'] - 1, 0),
                (model['power_down']['fuse'], model['power_down']['fuse'], options[0]),
-               (model['keeper']['fuse'], model['keeper']['fuse'], options[1])]
+               (model['keeper']['fuse'], model['keeper']['fuse'], options[1])] if signature else []
     # Default-zero compatibility positions need no initializer. Keep runs
     # after the signature explicit, as in legacy native-mapper libraries.
     positions = sorted(p for p in model['compatibility']['positions']
-                       if p > signature['first_fuse'] + signature['bits'] - 1)
+                       if signature and p > signature['first_fuse'] + signature['bits'] - 1)
     for p in positions:
         if initial[-1][2] == 0 and initial[-1][1] + 1 == p and initial[-1][0] in positions:
             initial[-1] = (initial[-1][0], p, 0)
@@ -246,8 +255,10 @@ def sections(model, options):
         for i, c in enumerate(cells):
             a, group = 1 + 7 * i, group_base + i + 1
             link(common_sp if function == SP else a + slot, c[role], function, group, 1, linked)
-            for extension in ((NONE, D, T) if function == OE else (D, T)):
+            for extension in ((NONE, *register_types) if function == OE else register_types):
                 link(a + (4 if role == 'secondary' else 0), c[role], extension, group, 0, linked)
+    if not enhanced:
+        return package_sections(model, sections)
     group = 11 * count + 1
     # The validated clock model selects the global pin with fuse value 1.
     # Connection membership alone does not program that selector.

@@ -115,7 +115,7 @@ and numeric interpreter operands, not encoded byte strings.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750c`, `gal22v10` and `atf2500`;
+are `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10` and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
 
@@ -129,6 +129,21 @@ Routing muxes associate choices with signals or products. Registers name
 data, clock, type, reset, preset and power-up behavior. Feedback declarations
 identify the source, true/complement columns and node alias. The backend
 assigns the table IDs and connection groups required by `.dl` readers.
+
+`atf750` (also accepted as `atf750c`) covers ATV750, ATV750B and ATF750C.
+`atf2500` covers ATV2500, ATV2500B and ATF2500C. The mnemonic and fuse count
+must identify the same revision. Original revisions use `global_clock = none`
+and fixed D registers with individual product-term clocks:
+
+```text
+clock { edge = rising source = clock_primary }
+type { fixed = d }
+```
+
+B and C revisions instead declare clock and D/T selector encodings.
+Signature/user rows, keeper and power-down options are restricted to the
+C revisions that provide them. The original 2500 also omits the secondary
+register's combinational feedback-bypass choice.
 
 For `gal16v8` and `gal20v8`, `mode` selects `registered`, `complex`, `simple` or
 `automatic`. An automatic interface names the three fixed interfaces in
@@ -188,7 +203,20 @@ or columns, and invalid aliases rather than ignoring them.
 
 `family Parent` is abstract. `device Child : Parent` inherits fields and
 blocks from a family or another device. Child fields replace parent fields;
-child blocks replace blocks with the same kind and name. An explicit child
+child blocks replace blocks with the same kind and name. A `macrocell`
+instance override merges parameter fields and retains its parent's template:
+
+```text
+family Enhanced : Layout {
+    macrocell output23 { register_fuses = 14395 }
+}
+```
+
+This adds a revision-specific selector address to inherited pin, array-row
+and output-fuse parameters. The template may be restated with the same name;
+changing its name or adding child blocks to an instance is an error. Templates
+themselves are replaced as complete blocks, so a revision must describe all
+its register and routing behavior. An explicit child
 variant list replaces the entire inherited variant list. Missing parents,
 cycles and excessive inheritance depth are errors.
 

@@ -23,27 +23,28 @@ from devlang.compare import images, records, canonical, compare_libraries  # noq
 
 def main():
     source = (ROOT / 'devices/families/atf750c.dev').read_text()
-    compiled = compiler.compile_text(source)
-    devices = images(compiled)
     dip_names = {'v750c', 'v750cext', 'v750cppk', 'v750cextppk'}
+    selected = dip_names | {name + 'lcc' for name in dip_names}
+    compiled = compiler.compile_text(source, devices=selected)
+    devices = images(compiled)
     assert set(devices) == dip_names | {name + 'lcc' for name in dip_names}
-    assert compiled == compiler.compile_text(source), 'output must be deterministic'
+    assert compiled == compiler.compile_text(source, devices=selected), 'output must be deterministic'
     assert set(images(compiler.compile_text(source, devices=['v750c']))) == {'v750c'}
     assert evaluate(symbol('2 + 3 * 4')) == 14
     assert evaluate(symbol('(2 + 3) * 4')) == 20
     assert evaluate(symbol('[1..3, 5]')) == [1, 2, 3, 5]
     # Abstract families share the same inheritance rules but emit no entry.
-    abstract = source.replace('device ATF750C {', 'family core {', 1)
+    abstract = source.replace('device ATF750C : ATV750B_LAYOUT {', 'family core : ATV750B_LAYOUT {', 1)
     abstract = abstract.replace('device ATF750C_PLCC28 : ATF750C',
                                 'device ATF750C_PLCC28 : core')
     abstract += '\ndevice ATF750C_DIP24 : core {}\n'
-    assert images(compiler.compile_text(abstract)) == devices
+    assert images(compiler.compile_text(abstract, devices=selected)) == devices
 
     mutations = [
         ('format = 1', 'format = 2'),
         ('format = 1', 'format = 1\nformat = 1'),
         ('pins = 24', 'pins = 24\nunknown = 1'),
-        ('architecture = atf750c', 'architecture = gal22v10'),
+        ('architecture = atf750', 'architecture = gal22v10'),
         ('package = DIP24', 'package = PLCC28'),
         ('ground = 12', 'ground = 1'),
         ('pins = 24', 'pins = 25'),
@@ -124,7 +125,7 @@ def main():
     # input pairs while retaining complete, non-overlapping geometry.
     changed = source.replace('pin 2  { high = 75 low = 74 }', 'pin 2  { high = 67 low = 66 }')
     changed = changed.replace('pin 3  { high = 67 low = 66 }', 'pin 3  { high = 75 low = 74 }')
-    modified = compiler.compile_text(changed)
+    modified = compiler.compile_text(changed, devices=selected)
     assert modified != compiled
     for name, data in images(modified).items():
         s = records(data)
@@ -172,7 +173,10 @@ def main():
         tmp = Path(tmp)
         input_path, output_path = tmp / 'chip.dev', tmp / 'chip.dl'
         input_path.write_text(source)
-        command = [sys.executable, str(ROOT / 'tools/devcompile.py'), str(input_path), '-o', str(output_path)]
+        command = [sys.executable, str(ROOT / 'tools/devcompile.py'), str(input_path)]
+        for name in sorted(selected):
+            command += ['--device', name]
+        command += ['-o', str(output_path)]
         result = subprocess.run(command, capture_output=True, text=True, timeout=10)
         assert result.returncode == 0, result.stderr
         assert output_path.read_bytes() == compiled

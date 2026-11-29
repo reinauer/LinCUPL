@@ -33,9 +33,10 @@ def main():
     env.pop('LIBCUPL', None)
     env.pop('FITTERDIR', None)
     source = (ROOT / 'devices/families/atf2500.dev').read_text()
-    compiled = devcompile.compile_text(source)
-    assert compiled == devcompile.compile_text(source)
-    descriptions = models(parse(source))
+    selected = {'v2500c', 'v2500cppk', 'v2500clcc', 'v2500cppklcc'}
+    compiled = devcompile.compile_text(source, devices=selected)
+    assert compiled == devcompile.compile_text(source, devices=selected)
+    descriptions = [m for m in models(parse(source)) if m['fuses'] == 71816]
     generated = images(compiled)
     reference_data = devcompile.compile_directory(ROOT / 'devices', list(generated), hardware=False)
     originals = images(reference_data)
