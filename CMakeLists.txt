@@ -559,6 +559,10 @@ if(Python3_EXECUTABLE)
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_gal20x PROPERTIES TIMEOUT 120)
 
+    add_test(NAME csim_explicit_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_explicit_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_explicit_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_feedback_order
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_feedback_order.py"
             "$<TARGET_FILE_DIR:csim>")

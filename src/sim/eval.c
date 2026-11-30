@@ -873,6 +873,11 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
     } else {
         g_reg_q[s[1]] = (uint8_t)invert((int8_t)g_reg_state[s[1]]);
     }
+    if (!g_vsima && nc->node_type == node_type && device_polarity() == 0 && nc->true_out == 0) {
+        /* Explicit feedback must see the same pre-enable level as the
+         * ordinary register feedback path, including output polarity. */
+        g_reg_q[s[1]] = (uint8_t)invert((int8_t)g_reg_q[s[1]]);
+    }
     set_input_from_reg(s[1], sym);
     if (pin_type == 0x22) {
         g_sig_out[sym] = LV_LOW;
