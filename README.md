@@ -159,6 +159,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with
   `csim -f` and combinational or sequential `jedcompare`.
+- GAL24V10 maps have 3942 fuses, or 3862 without the signature. SYN and
+  AC0 select the catalog's simple, complex or registered mode. The same
+  decoder serves simulation and equivalence; registers require
+  `jedcompare --sequential`.
 - PAL26V12 maps have 7848 fuses. Both clock inputs, independent output and
   feedback selection, output enables, and shared reset/preset terms are decoded.
 - ATF750 maps have 14394, 14435 or 14504 fuses; ATF2500 maps have
