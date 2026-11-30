@@ -5,12 +5,10 @@
  * would read from <design>.abs, so that the binder and the simulation run
  * on it unchanged.
  *
- * Supported are the GAL16V8 and GAL20V8 in their three modes, including
- * the CP power-down option, PALCE16V8HD, PAL26V12, GAL22V10 (also CP), ATF750
- * and ATF2500, ATV5000, GAL20XV10, GAL26CV12, PLC18V8Z, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
- * PAL14L4/H4 and PAL16L2/H2 with an explicit device name.
- * ATF row sharing and clock routing are
- * decoded here into the existing combinational, D and T cell models.
+ * Device detection uses the family table below and the JEDEC heading.
+ * Fixed-polarity PAL maps require an explicit device name. Array sharing,
+ * feedback and clock routing are decoded into the existing cell models;
+ * architecture-specific layouts supply their own device records.
  *
  * How the library describes the fuses (see also src/cupl/fusemap.h and
  * build_fuse_map() in src/cupl/jedec.c, which this reverses):
@@ -951,7 +949,7 @@ static void choose_device(const char *jed_name, int strict)
             if (simple_pal_fuses(g_jed.nfuses))
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "simple PAL maps require a device name; L/H polarity is not encoded in the fuses");
-            snprintf(text, sizeof(text), "%s has %lu fuses (supported families: GAL16V8, GAL20V8, GAL20XV10, PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500)",
+            snprintf(text, sizeof(text), "%s has %lu fuses; no supported device matches this map",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
         }
