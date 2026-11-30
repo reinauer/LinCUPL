@@ -172,6 +172,11 @@ Normal inputs are restored on release; clock changes are evaluated from
 the last active clock level. This is a logical transition model without
 the device's power-down entry, recovery or clock setup/hold timing.
 An indeterminate PD input can make retained state indeterminate.</li>
+<li><b>PLC18V8Z.</b> The <tt>f18v8z</tt>, <tt>f18v8zd</tt> and
+<tt>f18v8zs</tt> interfaces use 2689 fuses. All four macrocell modes,
+polarity, register feedback, reset and preset are decoded. Pins 1 and 11
+serve as logic inputs or global clock/enable controls according to the
+configuration fuse. Standby delays and programming are not simulated.</li>
 <li><b>PEEL.</b> PEEL18CV8, PEEL20CG10 and PEEL22CV10Z use 2696, 4088 and
 5873 fuses; a 22CV10Z map may omit its 24 signature fuses.
 The <tt>p22cv10lcc</tt> catalog interface has a separate 5838-fuse layout.
