@@ -176,8 +176,10 @@ An indeterminate PD input can make retained state indeterminate.</li>
 <li><b>PAL18V8.</b> The <tt>p18v8</tt> interface uses the catalog's 2752-fuse
 layout. Output polarity, register or pad feedback, asynchronous reset and
 synchronous preset are decoded. Registers and feedback support sequential
-comparison and raw-Q preloads. The final 72 fuses have no modeled function;
-programming and timing are not simulated.</li>
+comparison and raw-Q preloads. TI specifies a 72-bit signature word,
+consistent with the trailing 72 bits in the map. Their encoding is not
+verified: the compiler does not emit a signature and the simulator excludes
+them from logic. Programming and timing are not simulated.</li>
 <li><b>PLC18V8Z.</b> The <tt>f18v8z</tt>, <tt>f18v8zd</tt> and
 <tt>f18v8zs</tt> interfaces use 2689 fuses. All four macrocell modes,
 polarity, register feedback, reset and preset are decoded. Pins 1 and 11
