@@ -104,6 +104,11 @@ Current proof scope:
 - Binary external inputs and logical output levels, including high
   impedance. Timing, hazards, programming/security settings and analog
   behavior are outside the comparison.
+- PEEL18CV8, PEEL20CG10, PEEL22CV10Z and the `p22cv10lcc` catalog map.
+  Registers, hidden register feedback and physical output feedback use
+  sequential mode. Hidden storage is listed by `--list-state` and accepts
+  raw-Q preload values. The 22CV10Z standby option does not change logical
+  results; its wake-up delay is outside the model.
 - The default mode rejects registers, power-down state and physical output
   feedback. Use sequential mode for these designs and for ATF750/ATF2500
   maps with buried registers. Invalid active routing configurations are
