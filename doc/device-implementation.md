@@ -75,6 +75,15 @@ rather than the combinational OE array (1). This makes the registered output
 follow pin 15 like the other nine cells. Archival descriptions retain the
 stored connection; the correction applies when tools load the device.
 
+For `p18v8`, the stored pad-feedback selectors point outside the declared
+2752-fuse map. The shared reader takes each replacement from the high bit
+of the same pin's valid two-bit macrocell selector. S1 selects register
+feedback when clear and pad feedback when set, as specified by the
+TICPAL18V8 macrocell table in the
+[TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
+This permits ordinary input-pin configuration to replace the compiler's
+special case for input-only macrocells. The archival images are retained.
+
 ## ATV5000 internal nodes
 
 The default `v5000` interface completes all 24 buried cells. Its catalog

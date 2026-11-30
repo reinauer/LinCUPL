@@ -36,6 +36,48 @@ static void section(uint8_t *image, unsigned id, unsigned count,
     wr32(h + 8, offset);
 }
 
+static int check_pal18_feedback(void)
+{
+    static const uint32_t stale[] = {5817, 5819, 5821, 5823, 5825, 5827, 5827, 5827};
+    static const uint32_t selected[] = {2665, 2667, 2669, 2671, 2673, 2675, 2677, 2679};
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 1, 16, 412);
+    section(input, 7, 2, 39, 428);
+    wr32(input + 260 + 0x15, 2752);
+    uint8_t *p = input + 412;
+    p[5] = 7; p[10] = p[11] = 1;
+    for (unsigned cell = 0; cell < 8; cell++) {
+        wr16(p + 2, 19 - cell);
+        wr32(p + 12, stale[cell]);
+        for (unsigned polarity = 0; polarity < 2; polarity++) {
+            uint8_t *n = input + 428 + polarity * 39;
+            wr16(n + 2, 19 - cell);
+            n[5] = 6 + polarity;
+            wr16(n + 7, 2 + polarity);
+            wr32(n + 10, selected[cell] - 1);
+            n[27] = 2;
+        }
+        memcpy(expected, input, sizeof(input));
+        wr32(expected + 424, selected[cell]);
+        CHECK(read_image(input, sizeof(input), "p18v8", 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(expected, sizeof(input), "P18V8", 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), "p18v8", 1, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), "p18cv8", 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    }
+    CHECK(read_image(input, 490, "p18v8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 490) == 0);
+    /* An unrelated or incomplete macrocell description supplies no S1. */
+    input[428 + 27] = input[467 + 27] = 1;
+    CHECK(read_image(input, sizeof(input), "p18v8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_peel18_feedback(void)
 {
     uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
@@ -571,6 +613,7 @@ int main(void)
 
     CHECK(check_ecl_reset_polarity() == 0);
     CHECK(check_peel18_feedback() == 0);
+    CHECK(check_pal18_feedback() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
