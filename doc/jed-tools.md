@@ -85,6 +85,10 @@ Current proof scope:
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or
   contents. `csim -fl p10l8 design` also accepts a positional device name.
+- GAL20XV10 maps in both global modes and packages, with or without the
+  signature. OR/XOR data paths and output enables are decoded. Registered
+  outputs and physical feedback are supported by `--sequential`, including
+  explicit raw-Q preload states.
 - Combinational GAL16V8, GAL20V8 and GAL22V10 maps, including decoded PLCC
   packages and a GAL22V10 map without its signature fuses.
 - Combinational ATF1502AS/1504AS/1508AS maps in the fitter's supported packages,
