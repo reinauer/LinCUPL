@@ -183,6 +183,13 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   simulated. ATF1502BE, ATF1504BE and ATF1508BE maps use their distinct
   16814/34198/74146-fuse layouts, including per-pin termination and native
   ATF1504BE/1508BE toggle storage.
+- PEEL18CV8, PEEL20CG10 and PEEL22CV10Z maps have 2696, 4088 and 5873
+  fuses respectively; 22CV10Z also accepts 5849 without its signature.
+  The `p22cv10lcc` catalog interface uses a separate 5838-fuse layout.
+  Output polarity, registers, independent feedback paths, output enables,
+  reset and preset are decoded. `jedcompare --sequential` includes hidden
+  feedback registers and explicit raw-Q preloads. Zero-power timing is
+  outside the logical simulation.
 - A fuse map has no names. The pins are `P1`, `P2`, … in the `ORDER`
   statement, and their test values are levels at the pins. If `u12.pld` is
   there, the pins also have the names of its `PIN` declarations (and its

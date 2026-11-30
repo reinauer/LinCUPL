@@ -102,6 +102,11 @@ static const struct {
     const char *device;
     uint32_t ptd_fuse;
 } k_families[] = {
+    { 2696, 0, "p18cv8", 0 },
+    { 4088, 0, "p20cg10", 0 },
+    { 5838, 0, "p22cv10lcc", 0 },
+    { 5873, 0, "p22cv10z", 0 },
+    { 5849, 0, "p22cv10z", 0 },
     { 1671, 28, "g20xv10lcc", 0 },
     { 1631, 28, "g20xv10lcc", 0 },
     { 1671, 0, "g20xv10", 0 },
@@ -200,6 +205,7 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
+    int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int input_latches;         /* selected input paths need the LE pin */
     int power_pin;             /* CP input reserved by the option fuse */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
@@ -430,6 +436,11 @@ static int mode_fuses_match(void)
     const uint8_t *init = dev_section(SEC_INIT);
     int count = dev_section_count(SEC_INIT);
     int atf = atf_family();
+    unsigned fuses = rd32(dev_header() + HDR_FUSES);
+    /* These initializers choose writable feedback defaults, not a
+     * different device interface. All feedback modes share one view. */
+    if (fuses == 2696 || fuses == 4088 || fuses == 5838 || fuses == 5873)
+        return 1;
     /* The 22V10 CP interface reserves PD even in catalogs that omit its
      * initializer. A cleared option must select the ordinary input view. */
     if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
@@ -678,6 +689,9 @@ static void collect_pins(void)
         use_device_image(copy, device_image_size());
     }
     g_jed.pal26 = g_jed.nfuses == 7848;
+    unsigned count_fuses = rd32(dev_header() + HDR_FUSES);
+    g_jed.peel = count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
+                 count_fuses == 4088 || count_fuses == 5873 ? 22 : 0;
     memset(g_jed.row_mask, 0xff, sizeof(g_jed.row_mask));
     g_jed.ncolumns = 0;
     for (int p = 0; p <= MAX_PINS; p++) {
@@ -704,8 +718,8 @@ static void collect_pins(void)
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->latch_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
-        if (g_jed.pal26 && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
-        if (g_jed.pal26 && rec[PIN_EXTENSION] != 0) continue;
+        if ((g_jed.pal26 || g_jed.peel) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
+        if ((g_jed.pal26 || g_jed.peel) && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -809,6 +823,26 @@ static void scan_arrays(void)
     }
 }
 
+enum { PEEL_PAD, PEEL_SUM, PEEL_QBAR };
+
+/* C/D select feedback separately from the A/B output selection. The
+ * 18CV8 uses fixed C/D meanings; later cells swap pad and Q-bar with B. */
+static int peel_feedback(int node)
+{
+    uint32_t first = rd32(dev_node(node) + NODE_ROW_FUSE);
+    if (g_jed.peel == 21) {
+        unsigned mc = (first - 5808) / 2;
+        return (fuse(5828 + mc) == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
+    }
+    unsigned select = fuse_bits(first + 2, 2);
+    if (select == 2)
+        fatal_error(ERR_JEDEC_FILE, "reserved PEEL feedback selection");
+    if (g_jed.peel == 18)
+        return select == 0 ? PEEL_QBAR : select == 1 ? PEEL_SUM : PEEL_PAD;
+    if (select == 3) return PEEL_SUM;
+    return (select == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
+}
+
 /* What the fuses make of every macrocell.  A pin is an output if the
  * select and configuration fuses of one of its node records have the
  * values of that record.  A macrocell without a product term whose output
@@ -845,9 +879,11 @@ static void configure_macrocells(void)
         }
         unsigned selection = rd16(n + NODE_SEL_VALUE);
         uint32_t first = rd32(n + NODE_ROW_FUSE);
+        unsigned select_width = g_jed.peel ? 2 : n[NODE_ROW_WIDTH];
+        if (g_jed.peel) selection &= 3;
         unsigned actual = selection >> 8 ?
-            fuse(first) | (fuse_bits(first + 1 + (selection >> 8), n[NODE_ROW_WIDTH] - 1) << 1) :
-            fuse_bits(first, n[NODE_ROW_WIDTH]);
+            fuse(first) | (fuse_bits(first + 1 + (selection >> 8), select_width - 1) << 1) :
+            fuse_bits(first, select_width);
         if (n[NODE_ROW_WIDTH] != 0 && actual != (selection & 255)) {
             continue;
         }
@@ -871,6 +907,8 @@ static void configure_macrocells(void)
             unsigned mc = rd32(n + NODE_ROW_FUSE) - 7800;
             feedback_register = fuse(7812 + mc) != fuse(7836 + mc);
         }
+        if (g_jed.peel)
+            feedback_register = peel_feedback(pin->node) != PEEL_PAD;
         if (g_jed.gal20x && gal20x_xor(p)) {
             g_jed.global_enable = g_jed.npins == 28 ? 16 : 13;
             pin->enable = -1;
@@ -1141,6 +1179,100 @@ static void configure_pal26(void)
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
 }
 
+/* Internal PEEL feedback bypasses the pad's polarity and enable. Give a
+ * sum-term tap or a hidden register its own signal in the private image. */
+static void configure_peel(void)
+{
+    int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
+    int nc = dev_section_count(SEC_CONNECTIONS), clock_record = -1;
+    unsigned next_group = 0;
+    for (int i = 0; i < nc; i++) {
+        const uint8_t *c = dev_section(SEC_CONNECTIONS) + i * CONN_SIZE;
+        unsigned group = rd16(c + 7);
+        if (group >= next_group) next_group = group + 1;
+        if (c[5] == NT_CLOCK && c[10] == 1) clock_record = i;
+    }
+    if (clock_record < 0) fatal_error(ERR_JEDEC_DEVICE, "missing PEEL clock");
+    size_t old_size = device_image_size(), at = old_size;
+    size_t size = old_size + (np + 10) * DEV_PIN_REC_SIZE +
+                  (nn + 30) * DEV_NODE_REC_SIZE + (nc + 60) * CONN_SIZE;
+    uint8_t *image = alloc_tracked(size, "PEEL internal feedback");
+    memcpy(image, g_dev_rec, old_size);
+    const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
+    const int counts[] = {np, nn, nc};
+    const int extra[] = {10, 30, 60};
+    const int widths[] = {DEV_PIN_REC_SIZE, DEV_NODE_REC_SIZE, CONN_SIZE};
+    for (int k = 0; k < 3; k++) {
+        memcpy(image + at, dev_section(sections[k]), (size_t)counts[k] * widths[k]);
+        wr32(image + sections[k] * DL_SECTION_HEADER_SIZE + 8, (uint32_t)at);
+        at += (size_t)(counts[k] + extra[k]) * widths[k];
+    }
+    use_device_image(image, size);
+    unsigned config = g_jed.peel == 18 ? 2664 : g_jed.nfuses == 4088 ? 4048 : 5808;
+    unsigned stride = g_jed.peel == 21 ? 2 : 4;
+    for (int p = 1; p <= g_jed.npins; p++) {
+        jpin_t *pin = &g_jed.pins[p];
+        if (pin->node < 0 || pin->column < 0 || !g_jed.columns[pin->column].used)
+            continue;
+        int path = peel_feedback(pin->node);
+        if (path == PEEL_PAD || (path == PEEL_QBAR && registered_node(pin->node)))
+            continue;
+        unsigned first = rd32(dev_node(pin->node) + NODE_ROW_FUSE);
+        if (first < config || (first - config) % stride || first >= config + 10 * stride)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid PEEL macrocell selector");
+        int buried = g_jed.npins + 1 + (int)((first - config) / stride);
+        jpin_t *tap = &g_jed.pins[buried];
+        pin->feedback = (int16_t)buried;
+        if (buried > g_jed.nsignals) g_jed.nsignals = buried;
+        if (pin->reg_rec < 0) fatal_error(ERR_JEDEC_DEVICE, "missing PEEL feedback pin");
+        uint8_t *pr = (uint8_t *)dev_section(DEV_SEC_PINS) + np * DEV_PIN_REC_SIZE;
+        memcpy(pr, dev_pin(pin->reg_rec), DEV_PIN_REC_SIZE);
+        wr16(pr + PIN_NUMBER, (uint16_t)buried);
+        tap->in_rec = tap->reg_rec = (int16_t)np++;
+        tap->array = pin->array;
+        const int types[] = {path == PEEL_SUM ? NT_COMBINATORIAL : NT_REGISTER, NT_RESET, NT_PRESET};
+        int16_t *targets[] = {&tap->node, &tap->reset, &tap->preset};
+        int count = path == PEEL_SUM ? 1 : 3;
+        for (int k = 0; k < count; k++) {
+            int source = atf_node(p, types[k]);
+            if (source < 0) fatal_error(ERR_JEDEC_DEVICE, "missing PEEL feedback control");
+            uint8_t *n = (uint8_t *)dev_section(DEV_SEC_NODES) + nn * DEV_NODE_REC_SIZE;
+            memcpy(n, dev_node(source), DEV_NODE_REC_SIZE);
+            wr16(n + NODE_NUMBER, (uint16_t)buried);
+            if (k == 0) {
+                n[5] = 7; /* raw sum or Q, before the output multiplexer */
+                n[6] = 0;
+            }
+            *targets[k] = (int16_t)nn++;
+        }
+        if (path == PEEL_SUM) continue;
+        for (int k = 0; k < 3; k++) {
+            uint8_t *c = (uint8_t *)dev_section(SEC_CONNECTIONS) + nc * CONN_SIZE;
+            unsigned group = next_group++;
+            wr16(c, (uint16_t)tap->array);
+            wr16(c + 2, (uint16_t)buried);
+            c[5] = NT_REGISTER;
+            wr16(c + 7, (uint16_t)group);
+            nc++;
+            c += CONN_SIZE;
+            if (k == 0) {
+                memcpy(c, dev_section(SEC_CONNECTIONS) + clock_record * CONN_SIZE, CONN_SIZE);
+            } else {
+                const uint8_t *n = dev_node(*targets[k]);
+                wr16(c, rd16(n + NODE_ARRAY));
+                wr16(c + 2, (uint16_t)buried);
+                c[5] = (uint8_t)types[k];
+                wr16(c + 9, 1);
+            }
+            wr16(c + 7, (uint16_t)group);
+            nc++;
+        }
+    }
+    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)np);
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+    wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
+}
+
 /* -------------------------------------------------------------------------
  * Symbols and product terms
  * ------------------------------------------------------------------------- */
@@ -1198,7 +1330,7 @@ static void build_symbols(void)
         if (p == g_jed.power_pin || p == g_jed.global_enable) used = SYMF_INPUT;
         if (pin->alias >= 0)
             continue;
-        if ((g_jed.atf || g_jed.pal26) && registered_node(pin->node))
+        if ((g_jed.atf || g_jed.pal26 || g_jed.peel) && registered_node(pin->node))
             used = SYMF_INPUT;
         int latched = g_jed.hd && used && pin->latch_rec >= 0 &&
                       !fuse(rd32(dev_pin(pin->latch_rec) + PIN_SELECT_FUSE));
@@ -1228,7 +1360,7 @@ static void build_symbols(void)
             pin->out_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.atf || g_jed.pal26) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.atf || g_jed.pal26 || g_jed.peel) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -1301,6 +1433,18 @@ static void build_symbols(void)
                     } else if (mc >= 0 && mc < 12 &&
                                fuse(7812 + mc) == fuse(7836 + mc) && pin->io_sym >= 0) {
                         col->sym = pin->io_sym;
+                    }
+                }
+                if (g_jed.peel && pin->node >= 0) {
+                    int path = peel_feedback(pin->node);
+                    if (pin->feedback >= 0) {
+                        col->sym = g_jed.pins[pin->feedback].sym;
+                        col->inverted = path == PEEL_QBAR;
+                    } else if (path == PEEL_PAD && pin->io_sym >= 0) {
+                        col->sym = pin->io_sym;
+                    } else if (path == PEEL_QBAR) {
+                        const uint8_t *n = dev_node(pin->node);
+                        col->inverted = 1 ^ (n[5] == 6) ^ (n[6] != 0);
                     }
                 }
             }
@@ -2407,6 +2551,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     else
         configure_macrocells();
     if (g_jed.pal26) configure_pal26();
+    if (g_jed.peel) configure_peel();
     name_pins();
     if (!g_jed.atf)
         warn_dead_terms();

@@ -164,6 +164,12 @@ Normal inputs are restored on release; clock changes are evaluated from
 the last active clock level. This is a logical transition model without
 the device's power-down entry, recovery or clock setup/hold timing.
 An indeterminate PD input can make retained state indeterminate.</li>
+<li><b>PEEL.</b> PEEL18CV8, PEEL20CG10 and PEEL22CV10Z use 2696, 4088 and
+5873 fuses; a 22CV10Z map may omit its 24 signature fuses.
+The <tt>p22cv10lcc</tt> catalog interface has a separate 5838-fuse layout.
+Registers, output polarity, feedback, enables, reset and preset are decoded.
+Hidden feedback registers support sequential equivalence and raw-Q preloads.
+Zero-power wake-up timing is not simulated.</li>
 <li><b>Names.</b> A fuse map has none.  The pins are <tt>P1</tt>, <tt>P2</tt>, … in the
 <tt>ORDER</tt> statement, and the values of such a column are levels at
 the pin.  If <i>name</i><tt>.pld</tt> is there, the pins also have the
