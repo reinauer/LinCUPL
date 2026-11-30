@@ -7,7 +7,7 @@
  *
  * Supported are the GAL16V8 and GAL20V8 in their three modes, including
  * the CP power-down option, PALCE16V8HD, PAL26V12, GAL22V10 (also CP), ATF750
- * and ATF2500, GAL20XV10, GAL26CV12, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
+ * and ATF2500, ATV5000, GAL20XV10, GAL26CV12, plus the fixed-polarity PAL10L8/H8, PAL12L6/H6,
  * PAL14L4/H4 and PAL16L2/H2 with an explicit device name.
  * ATF row sharing and clock routing are
  * decoded here into the existing combinational, D and T cell models.
@@ -30,6 +30,7 @@
 #include "sim.h"
 #include "jedread.h"
 #include "strutil.h"
+#include "atv5000.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -68,6 +69,7 @@ enum {
     NT_REGISTER = 0x01,
     NT_ENABLE = 0x02,           /* output enable term */
     NT_PRESET = 0x03,           /* synchronous preset term */
+    NT_ASYNC_PRESET = 0x05,
     NT_RESET = 0x07,            /* asynchronous reset term */
     NT_ARRAY = 0x0e,
     NT_CLOCK = 0x0f,
@@ -88,7 +90,7 @@ enum {
 };
 
 #define MAX_PINS 255
-#define MAX_COLUMNS 128             /* column pairs of a product term row */
+#define MAX_COLUMNS 256             /* column pairs of a product term row */
 #define NAME_SIZE 0x20
 
 /* The devices a fuse map is taken for when neither csim nor the file names
@@ -157,7 +159,8 @@ static const struct {
     { 71648, 0, "v2500", 0 },
     { 71745, 0, "v2500b", 0 },
     { 71816, 0, "v2500c", 0 },
-    { 71816, 0, "v2500cppk", 0 }
+    { 71816, 0, "v2500cppk", 0 },
+    { 163164, 0, "v5000", 0 },
 };
 
 typedef struct {
@@ -192,6 +195,7 @@ typedef struct {
     uint8_t used;               /* some product term has the input */
     int16_t sym;
     uint8_t inverted;
+    uint8_t quadrant;           /* ATV5000 regional bus, 5 for universal */
 } column_t;
 
 static struct {
@@ -216,6 +220,9 @@ static struct {
     column_t columns[MAX_COLUMNS];
     int ncolumns;
     char *pld_name;             /* the .pld file pin names were taken from, NULL none */
+    int v5000;
+    int16_t valias[MAX_PINS + 1], varray[1024];
+    struct { uint32_t first[13]; uint8_t width[13], quadrant, clock_pin; } vrows[1024];
 } g_jed;
 
 /* What was read from <design>.pld (see "Pin names from the design file") */
@@ -292,6 +299,203 @@ static unsigned fuse_bits(uint32_t first, int count)
     return value;
 }
 
+/* ATV5000 product terms occupy separate regional and universal banks.
+ * Keep physical row addresses while using the ordinary cell evaluator. */
+enum {
+    V5_REGIONAL_WIDTH = 80, V5_UNIVERSAL_WIDTH = 184,
+    V5_IO_CONFIG = 162624, V5_CONFIG_STRIDE = 9,
+    V5_BURIED_CONFIG = 163092, V5_BURIED_REGIONAL = 154944,
+    V5_BURIED_UNIVERSAL = 137280,
+    V5_NODE_CAPACITY = 1600, V5_LINK_CAPACITY = 1800,
+    V5_ARRAY_CAPACITY = 1024
+};
+enum {
+    V5_SEPARATE_A, V5_D1, V5_CLOCK1, V5_COMBINE_C, V5_D2,
+    V5_CLOCK2, V5_COMBINATORIAL, V5_POSITIVE, V5_INPUT_BYPASS
+};
+
+static const int32_t *v5000_cell(unsigned pin)
+{
+    for (int i = 0; i < V5000_CELLS - 1; i++)
+        if (((unsigned)v5000_cells[i][VC_PIN] & 65535) == pin)
+            return v5000_cells[i];
+    return NULL;
+}
+
+static int v5000_quadrant(unsigned pin)
+{
+    const int32_t *cell = v5000_cell(pin);
+    return cell ? cell[VC_QUADRANT] : 5;
+}
+
+static unsigned v5000_primary(unsigned mc)
+{
+    unsigned q = mc / 13, j = mc % 13;
+    return 145 + q * 13 + (q % 2 ? j : 12 - j);
+}
+
+static unsigned v5000_io_index(unsigned pin)
+{
+    for (unsigned i = 0; i < 52; i++)
+        if (((unsigned)v5000_cells[8 + i][VC_PIN] & 65535) == pin) return i;
+    fatal_error(ERR_JEDEC_DEVICE, "invalid ATV5000 I/O cell");
+}
+
+static uint32_t array_row(const uint8_t *a, int row, int *width)
+{
+    int array = rd16(a + NODE_ARRAY);
+    *width = a[NODE_ROW_WIDTH];
+    if (g_jed.v5000) {
+        *width = g_jed.vrows[array].width[row];
+        return g_jed.vrows[array].first[row];
+    }
+    return rd32(a + NODE_ROW_FUSE) + (uint32_t)(row * *width);
+}
+
+static int array_column(const uint8_t *a, const column_t *c, int width)
+{
+    if (c->true_col >= width || c->comp_col >= width) return 0;
+    return !g_jed.v5000 || c->quadrant == 5 ||
+           c->quadrant == g_jed.vrows[rd16(a + NODE_ARRAY)].quadrant;
+}
+
+/* Construct the complete selected cell view. Array addresses come from
+ * the fitter's immutable placement table; config bits select which sums
+ * are connected. Source library allocation limits do not limit the die. */
+static int row_is_false(uint32_t first, int width);
+
+static void prepare_v5000(void)
+{
+    int old_nc = dev_section_count(SEC_CONNECTIONS);
+    const uint8_t *old_conn = dev_section(SEC_CONNECTIONS);
+    size_t old_size = device_image_size();
+    size_t size = old_size + V5_NODE_CAPACITY * DEV_NODE_REC_SIZE + V5_LINK_CAPACITY * CONN_SIZE;
+    uint8_t *image = alloc_tracked(size, "ATV5000 cell view");
+    memcpy(image, g_dev_rec, old_size);
+    uint8_t *nodes = image + old_size;
+    uint8_t *connections = nodes + V5_NODE_CAPACITY * DEV_NODE_REC_SIZE;
+    wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)old_size);
+    wr32(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 8,
+         (uint32_t)(connections - image));
+    int nn = 0, nc = 0, array = 1;
+    unsigned group = 1;
+    /* Retain only input-latch connections from the catalog. The generated
+     * control groups below use distinct group numbers. */
+    for (int i = 0; i < old_nc; i++) {
+        const uint8_t *c = old_conn + i * CONN_SIZE;
+        int latch = c[5] == 24 || c[5] == 52;
+        if (!latch && c[10]) {
+            for (int j = 0; j < old_nc; j++) {
+                const uint8_t *r = old_conn + j * CONN_SIZE;
+                if ((r[5] == 24 || r[5] == 52) && rd16(r + 7) == rd16(c + 7)) latch = 1;
+            }
+        }
+        if (latch) {
+            if (nc >= V5_LINK_CAPACITY) fatal_error(ERR_JEDEC_DEVICE, "too many ATV5000 latch connections");
+            memcpy(connections + nc++ * CONN_SIZE, c, CONN_SIZE);
+            if (rd16(c + 7) >= group) group = rd16(c + 7) + 1;
+        }
+    }
+    /* Physical outputs, Q2, Q1 aliases, buried cells, and bus sum taps. */
+    for (unsigned p = 1; p <= 248; p++) {
+        const int32_t *cell = v5000_cell(p);
+        if (!cell || cell[VC_QUADRANT] == 5) continue;
+        int physical = p <= 68, buried = p >= 69 && p <= 92;
+        int secondary = p >= 93 && p <= 144, primary = p >= 145 && p <= 196;
+        int bus = p >= 197;
+        unsigned mc = physical ? v5000_io_index(p) : 0;
+        if (secondary || primary || bus) {
+            unsigned id = (p - (secondary ? 93 : primary ? 145 : 197));
+            mc = id / 13 * 13 + (id / 13 % 2 ? id % 13 : 12 - id % 13);
+        }
+        unsigned cfg = buried ? V5_BURIED_CONFIG + (unsigned)((cell[VC_FUSE] - V5_BURIED_REGIONAL) / 320) * 3 : V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
+        unsigned global = buried ? V5_BURIED_UNIVERSAL + (unsigned)((cell[VC_FUSE] - V5_BURIED_REGIONAL) / 320) * 736 : mc * 1840;
+        unsigned local = buried ? (unsigned)cell[VC_FUSE] : (unsigned)v5000_cells[8 + mc][VC_FUSE] - 240;
+        if (physical && row_is_false(global + 1288, V5_UNIVERSAL_WIDTH)) continue;
+        int comb = buried ? fuse(cfg + 2) : bus || (physical && fuse(cfg + V5_COMBINATORIAL));
+        int type = comb ? NT_COMBINATORIAL : fuse(cfg + (secondary ? V5_D2 : buried ? 0 : V5_D1)) ? NT_REGISTER : NT_TOGGLE;
+        int negative = physical && !fuse(cfg + V5_POSITIVE);
+        if (primary && !fuse(cfg + V5_COMBINATORIAL) && !row_is_false(global + 1288, V5_UNIVERSAL_WIDTH)) {
+            g_jed.valias[p] = (int16_t)((unsigned)v5000_cells[8 + mc][VC_PIN] & 65535);
+            continue;
+        }
+        int own_array = array;
+        for (int control = 0; control < (comb ? physical ? 2 : 1 : physical ? 5 : 4); control++) {
+            int nt = control == 0 ? type : control == 1 && physical ? NT_ENABLE :
+                     control == (physical ? 2 : 1) ? NT_CLOCK :
+                     control == (physical ? 3 : 2) ? NT_RESET : NT_ASYNC_PRESET;
+            if (nn + 2 > V5_NODE_CAPACITY || nc + 2 > V5_LINK_CAPACITY ||
+                array >= V5_ARRAY_CAPACITY)
+                fatal_error(ERR_JEDEC_DEVICE, "ATV5000 cell view exceeds its bounds");
+            uint8_t *n = nodes + nn++ * DEV_NODE_REC_SIZE;
+            wr16(n + NODE_ARRAY, (uint16_t)array);
+            wr16(n + NODE_NUMBER, (uint16_t)p);
+            n[NODE_TYPE] = (uint8_t)nt;
+            n[5] = control ? 4 : negative ? 6 : 7;
+            n[37] = 1;
+            uint8_t *a = nodes + nn++ * DEV_NODE_REC_SIZE;
+            wr16(a + NODE_ARRAY, (uint16_t)array);
+            wr16(a + NODE_NUMBER, (uint16_t)p);
+            a[NODE_TYPE] = NT_ARRAY;
+            g_jed.varray[array] = (int16_t)(nn - 1);
+            a[NODE_ROW_WIDTH] = V5_UNIVERSAL_WIDTH;
+            a[26] = V5_UNIVERSAL_WIDTH;
+            a[37] = 1;
+            g_jed.vrows[array].quadrant = (uint8_t)cell[VC_QUADRANT];
+            unsigned first[13], width[13], nr = 0;
+            if (!control) {
+                if (buried) {
+                    for (unsigned k = 0; k < 4; k++) { first[nr] = local + k * 80; width[nr++] = V5_REGIONAL_WIDTH; }
+                    first[nr] = global + 552; width[nr++] = V5_UNIVERSAL_WIDTH;
+                } else {
+                    enum { SUM_A = 1, SUM_B = 2, SUM_C = 4 };
+                    unsigned merged = SUM_B | (fuse(cfg + V5_COMBINE_C) ? SUM_C : 0);
+                    if (!fuse(cfg + V5_SEPARATE_A)) merged |= SUM_A;
+                    unsigned sums;
+                    if (secondary) sums = SUM_C;
+                    else if (bus) sums = merged & ~SUM_A;
+                    else if (primary && fuse(cfg + V5_COMBINATORIAL)) sums = SUM_A;
+                    else if (comb || !fuse(cfg + V5_SEPARATE_A)) sums = merged;
+                    else sums = SUM_A;
+                    for (unsigned s = 0; s < 3; s++) if (sums & (1u << s)) {
+                        for (unsigned k = 0; k < 3; k++) { first[nr] = local + (s * 3 + k) * 80; width[nr++] = V5_REGIONAL_WIDTH; }
+                        first[nr] = global + (s == 0 ? 552 : s == 1 ? 736 : 1104); width[nr++] = V5_UNIVERSAL_WIDTH;
+                        if (s == 1) { first[nr] = global + 920; width[nr++] = V5_UNIVERSAL_WIDTH; }
+                    }
+                }
+            } else {
+                first[0] = nt == NT_ENABLE ? global + 1288 : nt == NT_CLOCK ? global + (secondary ? 1656 : 0) :
+                           nt == NT_RESET ? global + (secondary ? 1472 : 184) : secondary ? local + 720 : global + 368;
+                width[0] = nt == NT_ASYNC_PRESET && secondary ? V5_REGIONAL_WIDTH : V5_UNIVERSAL_WIDTH;
+                nr = 1;
+                if (nt == NT_CLOCK && fuse(cfg + (buried ? 1 : secondary ? V5_CLOCK2 : V5_CLOCK1))) {
+                    const unsigned clocks[] = {2, 32, 36, 66};
+                    g_jed.vrows[array].clock_pin = (uint8_t)clocks[cell[VC_QUADRANT]];
+                }
+                uint8_t *c = connections + nc++ * CONN_SIZE;
+                wr16(c, (uint16_t)own_array); wr16(c + 2, (uint16_t)p);
+                c[5] = (uint8_t)type; wr16(c + 7, (uint16_t)group);
+                c += CONN_SIZE; nc++;
+                wr16(c, (uint16_t)array); wr16(c + 2, (uint16_t)p);
+                c[5] = (uint8_t)nt; wr16(c + 7, (uint16_t)group++); c[9] = 1;
+            }
+            wr16(a + NODE_MAX_TERMS, (uint16_t)nr);
+            wr32(a + NODE_ROW_FUSE, first[0]);
+            for (unsigned k = 0; k < nr; k++) {
+                g_jed.vrows[array].first[k] = first[k];
+                g_jed.vrows[array].width[k] = (uint8_t)width[k];
+            }
+            array++;
+        }
+    }
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+    wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
+    uint8_t *h = image + (dev_header() - g_dev_rec);
+    wr16(h + HDR_ARRAYS, (uint16_t)array);
+    h[0x2e] = 4; h[0x2f] = 0; h[0x30] = 0; h[0x31] = 1;
+    use_device_image(image, size);
+}
+
 static int atf_family(void)
 {
     uint32_t count = rd32(dev_header() + HDR_FUSES);
@@ -345,6 +549,8 @@ static int selected_array(const uint8_t *a)
 /* Node record of type NT_ARRAY for array `array`, NULL if there is none */
 static const uint8_t *array_record(int array)
 {
+    if (g_jed.v5000)
+        return array > 0 && array < (int)rd16(dev_header() + HDR_ARRAYS) ? dev_node(g_jed.varray[array]) : NULL;
     for (int i = 0; i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         if (n[NODE_TYPE] == NT_ARRAY && (int)rd16(n + NODE_ARRAY) == array && selected_array(n)) {
@@ -359,7 +565,7 @@ static const uint8_t *array_record(int array)
  * input and its complement are both in the product). */
 static int row_is_false(uint32_t first, int width)
 {
-    if (g_jed.atf) {
+    if (g_jed.atf || g_jed.v5000) {
         for (int c = 0; c + 1 < width; c += 2) {
             if (!fuse(first + c) && !fuse(first + c + 1))
                 return 1;
@@ -384,11 +590,11 @@ static int array_rows(int array)
     const uint8_t *a = array_record(array);
     int rows = 0;
     if (a != NULL) {
-        uint32_t first = rd32(a + NODE_ROW_FUSE);
-        int width = a[NODE_ROW_WIDTH];
         int terms = (int)rd16(a + NODE_MAX_TERMS);
         for (int r = 0; r < terms; r++) {
-            if (row_selected(array, r) && !row_is_false(first + (uint32_t)(r * width), width)) {
+            int width;
+            uint32_t first = array_row(a, r, &width);
+            if (row_selected(array, r) && !row_is_false(first, width)) {
                 rows = r + 1;
             }
         }
@@ -443,6 +649,7 @@ static int mode_fuses_match(void)
      * different device interface. All feedback modes share one view. */
     if (fuses == 2696 || fuses == 4088 || fuses == 5838 || fuses == 5873)
         return 1;
+    if (fuses == 163164) return 1;
     /* The 22V10 CP interface reserves PD even in catalogs that omit its
      * initializer. A cleared option must select the ordinary input view. */
     if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
@@ -493,7 +700,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             g_jed.ptd_fuse = k_families[i].ptd_fuse;
         }
     }
-    for (int i = 0; ok && i < node_count(); i++) {
+    for (int i = 0; ok && fuses != 163164 && i < node_count(); i++) {
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
             break;
@@ -711,12 +918,21 @@ static void collect_pins(void)
         const uint8_t *rec = dev_pin(i);
         int number = (int)rd16(rec + PIN_NUMBER);
         jpin_t *pin;
-        if (number < 1 || number > (g_jed.atf ? MAX_PINS : g_jed.npins)) {
+        if (number < 1 || number > ((g_jed.atf || g_jed.v5000) ? MAX_PINS : g_jed.npins)) {
             continue;
         }
         if (number > g_jed.nsignals)
             g_jed.nsignals = number;
         pin = &g_jed.pins[number];
+        if (g_jed.v5000) {
+            if (rec[4] == 24) pin->latch_rec = (int16_t)i;
+            if (rec[4] == 37 && fuse(rd32(rec + PIN_SELECT_FUSE))) pin->io_rec = (int16_t)i;
+            if (rec[4] == 52 && !fuse(rd32(rec + PIN_SELECT_FUSE))) pin->io_rec = (int16_t)i;
+            if (rec[4] != 0) continue;
+            /* Prefer the bidirectional pad view, so disabled outputs can
+             * accept external levels even when latch feedback is selected. */
+            if (rec[PIN_KIND] == 16) pin->in_rec = (int16_t)i;
+        }
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->latch_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
@@ -726,14 +942,15 @@ static void collect_pins(void)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
             continue;
-        if (rec[PIN_KIND] == PIN_KIND_REGISTER_FEEDBACK || ((g_jed.atf || g_jed.pal26) && rec[PIN_KIND] == 23)) {
+        if (rec[PIN_KIND] == PIN_KIND_REGISTER_FEEDBACK || ((g_jed.atf || g_jed.pal26 || g_jed.v5000) && rec[PIN_KIND] == 23)) {
             if (pin->reg_rec < 0) {
                 pin->reg_rec = (int16_t)i;
             }
         } else if (pin->in_rec < 0) {
             pin->in_rec = (int16_t)i;
         }
-        if (rec[PIN_TRUE_COL] != rec[PIN_COMP_COL] && (g_jed.atf || pin->column < 0)) {
+        if (g_jed.v5000 && number >= 145) continue;
+        if (rec[PIN_TRUE_COL] != rec[PIN_COMP_COL] && (g_jed.atf || g_jed.v5000 || pin->column < 0)) {
             column_t *c;
             int found = -1;
             for (int k = 0; k < g_jed.ncolumns; k++) {
@@ -745,7 +962,15 @@ static void collect_pins(void)
                     break;
                 }
             }
-            if (g_jed.atf && found >= 0) {
+            if (g_jed.v5000) {
+                found = -1;
+                for (int k = 0; k < g_jed.ncolumns; k++) {
+                    const column_t *col = &g_jed.columns[k];
+                    int quadrant = rec[PIN_TRUE_COL] >= 64 ? 5 : v5000_quadrant(number);
+                    if (col->true_col == rec[PIN_TRUE_COL] && col->quadrant == quadrant) found = k;
+                }
+            }
+            if ((g_jed.atf || g_jed.v5000) && found >= 0) {
                 pin->column = (int16_t)found;
                 continue;
             }
@@ -758,6 +983,7 @@ static void collect_pins(void)
             c->pin = (uint16_t)number;
             c->used = 0;
             c->sym = -1;
+            c->quadrant = rec[PIN_TRUE_COL] >= 64 ? 5 : (uint8_t)v5000_quadrant(number);
             pin->column = (int16_t)g_jed.ncolumns++;
         }
     }
@@ -785,37 +1011,41 @@ static void scan_arrays(void)
     }
     for (int i = 0; i < node_count(); i++) {
         const uint8_t *a = dev_node(i);
-        uint32_t first;
         int width, terms;
         if (a[NODE_TYPE] != NT_ARRAY || !selected_array(a)) {
             continue;
         }
-        first = rd32(a + NODE_ROW_FUSE);
         width = a[NODE_ROW_WIDTH];
         terms = (int)rd16(a + NODE_MAX_TERMS);
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
         if ((g_jed.atf || g_jed.hd || g_jed.gal20x || g_jed.pal26) && width == 1)  /* clock or buffer selector */
             continue;
-        if (!g_jed.atf && width != 2 * g_jed.ncolumns) {
+        if (!g_jed.atf && !g_jed.v5000 && width != 2 * g_jed.ncolumns) {
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
         }
-        for (int c = 0; c < g_jed.ncolumns; c++) {
+        for (int c = 0; !g_jed.v5000 && c < g_jed.ncolumns; c++) {
             if (g_jed.columns[c].true_col >= width || g_jed.columns[c].comp_col >= width) {
                 fatal_error(ERR_JEDEC_DEVICE, g_device_name);
             }
         }
         for (int r = 0; r < terms; r++) {
-            uint32_t row = first + (uint32_t)(r * width);
+            uint32_t row = array_row(a, r, &width);
             if (row_is_false(row, width)) {
                 continue;
+            }
+            if (g_jed.v5000 && g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin) {
+                int clock = g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin;
+                for (int c = 0; c < g_jed.ncolumns; c++)
+                    if (g_jed.columns[c].pin == clock) g_jed.columns[c].used = 1;
             }
             for (int c = 0; g_jed.atf && c < width; c++) {
                 if (!covered[c] && !fuse(row + (uint32_t)c))
                     fatal_error(ERR_JEDEC_DEVICE, "device library lacks a used array input");
             }
             for (int c = 0; c < g_jed.ncolumns; c++) {
-                if (fuse(row + g_jed.columns[c].true_col) == 0 || fuse(row + g_jed.columns[c].comp_col) == 0) {
+                if (array_column(a, &g_jed.columns[c], width) &&
+                    (fuse(row + g_jed.columns[c].true_col) == 0 || fuse(row + g_jed.columns[c].comp_col) == 0)) {
                     if (g_jed.power_pin && g_jed.columns[c].pin == g_jed.power_pin)
                         fatal_error(ERR_JEDEC_FILE, "power-down pin is also used as a logic input");
                     g_jed.columns[c].used = 1;
@@ -1090,6 +1320,91 @@ static void configure_atf(void)
     }
 }
 
+static void configure_v5000(void)
+{
+    for (int p = 1; p <= g_jed.nsignals; p++) {
+        jpin_t *pin = &g_jed.pins[p];
+        if (g_jed.valias[p] >= 0) {
+            pin->alias = g_jed.valias[p];
+            continue;
+        }
+        if (p > g_jed.npins && pin->in_rec < 0) pin->in_rec = pin->reg_rec;
+        for (int i = 0; i < node_count(); i++) {
+            const uint8_t *n = dev_node(i);
+            if (rd16(n + NODE_NUMBER) != (unsigned)p) continue;
+            switch (n[NODE_TYPE]) {
+            case NT_COMBINATORIAL: case NT_REGISTER: case NT_TOGGLE:
+                pin->node = (int16_t)i;
+                pin->array = (int16_t)rd16(n + NODE_ARRAY);
+                break;
+            case NT_ENABLE: pin->enable = (int16_t)i; break;
+            case NT_CLOCK: pin->clock = (int16_t)i; break;
+            case NT_RESET: pin->reset = (int16_t)i; break;
+            case NT_ASYNC_PRESET: pin->preset = (int16_t)i; break;
+            }
+        }
+    }
+}
+
+/* Only retained circuitry contributes inputs or storage to a proof. This
+ * also keeps unused flip-flops from making a combinational map stateful. */
+static void retain_v5000(void)
+{
+    uint8_t used[MAX_PINS + 1] = {0};
+    for (int p = 1; p <= g_jed.nsignals; p++)
+        used[p] = g_jed.pins[p].node >= 0 && (p <= g_jed.npins || g_jed.pins[p].named);
+    for (int c = 0; c < g_jed.ncolumns; c++) g_jed.columns[c].used = 0;
+    int changed;
+    do {
+        changed = 0;
+        for (int p = 1; p <= g_jed.nsignals; p++) {
+            if (!used[p]) continue;
+            const jpin_t *pin = &g_jed.pins[p];
+            if (pin->alias >= 0 && !used[pin->alias]) {
+                used[pin->alias] = 1;
+                changed = 1;
+            }
+            const int nodes[] = {pin->node, pin->enable, pin->clock, pin->reset, pin->preset};
+            for (unsigned k = 0; k < sizeof(nodes) / sizeof(nodes[0]); k++) {
+                if (nodes[k] < 0) continue;
+                int array = rd16(dev_node(nodes[k]) + NODE_ARRAY);
+                const uint8_t *a = array_record(array);
+                for (int r = 0; r < (int)rd16(a + NODE_MAX_TERMS); r++) {
+                    int width;
+                    uint32_t row = array_row(a, r, &width);
+                    if (row_is_false(row, width)) continue;
+                    int clock = g_jed.vrows[array].clock_pin;
+                    for (int c = 0; c < g_jed.ncolumns; c++) {
+                        column_t *col = &g_jed.columns[c];
+                        if (col->pin != clock && (!array_column(a, col, width) ||
+                            (fuse(row + col->true_col) && fuse(row + col->comp_col)))) continue;
+                        col->used = 1;
+                        int source = col->pin;
+                        if (source <= g_jed.npins && g_jed.pins[source].reg_rec >= 0) {
+                            unsigned mc = v5000_io_index(source), cfg = V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
+                            if (col->true_col < 64) source = v5000_primary(mc);
+                            else if (!fuse(cfg + V5_COMBINATORIAL) && fuse(cfg + V5_SEPARATE_A)) source = v5000_primary(mc) + 52;
+                            else if (!fuse(cfg + V5_INPUT_BYPASS)) {
+                                const unsigned clocks[] = {1,34,35,68};
+                                unsigned latch_clock = clocks[mc / 13];
+                                for (int j = 0; j < g_jed.ncolumns; j++)
+                                    if (g_jed.columns[j].pin == latch_clock) g_jed.columns[j].used = 1;
+                            }
+                        }
+                        if (!used[source]) { used[source] = 1; changed = 1; }
+                    }
+                }
+            }
+        }
+    } while (changed);
+    for (int p = g_jed.npins + 1; p <= g_jed.nsignals; p++) {
+        jpin_t *pin = &g_jed.pins[p];
+        if (used[p]) continue;
+        pin->node = pin->alias = pin->array = -1;
+        pin->reset = pin->preset = pin->clock = -1;
+    }
+}
+
 /* A combinational PAL26V12 output may feed back its independent D
  * register. Give that storage a buried node in the private simulation
  * image. The installed library and its compiler records remain unchanged. */
@@ -1332,9 +1647,9 @@ static void build_symbols(void)
         if (p == g_jed.power_pin || p == g_jed.global_enable) used = SYMF_INPUT;
         if (pin->alias >= 0)
             continue;
-        if ((g_jed.atf || g_jed.pal26 || g_jed.peel) && registered_node(pin->node))
+        if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
-        int latched = g_jed.hd && used && pin->latch_rec >= 0 &&
+        int latched = (g_jed.hd || g_jed.v5000) && used && pin->latch_rec >= 0 &&
                       !fuse(rd32(dev_pin(pin->latch_rec) + PIN_SELECT_FUSE));
         if (latched) g_jed.input_latches = 1;
         if (pin->node < 0) {
@@ -1362,7 +1677,7 @@ static void build_symbols(void)
             pin->out_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.atf || g_jed.pal26 || g_jed.peel) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -1379,7 +1694,7 @@ static void build_symbols(void)
                 p, ext_kind, SYMF_OUTPUT, -1, pin->enable);
         }
         if (pin->preset >= 0) {
-            pin->preset_sym = (int16_t)add_symbol(pin->name, "sp", p, ext_kind, SYMF_OUTPUT, -1, pin->preset);
+            pin->preset_sym = (int16_t)add_symbol(pin->name, g_jed.v5000 ? "ap" : "sp", p, ext_kind, SYMF_OUTPUT, -1, pin->preset);
         }
         if (pin->clock >= 0) {
             pin->clock_sym = (int16_t)add_symbol(pin->name,
@@ -1391,18 +1706,32 @@ static void build_symbols(void)
                 ext_kind, SYMF_OUTPUT, -1, pin->clock_select);
         }
         if (latched) {
-            if (pin->io_rec < 0) fatal_error(ERR_JEDEC_DEVICE, "missing HD feedback latch");
+            if (pin->io_rec < 0) fatal_error(ERR_JEDEC_DEVICE, "missing feedback latch");
             pin->latch_sym = (int16_t)add_symbol(pin->name, "iol", p, ext_kind,
                                                 SYMF_INPUT, pin->io_rec, pin->node);
         }
     }
+    for (int p = 1; p <= g_jed.nsignals; p++)
+        if (g_jed.pins[p].alias >= 0) g_jed.pins[p].sym = g_jed.pins[g_jed.pins[p].alias].sym;
     for (int p = 1; p <= g_jed.nsignals; p++) {
         jpin_t *pin = &g_jed.pins[p];
-        if (pin->alias >= 0)
-            pin->sym = g_jed.pins[pin->alias].sym;
         for (int c = 0; c < g_jed.ncolumns; c++) {
             column_t *col = &g_jed.columns[c];
-            if (g_jed.atf) {
+            if (g_jed.v5000) {
+                if (col->pin != p) continue;
+                if (col->true_col >= 80) {
+                    unsigned mc = v5000_io_index(p), cfg = V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
+                    if (!fuse(cfg + V5_COMBINATORIAL) && fuse(cfg + V5_SEPARATE_A))
+                        col->sym = g_jed.pins[v5000_primary(mc) + 52].sym;
+                    else
+                        col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->io_sym >= 0 ? pin->io_sym : pin->sym;
+                } else if (p <= 68 && pin->reg_rec >= 0) {
+                    unsigned primary = v5000_primary(v5000_io_index(p));
+                    col->sym = g_jed.pins[primary].sym;
+                    if (g_jed.pins[primary].alias >= 0 && pin->node >= 0)
+                        col->inverted = dev_node(pin->node)[5] == 6;
+                } else col->sym = pin->sym;
+            } else if (g_jed.atf) {
                 if (pin->alias >= 0)
                     continue;
                 if (pin->in_rec >= 0 &&
@@ -1525,7 +1854,7 @@ static frame_t *build_frame(int array)
         uint16_t *out = f->rows + (size_t)r * (size_t)g_row_words;
         uint16_t *used = out + g_plane_words;
         uint16_t *high = used + g_plane_words;
-        uint32_t row = first + (uint32_t)(r * width);
+        uint32_t row = array_row(a, r, &width);
         int inputs;
         array_outputs(array, out);
         if (enable_select) {
@@ -1546,7 +1875,7 @@ static frame_t *build_frame(int array)
             if (g_jed.pal26) {
                 for (int p = 1; p <= g_jed.nsignals; p++) {
                     int n = g_jed.pins[p].clock_select;
-                    if (n >= 0 && rd16(dev_node(n) + NODE_ARRAY) == array) {
+                    if (n >= 0 && rd16(dev_node(n) + NODE_ARRAY) == (unsigned)array) {
                         int pin = fuse(rd32(dev_node(n) + NODE_PAIR_FUSE)) ? 1 : 4;
                         clock = g_jed.pins[pin].sym;
                         break;
@@ -1568,6 +1897,7 @@ static frame_t *build_frame(int array)
         inputs = 0;
         for (int c = 0; c < g_jed.ncolumns; c++) {
             const column_t *col = &g_jed.columns[c];
+            if (!array_column(a, col, width)) continue;
             int sym = col->sym;
             if (sym < 0)
                 fatal_error(ERR_JEDEC_DEVICE, "unbound array input");
@@ -1583,8 +1913,9 @@ static frame_t *build_frame(int array)
                 inputs++;
             }
         }
-        if (g_jed.atf && g_jed.gated_clock[array]) {
-            int clock = global_clock_symbol();
+        if ((g_jed.atf && g_jed.gated_clock[array]) ||
+            (g_jed.v5000 && g_jed.vrows[array].clock_pin)) {
+            int clock = g_jed.v5000 ? g_jed.pins[g_jed.vrows[array].clock_pin].sym : global_clock_symbol();
             if (bit_test(used + 1, clock) && !bit_test(high + 1, clock)) {
                 /* The row contains !CLK as well as the clock gate. */
                 bit_set(used + 1, 0);
@@ -2535,6 +2866,9 @@ void load_jedec_file(const char *jed_name, int source_names)
     lincupl_strcpy_trunc(g_abs_jedec_name, sizeof(g_abs_jedec_name), g_base_name);
     g_options |= OPT_N;
     read_header_items(design);
+    g_jed.v5000 = g_jed.nfuses == 163164;
+    memset(g_jed.valias, -1, sizeof(g_jed.valias));
+    if (g_jed.v5000) prepare_v5000();
     if (!atf150x) configure_power_down();
     collect_pins();
     if (atf150x) {
@@ -2547,15 +2881,18 @@ void load_jedec_file(const char *jed_name, int source_names)
             stream_printf(stdout, "JEDEC simulation: %s (%d pins)\n", g_device_name, g_jed.npins);
         return;
     }
-    scan_arrays();
-    if (g_jed.atf)
+    if (!g_jed.v5000) scan_arrays();
+    if (g_jed.v5000)
+        configure_v5000();
+    else if (g_jed.atf)
         configure_atf();
     else
         configure_macrocells();
     if (g_jed.pal26) configure_pal26();
     if (g_jed.peel) configure_peel();
     name_pins();
-    if (!g_jed.atf)
+    if (g_jed.v5000) retain_v5000();
+    if (!g_jed.atf && !g_jed.v5000)
         warn_dead_terms();
     build_symbols();
     build_frames();
