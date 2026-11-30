@@ -430,12 +430,30 @@ static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
         header[0x2f] = 2;
 }
 
+static void correct_peel18_register_feedback(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned pin = rd16(n + 2);
+        if (pin >= 12 && pin <= 19 && n[4] == 1 &&
+            (n[5] == 6 || n[5] == 7) && n[27] == 4 &&
+            rd32(n + 10) == 2664 + 4 * (19 - pin)) {
+            /* The array receives Q-bar independently of output polarity. */
+            n[6] = n[5] == 7;
+        }
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "p18cv8") == 0)
+        correct_peel18_register_feedback(image, got);
     if (strcasecmp(name, "g20xv10i") == 0 || strcasecmp(name, "g20xv10f") == 0 ||
         strcasecmp(name, "g20xv10ilcc") == 0 || strcasecmp(name, "g20xv10flcc") == 0)
         correct_gal20x_register_polarity(image, got);
