@@ -430,6 +430,34 @@ static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
         header[0x2f] = 2;
 }
 
+static void correct_pal18_feedback(uint8_t *image, size_t size)
+{
+    unsigned count, pin_count, node_count;
+    const uint8_t *header = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd32(header + 0x15) != 2752)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &pin_count);
+    const uint8_t *nodes = image_records(image, size, 7, 39, &node_count);
+    for (unsigned i = 0; i < pin_count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (p[4] != 0 || p[5] != 7 || p[10] != 1 || p[11] != 1 ||
+            rd32(p + 12) < 2752)
+            continue;
+        for (unsigned j = 0; j < node_count; j++) {
+            const uint8_t *n = nodes + 39 * j;
+            /* S1 selects pad feedback for either combinational polarity.
+             * Its address is the high bit of this pin's S1/S0 field. */
+            if (rd16(n + 2) == rd16(p + 2) && n[4] == 0 &&
+                (n[5] == 6 || n[5] == 7) && n[27] == 2 &&
+                rd16(n + 7) == (n[5] == 6 ? 2 : 3) &&
+                rd32(n + 10) < 2751) {
+                wr32(p + 12, rd32(n + 10) + 1);
+                break;
+            }
+        }
+    }
+}
+
 static void correct_peel18_register_feedback(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -452,6 +480,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "p18v8") == 0)
+        correct_pal18_feedback(image, got);
     if (strcasecmp(name, "p18cv8") == 0)
         correct_peel18_register_feedback(image, got);
     if (strcasecmp(name, "g20xv10i") == 0 || strcasecmp(name, "g20xv10f") == 0 ||
