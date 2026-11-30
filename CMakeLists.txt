@@ -499,6 +499,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME jedcompare_generic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_generic.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(jedcompare_generic PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
+    add_test(NAME jedcompare_latches
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_latches.py" "$<TARGET_FILE_DIR:jedcompare>")
+    set_tests_properties(jedcompare_latches PROPERTIES TIMEOUT 600)
     add_test(NAME fit1508_cbga132
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit1508_cbga132.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(fit1508_cbga132 PROPERTIES TIMEOUT 180)
