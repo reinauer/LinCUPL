@@ -597,6 +597,10 @@ if(Python3_EXECUTABLE)
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_gal26 PROPERTIES TIMEOUT 120)
 
+    add_test(NAME atv5000_shared_sums
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/atv5000_shared_sums.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(atv5000_shared_sums PROPERTIES TIMEOUT 300)
     add_test(NAME csim_atv5000
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atv5000.py"
                 "$<TARGET_FILE_DIR:cupl>")

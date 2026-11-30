@@ -97,10 +97,12 @@ static const struct { int32_t pin; char quadrant; } k_ep1800_pins[0x50] = {
 
 
 static int32_t s_cells[V5000_CELLS][7];     /* working copy of the table */
+static uint8_t s_secondary_used[IO_CELL_COUNT];
 
 void dev_reset(void)
 {
     memcpy(s_cells, v5000_cells, sizeof(s_cells));
+    memset(s_secondary_used, 0, sizeof(s_secondary_used));
 }
 
 /* Index of the cell of a pin in s_cells, or -1 */
@@ -222,7 +224,7 @@ static void enlarge_cell(int idx, int nlocal, int nglobal)
 }
 
 /* Choose the term configuration of the cells an array feeds */
-static void route_array(const or_array_t *oa)
+static int route_array(const or_array_t *oa)
 {
     for (const equation_t *eq = oa->eq; eq != NULL; eq = eq->next) {
         if (eq->nterms == 0 || node8(oa->sym->or_index, NODE_B24) == 3) {
@@ -243,6 +245,14 @@ static void route_array(const or_array_t *oa)
             continue;       /* pin without a cell */
         }
         int32_t *c = s_cells[idx];
+        int io = idx - cell_index(4);
+        /* Q2 owns all of sum C, even if its equation uses fewer than four
+         * terms. Enlarging Q1 into unused C rows would also change Q2. */
+        if (io >= 0 && io < IO_CELL_COUNT && s_secondary_used[io] &&
+            (nglobal > 3 || nlocal + nglobal > 9)) {
+            report_symbol_error(ERR_TOO_MANY_PTERMS, s);
+            return 0;
+        }
         int fixed = node8(s->node_index, NODE_EXT) == 0 || node16(s->node_index, NODE_NUMBER) > 0x41;
         if (!fixed && nglobal <= 1 && nglobal + nlocal <= 4) {
             c[VC_FUSE] -= 0xf0;
@@ -259,6 +269,7 @@ static void route_array(const or_array_t *oa)
             enlarge_cell(idx, nlocal, nglobal);
         }
     }
+    return 1;
 }
 
 /* First fuse of the next free global term of a cell */
@@ -551,6 +562,17 @@ void v5000_build(void)
         unsigned first, last;
         int route;
     } k_ranges[4] = { { 0x45, 0x90, 0 }, { 0x91, 0xc4, 1 }, { 0, 0x44, 1 }, { 0xc5, 0xffff, 0 } };
+    for (int i = 0; i < g.nsyms; i++) {
+        const symbol_t *s = &g.syms[i];
+        if ((s->flags & 0x40) && s->node_index >= 0 &&
+            s->pin >= 93 && s->pin <= 144 &&
+            (node8(s->node_index, NODE_EXT) == 1 ||
+             node8(s->node_index, NODE_EXT) == 0x1b)) {
+            int parent = secondary_parent(s->pin) - cell_index(4);
+            if (parent >= 0 && parent < IO_CELL_COUNT)
+                s_secondary_used[parent] = 1;
+        }
+    }
     for (int r = 0; r < 4; r++) {
         for (int i = 0; i < g.nor_arrays; i++) {
             or_array_t *oa = &g.or_arrays[i];
@@ -558,8 +580,9 @@ void v5000_build(void)
                 || oa->sym->pin > k_ranges[r].last) {
                 continue;
             }
-            if (k_ranges[r].route && node8(oa->sym->node_index, NODE_B25) != 0) {
-                route_array(oa);
+            if (k_ranges[r].route && node8(oa->sym->node_index, NODE_B25) != 0 &&
+                !route_array(oa)) {
+                continue;
             }
             place_array(oa);
         }
