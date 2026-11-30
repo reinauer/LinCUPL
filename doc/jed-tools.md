@@ -109,6 +109,10 @@ Current proof scope:
 - Binary external inputs and logical output levels, including high
   impedance. Timing, hazards, programming/security settings and analog
   behavior are outside the comparison.
+- PLC18V8Z maps through the `f18v8z`, `f18v8zd` and `f18v8zs` names.
+  The decoder reads all four macrocell modes independently of the selected
+  compiler view. Register reset/preset, global clock/enable selection and
+  feedback are included; use sequential mode for registers or feedback.
 - PEEL18CV8, PEEL20CG10, PEEL22CV10Z and the `p22cv10lcc` catalog map.
   Registers, hidden register feedback and physical output feedback use
   sequential mode. Hidden storage is listed by `--list-state` and accepts
@@ -119,6 +123,11 @@ Current proof scope:
   maps with buried registers. Invalid active routing configurations are
   rejected.
 
+The legacy `p18v8` catalog interface is not decoded. Its 2752-fuse map is
+distinct from `p18cv8`, and its stored feedback selectors point beyond
+the declared fuse count. A verified selector layout is needed before
+JEDEC simulation can support that interface.
+
 ### Sequential equivalence
 
 ```sh
@@ -127,7 +136,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL26V12,
-ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+PLC18V8Z, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.

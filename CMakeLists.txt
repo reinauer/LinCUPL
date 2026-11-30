@@ -588,6 +588,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/automatic_minimize.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(automatic_minimize PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_plc18
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_plc18.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_plc18 PROPERTIES TIMEOUT 300)
     add_test(NAME csim_peel
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_peel.py"
                 "$<TARGET_FILE_DIR:cupl>")
