@@ -184,9 +184,11 @@ static void init_levels(void)
         if (t == 0x33 || t == 0x34) {
             g_reg_state[i] = (uint8_t)level;
         }
-        /* HD specifies reset for its output flip-flops, not the input
-         * and feedback latches. Require a capture before trusting them. */
-        if (!g_vsima && rd32(hdr + 0x15) == 2226) {
+        /* HD and ATV5000 specify flip-flop reset without establishing
+         * the input latch power-up value. Keep latches unknown until
+         * they sample a defined input. */
+        if (!g_vsima && (rd32(hdr + 0x15) == 2226 ||
+                        rd32(hdr + 0x15) == 163164)) {
             if (t == 0x18) g_reg_q[i] = LV_UNKNOWN;
             if (t == 0x34) g_reg_state[i] = LV_UNKNOWN;
         }

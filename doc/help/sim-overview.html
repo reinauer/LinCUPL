@@ -114,7 +114,8 @@ SYN and AC0 select simple, complex or registered mode using the catalog's
 quadrants support regional/universal terms, sum sharing, D/T registers,
 buried registers, output polarity and enables, product/regional clocks and
 asynchronous reset/preset. Input latches are transparent while the regional
-latch clock is low.</li>
+latch clock is low. Latch startup is modeled as unknown until sampled;
+the documented register reset does not establish their startup value.</li>
 <li><b>PAL26V12.</b> Maps have 7848 fuses. Both clock inputs, independent
 output and feedback selection, output enables, and shared reset/preset
 terms are decoded. Combinational outputs can retain registered feedback.</li>
