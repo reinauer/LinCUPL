@@ -152,7 +152,7 @@ assignments use csim's binary-vector transition rules: register updates
 are simultaneous, and derived clocks are processed until the circuit settles.
 Inputs are simultaneous logical levels, without a timing or hazard model.
 By default the comparison starts at power-up. To select other initial
-register values, first list the storage decoded from each map:
+storage values, first list the storage decoded from each map:
 
 ```sh
 jedcompare --list-state left.jed
@@ -160,11 +160,19 @@ jedcompare --list-state right.jed
 jedcompare --sequential --preload-left MC1=s,MC2=1 --preload-right MC5=s left.jed right.jed
 ```
 
-`MC<n>` identifies ATF150x storage; `R<n>` identifies storage in the other
+`MC<n>` identifies ATF150x registers; `R<n>` identifies registers in the other
 architectures. These names refer to raw register Q, before output polarity
 and output enable, including buried registers. The listing gives the
-configured power-up value of each register. Register names are local to
+configured power-up value of each storage element. Names are local to
 each map and need not match between maps.
+
+`L<n>` identifies the input or feedback latch at physical pin `<n>` on
+PALCE16V8HD and ATV5000. Its value is the captured pin level. A latch and an
+output register at the same pin are separate storage: `L4=s,R4=t` varies
+them independently. An unknown initial latch value is listed as `X`;
+preload it explicitly when proving behavior from a known or symbolic
+initial state. An open latch follows its input during initial settling,
+so its preload matters only while the latch is closed.
 
 PAL26V12 maps decode both clock inputs, output polarity, independent register
 and pin feedback, and shared asynchronous reset and synchronous preset. A
@@ -176,7 +184,7 @@ A preload value is `0`, `1`, a symbolic bit such as `s`, or its complement
 such as `!s`. A shared name denotes the same bit on both sides. Every binary
 assignment to the named bits is checked, so `MC1=s` and `MC5=!s` describe a
 pair of registers with opposite encodings of the same initial state.
-Different symbolic names vary independently. Registers omitted from the
+Different symbolic names vary independently. Storage omitted from the
 preload list retain their configured power-up values. Preloading changes
 storage before the first input-settling step; it does not clock the design
 or apply reset/preset controls by itself.
