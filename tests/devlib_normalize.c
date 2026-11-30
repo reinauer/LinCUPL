@@ -36,6 +36,33 @@ static void section(uint8_t *image, unsigned id, unsigned count,
     wr32(h + 8, offset);
 }
 
+static int check_peel18_feedback(void)
+{
+    uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
+    section(input, 7, 4, 39, 260);
+    for (unsigned i = 0; i < 4; i++) {
+        uint8_t *n = input + 260 + 39 * i;
+        wr16(n + 2, i < 2 ? 19 : 18);
+        n[4] = i < 2 ? 1 : 0;
+        n[5] = 6 + i % 2;
+        n[6] = i % 2 == 0;
+        wr32(n + 10, i < 2 ? 2664 : 2668);
+        n[27] = 4;
+    }
+    CHECK(read_image(input, sizeof(input), "p18cv8", 0, fixed) == 0);
+    CHECK(fixed[266] == 0 && fixed[305] == 1);
+    CHECK(memcmp(input + 338, fixed + 338, 78) == 0);
+    CHECK(read_image(fixed, sizeof(fixed), "P18CV8", 0, again) == 0);
+    CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
+    CHECK(read_image(input, sizeof(input), "p18cv8", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20cg10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, 300, "p18cv8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 300) == 0);
+    return 0;
+}
+
 static int check_gal24_enable_capacity(void)
 {
     uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
@@ -543,6 +570,7 @@ int main(void)
     CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
 
     CHECK(check_ecl_reset_polarity() == 0);
+    CHECK(check_peel18_feedback() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
