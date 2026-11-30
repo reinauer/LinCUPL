@@ -97,6 +97,8 @@ Current proof scope:
   `f1504plcc44` is required when QP alone is ambiguous; the native fitters
   write that name in the JEDEC heading. ATF1502BE, ATF1504BE and ATF1508BE
   maps use distinct built-in configuration layouts.
+- GAL24V10 maps in simple, complex or registered mode, including maps
+  without signature fuses. Use `--sequential` for registers or feedback.
 - Matching physical pin interfaces. A different pin count or input/output
   role is reported as an interface difference; pins are not remapped.
 - Binary external inputs and logical output levels, including high
