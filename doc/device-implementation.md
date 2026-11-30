@@ -13,7 +13,7 @@
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
 models replace 77 entries in place. Of the other 583 interfaces, 582 retain
-identical images; ATV5000 adds the missing buried-cell records described
+identical images; ATV5000 adds the missing internal-node records described
 below. Lookup order and directory flags are unchanged. Registration files
 in `devices/interfaces` select the reusable interface sources. The build
 needs no binary device library or target executable, including
@@ -75,7 +75,7 @@ rather than the combinational OE array (1). This makes the registered output
 follow pin 15 like the other nine cells. Archival descriptions retain the
 stored connection; the correction applies when tools load the device.
 
-## ATV5000 buried cells
+## ATV5000 internal nodes
 
 The default `v5000` interface completes all 24 buried cells. Its catalog
 node table ended after the data records for node 85: that node lacked
@@ -88,10 +88,30 @@ Add the missing 43 product groups using the same D/T, clock-enable,
 reset/preset and combinational-feedback descriptions as the existing cells.
 The regional data banks and universal control banks follow the same layout
 in all four quadrants. Existing records, identifiers, connection groups and
-archival descriptions are retained. Comparison tests allow exactly the 117
-new node records and check every other byte. Regressions check all 24 cells
-in D and T modes, physical fuse addresses, clock gating, asynchronous
-controls and simulation traces with deliberately wrong vectors.
+archival descriptions are retained.
+
+The same interface also defines all 52 primary-register aliases (nodes
+145–196) and all 52 universal-feedback sums (nodes 197–248). Primary
+aliases expose Q1 independently of a combinational physical output. Their
+A sums contain three regional terms and one universal term. Universal
+aliases expose sum B independently of Q1: B contains three regional and
+two universal terms. Clock, clock-enable, asynchronous preset and reset
+controls belong to Q1, whether addressed by the pin or its numbered alias.
+
+The fitter reserves each shared sum before placing the physical output.
+With a primary alias allocated, the output uses B, optionally combined
+with C when Q2 is unused. With a universal alias allocated, the output
+uses Q1 and A only. Conflicting assignments and physical-pad feedback
+paths that the independent B bus replaces are rejected. Declaring the
+same Q1 register through both names is also rejected.
+
+Comparison tests allow exactly 741 added records: 117 for the missing
+buried cells, 520 for primary aliases and 104 for universal aliases. All
+824 product groups are now defined; every other image byte is checked.
+Regressions cover D/T registers, physical fuse addresses, clock gating,
+asynchronous controls, cross-quadrant universal feedback and product-term
+capacity boundaries. ABS and JEDEC traces include deliberately wrong
+vectors to verify failure reporting.
 
 ## Storage and comparison rules
 

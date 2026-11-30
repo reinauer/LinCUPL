@@ -98,11 +98,15 @@ static const struct { int32_t pin; char quadrant; } k_ep1800_pins[0x50] = {
 
 static int32_t s_cells[V5000_CELLS][7];     /* working copy of the table */
 static uint8_t s_secondary_used[IO_CELL_COUNT];
+static uint8_t s_primary_used[IO_CELL_COUNT];
+static uint8_t s_bus_used[IO_CELL_COUNT];
 
 void dev_reset(void)
 {
     memcpy(s_cells, v5000_cells, sizeof(s_cells));
     memset(s_secondary_used, 0, sizeof(s_secondary_used));
+    memset(s_primary_used, 0, sizeof(s_primary_used));
+    memset(s_bus_used, 0, sizeof(s_bus_used));
 }
 
 /* Index of the cell of a pin in s_cells, or -1 */
@@ -159,7 +163,14 @@ int v5000_check_feedback(void)
                         continue;
                     }
                     const uint8_t *p = pin_rec(s->pin_index);
-                    int other = quadrant_of(rd16(p + PIN_NUMBER));
+                    unsigned pin = rd16(p + PIN_NUMBER);
+                    int other = quadrant_of(pin);
+                    int io = cell_index(pin) - cell_index(4);
+                    if (io >= 0 && io < IO_CELL_COUNT && s_bus_used[io] &&
+                        (p[PIN_TRUE_COL] >= LOCAL_WIDTH || p[PIN_COMP_COL] >= LOCAL_WIDTH)) {
+                        report_from_to_error(ERR_PINNODE_CONFLICT, s, owner);
+                        bad++;
+                    }
                     if (p[PIN_TRUE_COL] < LOCAL_WIDTH && p[PIN_COMP_COL] < LOCAL_WIDTH &&
                         other != 5 && other != own) {
                         report_from_to_error(ERR_LOCAL_FEEDBACK, s, owner);
@@ -246,6 +257,44 @@ static int route_array(const or_array_t *oa)
         }
         int32_t *c = s_cells[idx];
         int io = idx - cell_index(4);
+        if (io >= 0 && io < IO_CELL_COUNT && s_bus_used[io]) {
+            /* B drives the universal bus independently. The pad must
+             * use Q1, with A as its only available data sum. */
+            if (node8(s->node_index, NODE_EXT) == 0 || s_primary_used[io]) {
+                report_symbol_error(ERR_PINNODE_CONFLICT, s);
+                return 0;
+            }
+            if (nglobal > 1 || nlocal + nglobal > 4) {
+                report_symbol_error(ERR_TOO_MANY_PTERMS, s);
+                return 0;
+            }
+            c[VC_FUSE] = v5000_cells[idx][VC_FUSE] - 3 * LOCAL_WIDTH;
+            c[VC_LOCAL] = 3;
+            c[VC_GLOBAL] = 1;
+            c[VC_LAYOUT] = 1;
+            c[VC_MODE] = 1;
+            continue;
+        }
+        if (io >= 0 && io < IO_CELL_COUNT && s_primary_used[io]) {
+            /* A belongs to the buried Q1. The pad can use B, or B+C if
+             * the secondary register has not reserved C. */
+            if (node8(s->node_index, NODE_EXT) != 0) {
+                report_symbol_error(ERR_PINNODE_CONFLICT, s);
+                return 0;
+            }
+            int combine_c = nglobal > 2 || nlocal + nglobal > 5;
+            if (nglobal > 3 || nlocal + nglobal > 9 ||
+                (combine_c && s_secondary_used[io])) {
+                report_symbol_error(ERR_TOO_MANY_PTERMS, s);
+                return 0;
+            }
+            c[VC_FUSE] = v5000_cells[idx][VC_FUSE];
+            c[VC_LOCAL] = combine_c ? 6 : 3;
+            c[VC_GLOBAL] = combine_c ? 3 : 2;
+            c[VC_LAYOUT] = combine_c ? 6 : 0;
+            c[VC_MODE] = combine_c ? 3 : 1;
+            continue;
+        }
         /* Q2 owns all of sum C, even if its equation uses fewer than four
          * terms. Enlarging Q1 into unused C rows would also change Q2. */
         if (io >= 0 && io < IO_CELL_COUNT && s_secondary_used[io] &&
@@ -293,6 +342,7 @@ static uint32_t next_global_row(int idx, const symbol_t *s)
         offset = 2 - c[VC_GLOBAL];
         break;
     case 4:
+    case 6:                    /* B+C starts one universal row after A */
         c[VC_GLOBAL]--;
         offset = 3 - c[VC_GLOBAL];
         break;
@@ -321,6 +371,7 @@ static uint32_t next_local_row(int idx)
         first = 3;
         break;
     case 3:
+    case 6:
         first = 5;
         break;
     case 4:
@@ -406,10 +457,10 @@ static void blow_v5000_term(const uint16_t *care, const uint16_t *val, int owner
     write_fuse_row(row, fuse, width);
 }
 
-/* Secondary register numbering reverses in the first and third quadrants.
+/* Internal register numbering reverses in the first and third quadrants.
  * Its D-mode selector identifies the physical I/O cell without relying on
  * the order of the node records or the placement table. */
-static int secondary_parent(unsigned pin)
+static int register_parent(unsigned pin)
 {
     for (int i = 0; i < nnodes(); i++) {
         if (node16(i, NODE_NUMBER) != pin || node8(i, NODE_EXT) != 1) {
@@ -420,7 +471,7 @@ static int secondary_parent(unsigned pin)
             return cell_index(4) + (int)((fuse - IO_MODE_BASE) / IO_MODE_STRIDE);
         }
     }
-    fatal_error(1026, "secondary register cell");
+    fatal_error(1026, "internal register cell");
     return -1;
 }
 
@@ -445,16 +496,15 @@ static void place_array(or_array_t *oa)
             continue;
         }
         const symbol_t *s = &g.syms[eq->symbol];
-        int idx = cell_index(s->pin);
         unsigned number = node16(s->node_index, NODE_NUMBER);
         if (number > 0xc4) {
-            *cell_mode(idx - 180) = 1;
+            *cell_mode(register_parent(number - IO_CELL_COUNT)) = 1;
         }
         if (number < 0x91 && number > 0x5c) {
-            *cell_mode(secondary_parent(number)) &= ~2;
+            *cell_mode(register_parent(number)) &= ~2;
         }
         if (number < 0xc5 && number > 0x90) {
-            *cell_mode(idx - 128) |= 1;
+            *cell_mode(register_parent(number)) |= 1;
         }
         if (node8(orn, NODE_B24) == 3) {
             placed++;
@@ -507,6 +557,11 @@ static void write_cell_modes(void)
         unsigned mode = (unsigned)s_cells[idx][VC_MODE] & 0xff;
         set_fuse(fuse, mode & 1);
         set_fuse(fuse + 3, (mode >> 1) & 1);
+        if (s_bus_used[idx - cell_index(4)]) {
+            /* The independent B bus is selected only in registered-pad
+             * mode, including when the pad itself is unused. */
+            set_fuse(fuse + 6, 0);
+        }
     }
 }
 
@@ -561,18 +616,26 @@ void v5000_build(void)
     static const struct {
         unsigned first, last;
         int route;
-    } k_ranges[4] = { { 0x45, 0x90, 0 }, { 0x91, 0xc4, 1 }, { 0, 0x44, 1 }, { 0xc5, 0xffff, 0 } };
+    } k_ranges[4] = { { 0x45, 0x90, 0 }, { 0x91, 0xc4, 0 }, { 0, 0x44, 1 }, { 0xc5, 0xffff, 0 } };
     for (int i = 0; i < g.nsyms; i++) {
         const symbol_t *s = &g.syms[i];
         if ((s->flags & 0x40) && s->node_index >= 0 &&
-            s->pin >= 93 && s->pin <= 144 &&
+            s->pin >= 197 && s->pin <= 248) {
+            int parent = register_parent(s->pin - IO_CELL_COUNT) - cell_index(4);
+            if (parent >= 0 && parent < IO_CELL_COUNT) s_bus_used[parent] = 1;
+        }
+        if ((s->flags & 0x40) && s->node_index >= 0 &&
+            s->pin >= 93 && s->pin <= 196 &&
             (node8(s->node_index, NODE_EXT) == 1 ||
              node8(s->node_index, NODE_EXT) == 0x1b)) {
-            int parent = secondary_parent(s->pin) - cell_index(4);
-            if (parent >= 0 && parent < IO_CELL_COUNT)
-                s_secondary_used[parent] = 1;
+            int parent = register_parent(s->pin) - cell_index(4);
+            if (parent >= 0 && parent < IO_CELL_COUNT) {
+                if (s->pin <= 144) s_secondary_used[parent] = 1;
+                else s_primary_used[parent] = 1;
+            }
         }
     }
+    if (v5000_check_feedback() != 0) return;
     for (int r = 0; r < 4; r++) {
         for (int i = 0; i < g.nor_arrays; i++) {
             or_array_t *oa = &g.or_arrays[i];

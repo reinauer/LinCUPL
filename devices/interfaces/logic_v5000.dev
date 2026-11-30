@@ -394,6 +394,130 @@ family FAMILY_LOGIC_V5000 {
         }
     }
 
+    template primary_register {
+        parameters = [arg_pin, arg_data, arg_clock, arg_preset, arg_reset,
+            arg_global, arg_config]
+        product data_terms {
+            resource = arg_data
+            first_fuse = arg_global + 552
+            config_first_fuse = 131072
+            legacy_width = 184
+            columns = 184
+            count = 4
+        }
+        output primary_d {
+            products = arg_data
+            pin = arg_pin
+            function = d
+            polarity = positive
+            select_value = 1
+            first_row_fuse = arg_config + 1
+            config_first_fuse = 131072
+            legacy_width = 1
+            row_width = 1
+            has_default = yes
+            active = yes
+        }
+        output primary_t {
+            products = arg_data
+            pin = arg_pin
+            function = t
+            polarity = positive
+            select_value = 0
+            first_row_fuse = arg_config + 1
+            config_first_fuse = 131072
+            legacy_width = 1
+            row_width = 1
+            has_default = yes
+            active = yes
+        }
+        product clock_terms {
+            resource = arg_clock
+            first_fuse = arg_global + 0
+            config_first_fuse = 131072
+            legacy_width = 184
+            columns = 184
+            count = 1
+        }
+        output primary_ck {
+            products = arg_clock
+            pin = arg_pin
+            function = ck
+            polarity = control
+            select_value = 0
+            first_row_fuse = arg_config + 2
+            config_first_fuse = 131072
+            legacy_width = 1
+            row_width = 1
+        }
+        output primary_ce {
+            products = arg_clock
+            pin = arg_pin
+            function = ce
+            polarity = control
+            select_value = 1
+            first_row_fuse = arg_config + 2
+            config_first_fuse = 131072
+            legacy_width = 1
+            row_width = 1
+        }
+        product preset_terms {
+            resource = arg_preset
+            first_fuse = arg_global + 368
+            config_first_fuse = 131072
+            legacy_width = 184
+            columns = 184
+            count = 1
+        }
+        output primary_preset {
+            products = arg_preset
+            pin = arg_pin
+            function = ap
+            polarity = control
+            first_row_fuse = 131072
+            config_first_fuse = 131072
+            default_rule = 3
+        }
+        product reset_terms {
+            resource = arg_reset
+            first_fuse = arg_global + 184
+            config_first_fuse = 131072
+            legacy_width = 184
+            columns = 184
+            count = 1
+        }
+        output primary_reset {
+            products = arg_reset
+            pin = arg_pin
+            function = ar
+            polarity = control
+            first_row_fuse = 131072
+            config_first_fuse = 131072
+            default_rule = 3
+        }
+    }
+
+    template bus_sum {
+        parameters = [arg_pin, arg_resource, arg_global]
+        product bus_terms {
+            resource = arg_resource
+            first_fuse = arg_global + 736
+            config_first_fuse = 131072
+            legacy_width = 184
+            columns = 184
+            count = 5
+        }
+        output bus_output {
+            products = arg_resource
+            pin = arg_pin
+            polarity = positive
+            first_row_fuse = 131072
+            config_first_fuse = 131072
+            has_default = yes
+            active = yes
+        }
+    }
+
     template plot_set_1 {
         parameters = [arg_group, arg_b]
         plot_step plot_set1 { operation = set group = arg_group text = " " b = arg_b }
@@ -632,39 +756,39 @@ device v5000 : FAMILY_LOGIC_V5000 {
             ck122, ap122, ar122, d71, ck123, ap123, ar123, d72,
             ck124, ap124, ar124, d73, ck125, ap125, ar125, d74,
             ck126, ap126, ar126, d75, ck127, ap127, ar127, d76,
-            ck128, ap128, ar128, unused565, unused566, unused567, unused568, unused569,
-            unused570, unused571, unused572, unused573, unused574, unused575, unused576, unused577,
-            unused578, unused579, unused580, unused581, unused582, unused583, unused584, unused585,
-            unused586, unused587, unused588, unused589, unused590, unused591, unused592, unused593,
-            unused594, unused595, unused596, unused597, unused598, unused599, unused600, unused601,
-            unused602, unused603, unused604, unused605, unused606, unused607, unused608, unused609,
-            unused610, unused611, unused612, unused613, unused614, unused615, unused616, unused617,
-            unused618, unused619, unused620, unused621, unused622, unused623, unused624, unused625,
-            unused626, unused627, unused628, unused629, unused630, unused631, unused632, unused633,
-            unused634, unused635, unused636, unused637, unused638, unused639, unused640, unused641,
-            unused642, unused643, unused644, unused645, unused646, unused647, unused648, unused649,
-            unused650, unused651, unused652, unused653, unused654, unused655, unused656, unused657,
-            unused658, unused659, unused660, unused661, unused662, unused663, unused664, unused665,
-            unused666, unused667, unused668, unused669, unused670, unused671, unused672, unused673,
-            unused674, unused675, unused676, unused677, unused678, unused679, unused680, unused681,
-            unused682, unused683, unused684, unused685, unused686, unused687, unused688, unused689,
-            unused690, unused691, unused692, unused693, unused694, unused695, unused696, unused697,
-            unused698, unused699, unused700, unused701, unused702, unused703, unused704, unused705,
-            unused706, unused707, unused708, unused709, unused710, unused711, unused712, unused713,
-            unused714, unused715, unused716, unused717, unused718, unused719, unused720, unused721,
-            unused722, unused723, unused724, unused725, unused726, unused727, unused728, unused729,
-            unused730, unused731, unused732, unused733, unused734, unused735, unused736, unused737,
-            unused738, unused739, unused740, unused741, unused742, unused743, unused744, unused745,
-            unused746, unused747, unused748, unused749, unused750, unused751, unused752, unused753,
-            unused754, unused755, unused756, unused757, unused758, unused759, unused760, unused761,
-            unused762, unused763, unused764, unused765, unused766, unused767, unused768, unused769,
-            unused770, unused771, unused772, unused773, unused774, unused775, unused776, unused777,
-            unused778, unused779, unused780, unused781, unused782, unused783, unused784, unused785,
-            unused786, unused787, unused788, unused789, unused790, unused791, unused792, unused793,
-            unused794, unused795, unused796, unused797, unused798, unused799, unused800, unused801,
-            unused802, unused803, unused804, unused805, unused806, unused807, unused808, unused809,
-            unused810, unused811, unused812, unused813, unused814, unused815, unused816, unused817,
-            unused818, unused819, unused820, unused821, unused822, unused823, unused824]
+            ck128, ap128, ar128, primary_157_data, primary_157_clock, primary_157_preset, primary_157_reset, primary_156_data,
+            primary_156_clock, primary_156_preset, primary_156_reset, primary_155_data, primary_155_clock, primary_155_preset, primary_155_reset, primary_154_data,
+            primary_154_clock, primary_154_preset, primary_154_reset, primary_153_data, primary_153_clock, primary_153_preset, primary_153_reset, primary_152_data,
+            primary_152_clock, primary_152_preset, primary_152_reset, primary_151_data, primary_151_clock, primary_151_preset, primary_151_reset, primary_150_data,
+            primary_150_clock, primary_150_preset, primary_150_reset, primary_149_data, primary_149_clock, primary_149_preset, primary_149_reset, primary_148_data,
+            primary_148_clock, primary_148_preset, primary_148_reset, primary_147_data, primary_147_clock, primary_147_preset, primary_147_reset, primary_146_data,
+            primary_146_clock, primary_146_preset, primary_146_reset, primary_145_data, primary_145_clock, primary_145_preset, primary_145_reset, primary_158_data,
+            primary_158_clock, primary_158_preset, primary_158_reset, primary_159_data, primary_159_clock, primary_159_preset, primary_159_reset, primary_160_data,
+            primary_160_clock, primary_160_preset, primary_160_reset, primary_161_data, primary_161_clock, primary_161_preset, primary_161_reset, primary_162_data,
+            primary_162_clock, primary_162_preset, primary_162_reset, primary_163_data, primary_163_clock, primary_163_preset, primary_163_reset, primary_164_data,
+            primary_164_clock, primary_164_preset, primary_164_reset, primary_165_data, primary_165_clock, primary_165_preset, primary_165_reset, primary_166_data,
+            primary_166_clock, primary_166_preset, primary_166_reset, primary_167_data, primary_167_clock, primary_167_preset, primary_167_reset, primary_168_data,
+            primary_168_clock, primary_168_preset, primary_168_reset, primary_169_data, primary_169_clock, primary_169_preset, primary_169_reset, primary_170_data,
+            primary_170_clock, primary_170_preset, primary_170_reset, primary_183_data, primary_183_clock, primary_183_preset, primary_183_reset, primary_182_data,
+            primary_182_clock, primary_182_preset, primary_182_reset, primary_181_data, primary_181_clock, primary_181_preset, primary_181_reset, primary_180_data,
+            primary_180_clock, primary_180_preset, primary_180_reset, primary_179_data, primary_179_clock, primary_179_preset, primary_179_reset, primary_178_data,
+            primary_178_clock, primary_178_preset, primary_178_reset, primary_177_data, primary_177_clock, primary_177_preset, primary_177_reset, primary_176_data,
+            primary_176_clock, primary_176_preset, primary_176_reset, primary_175_data, primary_175_clock, primary_175_preset, primary_175_reset, primary_174_data,
+            primary_174_clock, primary_174_preset, primary_174_reset, primary_173_data, primary_173_clock, primary_173_preset, primary_173_reset, primary_172_data,
+            primary_172_clock, primary_172_preset, primary_172_reset, primary_171_data, primary_171_clock, primary_171_preset, primary_171_reset, primary_184_data,
+            primary_184_clock, primary_184_preset, primary_184_reset, primary_185_data, primary_185_clock, primary_185_preset, primary_185_reset, primary_186_data,
+            primary_186_clock, primary_186_preset, primary_186_reset, primary_187_data, primary_187_clock, primary_187_preset, primary_187_reset, primary_188_data,
+            primary_188_clock, primary_188_preset, primary_188_reset, primary_189_data, primary_189_clock, primary_189_preset, primary_189_reset, primary_190_data,
+            primary_190_clock, primary_190_preset, primary_190_reset, primary_191_data, primary_191_clock, primary_191_preset, primary_191_reset, primary_192_data,
+            primary_192_clock, primary_192_preset, primary_192_reset, primary_193_data, primary_193_clock, primary_193_preset, primary_193_reset, primary_194_data,
+            primary_194_clock, primary_194_preset, primary_194_reset, primary_195_data, primary_195_clock, primary_195_preset, primary_195_reset, primary_196_data,
+            primary_196_clock, primary_196_preset, primary_196_reset, bus_209_data, bus_208_data, bus_207_data, bus_206_data, bus_205_data,
+            bus_204_data, bus_203_data, bus_202_data, bus_201_data, bus_200_data, bus_199_data, bus_198_data, bus_197_data,
+            bus_210_data, bus_211_data, bus_212_data, bus_213_data, bus_214_data, bus_215_data, bus_216_data, bus_217_data,
+            bus_218_data, bus_219_data, bus_220_data, bus_221_data, bus_222_data, bus_235_data, bus_234_data, bus_233_data,
+            bus_232_data, bus_231_data, bus_230_data, bus_229_data, bus_228_data, bus_227_data, bus_226_data, bus_225_data,
+            bus_224_data, bus_223_data, bus_236_data, bus_237_data, bus_238_data, bus_239_data, bus_240_data, bus_241_data,
+            bus_242_data, bus_243_data, bus_244_data, bus_245_data, bus_246_data, bus_247_data, bus_248_data]
         groups = [reserved, link1, link2, link3, link4, link5, link6, link7, link8, link9, link10,
             link11, link12, link13, link14, link15, link16, link17, link18, link19, link20, link21,
             link22, link23, link24, link25, link26, link27, link28, link29, link30, link31, link32,
@@ -4646,6 +4770,99 @@ device v5000 : FAMILY_LOGIC_V5000 {
     instance buried_92_3_terms : cell_terms_2 { arg_resource = ar128 arg_first_fuse = 154392 }
     instance buried_92_3_function : cell_ar_1 { arg_products = ar128 arg_pin = 92 arg_first_row_fuse = 131072 }
     plot_step plot1 { operation = begin_fuses }
+    # Q1 remains available when the physical output uses sum B.
+    instances primary_registers : primary_register {
+        arg_pin = [157, 156, 155, 154, 153, 152, 151, 150, 149, 148, 147, 146, 145, 158, 159, 160,
+            161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 183, 182, 181, 180, 179, 178, 177,
+            176, 175, 174, 173, 172, 171, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194,
+            195, 196]
+        arg_data = [primary_157_data, primary_156_data, primary_155_data, primary_154_data,
+            primary_153_data, primary_152_data, primary_151_data, primary_150_data,
+            primary_149_data, primary_148_data, primary_147_data, primary_146_data,
+            primary_145_data, primary_158_data, primary_159_data, primary_160_data,
+            primary_161_data, primary_162_data, primary_163_data, primary_164_data,
+            primary_165_data, primary_166_data, primary_167_data, primary_168_data,
+            primary_169_data, primary_170_data, primary_183_data, primary_182_data,
+            primary_181_data, primary_180_data, primary_179_data, primary_178_data,
+            primary_177_data, primary_176_data, primary_175_data, primary_174_data,
+            primary_173_data, primary_172_data, primary_171_data, primary_184_data,
+            primary_185_data, primary_186_data, primary_187_data, primary_188_data,
+            primary_189_data, primary_190_data, primary_191_data, primary_192_data,
+            primary_193_data, primary_194_data, primary_195_data, primary_196_data]
+        arg_clock = [primary_157_clock, primary_156_clock, primary_155_clock, primary_154_clock,
+            primary_153_clock, primary_152_clock, primary_151_clock, primary_150_clock,
+            primary_149_clock, primary_148_clock, primary_147_clock, primary_146_clock,
+            primary_145_clock, primary_158_clock, primary_159_clock, primary_160_clock,
+            primary_161_clock, primary_162_clock, primary_163_clock, primary_164_clock,
+            primary_165_clock, primary_166_clock, primary_167_clock, primary_168_clock,
+            primary_169_clock, primary_170_clock, primary_183_clock, primary_182_clock,
+            primary_181_clock, primary_180_clock, primary_179_clock, primary_178_clock,
+            primary_177_clock, primary_176_clock, primary_175_clock, primary_174_clock,
+            primary_173_clock, primary_172_clock, primary_171_clock, primary_184_clock,
+            primary_185_clock, primary_186_clock, primary_187_clock, primary_188_clock,
+            primary_189_clock, primary_190_clock, primary_191_clock, primary_192_clock,
+            primary_193_clock, primary_194_clock, primary_195_clock, primary_196_clock]
+        arg_preset = [primary_157_preset, primary_156_preset, primary_155_preset,
+            primary_154_preset, primary_153_preset, primary_152_preset, primary_151_preset,
+            primary_150_preset, primary_149_preset, primary_148_preset, primary_147_preset,
+            primary_146_preset, primary_145_preset, primary_158_preset, primary_159_preset,
+            primary_160_preset, primary_161_preset, primary_162_preset, primary_163_preset,
+            primary_164_preset, primary_165_preset, primary_166_preset, primary_167_preset,
+            primary_168_preset, primary_169_preset, primary_170_preset, primary_183_preset,
+            primary_182_preset, primary_181_preset, primary_180_preset, primary_179_preset,
+            primary_178_preset, primary_177_preset, primary_176_preset, primary_175_preset,
+            primary_174_preset, primary_173_preset, primary_172_preset, primary_171_preset,
+            primary_184_preset, primary_185_preset, primary_186_preset, primary_187_preset,
+            primary_188_preset, primary_189_preset, primary_190_preset, primary_191_preset,
+            primary_192_preset, primary_193_preset, primary_194_preset, primary_195_preset,
+            primary_196_preset]
+        arg_reset = [primary_157_reset, primary_156_reset, primary_155_reset, primary_154_reset,
+            primary_153_reset, primary_152_reset, primary_151_reset, primary_150_reset,
+            primary_149_reset, primary_148_reset, primary_147_reset, primary_146_reset,
+            primary_145_reset, primary_158_reset, primary_159_reset, primary_160_reset,
+            primary_161_reset, primary_162_reset, primary_163_reset, primary_164_reset,
+            primary_165_reset, primary_166_reset, primary_167_reset, primary_168_reset,
+            primary_169_reset, primary_170_reset, primary_183_reset, primary_182_reset,
+            primary_181_reset, primary_180_reset, primary_179_reset, primary_178_reset,
+            primary_177_reset, primary_176_reset, primary_175_reset, primary_174_reset,
+            primary_173_reset, primary_172_reset, primary_171_reset, primary_184_reset,
+            primary_185_reset, primary_186_reset, primary_187_reset, primary_188_reset,
+            primary_189_reset, primary_190_reset, primary_191_reset, primary_192_reset,
+            primary_193_reset, primary_194_reset, primary_195_reset, primary_196_reset]
+        arg_global = [0, 1840, 3680, 5520, 7360, 9200, 11040, 12880, 14720, 16560, 18400, 20240,
+            22080, 23920, 25760, 27600, 29440, 31280, 33120, 34960, 36800, 38640, 40480, 42320,
+            44160, 46000, 47840, 49680, 51520, 53360, 55200, 57040, 58880, 60720, 62560, 64400,
+            66240, 68080, 69920, 71760, 73600, 75440, 77280, 79120, 80960, 82800, 84640, 86480,
+            88320, 90160, 92000, 93840]
+        arg_config = [162624, 162633, 162642, 162651, 162660, 162669, 162678, 162687, 162696,
+            162705, 162714, 162723, 162732, 162741, 162750, 162759, 162768, 162777, 162786, 162795,
+            162804, 162813, 162822, 162831, 162840, 162849, 162858, 162867, 162876, 162885, 162894,
+            162903, 162912, 162921, 162930, 162939, 162948, 162957, 162966, 162975, 162984, 162993,
+            163002, 163011, 163020, 163029, 163038, 163047, 163056, 163065, 163074, 163083]
+    }
+
+    # Sum B can drive universal feedback while Q1 drives the output.
+    instances universal_feedback : bus_sum {
+        arg_pin = [209, 208, 207, 206, 205, 204, 203, 202, 201, 200, 199, 198, 197, 210, 211, 212,
+            213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 235, 234, 233, 232, 231, 230, 229,
+            228, 227, 226, 225, 224, 223, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246,
+            247, 248]
+        arg_resource = [bus_209_data, bus_208_data, bus_207_data, bus_206_data, bus_205_data,
+            bus_204_data, bus_203_data, bus_202_data, bus_201_data, bus_200_data, bus_199_data,
+            bus_198_data, bus_197_data, bus_210_data, bus_211_data, bus_212_data, bus_213_data,
+            bus_214_data, bus_215_data, bus_216_data, bus_217_data, bus_218_data, bus_219_data,
+            bus_220_data, bus_221_data, bus_222_data, bus_235_data, bus_234_data, bus_233_data,
+            bus_232_data, bus_231_data, bus_230_data, bus_229_data, bus_228_data, bus_227_data,
+            bus_226_data, bus_225_data, bus_224_data, bus_223_data, bus_236_data, bus_237_data,
+            bus_238_data, bus_239_data, bus_240_data, bus_241_data, bus_242_data, bus_243_data,
+            bus_244_data, bus_245_data, bus_246_data, bus_247_data, bus_248_data]
+        arg_global = [0, 1840, 3680, 5520, 7360, 9200, 11040, 12880, 14720, 16560, 18400, 20240,
+            22080, 23920, 25760, 27600, 29440, 31280, 33120, 34960, 36800, 38640, 40480, 42320,
+            44160, 46000, 47840, 49680, 51520, 53360, 55200, 57040, 58880, 60720, 62560, 64400,
+            66240, 68080, 69920, 71760, 73600, 75440, 77280, 79120, 80960, 82800, 84640, 86480,
+            88320, 90160, 92000, 93840]
+    }
+
     instance plot2 : plot_set_1 { arg_group = 1 arg_b = 4 }
     instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 52 arg_d = 162624 }
     instance plot4 : plot_if_equal_1 { arg_b = 16 }
@@ -7810,937 +8027,937 @@ device v5000 : FAMILY_LOGIC_V5000 {
         arg_compiler_link = no
     }
     instances link829 : link_5 {
-        arg_source = [product(unused566), product(oe15)]
+        arg_source = [product(primary_157_clock), product(oe15)]
         arg_pin = [157, 2]
         arg_group = [link185, link185]
         arg_source_pin = [0, 1]
     }
     instance link831 : link_3 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link185
         arg_compiler_link = no
     }
     instance link832 : link_4 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link185
         arg_compiler_link = no
     }
     instances link833 : link_5 {
-        arg_source = [product(unused570), product(oe15)]
+        arg_source = [product(primary_156_clock), product(oe15)]
         arg_pin = [156, 2]
         arg_group = [link186, link186]
         arg_source_pin = [0, 1]
     }
     instance link835 : link_3 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link186
         arg_compiler_link = no
     }
     instance link836 : link_4 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link186
         arg_compiler_link = no
     }
     instances link837 : link_5 {
-        arg_source = [product(unused574), product(oe15)]
+        arg_source = [product(primary_155_clock), product(oe15)]
         arg_pin = [155, 2]
         arg_group = [link187, link187]
         arg_source_pin = [0, 1]
     }
     instance link839 : link_3 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link187
         arg_compiler_link = no
     }
     instance link840 : link_4 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link187
         arg_compiler_link = no
     }
     instances link841 : link_5 {
-        arg_source = [product(unused578), product(oe15)]
+        arg_source = [product(primary_154_clock), product(oe15)]
         arg_pin = [154, 2]
         arg_group = [link188, link188]
         arg_source_pin = [0, 1]
     }
     instance link843 : link_3 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link188
         arg_compiler_link = no
     }
     instance link844 : link_4 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link188
         arg_compiler_link = no
     }
     instances link845 : link_5 {
-        arg_source = [product(unused582), product(oe15)]
+        arg_source = [product(primary_153_clock), product(oe15)]
         arg_pin = [153, 2]
         arg_group = [link189, link189]
         arg_source_pin = [0, 1]
     }
     instance link847 : link_3 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link189
         arg_compiler_link = no
     }
     instance link848 : link_4 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link189
         arg_compiler_link = no
     }
     instances link849 : link_5 {
-        arg_source = [product(unused586), product(oe15)]
+        arg_source = [product(primary_152_clock), product(oe15)]
         arg_pin = [152, 2]
         arg_group = [link190, link190]
         arg_source_pin = [0, 1]
     }
     instance link851 : link_3 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link190
         arg_compiler_link = no
     }
     instance link852 : link_4 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link190
         arg_compiler_link = no
     }
     instances link853 : link_5 {
-        arg_source = [product(unused590), product(oe15)]
+        arg_source = [product(primary_151_clock), product(oe15)]
         arg_pin = [151, 2]
         arg_group = [link191, link191]
         arg_source_pin = [0, 1]
     }
     instance link855 : link_3 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link191
         arg_compiler_link = no
     }
     instance link856 : link_4 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link191
         arg_compiler_link = no
     }
     instances link857 : link_5 {
-        arg_source = [product(unused594), product(oe15)]
+        arg_source = [product(primary_150_clock), product(oe15)]
         arg_pin = [150, 2]
         arg_group = [link192, link192]
         arg_source_pin = [0, 1]
     }
     instance link859 : link_3 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link192
         arg_compiler_link = no
     }
     instance link860 : link_4 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link192
         arg_compiler_link = no
     }
     instances link861 : link_5 {
-        arg_source = [product(unused598), product(oe15)]
+        arg_source = [product(primary_149_clock), product(oe15)]
         arg_pin = [149, 2]
         arg_group = [link193, link193]
         arg_source_pin = [0, 1]
     }
     instance link863 : link_3 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link193
         arg_compiler_link = no
     }
     instance link864 : link_4 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link193
         arg_compiler_link = no
     }
     instances link865 : link_5 {
-        arg_source = [product(unused602), product(oe15)]
+        arg_source = [product(primary_148_clock), product(oe15)]
         arg_pin = [148, 2]
         arg_group = [link194, link194]
         arg_source_pin = [0, 1]
     }
     instance link867 : link_3 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link194
         arg_compiler_link = no
     }
     instance link868 : link_4 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link194
         arg_compiler_link = no
     }
     instances link869 : link_5 {
-        arg_source = [product(unused606), product(oe15)]
+        arg_source = [product(primary_147_clock), product(oe15)]
         arg_pin = [147, 2]
         arg_group = [link195, link195]
         arg_source_pin = [0, 1]
     }
     instance link871 : link_3 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link195
         arg_compiler_link = no
     }
     instance link872 : link_4 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link195
         arg_compiler_link = no
     }
     instances link873 : link_5 {
-        arg_source = [product(unused610), product(oe15)]
+        arg_source = [product(primary_146_clock), product(oe15)]
         arg_pin = [146, 2]
         arg_group = [link196, link196]
         arg_source_pin = [0, 1]
     }
     instance link875 : link_3 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link196
         arg_compiler_link = no
     }
     instance link876 : link_4 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link196
         arg_compiler_link = no
     }
     instances link877 : link_5 {
-        arg_source = [product(unused614), product(oe15)]
+        arg_source = [product(primary_145_clock), product(oe15)]
         arg_pin = [145, 2]
         arg_group = [link197, link197]
         arg_source_pin = [0, 1]
     }
     instance link879 : link_3 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link197
         arg_compiler_link = no
     }
     instance link880 : link_4 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link197
         arg_compiler_link = no
     }
     instances link881 : link_5 {
-        arg_source = [product(unused618), product(ap30)]
+        arg_source = [product(primary_158_clock), product(ap30)]
         arg_pin = [158, 32]
         arg_group = [link198, link198]
         arg_source_pin = [0, 1]
     }
     instance link883 : link_3 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link198
         arg_compiler_link = no
     }
     instance link884 : link_4 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link198
         arg_compiler_link = no
     }
     instances link885 : link_5 {
-        arg_source = [product(unused622), product(ap30)]
+        arg_source = [product(primary_159_clock), product(ap30)]
         arg_pin = [159, 32]
         arg_group = [link199, link199]
         arg_source_pin = [0, 1]
     }
     instance link887 : link_3 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link199
         arg_compiler_link = no
     }
     instance link888 : link_4 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link199
         arg_compiler_link = no
     }
     instances link889 : link_5 {
-        arg_source = [product(unused626), product(ap30)]
+        arg_source = [product(primary_160_clock), product(ap30)]
         arg_pin = [160, 32]
         arg_group = [link200, link200]
         arg_source_pin = [0, 1]
     }
     instance link891 : link_3 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link200
         arg_compiler_link = no
     }
     instance link892 : link_4 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link200
         arg_compiler_link = no
     }
     instances link893 : link_5 {
-        arg_source = [product(unused630), product(ap30)]
+        arg_source = [product(primary_161_clock), product(ap30)]
         arg_pin = [161, 32]
         arg_group = [link201, link201]
         arg_source_pin = [0, 1]
     }
     instance link895 : link_3 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link201
         arg_compiler_link = no
     }
     instance link896 : link_4 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link201
         arg_compiler_link = no
     }
     instances link897 : link_5 {
-        arg_source = [product(unused634), product(ap30)]
+        arg_source = [product(primary_162_clock), product(ap30)]
         arg_pin = [162, 32]
         arg_group = [link202, link202]
         arg_source_pin = [0, 1]
     }
     instance link899 : link_3 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link202
         arg_compiler_link = no
     }
     instance link900 : link_4 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link202
         arg_compiler_link = no
     }
     instances link901 : link_5 {
-        arg_source = [product(unused638), product(ap30)]
+        arg_source = [product(primary_163_clock), product(ap30)]
         arg_pin = [163, 32]
         arg_group = [link203, link203]
         arg_source_pin = [0, 1]
     }
     instance link903 : link_3 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link203
         arg_compiler_link = no
     }
     instance link904 : link_4 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link203
         arg_compiler_link = no
     }
     instances link905 : link_5 {
-        arg_source = [product(unused642), product(ap30)]
+        arg_source = [product(primary_164_clock), product(ap30)]
         arg_pin = [164, 32]
         arg_group = [link204, link204]
         arg_source_pin = [0, 1]
     }
     instance link907 : link_3 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link204
         arg_compiler_link = no
     }
     instance link908 : link_4 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link204
         arg_compiler_link = no
     }
     instances link909 : link_5 {
-        arg_source = [product(unused646), product(ap30)]
+        arg_source = [product(primary_165_clock), product(ap30)]
         arg_pin = [165, 32]
         arg_group = [link205, link205]
         arg_source_pin = [0, 1]
     }
     instance link911 : link_3 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link205
         arg_compiler_link = no
     }
     instance link912 : link_4 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link205
         arg_compiler_link = no
     }
     instances link913 : link_5 {
-        arg_source = [product(unused650), product(ap30)]
+        arg_source = [product(primary_166_clock), product(ap30)]
         arg_pin = [166, 32]
         arg_group = [link206, link206]
         arg_source_pin = [0, 1]
     }
     instance link915 : link_3 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link206
         arg_compiler_link = no
     }
     instance link916 : link_4 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link206
         arg_compiler_link = no
     }
     instances link917 : link_5 {
-        arg_source = [product(unused654), product(ap30)]
+        arg_source = [product(primary_167_clock), product(ap30)]
         arg_pin = [167, 32]
         arg_group = [link207, link207]
         arg_source_pin = [0, 1]
     }
     instance link919 : link_3 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link207
         arg_compiler_link = no
     }
     instance link920 : link_4 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link207
         arg_compiler_link = no
     }
     instances link921 : link_5 {
-        arg_source = [product(unused658), product(ap30)]
+        arg_source = [product(primary_168_clock), product(ap30)]
         arg_pin = [168, 32]
         arg_group = [link208, link208]
         arg_source_pin = [0, 1]
     }
     instance link923 : link_3 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link208
         arg_compiler_link = no
     }
     instance link924 : link_4 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link208
         arg_compiler_link = no
     }
     instances link925 : link_5 {
-        arg_source = [product(unused662), product(ap30)]
+        arg_source = [product(primary_169_clock), product(ap30)]
         arg_pin = [169, 32]
         arg_group = [link209, link209]
         arg_source_pin = [0, 1]
     }
     instance link927 : link_3 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link209
         arg_compiler_link = no
     }
     instance link928 : link_4 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link209
         arg_compiler_link = no
     }
     instances link929 : link_5 {
-        arg_source = [product(unused666), product(ap30)]
+        arg_source = [product(primary_170_clock), product(ap30)]
         arg_pin = [170, 32]
         arg_group = [link210, link210]
         arg_source_pin = [0, 1]
     }
     instance link931 : link_3 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link210
         arg_compiler_link = no
     }
     instance link932 : link_4 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link210
         arg_compiler_link = no
     }
     instances link933 : link_5 {
-        arg_source = [product(unused670), product(ck31)]
+        arg_source = [product(primary_183_clock), product(ck31)]
         arg_pin = [183, 36]
         arg_group = [link211, link211]
         arg_source_pin = [0, 1]
     }
     instance link935 : link_3 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link211
         arg_compiler_link = no
     }
     instance link936 : link_4 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link211
         arg_compiler_link = no
     }
     instances link937 : link_5 {
-        arg_source = [product(unused674), product(ck31)]
+        arg_source = [product(primary_182_clock), product(ck31)]
         arg_pin = [182, 36]
         arg_group = [link212, link212]
         arg_source_pin = [0, 1]
     }
     instance link939 : link_3 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link212
         arg_compiler_link = no
     }
     instance link940 : link_4 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link212
         arg_compiler_link = no
     }
     instances link941 : link_5 {
-        arg_source = [product(unused678), product(ck31)]
+        arg_source = [product(primary_181_clock), product(ck31)]
         arg_pin = [181, 36]
         arg_group = [link213, link213]
         arg_source_pin = [0, 1]
     }
     instance link943 : link_3 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link213
         arg_compiler_link = no
     }
     instance link944 : link_4 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link213
         arg_compiler_link = no
     }
     instances link945 : link_5 {
-        arg_source = [product(unused682), product(ck31)]
+        arg_source = [product(primary_180_clock), product(ck31)]
         arg_pin = [180, 36]
         arg_group = [link214, link214]
         arg_source_pin = [0, 1]
     }
     instance link947 : link_3 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link214
         arg_compiler_link = no
     }
     instance link948 : link_4 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link214
         arg_compiler_link = no
     }
     instances link949 : link_5 {
-        arg_source = [product(unused686), product(ck31)]
+        arg_source = [product(primary_179_clock), product(ck31)]
         arg_pin = [179, 36]
         arg_group = [link215, link215]
         arg_source_pin = [0, 1]
     }
     instance link951 : link_3 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link215
         arg_compiler_link = no
     }
     instance link952 : link_4 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link215
         arg_compiler_link = no
     }
     instances link953 : link_5 {
-        arg_source = [product(unused690), product(ck31)]
+        arg_source = [product(primary_178_clock), product(ck31)]
         arg_pin = [178, 36]
         arg_group = [link216, link216]
         arg_source_pin = [0, 1]
     }
     instance link955 : link_3 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link216
         arg_compiler_link = no
     }
     instance link956 : link_4 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link216
         arg_compiler_link = no
     }
     instances link957 : link_5 {
-        arg_source = [product(unused694), product(ck31)]
+        arg_source = [product(primary_177_clock), product(ck31)]
         arg_pin = [177, 36]
         arg_group = [link217, link217]
         arg_source_pin = [0, 1]
     }
     instance link959 : link_3 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link217
         arg_compiler_link = no
     }
     instance link960 : link_4 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link217
         arg_compiler_link = no
     }
     instances link961 : link_5 {
-        arg_source = [product(unused698), product(ck31)]
+        arg_source = [product(primary_176_clock), product(ck31)]
         arg_pin = [176, 36]
         arg_group = [link218, link218]
         arg_source_pin = [0, 1]
     }
     instance link963 : link_3 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link218
         arg_compiler_link = no
     }
     instance link964 : link_4 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link218
         arg_compiler_link = no
     }
     instances link965 : link_5 {
-        arg_source = [product(unused702), product(ck31)]
+        arg_source = [product(primary_175_clock), product(ck31)]
         arg_pin = [175, 36]
         arg_group = [link219, link219]
         arg_source_pin = [0, 1]
     }
     instance link967 : link_3 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link219
         arg_compiler_link = no
     }
     instance link968 : link_4 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link219
         arg_compiler_link = no
     }
     instances link969 : link_5 {
-        arg_source = [product(unused706), product(ck31)]
+        arg_source = [product(primary_174_clock), product(ck31)]
         arg_pin = [174, 36]
         arg_group = [link220, link220]
         arg_source_pin = [0, 1]
     }
     instance link971 : link_3 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link220
         arg_compiler_link = no
     }
     instance link972 : link_4 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link220
         arg_compiler_link = no
     }
     instances link973 : link_5 {
-        arg_source = [product(unused710), product(ck31)]
+        arg_source = [product(primary_173_clock), product(ck31)]
         arg_pin = [173, 36]
         arg_group = [link221, link221]
         arg_source_pin = [0, 1]
     }
     instance link975 : link_3 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link221
         arg_compiler_link = no
     }
     instance link976 : link_4 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link221
         arg_compiler_link = no
     }
     instances link977 : link_5 {
-        arg_source = [product(unused714), product(ck31)]
+        arg_source = [product(primary_172_clock), product(ck31)]
         arg_pin = [172, 36]
         arg_group = [link222, link222]
         arg_source_pin = [0, 1]
     }
     instance link979 : link_3 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link222
         arg_compiler_link = no
     }
     instance link980 : link_4 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link222
         arg_compiler_link = no
     }
     instances link981 : link_5 {
-        arg_source = [product(unused718), product(ck31)]
+        arg_source = [product(primary_171_clock), product(ck31)]
         arg_pin = [171, 36]
         arg_group = [link223, link223]
         arg_source_pin = [0, 1]
     }
     instance link983 : link_3 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link223
         arg_compiler_link = no
     }
     instance link984 : link_4 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link223
         arg_compiler_link = no
     }
     instances link985 : link_5 {
-        arg_source = [product(unused722), product(ck30)]
+        arg_source = [product(primary_184_clock), product(ck30)]
         arg_pin = [184, 66]
         arg_group = [link224, link224]
         arg_source_pin = [0, 1]
     }
     instance link987 : link_3 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link224
         arg_compiler_link = no
     }
     instance link988 : link_4 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link224
         arg_compiler_link = no
     }
     instances link989 : link_5 {
-        arg_source = [product(unused726), product(ck30)]
+        arg_source = [product(primary_185_clock), product(ck30)]
         arg_pin = [185, 66]
         arg_group = [link225, link225]
         arg_source_pin = [0, 1]
     }
     instance link991 : link_3 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link225
         arg_compiler_link = no
     }
     instance link992 : link_4 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link225
         arg_compiler_link = no
     }
     instances link993 : link_5 {
-        arg_source = [product(unused730), product(ck30)]
+        arg_source = [product(primary_186_clock), product(ck30)]
         arg_pin = [186, 66]
         arg_group = [link226, link226]
         arg_source_pin = [0, 1]
     }
     instance link995 : link_3 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link226
         arg_compiler_link = no
     }
     instance link996 : link_4 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link226
         arg_compiler_link = no
     }
     instances link997 : link_5 {
-        arg_source = [product(unused734), product(ck30)]
+        arg_source = [product(primary_187_clock), product(ck30)]
         arg_pin = [187, 66]
         arg_group = [link227, link227]
         arg_source_pin = [0, 1]
     }
     instance link999 : link_3 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link227
         arg_compiler_link = no
     }
     instance link1000 : link_4 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link227
         arg_compiler_link = no
     }
     instances link1001 : link_5 {
-        arg_source = [product(unused738), product(ck30)]
+        arg_source = [product(primary_188_clock), product(ck30)]
         arg_pin = [188, 66]
         arg_group = [link228, link228]
         arg_source_pin = [0, 1]
     }
     instance link1003 : link_3 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link228
         arg_compiler_link = no
     }
     instance link1004 : link_4 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link228
         arg_compiler_link = no
     }
     instances link1005 : link_5 {
-        arg_source = [product(unused742), product(ck30)]
+        arg_source = [product(primary_189_clock), product(ck30)]
         arg_pin = [189, 66]
         arg_group = [link229, link229]
         arg_source_pin = [0, 1]
     }
     instance link1007 : link_3 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link229
         arg_compiler_link = no
     }
     instance link1008 : link_4 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link229
         arg_compiler_link = no
     }
     instances link1009 : link_5 {
-        arg_source = [product(unused746), product(ck30)]
+        arg_source = [product(primary_190_clock), product(ck30)]
         arg_pin = [190, 66]
         arg_group = [link230, link230]
         arg_source_pin = [0, 1]
     }
     instance link1011 : link_3 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link230
         arg_compiler_link = no
     }
     instance link1012 : link_4 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link230
         arg_compiler_link = no
     }
     instances link1013 : link_5 {
-        arg_source = [product(unused750), product(ck30)]
+        arg_source = [product(primary_191_clock), product(ck30)]
         arg_pin = [191, 66]
         arg_group = [link231, link231]
         arg_source_pin = [0, 1]
     }
     instance link1015 : link_3 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link231
         arg_compiler_link = no
     }
     instance link1016 : link_4 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link231
         arg_compiler_link = no
     }
     instances link1017 : link_5 {
-        arg_source = [product(unused754), product(ck30)]
+        arg_source = [product(primary_192_clock), product(ck30)]
         arg_pin = [192, 66]
         arg_group = [link232, link232]
         arg_source_pin = [0, 1]
     }
     instance link1019 : link_3 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link232
         arg_compiler_link = no
     }
     instance link1020 : link_4 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link232
         arg_compiler_link = no
     }
     instances link1021 : link_5 {
-        arg_source = [product(unused758), product(ck30)]
+        arg_source = [product(primary_193_clock), product(ck30)]
         arg_pin = [193, 66]
         arg_group = [link233, link233]
         arg_source_pin = [0, 1]
     }
     instance link1023 : link_3 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link233
         arg_compiler_link = no
     }
     instance link1024 : link_4 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link233
         arg_compiler_link = no
     }
     instances link1025 : link_5 {
-        arg_source = [product(unused762), product(ck30)]
+        arg_source = [product(primary_194_clock), product(ck30)]
         arg_pin = [194, 66]
         arg_group = [link234, link234]
         arg_source_pin = [0, 1]
     }
     instance link1027 : link_3 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link234
         arg_compiler_link = no
     }
     instance link1028 : link_4 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link234
         arg_compiler_link = no
     }
     instances link1029 : link_5 {
-        arg_source = [product(unused766), product(ck30)]
+        arg_source = [product(primary_195_clock), product(ck30)]
         arg_pin = [195, 66]
         arg_group = [link235, link235]
         arg_source_pin = [0, 1]
     }
     instance link1031 : link_3 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link235
         arg_compiler_link = no
     }
     instance link1032 : link_4 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link235
         arg_compiler_link = no
     }
     instances link1033 : link_5 {
-        arg_source = [product(unused770), product(ck30)]
+        arg_source = [product(primary_196_clock), product(ck30)]
         arg_pin = [196, 66]
         arg_group = [link236, link236]
         arg_source_pin = [0, 1]
     }
     instance link1035 : link_3 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link236
         arg_compiler_link = no
     }
     instance link1036 : link_4 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link236
         arg_compiler_link = no
@@ -10409,678 +10626,678 @@ device v5000 : FAMILY_LOGIC_V5000 {
         arg_group = link364
         arg_compiler_link = no
     }
-    instance link1421 : link_8 { arg_source = product(unused568) arg_pin = 157 arg_group = link365 }
+    instance link1421 : link_8 { arg_source = product(primary_157_reset) arg_pin = 157 arg_group = link365 }
     instance link1422 : link_3 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link365
         arg_compiler_link = no
     }
     instance link1423 : link_4 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link365
         arg_compiler_link = no
     }
-    instance link1424 : link_8 { arg_source = product(unused572) arg_pin = 156 arg_group = link366 }
+    instance link1424 : link_8 { arg_source = product(primary_156_reset) arg_pin = 156 arg_group = link366 }
     instance link1425 : link_3 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link366
         arg_compiler_link = no
     }
     instance link1426 : link_4 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link366
         arg_compiler_link = no
     }
-    instance link1427 : link_8 { arg_source = product(unused576) arg_pin = 155 arg_group = link367 }
+    instance link1427 : link_8 { arg_source = product(primary_155_reset) arg_pin = 155 arg_group = link367 }
     instance link1428 : link_3 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link367
         arg_compiler_link = no
     }
     instance link1429 : link_4 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link367
         arg_compiler_link = no
     }
-    instance link1430 : link_8 { arg_source = product(unused580) arg_pin = 154 arg_group = link368 }
+    instance link1430 : link_8 { arg_source = product(primary_154_reset) arg_pin = 154 arg_group = link368 }
     instance link1431 : link_3 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link368
         arg_compiler_link = no
     }
     instance link1432 : link_4 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link368
         arg_compiler_link = no
     }
-    instance link1433 : link_8 { arg_source = product(unused584) arg_pin = 153 arg_group = link369 }
+    instance link1433 : link_8 { arg_source = product(primary_153_reset) arg_pin = 153 arg_group = link369 }
     instance link1434 : link_3 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link369
         arg_compiler_link = no
     }
     instance link1435 : link_4 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link369
         arg_compiler_link = no
     }
-    instance link1436 : link_8 { arg_source = product(unused588) arg_pin = 152 arg_group = link370 }
+    instance link1436 : link_8 { arg_source = product(primary_152_reset) arg_pin = 152 arg_group = link370 }
     instance link1437 : link_3 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link370
         arg_compiler_link = no
     }
     instance link1438 : link_4 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link370
         arg_compiler_link = no
     }
-    instance link1439 : link_8 { arg_source = product(unused592) arg_pin = 151 arg_group = link371 }
+    instance link1439 : link_8 { arg_source = product(primary_151_reset) arg_pin = 151 arg_group = link371 }
     instance link1440 : link_3 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link371
         arg_compiler_link = no
     }
     instance link1441 : link_4 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link371
         arg_compiler_link = no
     }
-    instance link1442 : link_8 { arg_source = product(unused596) arg_pin = 150 arg_group = link372 }
+    instance link1442 : link_8 { arg_source = product(primary_150_reset) arg_pin = 150 arg_group = link372 }
     instance link1443 : link_3 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link372
         arg_compiler_link = no
     }
     instance link1444 : link_4 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link372
         arg_compiler_link = no
     }
-    instance link1445 : link_8 { arg_source = product(unused600) arg_pin = 149 arg_group = link373 }
+    instance link1445 : link_8 { arg_source = product(primary_149_reset) arg_pin = 149 arg_group = link373 }
     instance link1446 : link_3 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link373
         arg_compiler_link = no
     }
     instance link1447 : link_4 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link373
         arg_compiler_link = no
     }
-    instance link1448 : link_8 { arg_source = product(unused604) arg_pin = 148 arg_group = link374 }
+    instance link1448 : link_8 { arg_source = product(primary_148_reset) arg_pin = 148 arg_group = link374 }
     instance link1449 : link_3 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link374
         arg_compiler_link = no
     }
     instance link1450 : link_4 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link374
         arg_compiler_link = no
     }
-    instance link1451 : link_8 { arg_source = product(unused608) arg_pin = 147 arg_group = link375 }
+    instance link1451 : link_8 { arg_source = product(primary_147_reset) arg_pin = 147 arg_group = link375 }
     instance link1452 : link_3 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link375
         arg_compiler_link = no
     }
     instance link1453 : link_4 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link375
         arg_compiler_link = no
     }
-    instance link1454 : link_8 { arg_source = product(unused612) arg_pin = 146 arg_group = link376 }
+    instance link1454 : link_8 { arg_source = product(primary_146_reset) arg_pin = 146 arg_group = link376 }
     instance link1455 : link_3 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link376
         arg_compiler_link = no
     }
     instance link1456 : link_4 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link376
         arg_compiler_link = no
     }
-    instance link1457 : link_8 { arg_source = product(unused616) arg_pin = 145 arg_group = link377 }
+    instance link1457 : link_8 { arg_source = product(primary_145_reset) arg_pin = 145 arg_group = link377 }
     instance link1458 : link_3 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link377
         arg_compiler_link = no
     }
     instance link1459 : link_4 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link377
         arg_compiler_link = no
     }
-    instance link1460 : link_8 { arg_source = product(unused620) arg_pin = 158 arg_group = link378 }
+    instance link1460 : link_8 { arg_source = product(primary_158_reset) arg_pin = 158 arg_group = link378 }
     instance link1461 : link_3 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link378
         arg_compiler_link = no
     }
     instance link1462 : link_4 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link378
         arg_compiler_link = no
     }
-    instance link1463 : link_8 { arg_source = product(unused624) arg_pin = 159 arg_group = link379 }
+    instance link1463 : link_8 { arg_source = product(primary_159_reset) arg_pin = 159 arg_group = link379 }
     instance link1464 : link_3 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link379
         arg_compiler_link = no
     }
     instance link1465 : link_4 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link379
         arg_compiler_link = no
     }
-    instance link1466 : link_8 { arg_source = product(unused628) arg_pin = 160 arg_group = link380 }
+    instance link1466 : link_8 { arg_source = product(primary_160_reset) arg_pin = 160 arg_group = link380 }
     instance link1467 : link_3 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link380
         arg_compiler_link = no
     }
     instance link1468 : link_4 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link380
         arg_compiler_link = no
     }
-    instance link1469 : link_8 { arg_source = product(unused632) arg_pin = 161 arg_group = link381 }
+    instance link1469 : link_8 { arg_source = product(primary_161_reset) arg_pin = 161 arg_group = link381 }
     instance link1470 : link_3 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link381
         arg_compiler_link = no
     }
     instance link1471 : link_4 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link381
         arg_compiler_link = no
     }
-    instance link1472 : link_8 { arg_source = product(unused636) arg_pin = 162 arg_group = link382 }
+    instance link1472 : link_8 { arg_source = product(primary_162_reset) arg_pin = 162 arg_group = link382 }
     instance link1473 : link_3 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link382
         arg_compiler_link = no
     }
     instance link1474 : link_4 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link382
         arg_compiler_link = no
     }
-    instance link1475 : link_8 { arg_source = product(unused640) arg_pin = 163 arg_group = link383 }
+    instance link1475 : link_8 { arg_source = product(primary_163_reset) arg_pin = 163 arg_group = link383 }
     instance link1476 : link_3 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link383
         arg_compiler_link = no
     }
     instance link1477 : link_4 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link383
         arg_compiler_link = no
     }
-    instance link1478 : link_8 { arg_source = product(unused644) arg_pin = 164 arg_group = link384 }
+    instance link1478 : link_8 { arg_source = product(primary_164_reset) arg_pin = 164 arg_group = link384 }
     instance link1479 : link_3 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link384
         arg_compiler_link = no
     }
     instance link1480 : link_4 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link384
         arg_compiler_link = no
     }
-    instance link1481 : link_8 { arg_source = product(unused648) arg_pin = 165 arg_group = link385 }
+    instance link1481 : link_8 { arg_source = product(primary_165_reset) arg_pin = 165 arg_group = link385 }
     instance link1482 : link_3 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link385
         arg_compiler_link = no
     }
     instance link1483 : link_4 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link385
         arg_compiler_link = no
     }
-    instance link1484 : link_8 { arg_source = product(unused652) arg_pin = 166 arg_group = link386 }
+    instance link1484 : link_8 { arg_source = product(primary_166_reset) arg_pin = 166 arg_group = link386 }
     instance link1485 : link_3 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link386
         arg_compiler_link = no
     }
     instance link1486 : link_4 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link386
         arg_compiler_link = no
     }
-    instance link1487 : link_8 { arg_source = product(unused656) arg_pin = 167 arg_group = link387 }
+    instance link1487 : link_8 { arg_source = product(primary_167_reset) arg_pin = 167 arg_group = link387 }
     instance link1488 : link_3 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link387
         arg_compiler_link = no
     }
     instance link1489 : link_4 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link387
         arg_compiler_link = no
     }
-    instance link1490 : link_8 { arg_source = product(unused660) arg_pin = 168 arg_group = link388 }
+    instance link1490 : link_8 { arg_source = product(primary_168_reset) arg_pin = 168 arg_group = link388 }
     instance link1491 : link_3 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link388
         arg_compiler_link = no
     }
     instance link1492 : link_4 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link388
         arg_compiler_link = no
     }
-    instance link1493 : link_8 { arg_source = product(unused664) arg_pin = 169 arg_group = link389 }
+    instance link1493 : link_8 { arg_source = product(primary_169_reset) arg_pin = 169 arg_group = link389 }
     instance link1494 : link_3 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link389
         arg_compiler_link = no
     }
     instance link1495 : link_4 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link389
         arg_compiler_link = no
     }
-    instance link1496 : link_8 { arg_source = product(unused668) arg_pin = 170 arg_group = link390 }
+    instance link1496 : link_8 { arg_source = product(primary_170_reset) arg_pin = 170 arg_group = link390 }
     instance link1497 : link_3 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link390
         arg_compiler_link = no
     }
     instance link1498 : link_4 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link390
         arg_compiler_link = no
     }
-    instance link1499 : link_8 { arg_source = product(unused672) arg_pin = 183 arg_group = link391 }
+    instance link1499 : link_8 { arg_source = product(primary_183_reset) arg_pin = 183 arg_group = link391 }
     instance link1500 : link_3 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link391
         arg_compiler_link = no
     }
     instance link1501 : link_4 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link391
         arg_compiler_link = no
     }
-    instance link1502 : link_8 { arg_source = product(unused676) arg_pin = 182 arg_group = link392 }
+    instance link1502 : link_8 { arg_source = product(primary_182_reset) arg_pin = 182 arg_group = link392 }
     instance link1503 : link_3 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link392
         arg_compiler_link = no
     }
     instance link1504 : link_4 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link392
         arg_compiler_link = no
     }
-    instance link1505 : link_8 { arg_source = product(unused680) arg_pin = 181 arg_group = link393 }
+    instance link1505 : link_8 { arg_source = product(primary_181_reset) arg_pin = 181 arg_group = link393 }
     instance link1506 : link_3 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link393
         arg_compiler_link = no
     }
     instance link1507 : link_4 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link393
         arg_compiler_link = no
     }
-    instance link1508 : link_8 { arg_source = product(unused684) arg_pin = 180 arg_group = link394 }
+    instance link1508 : link_8 { arg_source = product(primary_180_reset) arg_pin = 180 arg_group = link394 }
     instance link1509 : link_3 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link394
         arg_compiler_link = no
     }
     instance link1510 : link_4 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link394
         arg_compiler_link = no
     }
-    instance link1511 : link_8 { arg_source = product(unused688) arg_pin = 179 arg_group = link395 }
+    instance link1511 : link_8 { arg_source = product(primary_179_reset) arg_pin = 179 arg_group = link395 }
     instance link1512 : link_3 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link395
         arg_compiler_link = no
     }
     instance link1513 : link_4 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link395
         arg_compiler_link = no
     }
-    instance link1514 : link_8 { arg_source = product(unused692) arg_pin = 178 arg_group = link396 }
+    instance link1514 : link_8 { arg_source = product(primary_178_reset) arg_pin = 178 arg_group = link396 }
     instance link1515 : link_3 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link396
         arg_compiler_link = no
     }
     instance link1516 : link_4 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link396
         arg_compiler_link = no
     }
-    instance link1517 : link_8 { arg_source = product(unused696) arg_pin = 177 arg_group = link397 }
+    instance link1517 : link_8 { arg_source = product(primary_177_reset) arg_pin = 177 arg_group = link397 }
     instance link1518 : link_3 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link397
         arg_compiler_link = no
     }
     instance link1519 : link_4 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link397
         arg_compiler_link = no
     }
-    instance link1520 : link_8 { arg_source = product(unused700) arg_pin = 176 arg_group = link398 }
+    instance link1520 : link_8 { arg_source = product(primary_176_reset) arg_pin = 176 arg_group = link398 }
     instance link1521 : link_3 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link398
         arg_compiler_link = no
     }
     instance link1522 : link_4 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link398
         arg_compiler_link = no
     }
-    instance link1523 : link_8 { arg_source = product(unused704) arg_pin = 175 arg_group = link399 }
+    instance link1523 : link_8 { arg_source = product(primary_175_reset) arg_pin = 175 arg_group = link399 }
     instance link1524 : link_3 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link399
         arg_compiler_link = no
     }
     instance link1525 : link_4 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link399
         arg_compiler_link = no
     }
-    instance link1526 : link_8 { arg_source = product(unused708) arg_pin = 174 arg_group = link400 }
+    instance link1526 : link_8 { arg_source = product(primary_174_reset) arg_pin = 174 arg_group = link400 }
     instance link1527 : link_3 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link400
         arg_compiler_link = no
     }
     instance link1528 : link_4 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link400
         arg_compiler_link = no
     }
-    instance link1529 : link_8 { arg_source = product(unused712) arg_pin = 173 arg_group = link401 }
+    instance link1529 : link_8 { arg_source = product(primary_173_reset) arg_pin = 173 arg_group = link401 }
     instance link1530 : link_3 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link401
         arg_compiler_link = no
     }
     instance link1531 : link_4 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link401
         arg_compiler_link = no
     }
-    instance link1532 : link_8 { arg_source = product(unused716) arg_pin = 172 arg_group = link402 }
+    instance link1532 : link_8 { arg_source = product(primary_172_reset) arg_pin = 172 arg_group = link402 }
     instance link1533 : link_3 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link402
         arg_compiler_link = no
     }
     instance link1534 : link_4 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link402
         arg_compiler_link = no
     }
-    instance link1535 : link_8 { arg_source = product(unused720) arg_pin = 171 arg_group = link403 }
+    instance link1535 : link_8 { arg_source = product(primary_171_reset) arg_pin = 171 arg_group = link403 }
     instance link1536 : link_3 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link403
         arg_compiler_link = no
     }
     instance link1537 : link_4 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link403
         arg_compiler_link = no
     }
-    instance link1538 : link_8 { arg_source = product(unused724) arg_pin = 184 arg_group = link404 }
+    instance link1538 : link_8 { arg_source = product(primary_184_reset) arg_pin = 184 arg_group = link404 }
     instance link1539 : link_3 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link404
         arg_compiler_link = no
     }
     instance link1540 : link_4 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link404
         arg_compiler_link = no
     }
-    instance link1541 : link_8 { arg_source = product(unused728) arg_pin = 185 arg_group = link405 }
+    instance link1541 : link_8 { arg_source = product(primary_185_reset) arg_pin = 185 arg_group = link405 }
     instance link1542 : link_3 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link405
         arg_compiler_link = no
     }
     instance link1543 : link_4 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link405
         arg_compiler_link = no
     }
-    instance link1544 : link_8 { arg_source = product(unused732) arg_pin = 186 arg_group = link406 }
+    instance link1544 : link_8 { arg_source = product(primary_186_reset) arg_pin = 186 arg_group = link406 }
     instance link1545 : link_3 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link406
         arg_compiler_link = no
     }
     instance link1546 : link_4 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link406
         arg_compiler_link = no
     }
-    instance link1547 : link_8 { arg_source = product(unused736) arg_pin = 187 arg_group = link407 }
+    instance link1547 : link_8 { arg_source = product(primary_187_reset) arg_pin = 187 arg_group = link407 }
     instance link1548 : link_3 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link407
         arg_compiler_link = no
     }
     instance link1549 : link_4 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link407
         arg_compiler_link = no
     }
-    instance link1550 : link_8 { arg_source = product(unused740) arg_pin = 188 arg_group = link408 }
+    instance link1550 : link_8 { arg_source = product(primary_188_reset) arg_pin = 188 arg_group = link408 }
     instance link1551 : link_3 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link408
         arg_compiler_link = no
     }
     instance link1552 : link_4 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link408
         arg_compiler_link = no
     }
-    instance link1553 : link_8 { arg_source = product(unused744) arg_pin = 189 arg_group = link409 }
+    instance link1553 : link_8 { arg_source = product(primary_189_reset) arg_pin = 189 arg_group = link409 }
     instance link1554 : link_3 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link409
         arg_compiler_link = no
     }
     instance link1555 : link_4 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link409
         arg_compiler_link = no
     }
-    instance link1556 : link_8 { arg_source = product(unused748) arg_pin = 190 arg_group = link410 }
+    instance link1556 : link_8 { arg_source = product(primary_190_reset) arg_pin = 190 arg_group = link410 }
     instance link1557 : link_3 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link410
         arg_compiler_link = no
     }
     instance link1558 : link_4 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link410
         arg_compiler_link = no
     }
-    instance link1559 : link_8 { arg_source = product(unused752) arg_pin = 191 arg_group = link411 }
+    instance link1559 : link_8 { arg_source = product(primary_191_reset) arg_pin = 191 arg_group = link411 }
     instance link1560 : link_3 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link411
         arg_compiler_link = no
     }
     instance link1561 : link_4 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link411
         arg_compiler_link = no
     }
-    instance link1562 : link_8 { arg_source = product(unused756) arg_pin = 192 arg_group = link412 }
+    instance link1562 : link_8 { arg_source = product(primary_192_reset) arg_pin = 192 arg_group = link412 }
     instance link1563 : link_3 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link412
         arg_compiler_link = no
     }
     instance link1564 : link_4 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link412
         arg_compiler_link = no
     }
-    instance link1565 : link_8 { arg_source = product(unused760) arg_pin = 193 arg_group = link413 }
+    instance link1565 : link_8 { arg_source = product(primary_193_reset) arg_pin = 193 arg_group = link413 }
     instance link1566 : link_3 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link413
         arg_compiler_link = no
     }
     instance link1567 : link_4 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link413
         arg_compiler_link = no
     }
-    instance link1568 : link_8 { arg_source = product(unused764) arg_pin = 194 arg_group = link414 }
+    instance link1568 : link_8 { arg_source = product(primary_194_reset) arg_pin = 194 arg_group = link414 }
     instance link1569 : link_3 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link414
         arg_compiler_link = no
     }
     instance link1570 : link_4 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link414
         arg_compiler_link = no
     }
-    instance link1571 : link_8 { arg_source = product(unused768) arg_pin = 195 arg_group = link415 }
+    instance link1571 : link_8 { arg_source = product(primary_195_reset) arg_pin = 195 arg_group = link415 }
     instance link1572 : link_3 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link415
         arg_compiler_link = no
     }
     instance link1573 : link_4 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link415
         arg_compiler_link = no
     }
-    instance link1574 : link_8 { arg_source = product(unused772) arg_pin = 196 arg_group = link416 }
+    instance link1574 : link_8 { arg_source = product(primary_196_reset) arg_pin = 196 arg_group = link416 }
     instance link1575 : link_3 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link416
         arg_compiler_link = no
     }
     instance link1576 : link_4 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link416
         arg_compiler_link = no
@@ -12749,678 +12966,678 @@ device v5000 : FAMILY_LOGIC_V5000 {
         arg_group = link544
         arg_compiler_link = no
     }
-    instance link1961 : link_9 { arg_source = product(unused567) arg_pin = 157 arg_group = link545 }
+    instance link1961 : link_9 { arg_source = product(primary_157_preset) arg_pin = 157 arg_group = link545 }
     instance link1962 : link_3 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link545
         arg_compiler_link = no
     }
     instance link1963 : link_4 {
-        arg_source = product(unused565)
+        arg_source = product(primary_157_data)
         arg_pin = 157
         arg_group = link545
         arg_compiler_link = no
     }
-    instance link1964 : link_9 { arg_source = product(unused571) arg_pin = 156 arg_group = link546 }
+    instance link1964 : link_9 { arg_source = product(primary_156_preset) arg_pin = 156 arg_group = link546 }
     instance link1965 : link_3 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link546
         arg_compiler_link = no
     }
     instance link1966 : link_4 {
-        arg_source = product(unused569)
+        arg_source = product(primary_156_data)
         arg_pin = 156
         arg_group = link546
         arg_compiler_link = no
     }
-    instance link1967 : link_9 { arg_source = product(unused575) arg_pin = 155 arg_group = link547 }
+    instance link1967 : link_9 { arg_source = product(primary_155_preset) arg_pin = 155 arg_group = link547 }
     instance link1968 : link_3 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link547
         arg_compiler_link = no
     }
     instance link1969 : link_4 {
-        arg_source = product(unused573)
+        arg_source = product(primary_155_data)
         arg_pin = 155
         arg_group = link547
         arg_compiler_link = no
     }
-    instance link1970 : link_9 { arg_source = product(unused579) arg_pin = 154 arg_group = link548 }
+    instance link1970 : link_9 { arg_source = product(primary_154_preset) arg_pin = 154 arg_group = link548 }
     instance link1971 : link_3 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link548
         arg_compiler_link = no
     }
     instance link1972 : link_4 {
-        arg_source = product(unused577)
+        arg_source = product(primary_154_data)
         arg_pin = 154
         arg_group = link548
         arg_compiler_link = no
     }
-    instance link1973 : link_9 { arg_source = product(unused583) arg_pin = 153 arg_group = link549 }
+    instance link1973 : link_9 { arg_source = product(primary_153_preset) arg_pin = 153 arg_group = link549 }
     instance link1974 : link_3 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link549
         arg_compiler_link = no
     }
     instance link1975 : link_4 {
-        arg_source = product(unused581)
+        arg_source = product(primary_153_data)
         arg_pin = 153
         arg_group = link549
         arg_compiler_link = no
     }
-    instance link1976 : link_9 { arg_source = product(unused587) arg_pin = 152 arg_group = link550 }
+    instance link1976 : link_9 { arg_source = product(primary_152_preset) arg_pin = 152 arg_group = link550 }
     instance link1977 : link_3 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link550
         arg_compiler_link = no
     }
     instance link1978 : link_4 {
-        arg_source = product(unused585)
+        arg_source = product(primary_152_data)
         arg_pin = 152
         arg_group = link550
         arg_compiler_link = no
     }
-    instance link1979 : link_9 { arg_source = product(unused591) arg_pin = 151 arg_group = link551 }
+    instance link1979 : link_9 { arg_source = product(primary_151_preset) arg_pin = 151 arg_group = link551 }
     instance link1980 : link_3 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link551
         arg_compiler_link = no
     }
     instance link1981 : link_4 {
-        arg_source = product(unused589)
+        arg_source = product(primary_151_data)
         arg_pin = 151
         arg_group = link551
         arg_compiler_link = no
     }
-    instance link1982 : link_9 { arg_source = product(unused595) arg_pin = 150 arg_group = link552 }
+    instance link1982 : link_9 { arg_source = product(primary_150_preset) arg_pin = 150 arg_group = link552 }
     instance link1983 : link_3 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link552
         arg_compiler_link = no
     }
     instance link1984 : link_4 {
-        arg_source = product(unused593)
+        arg_source = product(primary_150_data)
         arg_pin = 150
         arg_group = link552
         arg_compiler_link = no
     }
-    instance link1985 : link_9 { arg_source = product(unused599) arg_pin = 149 arg_group = link553 }
+    instance link1985 : link_9 { arg_source = product(primary_149_preset) arg_pin = 149 arg_group = link553 }
     instance link1986 : link_3 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link553
         arg_compiler_link = no
     }
     instance link1987 : link_4 {
-        arg_source = product(unused597)
+        arg_source = product(primary_149_data)
         arg_pin = 149
         arg_group = link553
         arg_compiler_link = no
     }
-    instance link1988 : link_9 { arg_source = product(unused603) arg_pin = 148 arg_group = link554 }
+    instance link1988 : link_9 { arg_source = product(primary_148_preset) arg_pin = 148 arg_group = link554 }
     instance link1989 : link_3 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link554
         arg_compiler_link = no
     }
     instance link1990 : link_4 {
-        arg_source = product(unused601)
+        arg_source = product(primary_148_data)
         arg_pin = 148
         arg_group = link554
         arg_compiler_link = no
     }
-    instance link1991 : link_9 { arg_source = product(unused607) arg_pin = 147 arg_group = link555 }
+    instance link1991 : link_9 { arg_source = product(primary_147_preset) arg_pin = 147 arg_group = link555 }
     instance link1992 : link_3 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link555
         arg_compiler_link = no
     }
     instance link1993 : link_4 {
-        arg_source = product(unused605)
+        arg_source = product(primary_147_data)
         arg_pin = 147
         arg_group = link555
         arg_compiler_link = no
     }
-    instance link1994 : link_9 { arg_source = product(unused611) arg_pin = 146 arg_group = link556 }
+    instance link1994 : link_9 { arg_source = product(primary_146_preset) arg_pin = 146 arg_group = link556 }
     instance link1995 : link_3 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link556
         arg_compiler_link = no
     }
     instance link1996 : link_4 {
-        arg_source = product(unused609)
+        arg_source = product(primary_146_data)
         arg_pin = 146
         arg_group = link556
         arg_compiler_link = no
     }
-    instance link1997 : link_9 { arg_source = product(unused615) arg_pin = 145 arg_group = link557 }
+    instance link1997 : link_9 { arg_source = product(primary_145_preset) arg_pin = 145 arg_group = link557 }
     instance link1998 : link_3 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link557
         arg_compiler_link = no
     }
     instance link1999 : link_4 {
-        arg_source = product(unused613)
+        arg_source = product(primary_145_data)
         arg_pin = 145
         arg_group = link557
         arg_compiler_link = no
     }
-    instance link2000 : link_9 { arg_source = product(unused619) arg_pin = 158 arg_group = link558 }
+    instance link2000 : link_9 { arg_source = product(primary_158_preset) arg_pin = 158 arg_group = link558 }
     instance link2001 : link_3 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link558
         arg_compiler_link = no
     }
     instance link2002 : link_4 {
-        arg_source = product(unused617)
+        arg_source = product(primary_158_data)
         arg_pin = 158
         arg_group = link558
         arg_compiler_link = no
     }
-    instance link2003 : link_9 { arg_source = product(unused623) arg_pin = 159 arg_group = link559 }
+    instance link2003 : link_9 { arg_source = product(primary_159_preset) arg_pin = 159 arg_group = link559 }
     instance link2004 : link_3 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link559
         arg_compiler_link = no
     }
     instance link2005 : link_4 {
-        arg_source = product(unused621)
+        arg_source = product(primary_159_data)
         arg_pin = 159
         arg_group = link559
         arg_compiler_link = no
     }
-    instance link2006 : link_9 { arg_source = product(unused627) arg_pin = 160 arg_group = link560 }
+    instance link2006 : link_9 { arg_source = product(primary_160_preset) arg_pin = 160 arg_group = link560 }
     instance link2007 : link_3 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link560
         arg_compiler_link = no
     }
     instance link2008 : link_4 {
-        arg_source = product(unused625)
+        arg_source = product(primary_160_data)
         arg_pin = 160
         arg_group = link560
         arg_compiler_link = no
     }
-    instance link2009 : link_9 { arg_source = product(unused631) arg_pin = 161 arg_group = link561 }
+    instance link2009 : link_9 { arg_source = product(primary_161_preset) arg_pin = 161 arg_group = link561 }
     instance link2010 : link_3 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link561
         arg_compiler_link = no
     }
     instance link2011 : link_4 {
-        arg_source = product(unused629)
+        arg_source = product(primary_161_data)
         arg_pin = 161
         arg_group = link561
         arg_compiler_link = no
     }
-    instance link2012 : link_9 { arg_source = product(unused635) arg_pin = 162 arg_group = link562 }
+    instance link2012 : link_9 { arg_source = product(primary_162_preset) arg_pin = 162 arg_group = link562 }
     instance link2013 : link_3 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link562
         arg_compiler_link = no
     }
     instance link2014 : link_4 {
-        arg_source = product(unused633)
+        arg_source = product(primary_162_data)
         arg_pin = 162
         arg_group = link562
         arg_compiler_link = no
     }
-    instance link2015 : link_9 { arg_source = product(unused639) arg_pin = 163 arg_group = link563 }
+    instance link2015 : link_9 { arg_source = product(primary_163_preset) arg_pin = 163 arg_group = link563 }
     instance link2016 : link_3 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link563
         arg_compiler_link = no
     }
     instance link2017 : link_4 {
-        arg_source = product(unused637)
+        arg_source = product(primary_163_data)
         arg_pin = 163
         arg_group = link563
         arg_compiler_link = no
     }
-    instance link2018 : link_9 { arg_source = product(unused643) arg_pin = 164 arg_group = link564 }
+    instance link2018 : link_9 { arg_source = product(primary_164_preset) arg_pin = 164 arg_group = link564 }
     instance link2019 : link_3 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link564
         arg_compiler_link = no
     }
     instance link2020 : link_4 {
-        arg_source = product(unused641)
+        arg_source = product(primary_164_data)
         arg_pin = 164
         arg_group = link564
         arg_compiler_link = no
     }
-    instance link2021 : link_9 { arg_source = product(unused647) arg_pin = 165 arg_group = link565 }
+    instance link2021 : link_9 { arg_source = product(primary_165_preset) arg_pin = 165 arg_group = link565 }
     instance link2022 : link_3 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link565
         arg_compiler_link = no
     }
     instance link2023 : link_4 {
-        arg_source = product(unused645)
+        arg_source = product(primary_165_data)
         arg_pin = 165
         arg_group = link565
         arg_compiler_link = no
     }
-    instance link2024 : link_9 { arg_source = product(unused651) arg_pin = 166 arg_group = link566 }
+    instance link2024 : link_9 { arg_source = product(primary_166_preset) arg_pin = 166 arg_group = link566 }
     instance link2025 : link_3 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link566
         arg_compiler_link = no
     }
     instance link2026 : link_4 {
-        arg_source = product(unused649)
+        arg_source = product(primary_166_data)
         arg_pin = 166
         arg_group = link566
         arg_compiler_link = no
     }
-    instance link2027 : link_9 { arg_source = product(unused655) arg_pin = 167 arg_group = link567 }
+    instance link2027 : link_9 { arg_source = product(primary_167_preset) arg_pin = 167 arg_group = link567 }
     instance link2028 : link_3 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link567
         arg_compiler_link = no
     }
     instance link2029 : link_4 {
-        arg_source = product(unused653)
+        arg_source = product(primary_167_data)
         arg_pin = 167
         arg_group = link567
         arg_compiler_link = no
     }
-    instance link2030 : link_9 { arg_source = product(unused659) arg_pin = 168 arg_group = link568 }
+    instance link2030 : link_9 { arg_source = product(primary_168_preset) arg_pin = 168 arg_group = link568 }
     instance link2031 : link_3 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link568
         arg_compiler_link = no
     }
     instance link2032 : link_4 {
-        arg_source = product(unused657)
+        arg_source = product(primary_168_data)
         arg_pin = 168
         arg_group = link568
         arg_compiler_link = no
     }
-    instance link2033 : link_9 { arg_source = product(unused663) arg_pin = 169 arg_group = link569 }
+    instance link2033 : link_9 { arg_source = product(primary_169_preset) arg_pin = 169 arg_group = link569 }
     instance link2034 : link_3 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link569
         arg_compiler_link = no
     }
     instance link2035 : link_4 {
-        arg_source = product(unused661)
+        arg_source = product(primary_169_data)
         arg_pin = 169
         arg_group = link569
         arg_compiler_link = no
     }
-    instance link2036 : link_9 { arg_source = product(unused667) arg_pin = 170 arg_group = link570 }
+    instance link2036 : link_9 { arg_source = product(primary_170_preset) arg_pin = 170 arg_group = link570 }
     instance link2037 : link_3 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link570
         arg_compiler_link = no
     }
     instance link2038 : link_4 {
-        arg_source = product(unused665)
+        arg_source = product(primary_170_data)
         arg_pin = 170
         arg_group = link570
         arg_compiler_link = no
     }
-    instance link2039 : link_9 { arg_source = product(unused671) arg_pin = 183 arg_group = link571 }
+    instance link2039 : link_9 { arg_source = product(primary_183_preset) arg_pin = 183 arg_group = link571 }
     instance link2040 : link_3 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link571
         arg_compiler_link = no
     }
     instance link2041 : link_4 {
-        arg_source = product(unused669)
+        arg_source = product(primary_183_data)
         arg_pin = 183
         arg_group = link571
         arg_compiler_link = no
     }
-    instance link2042 : link_9 { arg_source = product(unused675) arg_pin = 182 arg_group = link572 }
+    instance link2042 : link_9 { arg_source = product(primary_182_preset) arg_pin = 182 arg_group = link572 }
     instance link2043 : link_3 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link572
         arg_compiler_link = no
     }
     instance link2044 : link_4 {
-        arg_source = product(unused673)
+        arg_source = product(primary_182_data)
         arg_pin = 182
         arg_group = link572
         arg_compiler_link = no
     }
-    instance link2045 : link_9 { arg_source = product(unused679) arg_pin = 181 arg_group = link573 }
+    instance link2045 : link_9 { arg_source = product(primary_181_preset) arg_pin = 181 arg_group = link573 }
     instance link2046 : link_3 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link573
         arg_compiler_link = no
     }
     instance link2047 : link_4 {
-        arg_source = product(unused677)
+        arg_source = product(primary_181_data)
         arg_pin = 181
         arg_group = link573
         arg_compiler_link = no
     }
-    instance link2048 : link_9 { arg_source = product(unused683) arg_pin = 180 arg_group = link574 }
+    instance link2048 : link_9 { arg_source = product(primary_180_preset) arg_pin = 180 arg_group = link574 }
     instance link2049 : link_3 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link574
         arg_compiler_link = no
     }
     instance link2050 : link_4 {
-        arg_source = product(unused681)
+        arg_source = product(primary_180_data)
         arg_pin = 180
         arg_group = link574
         arg_compiler_link = no
     }
-    instance link2051 : link_9 { arg_source = product(unused687) arg_pin = 179 arg_group = link575 }
+    instance link2051 : link_9 { arg_source = product(primary_179_preset) arg_pin = 179 arg_group = link575 }
     instance link2052 : link_3 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link575
         arg_compiler_link = no
     }
     instance link2053 : link_4 {
-        arg_source = product(unused685)
+        arg_source = product(primary_179_data)
         arg_pin = 179
         arg_group = link575
         arg_compiler_link = no
     }
-    instance link2054 : link_9 { arg_source = product(unused691) arg_pin = 178 arg_group = link576 }
+    instance link2054 : link_9 { arg_source = product(primary_178_preset) arg_pin = 178 arg_group = link576 }
     instance link2055 : link_3 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link576
         arg_compiler_link = no
     }
     instance link2056 : link_4 {
-        arg_source = product(unused689)
+        arg_source = product(primary_178_data)
         arg_pin = 178
         arg_group = link576
         arg_compiler_link = no
     }
-    instance link2057 : link_9 { arg_source = product(unused695) arg_pin = 177 arg_group = link577 }
+    instance link2057 : link_9 { arg_source = product(primary_177_preset) arg_pin = 177 arg_group = link577 }
     instance link2058 : link_3 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link577
         arg_compiler_link = no
     }
     instance link2059 : link_4 {
-        arg_source = product(unused693)
+        arg_source = product(primary_177_data)
         arg_pin = 177
         arg_group = link577
         arg_compiler_link = no
     }
-    instance link2060 : link_9 { arg_source = product(unused699) arg_pin = 176 arg_group = link578 }
+    instance link2060 : link_9 { arg_source = product(primary_176_preset) arg_pin = 176 arg_group = link578 }
     instance link2061 : link_3 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link578
         arg_compiler_link = no
     }
     instance link2062 : link_4 {
-        arg_source = product(unused697)
+        arg_source = product(primary_176_data)
         arg_pin = 176
         arg_group = link578
         arg_compiler_link = no
     }
-    instance link2063 : link_9 { arg_source = product(unused703) arg_pin = 175 arg_group = link579 }
+    instance link2063 : link_9 { arg_source = product(primary_175_preset) arg_pin = 175 arg_group = link579 }
     instance link2064 : link_3 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link579
         arg_compiler_link = no
     }
     instance link2065 : link_4 {
-        arg_source = product(unused701)
+        arg_source = product(primary_175_data)
         arg_pin = 175
         arg_group = link579
         arg_compiler_link = no
     }
-    instance link2066 : link_9 { arg_source = product(unused707) arg_pin = 174 arg_group = link580 }
+    instance link2066 : link_9 { arg_source = product(primary_174_preset) arg_pin = 174 arg_group = link580 }
     instance link2067 : link_3 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link580
         arg_compiler_link = no
     }
     instance link2068 : link_4 {
-        arg_source = product(unused705)
+        arg_source = product(primary_174_data)
         arg_pin = 174
         arg_group = link580
         arg_compiler_link = no
     }
-    instance link2069 : link_9 { arg_source = product(unused711) arg_pin = 173 arg_group = link581 }
+    instance link2069 : link_9 { arg_source = product(primary_173_preset) arg_pin = 173 arg_group = link581 }
     instance link2070 : link_3 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link581
         arg_compiler_link = no
     }
     instance link2071 : link_4 {
-        arg_source = product(unused709)
+        arg_source = product(primary_173_data)
         arg_pin = 173
         arg_group = link581
         arg_compiler_link = no
     }
-    instance link2072 : link_9 { arg_source = product(unused715) arg_pin = 172 arg_group = link582 }
+    instance link2072 : link_9 { arg_source = product(primary_172_preset) arg_pin = 172 arg_group = link582 }
     instance link2073 : link_3 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link582
         arg_compiler_link = no
     }
     instance link2074 : link_4 {
-        arg_source = product(unused713)
+        arg_source = product(primary_172_data)
         arg_pin = 172
         arg_group = link582
         arg_compiler_link = no
     }
-    instance link2075 : link_9 { arg_source = product(unused719) arg_pin = 171 arg_group = link583 }
+    instance link2075 : link_9 { arg_source = product(primary_171_preset) arg_pin = 171 arg_group = link583 }
     instance link2076 : link_3 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link583
         arg_compiler_link = no
     }
     instance link2077 : link_4 {
-        arg_source = product(unused717)
+        arg_source = product(primary_171_data)
         arg_pin = 171
         arg_group = link583
         arg_compiler_link = no
     }
-    instance link2078 : link_9 { arg_source = product(unused723) arg_pin = 184 arg_group = link584 }
+    instance link2078 : link_9 { arg_source = product(primary_184_preset) arg_pin = 184 arg_group = link584 }
     instance link2079 : link_3 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link584
         arg_compiler_link = no
     }
     instance link2080 : link_4 {
-        arg_source = product(unused721)
+        arg_source = product(primary_184_data)
         arg_pin = 184
         arg_group = link584
         arg_compiler_link = no
     }
-    instance link2081 : link_9 { arg_source = product(unused727) arg_pin = 185 arg_group = link585 }
+    instance link2081 : link_9 { arg_source = product(primary_185_preset) arg_pin = 185 arg_group = link585 }
     instance link2082 : link_3 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link585
         arg_compiler_link = no
     }
     instance link2083 : link_4 {
-        arg_source = product(unused725)
+        arg_source = product(primary_185_data)
         arg_pin = 185
         arg_group = link585
         arg_compiler_link = no
     }
-    instance link2084 : link_9 { arg_source = product(unused731) arg_pin = 186 arg_group = link586 }
+    instance link2084 : link_9 { arg_source = product(primary_186_preset) arg_pin = 186 arg_group = link586 }
     instance link2085 : link_3 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link586
         arg_compiler_link = no
     }
     instance link2086 : link_4 {
-        arg_source = product(unused729)
+        arg_source = product(primary_186_data)
         arg_pin = 186
         arg_group = link586
         arg_compiler_link = no
     }
-    instance link2087 : link_9 { arg_source = product(unused735) arg_pin = 187 arg_group = link587 }
+    instance link2087 : link_9 { arg_source = product(primary_187_preset) arg_pin = 187 arg_group = link587 }
     instance link2088 : link_3 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link587
         arg_compiler_link = no
     }
     instance link2089 : link_4 {
-        arg_source = product(unused733)
+        arg_source = product(primary_187_data)
         arg_pin = 187
         arg_group = link587
         arg_compiler_link = no
     }
-    instance link2090 : link_9 { arg_source = product(unused739) arg_pin = 188 arg_group = link588 }
+    instance link2090 : link_9 { arg_source = product(primary_188_preset) arg_pin = 188 arg_group = link588 }
     instance link2091 : link_3 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link588
         arg_compiler_link = no
     }
     instance link2092 : link_4 {
-        arg_source = product(unused737)
+        arg_source = product(primary_188_data)
         arg_pin = 188
         arg_group = link588
         arg_compiler_link = no
     }
-    instance link2093 : link_9 { arg_source = product(unused743) arg_pin = 189 arg_group = link589 }
+    instance link2093 : link_9 { arg_source = product(primary_189_preset) arg_pin = 189 arg_group = link589 }
     instance link2094 : link_3 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link589
         arg_compiler_link = no
     }
     instance link2095 : link_4 {
-        arg_source = product(unused741)
+        arg_source = product(primary_189_data)
         arg_pin = 189
         arg_group = link589
         arg_compiler_link = no
     }
-    instance link2096 : link_9 { arg_source = product(unused747) arg_pin = 190 arg_group = link590 }
+    instance link2096 : link_9 { arg_source = product(primary_190_preset) arg_pin = 190 arg_group = link590 }
     instance link2097 : link_3 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link590
         arg_compiler_link = no
     }
     instance link2098 : link_4 {
-        arg_source = product(unused745)
+        arg_source = product(primary_190_data)
         arg_pin = 190
         arg_group = link590
         arg_compiler_link = no
     }
-    instance link2099 : link_9 { arg_source = product(unused751) arg_pin = 191 arg_group = link591 }
+    instance link2099 : link_9 { arg_source = product(primary_191_preset) arg_pin = 191 arg_group = link591 }
     instance link2100 : link_3 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link591
         arg_compiler_link = no
     }
     instance link2101 : link_4 {
-        arg_source = product(unused749)
+        arg_source = product(primary_191_data)
         arg_pin = 191
         arg_group = link591
         arg_compiler_link = no
     }
-    instance link2102 : link_9 { arg_source = product(unused755) arg_pin = 192 arg_group = link592 }
+    instance link2102 : link_9 { arg_source = product(primary_192_preset) arg_pin = 192 arg_group = link592 }
     instance link2103 : link_3 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link592
         arg_compiler_link = no
     }
     instance link2104 : link_4 {
-        arg_source = product(unused753)
+        arg_source = product(primary_192_data)
         arg_pin = 192
         arg_group = link592
         arg_compiler_link = no
     }
-    instance link2105 : link_9 { arg_source = product(unused759) arg_pin = 193 arg_group = link593 }
+    instance link2105 : link_9 { arg_source = product(primary_193_preset) arg_pin = 193 arg_group = link593 }
     instance link2106 : link_3 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link593
         arg_compiler_link = no
     }
     instance link2107 : link_4 {
-        arg_source = product(unused757)
+        arg_source = product(primary_193_data)
         arg_pin = 193
         arg_group = link593
         arg_compiler_link = no
     }
-    instance link2108 : link_9 { arg_source = product(unused763) arg_pin = 194 arg_group = link594 }
+    instance link2108 : link_9 { arg_source = product(primary_194_preset) arg_pin = 194 arg_group = link594 }
     instance link2109 : link_3 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link594
         arg_compiler_link = no
     }
     instance link2110 : link_4 {
-        arg_source = product(unused761)
+        arg_source = product(primary_194_data)
         arg_pin = 194
         arg_group = link594
         arg_compiler_link = no
     }
-    instance link2111 : link_9 { arg_source = product(unused767) arg_pin = 195 arg_group = link595 }
+    instance link2111 : link_9 { arg_source = product(primary_195_preset) arg_pin = 195 arg_group = link595 }
     instance link2112 : link_3 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link595
         arg_compiler_link = no
     }
     instance link2113 : link_4 {
-        arg_source = product(unused765)
+        arg_source = product(primary_195_data)
         arg_pin = 195
         arg_group = link595
         arg_compiler_link = no
     }
-    instance link2114 : link_9 { arg_source = product(unused771) arg_pin = 196 arg_group = link596 }
+    instance link2114 : link_9 { arg_source = product(primary_196_preset) arg_pin = 196 arg_group = link596 }
     instance link2115 : link_3 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link596
         arg_compiler_link = no
     }
     instance link2116 : link_4 {
-        arg_source = product(unused769)
+        arg_source = product(primary_196_data)
         arg_pin = 196
         arg_group = link596
         arg_compiler_link = no

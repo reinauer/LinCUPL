@@ -17,7 +17,7 @@ from devlang import binary, catalog
 from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
-from devatv5000 import check_buried_records
+from devatv5000 import check_atv5000_records
 from devv8 import NAMES, descriptions
 
 
@@ -81,7 +81,7 @@ def main():
         if name in models:
             check_metadata(entry['image'], models[name], expected[name]['image'])
         elif name == 'v5000':
-            check_buried_records(entry['image'], expected[name]['image'])
+            check_atv5000_records(entry['image'], expected[name]['image'])
         else:
             assert entry['image'] == expected[name]['image'], name
     chosen = ['v750c', 'v2500clcc', 'g22v10i', 'g16v8ma', 'p16l8']
@@ -266,7 +266,7 @@ def main():
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
     print('PASS: 77 default hardware interfaces, 582 unchanged interfaces, '
-          'completed ATV5000 buried cells, metadata and selection checks')
+          'completed ATV5000 internal nodes, metadata and selection checks')
 
 
 if __name__ == '__main__':
