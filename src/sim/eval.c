@@ -239,8 +239,12 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     g_node_level[sym] = (uint8_t)value;
     for (int alias = c->register_alias; alias != 0; alias = g_cells[alias].register_alias) {
         /* Aliases tap Q before the output inverter and enable buffer. */
-        g_node_level[alias] = g_sig_out[alias] = g_sig_value[alias] = (uint8_t)value;
-        set_input_value(value, alias);
+        int feedback = value;
+        if (!g_vsima && rd32(dev_header() + 0x15) == 163164 &&
+            (g_syms[alias].flags & 0x10)) feedback = invert(feedback);
+        g_node_level[alias] = (uint8_t)value;
+        g_sig_out[alias] = g_sig_value[alias] = (uint8_t)feedback;
+        set_input_value(feedback, alias);
     }
     if (g_vsima && dev_header()[0x12] == 10 && c->node_type == 0x1b && c->true_out == 0) {
         out = invert(value);

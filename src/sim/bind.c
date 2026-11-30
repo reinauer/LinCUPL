@@ -834,16 +834,18 @@ sym_t *find_symbol(const char *name)
     return g_vsima ? find_symbol_vsima(name) : find_symbol_csima(name);
 }
 
-/* ATF750 output registers also have numbered buried aliases. An ABS
+/* ATF750 and ATV5000 output registers have numbered buried aliases. An ABS
  * reference to one of these aliases is a separate input symbol, without
- * an equation of its own. The shared register is identified by its sum
- * and function records, independently of names and package pin numbers. */
+ * an equation of its own. Match the shared register by its product array
+ * or feedback line, independently of names and package pin numbers. */
 static void bind_register_aliases(void)
 {
     for (int i = 0; i < g_nsyms; i++) {
         g_cells[i].register_alias = 0;
     }
-    if (g_vsima || (g_options & OPT_FUSEMAP) || strncasecmp(g_device_name, "v750", 4) != 0) {
+    int v5000 = rd32(dev_header() + 0x15) == 163164;
+    if (g_vsima || (g_options & OPT_FUSEMAP) ||
+        (!v5000 && strncasecmp(g_device_name, "v750", 4) != 0)) {
         return;
     }
     int npins = dev_header()[8];
@@ -856,6 +858,23 @@ static void bind_register_aliases(void)
             const sym_t *alias = &g_syms[j];
             if (alias->pin <= npins || alias->pin_rec < 0 ||
                 (alias->flags & 0xc0) != 0x80 || dev_pin(alias->pin_rec)[4] != 0) {
+                continue;
+            }
+            if (v5000) {
+                /* ATV5000 aliases share a register input-line resource
+                 * with the physical output, not its product array. */
+                const uint8_t *input = dev_pin(alias->pin_rec);
+                if (input[PIN_KIND] != 23) continue;
+                for (int p = 0; p < dev_section_count(DEV_SEC_PINS); p++) {
+                    const uint8_t *pin = dev_pin(p);
+                    if (rd16(pin + 2) == c->number && pin[4] == 0 &&
+                        pin[PIN_KIND] == 23 && pin[6] == c->node_type &&
+                        rd16(pin) == rd16(input)) {
+                        g_cells[j].register_alias = c->register_alias;
+                        c->register_alias = j;
+                        break;
+                    }
+                }
                 continue;
             }
             for (int n = 0; n < dev_section_count(DEV_SEC_NODES); n++) {
