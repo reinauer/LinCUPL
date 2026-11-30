@@ -12,9 +12,11 @@
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 77 entries in place. The other 583 images, lookup order and
-directory flags are unchanged, including interfaces expressed with reusable
-templates. Registration files in `devices/interfaces` select these sources. It needs no binary device library or target executable, including
+models replace 77 entries in place. Of the other 583 interfaces, 582 retain
+identical images; ATV5000 adds the missing buried-cell records described
+below. Lookup order and directory flags are unchanged. Registration files
+in `devices/interfaces` select the reusable interface sources. The build
+needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
 
@@ -45,7 +47,8 @@ entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
 preserve the archival images, including discrepancies between pin annotations,
-workspace capacities and physical counts; they do not silently repair them.
+workspace capacities and physical counts, except for the reviewed ATV5000
+additions below.
 
 PROM descriptions cover all fourteen address/data-width combinations. Their
 address inputs, data outputs, enable connections, programmer options and
@@ -53,8 +56,9 @@ inactive operands are retained exactly. The fixed value 131072 in inactive
 fuse-address fields is retained rather than treated as a physical fuse.
 
 Every interface source compiles independently. `devinterfaces` checks all
-members of each converted group, every image byte, directory order and flags,
-subset selection, and native-reader output against the archival descriptions.
+members of each converted group, every retained image byte, reviewed additions,
+directory order and flags, subset selection, and native-reader output
+against the archival descriptions.
 These checks establish compiler-interface compatibility; they do not establish
 silicon-level correctness or add an unsupported fitter/simulator architecture.
 
@@ -70,6 +74,24 @@ on pin 26 to join the global output-enable group through its D array (3),
 rather than the combinational OE array (1). This makes the registered output
 follow pin 15 like the other nine cells. Archival descriptions retain the
 stored connection; the correction applies when tools load the device.
+
+## ATV5000 buried cells
+
+The default `v5000` interface completes all 24 buried cells. Its catalog
+node table ended after the data records for node 85: that node lacked
+clock, asynchronous preset and reset records, and nodes 81–84 and 87–92
+lacked all function/product records. The pin and connection tables already
+assigned their resources. In particular, compiling a register on node 85
+could leave its clock product disabled.
+
+Add the missing 43 product groups using the same D/T, clock-enable,
+reset/preset and combinational-feedback descriptions as the existing cells.
+The regional data banks and universal control banks follow the same layout
+in all four quadrants. Existing records, identifiers, connection groups and
+archival descriptions are retained. Comparison tests allow exactly the 117
+new node records and check every other byte. Regressions check all 24 cells
+in D and T modes, physical fuse addresses, clock gating, asynchronous
+controls and simulation traces with deliberately wrong vectors.
 
 ## Storage and comparison rules
 
