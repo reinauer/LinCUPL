@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """PAL18V8 macrocell, feedback and register controls from raw and compiled maps."""
 import itertools
+import json
 import os
 from pathlib import Path
 import re
@@ -148,6 +149,15 @@ def main():
             write_map(work / 'test.jed', bits)
             args = ['--sequential'] if registered else []
             assert 'Equivalent:' in run('jedcompare', [*args, 'test.jed', 'test.jed'], work)
+            # Trailing metadata is visible to inspection, but has no
+            # decoded logic. Do not assume a signature character order.
+            for pattern in ([1] * 72, [0, 1] * 36):
+                metadata = bits.copy()
+                metadata[2680:] = pattern
+                write_map(work / 'metadata.jed', metadata)
+                report = run('jedinspect', ['--json', '--diff', 'metadata.jed', 'test.jed'], work, 1)
+                assert json.loads(report)['comparison']['count'] == sum(pattern), report
+                assert 'Equivalent:' in run('jedcompare', [*args, 'test.jed', 'metadata.jed'], work)
             bits[2664] ^= 1
             write_map(work / 'other.jed', bits)
             assert 'Not equivalent' in run('jedcompare', [*args, 'test.jed', 'other.jed'], work, 1)

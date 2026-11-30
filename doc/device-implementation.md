@@ -84,6 +84,17 @@ TICPAL18V8 macrocell table in the
 This permits ordinary input-pin configuration to replace the compiler's
 special case for input-only macrocells. The archival images are retained.
 
+TI specifies a 72-bit electronic signature word for the TICPAL18V8 in
+[data sheet D3087, page 2-269](https://datasheet.datasheetarchive.com/originals/scans/Scans-001/Scans-0022965.pdf).
+The catalog's 36-by-74 array and sixteen selector bits occupy addresses
+0 through 2679; its 2752-bit map leaves 72 trailing bits. This supports
+identifying their purpose as signature storage, but does not establish
+the JEDEC address or character/bit ordering independently. Both source
+descriptions retain zero signature length, so compilation does not write
+text into that range. The decoder excludes it from logic; inspection
+still compares every bit. Signature emission awaits verified encoding
+information.
+
 ## ATV5000 internal nodes
 
 The default `v5000` interface completes all 24 buried cells. Its catalog

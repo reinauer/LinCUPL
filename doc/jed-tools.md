@@ -133,9 +133,16 @@ Current proof scope:
 The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
 the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
 Fuse addresses come from the catalog's array and macrocell records; its
-2752-fuse map is distinct from the PEEL18CV8 (`p18cv8`) map. The final
-72 fuses have no modeled function. This validates logical behavior,
-not a device programming algorithm or the meaning of those remaining bits.
+2752-fuse map is distinct from the PEEL18CV8 (`p18cv8`) map. TI also
+specifies a 72-bit electronic signature word in the
+[TICPAL18V8 data sheet, page 2-269](https://datasheet.datasheetarchive.com/originals/scans/Scans-001/Scans-0022965.pdf).
+The catalog's array and selector fields occupy bits 0 through 2679,
+leaving exactly 72 bits. This is consistent with signature storage, but
+the data sheet does not establish its JEDEC address or bit order.
+The compiler retains the catalog's disabled signature metadata.
+`jedinspect --diff` includes all trailing bits; logical simulation and
+equivalence ignore them. This is not validation of a device programming
+algorithm or signature encoding.
 
 ### Sequential equivalence
 

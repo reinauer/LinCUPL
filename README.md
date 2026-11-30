@@ -197,8 +197,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
 - PAL18V8 (`p18v8`) maps use the catalog's 2752-fuse layout. The decoder
   includes programmable output polarity, register or pad feedback,
   asynchronous reset and synchronous preset. Registers and feedback
-  support sequential comparison with raw-Q preloads. The final 72 fuses
-  have no modeled function; programming and timing are not simulated.
+  support sequential comparison with raw-Q preloads. TI documents a
+  72-bit signature word, consistent with the map's trailing 72 bits.
+  Their encoding remains unverified; the compiler does not emit a
+  signature and the simulator excludes them from logic. Programming and timing
+  are not simulated.
 - PLC18V8Z (`f18v8z`, `f18v8zd`, `f18v8zs`) maps have 2689 fuses.
   All four macrocell modes, programmable polarity, raw-Q feedback,
   asynchronous reset and synchronous preset are decoded. Pins 1 and 11
