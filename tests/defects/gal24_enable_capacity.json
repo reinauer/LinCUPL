@@ -1,0 +1,265 @@
+{
+  "device": "g24v10ms",
+  "variants": [
+    {
+      "label": "pin 26 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 26=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 26 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 26=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 26 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 26=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 26 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 26=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 25 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 25=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 25 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 25=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 25 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 25=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 25 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 25=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 24 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 24=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 24 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 24=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 24 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 24=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 24 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 24=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 23 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 23=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 23 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 23=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 23 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 23=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 23 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 23=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 22 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 22=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 22 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 22=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 22 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 22=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 22 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 22=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 20 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 20=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 20 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 20=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 20 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 20=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 20 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 20=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 19 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 19=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 19 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 19=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 19 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 19=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 19 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 19=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 18 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 18=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 18 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 18=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 18 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 18=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 18 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 18=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 17 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 17=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 17 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 17=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 17 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 17=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 17 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 17=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 16 q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 16=q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 16 q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 16=q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    },
+    {
+      "label": "pin 16 !q rejects two OE terms",
+      "source": "pin 2=a;pin 3=b;pin 16=!q;q=b;q.oe=a#b;\n",
+      "diagnostic": "excessive number of product terms:.*q\\.oe"
+    },
+    {
+      "label": "pin 16 !q accepts one OE term",
+      "source": "pin 2=a;pin 3=b;pin 16=!q;q=b;q.oe=a;\n",
+      "vectors": "ORDER:a,b,q;\nVECTORS:\n00Z\n01Z\n10L\n11H\n",
+      "simulate": [
+        "abs"
+      ]
+    }
+  ]
+}

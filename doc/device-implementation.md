@@ -138,6 +138,13 @@ headers, section capacities, stored pointers and image layout follow the
 storage rules above. The native reader applies its existing repairs to both
 reference and catalog-compiled images, and tests compare those results too.
 
+For `g24v10ms`, pin 19's combinational enable array is limited to its
+single product row at fuse 2304. Its stored count of eight incorrectly
+includes the seven data rows. The reader corrects the enable count while
+preserving the registered data array's eight rows and the archival record.
+Designs needing more than one enable product term are rejected before
+those terms can overlap the data equation.
+
 For `g16v8hslcc`, the reader corrects the simple-mode unlatched input
 from pin 20 to pin 12 when its matching `.lq` record confirms the route.
 Both use line 16, columns 30/31 and selector fuse 2209; pin 20 is ground.

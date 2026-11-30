@@ -219,6 +219,19 @@ static void correct_gal24v10_rows(uint8_t *image, size_t size)
         if (rd16(n + 2) == 19 && n[4] == 14 && rd32(n + 10) == 2452) {
             wr32(n + 10, 2352);
         }
+        /* Its enable array contains only the first row. Treating all
+         * eight rows as OE can overwrite data with extra enable terms. */
+        if (rd16(n + 2) == 19 && n[4] == 14 && rd32(n + 10) == 2304 &&
+            rd16(n + 31) == 8) {
+            for (unsigned j = 0; j < count; j++) {
+                const uint8_t *enable = nodes + j * NODE_SIZE;
+                if (enable[4] == 2 && rd16(enable) == rd16(n) &&
+                    rd16(enable + 2) == 19) {
+                    wr16(n + 31, 1);
+                    break;
+                }
+            }
+        }
         /* The combinational array loses one data row to output enable.
          * Registered arrays on the same pin retain all eight rows. */
         if (n[4] == 14 && rd16(n + 2) >= 16 && rd16(n + 2) <= 19 &&
