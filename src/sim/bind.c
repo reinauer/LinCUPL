@@ -1130,6 +1130,11 @@ static void init_input_latch(int sym)
     if (!g_vsima && s[10] >= 0 && s[10] == v8h_latch_enable(sym)) {
         s[11] |= SIM_CONTROL_PAD;
     }
+    /* ATV5000 input latches close on the regional clock rising edge. */
+    if (!g_vsima && rd32(dev_header() + 0x15) == 163164) {
+        s[11] = ROLE_CLOCK_INV | SIM_CONTROL_PAD;
+        mark_clock(s[10]);
+    }
     s[8] = find_related(sym, ROLE_SR);
     s[6] = find_related(sym, ROLE_AR);
     s[9] = find_related(sym, ROLE_SP);
@@ -1604,6 +1609,10 @@ static void init_io_latch(int sym)
     bind_latch_enable(sym, 0x2c, &s[9], &s[10]);
     if (s[9] >= 0 && s[9] == v8h_latch_enable(sym)) {
         s[10] |= SIM_CONTROL_PAD;
+    }
+    if (rd32(dev_header() + 0x15) == 163164) {
+        s[10] = ROLE_CLOCK_INV | SIM_CONTROL_PAD;
+        mark_clock(s[9]);
     }
     if (s[6] < 0) {
         s[6] = find_related(sym, ROLE_AP_ALT);
