@@ -14,8 +14,8 @@ from devlang import binary, catalog
 from defects import fuses
 
 
-def check_buried_records(actual, original):
-    """Allow exactly the missing buried records; preserve all existing bytes."""
+def check_atv5000_records(actual, original):
+    """Allow reviewed internal-node additions; preserve all existing bytes."""
     sections = catalog.records(original)
     template = [r for r in sections[7] if 469 <= struct.unpack_from('<H', r)[0] <= 472]
     assert len(template) == 11
@@ -39,6 +39,45 @@ def check_buried_records(actual, original):
             struct.pack_into('<I', row, 10, first)
             sections[7].append(row)
     assert len(sections[7]) == 1616
+    for mc in range(52):
+        q, j = divmod(mc, 13)
+        pin = 145 + q * 13 + (j if q % 2 else 12 - j)
+        for source in template:
+            if source[4] == 0:
+                continue
+            row = bytearray(source)
+            slot = struct.unpack_from('<H', row)[0] - 469
+            struct.pack_into('<H', row, 0, 565 + mc * 4 + slot)
+            if row[4] == 14:
+                struct.pack_into('<I', row, 10, mc * 1840 + [552, 0, 368, 184][slot])
+                if slot == 0:
+                    struct.pack_into('<H', row, 31, 4)
+            else:
+                struct.pack_into('<H', row, 2, pin)
+                if row[4] in (1, 27):
+                    struct.pack_into('<I', row, 10, 162625 + mc * 9)
+                elif row[4] in (15, 31):
+                    struct.pack_into('<I', row, 10, 162626 + mc * 9)
+            sections[7].append(row)
+    assert len(sections[7]) == 2136
+    for mc in range(52):
+        q, j = divmod(mc, 13)
+        pin = 197 + q * 13 + (j if q % 2 else 12 - j)
+        for source in template:
+            if struct.unpack_from('<H', source)[0] != 469 or source[4] not in (0, 14):
+                continue
+            row = bytearray(source)
+            struct.pack_into('<H', row, 0, 773 + mc)
+            if row[4] == 14:
+                struct.pack_into('<I', row, 10, mc * 1840 + 736)
+            else:
+                struct.pack_into('<H', row, 2, pin)
+                struct.pack_into('<H', row, 7, 0)
+                struct.pack_into('<I', row, 10, 131072)
+                row[26] = row[27] = 0
+            sections[7].append(row)
+    assert len(sections[7]) == 2240
+    assert sorted(struct.unpack_from('<H', r)[0] for r in sections[7] if r[4] == 14) == list(range(1, 825))
     assert actual == binary.image(sections), 'unexpected ATV5000 catalog change'
 
 

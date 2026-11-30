@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import catalog
-from devatv5000 import check_buried_records
+from devatv5000 import check_atv5000_records
 
 
 def category(image):
@@ -41,7 +41,7 @@ def main():
             name = entry['name']
             assert name not in found and name not in hardware, name
             if name == 'v5000':
-                check_buried_records(entry['image'], originals[name]['image'])
+                check_atv5000_records(entry['image'], originals[name]['image'])
             else:
                 assert entry['image'] == originals[name]['image'], name
             found[name] = entry
@@ -79,7 +79,7 @@ def main():
                     assert p.returncode == 0, (name, p.stdout, p.stderr)
                     outputs.append(output.read_bytes())
                 if name == 'v5000':
-                    check_buried_records(outputs[1], outputs[0])
+                    check_atv5000_records(outputs[1], outputs[0])
                 else:
                     assert outputs[0] == outputs[1], name
     print(f'PASS: {len(found)} registered interfaces, standalone compilation, default selection and native readers')
