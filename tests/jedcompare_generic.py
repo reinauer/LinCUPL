@@ -97,6 +97,7 @@ def main():
             families += [(mode, (1, 2, 23, 13)), (mode + 'lcc', (2, 3, 27, 16))]
         families.append(('g26cv12', (1, 2, 27, 0)))
         families.append(('f18v8zd', (1, 2, 12, 11)))
+        families.append(('p18v8', (1, 2, 19, 0)))
 
         for device, pins in families:
             left = compile_map(device, pins, 'd', 'q.d=a;')
@@ -121,7 +122,7 @@ def main():
 
         # D and T histories agree on the first edge from zero, then diverge
         # on a later edge. Check a stateful counterexample for each family.
-        for device, pins in [families[i] for i in (0, 1, 3, 9, 21, len(families)-1)]:
+        for device, pins in [families[i] for i in (0, 1, 3, 9, 21, len(families)-2, len(families)-1)]:
             left = root / f'{device}-d/test.jed'
             right = compile_map(device, pins, 'toggle', 'q.d=q $ a;')
             initial = raw_zero(device)
@@ -133,6 +134,7 @@ def main():
             assert len(sequence) == 4, text
 
         for device, pins, reset, other in [
+            ('p18v8', (1, 2, 19, 0), 3, 18),
             ('g22v10', (1, 2, 23, 0), 3, 22),
             ('g26cv12', (1, 2, 27, 0), 3, 26),
             ('v750c', (1, 2, 23, 0), 3, 22),
@@ -163,7 +165,7 @@ def main():
                 assert values[0][-1] != values[1][-1], (device, text, values)
                 assert f'P{pins[2]} is {values[0][-1]} versus {values[1][-1]}' in text
 
-            if device.startswith('g'):
+            if not device.startswith('v'):
                 continue
             # Masking physical feedback with OE gives the same result as
             # masking raw Q: disabled, floating feedback cannot leak through.

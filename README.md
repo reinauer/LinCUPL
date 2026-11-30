@@ -114,7 +114,7 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
+PALCE16V8HD, PAL18V8, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
 files read back from a part or written by another compiler.
 
 ```sh
@@ -194,6 +194,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   simulated. ATF1502BE, ATF1504BE and ATF1508BE maps use their distinct
   16814/34198/74146-fuse layouts, including per-pin termination and native
   ATF1504BE/1508BE toggle storage.
+- PAL18V8 (`p18v8`) maps use the catalog's 2752-fuse layout. The decoder
+  includes programmable output polarity, register or pad feedback,
+  asynchronous reset and synchronous preset. Registers and feedback
+  support sequential comparison with raw-Q preloads. The final 72 fuses
+  have no modeled function; programming and timing are not simulated.
 - PLC18V8Z (`f18v8z`, `f18v8zd`, `f18v8zs`) maps have 2689 fuses.
   All four macrocell modes, programmable polarity, raw-Q feedback,
   asynchronous reset and synchronous preset are decoded. Pins 1 and 11

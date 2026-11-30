@@ -104,6 +104,7 @@ static const struct {
     const char *device;
     uint32_t ptd_fuse;
 } k_families[] = {
+    { 2752, 0, "p18v8", 0 },
     { 2689, 0, "f18v8zd", 0 },
     { 2696, 0, "p18cv8", 0 },
     { 4088, 0, "p20cg10", 0 },

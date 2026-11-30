@@ -603,6 +603,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_peel.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_peel PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_pal18
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal18.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal18 PROPERTIES TIMEOUT 300)
     add_test(NAME csim_pal26
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal26.py"
                 "$<TARGET_FILE_DIR:cupl>")

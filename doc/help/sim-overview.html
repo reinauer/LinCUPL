@@ -68,7 +68,7 @@ csim ends with exit status 1 when a vector fails.</p>
 <h2 id="jedec">Simulating a JEDEC file</h2>
 <p><tt>csim -f</tt> takes the design from the fuse map in
 <i>name</i><tt>.jed</tt> instead of the absolute file.  It is meant for a
-GAL16V8, GAL20V8, PALCE16V8HD, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
+GAL16V8, GAL20V8, PALCE16V8HD, PAL18V8, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
 back from a part, or one written by another compiler.  The vectors come
 from <i>name</i><tt>.si</tt> as usual.</p>
 <pre class="shell">csim -lf u12              # u12.jed and u12.si: listing u12.so, waveforms u12.wo
@@ -173,6 +173,11 @@ Normal inputs are restored on release; clock changes are evaluated from
 the last active clock level. This is a logical transition model without
 the device's power-down entry, recovery or clock setup/hold timing.
 An indeterminate PD input can make retained state indeterminate.</li>
+<li><b>PAL18V8.</b> The <tt>p18v8</tt> interface uses the catalog's 2752-fuse
+layout. Output polarity, register or pad feedback, asynchronous reset and
+synchronous preset are decoded. Registers and feedback support sequential
+comparison and raw-Q preloads. The final 72 fuses have no modeled function;
+programming and timing are not simulated.</li>
 <li><b>PLC18V8Z.</b> The <tt>f18v8z</tt>, <tt>f18v8zd</tt> and
 <tt>f18v8zs</tt> interfaces use 2689 fuses. All four macrocell modes,
 polarity, register feedback, reset and preset are decoded. Pins 1 and 11
