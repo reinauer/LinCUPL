@@ -117,6 +117,9 @@ Current proof scope:
   The decoder reads all four macrocell modes independently of the selected
   compiler view. Register reset/preset, global clock/enable selection and
   feedback are included; use sequential mode for registers or feedback.
+- PAL18V8 (`p18v8`) maps with 2752 fuses. Output polarity, register or
+  pad feedback, asynchronous reset and synchronous preset are decoded.
+  Registers and feedback use sequential mode, including raw-Q preloads.
 - PEEL18CV8, PEEL20CG10, PEEL22CV10Z and the `p22cv10lcc` catalog map.
   Registers, hidden register feedback and physical output feedback use
   sequential mode. Hidden storage is listed by `--list-state` and accepts
@@ -127,10 +130,12 @@ Current proof scope:
   maps with buried registers. Invalid active routing configurations are
   rejected.
 
-The legacy `p18v8` catalog interface is not decoded. Its 2752-fuse map is
-distinct from `p18cv8`, and its stored feedback selectors point beyond
-the declared fuse count. A verified selector layout is needed before
-JEDEC simulation can support that interface.
+The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
+the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
+Fuse addresses come from the catalog's array and macrocell records; its
+2752-fuse map is distinct from the PEEL18CV8 (`p18cv8`) map. The final
+72 fuses have no modeled function. This validates logical behavior,
+not a device programming algorithm or the meaning of those remaining bits.
 
 ### Sequential equivalence
 
@@ -139,7 +144,7 @@ jedcompare --sequential left.jed right.jed
 jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed right.jed
 ```
 
-Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL26V12,
+Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL18V8, PAL26V12,
 PLC18V8Z, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
