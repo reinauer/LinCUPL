@@ -1032,6 +1032,35 @@ int eval_io_d(int sym, int pass)
 int eval_io_latch(int sym, int pass)
 {
     check_pin_type(sym, 0x34, 0x407, VTEXT("iol", "iol feedback evaluation"));
+    if (!g_vsima && rd32(dev_header() + 0x15) == 163164) {
+        const int *s = g_cells[sym].pin_state->s;
+        int source = s[0];
+        const cell_t *cell = &g_cells[source];
+        int pad = g_sig_out[source];
+        /* The feedback latch samples the physical pad, independently of
+         * the flip-flop that continues to drive the output buffer. */
+        if (cell->node_state && (cell->node_type == 1 || cell->node_type == 0x1b)) {
+            const int *n = cell->node_state->s;
+            int value = g_reg_state[n[1]];
+            if (!cell->true_out) value = invert(value);
+            pad = buffer_output(source, value, n[2], n[3], n[4]);
+        }
+        int value = pad == LV_HIGHZ ? vector_level_of_pin(sym, cell->number) : pad;
+        if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
+        if (pass != 0) {
+            int enable = s[9] < 0 ? LV_UNKNOWN : g_vec_level[s[9]];
+            if (enable == LV_LOW) g_reg_state[sym] = (uint8_t)value;
+            else if (enable != LV_HIGH && g_reg_state[sym] != value)
+                g_reg_state[sym] = LV_UNKNOWN;
+        }
+        value = g_reg_state[sym];
+        /* ABS equations use declaration polarity; fuse arrays use pads. */
+        if (!(g_options & OPT_FUSEMAP) && (g_syms[sym].flags & 0x10))
+            value = invert(value);
+        set_input_value(value, sym);
+        g_sig_out[sym] = (uint8_t)pad;
+        return 0;
+    }
     if (!g_vsima && rd32(dev_header() + 0x15) == 2226) {
         const int *s = g_cells[sym].pin_state->s;
         int source = s[0];
