@@ -541,6 +541,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf750_alias.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_atf750_alias PROPERTIES TIMEOUT 180)
+    add_test(NAME peel18_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/peel18_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(peel18_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_gal20x_powerup
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal20x_powerup.py"
                 "$<TARGET_FILE_DIR:cupl>")

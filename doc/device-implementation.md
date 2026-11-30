@@ -145,6 +145,11 @@ preserving the registered data array's eight rows and the archival record.
 Designs needing more than one enable product term are rejected before
 those terms can overlap the data equation.
 
+For `p18cv8`, register feedback uses Q-bar before the output multiplexer.
+The reader sets the register inversion flag from the selected output
+polarity so both plain feedback and `.dfb` emit the correct array column.
+Combinational records and stored library images are unchanged.
+
 The GAL20XV10 input and feedback interfaces select simulation polarity mode 2
 when loaded. Their programmable XOR is before D and their output buffer
 inverts Q, so every registered output starts high after Q resets to zero.
