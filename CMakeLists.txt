@@ -541,6 +541,11 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf750_alias.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_atf750_alias PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_gal20x
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal20x.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_gal20x PROPERTIES TIMEOUT 120)
+
     add_test(NAME csim_feedback_order
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_feedback_order.py"
             "$<TARGET_FILE_DIR:csim>")

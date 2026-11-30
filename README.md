@@ -152,6 +152,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   of the output buffer. `jedcompare` uses the same decoder; active input
   latches require sequential analysis and can leave the initial state
   indeterminate.
+- GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
+  input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
+  and term/global output enables are decoded. These maps work with
+  `csim -f` and combinational or sequential `jedcompare`.
 - ATF750 maps have 14394, 14435 or 14504 fuses; ATF2500 maps have
   71648, 71745 or 71816. Their QP28 or QP44 field selects the PLCC
   package. C-revision feedback and pin-keeper option bits select the

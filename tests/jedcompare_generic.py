@@ -56,7 +56,7 @@ def main():
         def raw_zero(device):
             # The V8 registered output path inverts stored Q. The positive
             # output equations below therefore store one for a low pin.
-            return int(device.startswith(('g16v8', 'g20v8')))
+            return int(device.startswith(('g16v8', 'g20v8', 'g20xv10')))
 
         def compare(left, right, left_preload, right_preload, code=0):
             return run('jedcompare', ['--sequential', '--preload-left', left_preload,
@@ -91,6 +91,9 @@ def main():
             families += [(family, (1, 2, 23, 0)), (family + 'lcc', (2, 3, 27, 0))]
         for family in ('v2500', 'v2500b', 'v2500c', 'v2500cppk'):
             families += [(family, (1, 2, 4, 0)), (family + 'lcc', (1, 2, 5, 0))]
+
+        for mode in ('g20xv10', 'g20xv10i', 'g20xv10f'):
+            families += [(mode, (1, 2, 23, 13)), (mode + 'lcc', (2, 3, 27, 16))]
 
         for device, pins in families:
             left = compile_map(device, pins, 'd', 'q.d=a;')
