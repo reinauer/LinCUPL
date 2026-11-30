@@ -81,6 +81,11 @@ and electrical polarity come from the fuse map and library alone.
 
 Current proof scope:
 
+- ATV5000 maps, including the four regional buses, universal feedback,
+  shared sums, all 128 D/T registers, asynchronous controls and input
+  latches. Unused storage is excluded from the decoded circuit so pure
+  combinational maps support exhaustive truth-table comparison; use
+  `--sequential` for retained registers, latches or output feedback.
 - Simple combinational PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and PAL16L2/H2
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or

@@ -655,7 +655,8 @@ static void bad_test_value(const order_t *o, int index)
  * levels remain physical; only the equation input plane needs conversion. */
 static void set_vector_input_value(int value, int sym)
 {
-    if (strcmp(g_device_name, "v5000") == 0 && (g_syms[sym].flags & 0x10)) {
+    if (strcmp(g_device_name, "v5000") == 0 && !(g_options & OPT_FUSEMAP) &&
+        (g_syms[sym].flags & 0x10)) {
         value = k_invert_level[value & 7];
     }
     set_input_value(value, sym);
@@ -847,7 +848,8 @@ static int drive_clocks(int phase)
         const sym_t *s = &g_syms[sym];
         int kind;
         int value = o->value;
-        if ((strcmp(g_device_name, "v5000") == 0 || jed150x_active()) && !o->positive) {
+        if (((strcmp(g_device_name, "v5000") == 0 && !(g_options & OPT_FUSEMAP)) ||
+             jed150x_active()) && !o->positive) {
             if (value == T_VAL_C) value = T_VAL_K;
             else if (value == T_VAL_K) value = T_VAL_C;
         }

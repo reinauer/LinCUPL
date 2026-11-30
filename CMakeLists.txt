@@ -79,6 +79,7 @@ set(LINCUPL_PHASE_SOURCES
     src/cupl/fusemap.c
     src/cupl/abs.c
     src/cupl/atv5000.c
+    src/shared/atv5000.c
     src/cupl/prom.c
     src/cupl/doc.c
     src/cupl/jedec.c
@@ -595,6 +596,11 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal26.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_gal26 PROPERTIES TIMEOUT 120)
+
+    add_test(NAME csim_atv5000
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atv5000.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_atv5000 PROPERTIES TIMEOUT 1800)
 
     add_test(NAME csim_750_feedback
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_750_feedback.py"

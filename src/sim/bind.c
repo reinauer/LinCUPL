@@ -1927,7 +1927,7 @@ void bind_cells(void)
                 c->true_out = (int16_t)node_kind_default(node[5]);
                 c->true_fb = (node[6] == 0) ? 1 : 0;
             }
-            if (strcmp(g_device_name, "v5000") == 0) {
+            if (strcmp(g_device_name, "v5000") == 0 && !(g_options & OPT_FUSEMAP)) {
                 /* Its ABS terms read logical variables. Convert the
                  * driven level using the declaration, not the polarity
                  * of the equation or selected register function. */
