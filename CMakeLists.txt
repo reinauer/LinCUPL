@@ -542,6 +542,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atv5000_latch.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_atv5000_latch PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_atv5000_latch_startup
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atv5000_latch_startup.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_atv5000_latch_startup PROPERTIES TIMEOUT 300)
     add_test(NAME csim_atv5000_latched_output
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atv5000_latched_output.py"
                 "$<TARGET_FILE_DIR:cupl>")

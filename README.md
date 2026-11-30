@@ -170,6 +170,8 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   registers per I/O cell, buried registers, D/T selection, output polarity
   and enable, product/regional clocks, asynchronous reset/preset and input
   latches. Latches are transparent while the quadrant's latch clock is low.
+  Latch startup is modeled as unknown until sampled; the documentation
+  specifies register power-up reset without establishing a latch value.
 - ATF750 maps have 14394, 14435 or 14504 fuses; ATF2500 maps have
   71648, 71745 or 71816. Their QP28 or QP44 field selects the PLCC
   package. C-revision feedback and pin-keeper option bits select the

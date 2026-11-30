@@ -209,7 +209,9 @@ def main():
             write(work,bits)
             simulate(work,f'P{LCLOCKS[mc//13]},P{PINS[mc]},P{PINS[other]}',
                 ['00L','01H','11H','10H','00L','10L','11L','01H'])
-            if mc%13==0:run('jedcompare',['--sequential','test.jed','test.jed'],work)
+            if mc%13==0:
+                out=run('jedcompare',['--sequential','test.jed','test.jed'],work,2)
+                assert 'indeterminate' in out,out
             data=2 if LCLOCKS[mc//13]!=2 else 32
             row(bits,mc*1840+1288)
             row(bits,95680+mc*800+240,80,INPUTS[data]);write(work,bits)

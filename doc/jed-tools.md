@@ -86,6 +86,10 @@ Current proof scope:
   latches. Unused storage is excluded from the decoded circuit so pure
   combinational maps support exhaustive truth-table comparison; use
   `--sequential` for retained registers, latches or output feedback.
+  Initial latch values are conservatively unknown because the specified
+  register power-up reset does not establish a latch reset value. A
+  reachable output that still depends on that value makes the comparison
+  inconclusive.
 - Simple combinational PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and PAL16L2/H2
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or
