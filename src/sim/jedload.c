@@ -212,7 +212,7 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
-    int fixed_pal;             /* PAL16/20L8 and R4/R6/R8, without mode fuses */
+    int fixed_pal;             /* PAL16/20 fixed cells, without mode fuses */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc18;                 /* PLC18V8Z four-mode output macrocell */
     int input_latches;         /* selected input paths need the LE pin */
@@ -815,6 +815,8 @@ static int simple_pal_fuses(uint32_t fuses)
  * the fuse count alone cannot distinguish them. */
 static uint32_t fixed_pal_fuses(const char *device)
 {
+    if (strcasecmp(device, "p16h8") == 0)
+        return 2048;
     if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0)
         return 0;
     if (strncasecmp(device + 3, "l8", 2) != 0 &&
@@ -823,8 +825,9 @@ static uint32_t fixed_pal_fuses(const char *device)
         strncasecmp(device + 3, "r8", 2) != 0)
         return 0;
     if (device[1] == '1')
-        return device[5] == '\0' ? 2048 : 0;
-    return device[5] == '\0' || strcasecmp(device + 5, "lcc") == 0 ? 2560 : 0;
+        return device[5] == '\0' || strcasecmp(device + 5, "alcc") == 0 ? 2048 : 0;
+    return device[5] == '\0' || strcasecmp(device + 5, "lcc") == 0 ||
+           strcasecmp(device + 5, "mlcc") == 0 ? 2560 : 0;
 }
 
 /* Can the loaded library entry be decoded here, and is the fuse map one of
@@ -1290,6 +1293,11 @@ static void configure_macrocells(void)
         }
         n = dev_node(pin->node);
         registered = registered_node(pin->node);
+        /* The PAL16R4 ALCC catalog classifies pin 10 as register feedback,
+         * but its fixed combinational cell reads the pad. Retain that pin
+         * record even when its data and enable terms leave it an input. */
+        if (g_jed.fixed_pal && !registered && pin->in_rec < 0)
+            pin->in_rec = pin->reg_rec;
         pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
         int feedback_register = registered;
         if (g_jed.pal26) {

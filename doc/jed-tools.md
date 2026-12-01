@@ -94,8 +94,9 @@ Current proof scope:
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or
   contents. `csim -fl p10l8 design` also accepts a positional device name.
-- Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps, with DIP pin numbering
-  and the PAL20 `lcc` variants. These need a device name in the heading or
+- Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps, with DIP pin numbering,
+  PAL16 `alcc`, and PAL20 `lcc`/`mlcc` variants. Active-high PAL16H8 maps
+  use DIP numbering. These need a device name in the heading or
   `-d`: their 2048/2560 array fuses encode neither register allocation nor
   polarity. Combinational cells have seven data terms and an enable term;
   registered cells have eight data terms, a rising-edge clock and shared
@@ -141,8 +142,12 @@ Current proof scope:
 Fixed PAL16/20 geometry, output cells and package numbering follow the
 [TI Programmable Logic Data Book, pages 2-3 through 2-22](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
 The supported names are `p16l8`, `p16r4`, `p16r6`, `p16r8`, `p20l8`,
-`p20r4`, `p20r6`, `p20r8`, and the four PAL20 names suffixed with `lcc`.
-Other fixed PALs and alternate package layouts are not inferred from QF.
+`p20r4`, `p20r6`, `p20r8`, the four PAL16 names suffixed with `alcc`,
+and the four PAL20 names suffixed with either `lcc` or `mlcc`. The alternate
+pinouts follow the [AMD PAL Device Handbook, pages 2-6 and 2-168](https://bitsavers.trailing-edge.com/components/amd/programmable_logic/1993_AMD_PAL_Device_Handbook.pdf).
+The `p16h8` interface follows the active-high output diagram in the
+[AMD Programmable Array Logic Handbook, page 2-14](https://bitsavers.trailing-edge.com/components/amd/programmable_logic/1984_AMD_Programmable_Array_Logic_Handbook.pdf).
+Package numbering and fixed output polarity cannot be inferred from QF.
 
 The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
 the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
