@@ -103,6 +103,11 @@ Current proof scope:
   active-low output enable. Register feedback remains available while the
   pin is disabled. Registers start unknown; sequential proof requires
   explicit known or symbolic raw-Q preloads for observable initial state.
+- PAL20S10 and PAL20RS4/8/10 maps, including `lcc` and `mlcc` packages.
+  Shared product terms, polarity, enables, registers and feedback are
+  decoded. A device name is required. Registers reset raw Q low and use
+  rising-edge clocks; disabled outputs retain register feedback.
+  Sequential comparison accepts known or symbolic raw-Q preloads.
 - GAL20XV10 maps in both global modes and packages, with or without the
   signature. OR/XOR data paths and output enables are decoded. Registered
   outputs and physical feedback are supported by `--sequential`, including
@@ -148,6 +153,23 @@ pinouts follow the [AMD PAL Device Handbook, pages 2-6 and 2-168](https://bitsav
 The `p16h8` interface follows the active-high output diagram in the
 [AMD Programmable Array Logic Handbook, page 2-14](https://bitsavers.trailing-edge.com/components/amd/programmable_logic/1984_AMD_Programmable_Array_Logic_Handbook.pdf).
 Package numbering and fixed output polarity cannot be inferred from QF.
+
+The steering PAL cells and package diagrams follow the
+[AMD PAL Device Data Book, pages 5-103 through 5-112](https://ftpmirror.your.org/pub/misc/bitsavers/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
+The supported names are `p20s10`, `p20rs4`, `p20rs8`, `p20rs10`, and
+each name suffixed with `lcc` or `mlcc`. Fuse addresses use the catalog's
+AND rows and two-column steering records. A cleared steering fuse
+connects a term; a live term connected to both outputs is rejected because
+sharing is mutually exclusive. An output with no connected terms has a
+false sum. Polarity precedes the register D input; output and feedback
+use Q-bar, so reset drives an enabled registered pin high in either
+polarity. The decoder supplies this documented reset in its private
+simulation image; the catalog's unspecified startup field is unchanged.
+The RS4 MLCC entry has a 3338-bit catalog length but its last steering bit
+is 3329. The decoder accepts both 3330-bit maps and that catalog form;
+the extra eight bits have no modeled logic effect. Other map lengths
+must match their named entry. These are logical simulation checks, not
+physical programming verification.
 
 The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
 the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).

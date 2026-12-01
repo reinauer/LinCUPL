@@ -112,6 +112,12 @@ device in the JEDEC heading or on the command line, for example
 allocation or polarity. Combinational output enables, rising-edge clocks,
 shared active-low register enables and feedback are decoded. Registers
 start unknown; register feedback remains available with the pin disabled.</li>
+<li><b>Steering PALs.</b> PAL20S10 and PAL20RS4/8/10 support DIP,
+<tt>lcc</tt> and <tt>mlcc</tt> pin numbering. Supply the device name in the
+heading or on the command line. Each shared product term can feed one
+output of its pair; a live term connected to both outputs is rejected.
+Output polarity, enables and feedback are decoded. Registers reset raw Q
+low, clock on rising edges and retain feedback with their pins disabled.</li>
 <li><b>GAL20XV10.</b> Maps have 1671 fuses, or 1631 without the signature.
 Both global modes and DIP24/PLCC28 packages support OR/XOR data paths,
 registers, term/global output enables and feedback.</li>

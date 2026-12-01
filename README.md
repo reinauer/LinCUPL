@@ -162,6 +162,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Combinational enables, register clocks and disabled-output feedback are
   decoded. Registers start unknown; `jedcompare --sequential` accepts
   explicit known or symbolic raw-Q preloads.
+- PAL20S10 and PAL20RS4/8/10 maps support DIP, `lcc` and `mlcc` pin
+  numbering. The decoder reads product-term steering and output polarity,
+  including register reset, clock, enables and feedback. Specify the
+  device name in the heading or on the command line. `jedcompare` supports
+  combinational and sequential analysis of these maps.
 - GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with
