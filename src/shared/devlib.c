@@ -609,12 +609,38 @@ static void correct_pal20rp8_input_pin(uint8_t *image, size_t size)
     }
 }
 
+/* The MMI LCC package has adjacent outputs 23/22; pin 21 is an input. */
+static void correct_pal20l2_mlcc_output(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 || rd32(h + 21) != 640)
+        return;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    uint8_t *array = NULL, *output = NULL;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        if (rd16(n) != 2 || rd16(n + 2) != 21)
+            continue;
+        if (n[4] == 14 && rd32(n + 10) == 320 && n[27] == 40 && rd16(n + 31) == 8)
+            array = n;
+        if (n[4] == 0)
+            output = n;
+    }
+    if (array && output) {
+        wr16(array + 2, 22);
+        wr16(output + 2, 22);
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "p20l2mlcc") == 0)
+        correct_pal20l2_mlcc_output(image, got);
     if (strcasecmp(name, "f16v8") == 0 || strcasecmp(name, "f16v8d") == 0 ||
         strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
         strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
