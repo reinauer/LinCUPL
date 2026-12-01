@@ -155,6 +155,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   of the output buffer. `jedcompare` uses the same decoder; active input
   latches require sequential analysis and can leave the initial state
   indeterminate.
+- Programmable-polarity `p10p8`, `p12p6`, `p14p4` and `p16p2` maps,
+  including their `v` catalog views, require a device name. Each output
+  has its own polarity selector. The `v` views have twice as many terms;
+  mode-bit pairs other than the catalog's `1,0` are rejected.
 - Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps support DIP packages,
   PAL16 `alcc`, and PAL20 `lcc`/`mlcc` variants. Active-high PAL16H8 maps
   use DIP pin numbering. Specify the device in the JEDEC heading or

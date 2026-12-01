@@ -854,8 +854,13 @@ static int mode_fuses_match(void)
      * initializer. A cleared option must select the ordinary input view. */
     if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
         return 0;
+    /* The P-series V views fix two bits per output after the AND
+     * plane. Their data-plane initializers remain writable. */
+    unsigned polarity_array = fuses == 664 ? 640 : fuses == 786 ? 768 :
+                              fuses == 908 ? 896 : fuses == 1030 ? 1024 : 0;
     for (int i = 0; i < count; i++, init += INIT_SIZE) {
         uint32_t first = rd32(init);
+        if (polarity_array && first < polarity_array) continue;
         /* ATF2500 initializers also contain writable macrocell defaults.
          * Only the C revisions' feedback and pin-keeper options select
          * library variants. Signature and reserved bits do not. */
@@ -882,6 +887,21 @@ static int extra_power_down_disabled(uint32_t fuses)
 static int simple_pal_fuses(uint32_t fuses)
 {
     return fuses == 320 || fuses == 384 || fuses == 448 || fuses == 512;
+}
+
+/* The P catalog interfaces add independent output-polarity fuses.
+ * The V views have twice as many products and fixed per-output mode bits. */
+static uint32_t polarity_pal_fuses(const char *device)
+{
+    static const struct { const char *name; uint32_t fuses; } parts[] = {
+        { "p10p8", 328 }, { "p12p6", 390 },
+        { "p14p4", 452 }, { "p16p2", 514 },
+        { "p10p8v", 664 }, { "p12p6v", 786 },
+        { "p14p4v", 908 }, { "p16p2v", 1030 }
+    };
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
+        if (strcasecmp(device, parts[i].name) == 0) return parts[i].fuses;
+    return 0;
 }
 
 /* These parts share their array size with other, unsupported PALs. The
@@ -965,9 +985,11 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
                 strcasecmp(device, "m16v8as") == 0 ? 1 :
                 strcasecmp(device, "m16v8ac") == 0 ? 2 :
                 strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
-    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.steering;
+    int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
+    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
+                g_jed.steering || polarity_pal;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
-    if (g_jed.m16 && !mode_fuses_match()) {
+    if ((g_jed.m16 || polarity_pal) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
         snprintf(text, text_size, "%s", device);
         return 0;

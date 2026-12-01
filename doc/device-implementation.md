@@ -355,6 +355,20 @@ JEDEC heading or explicit device name is required because L/H polarity
 is not stored in the fuse map. The decoder shares the existing simulation
 and equivalence engines; no physical programming claim is made.
 
+The programmable-polarity `p10p8`, `p12p6`, `p14p4` and `p16p2` interfaces
+share these pin maps and product allocations. The
+[MMI LSI Databook](https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1985_MMI_LSI_Databook_6ed.pdf),
+printed pages 15-9 and 15-10, describes their independent output-polarity
+selection and absence of feedback. The retained catalog encoding appends
+one bit per output, with one selecting positive polarity. The `v` views
+have 32 product rows and three bits per output: fixed mode bits `1,0`, then
+the polarity selector. Only that catalog mode is decoded; undocumented
+mode encodings are rejected. Data-plane initialization remains writable.
+`csim_pal_polarity` exercises every row and input literal, all polarity
+combinations, compiled ABS/JEDEC behavior, constants, mode rejection and
+equivalence counterexamples. These checks establish consistency with the
+catalog encoding; they are not physical programming validation.
+
 The GAL16V8 model covers the base, A, C and CP interfaces.
 Its three operating modes follow the register, output-enable and feedback
 paths in [ATF16V8B data sheet 0364K](https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-0364-PLD-ATF16V8B-8BQ-8BQL-Datasheet.pdf),

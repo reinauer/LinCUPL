@@ -408,6 +408,10 @@ if(Python3_EXECUTABLE)
     add_test(NAME csim_rsp8_connections
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_rsp8_connections.py"
                 "$<TARGET_FILE_DIR:csim>")
+    add_test(NAME csim_pal_polarity
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal_polarity.py"
+                "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_pal_polarity PROPERTIES TIMEOUT 600)
     add_test(NAME devpal_simple
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_simple.py"
             "$<TARGET_FILE_DIR:csim>")
