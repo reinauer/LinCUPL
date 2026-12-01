@@ -159,6 +159,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including their `v` catalog views, require a device name. Each output
   has its own polarity selector. The `v` views have twice as many terms;
   mode-bit pairs other than the catalog's `1,0` are rejected.
+- PAL18L4, PAL20L2 and PAL20L10 maps support DIP, `lcc` and `mlcc`
+  packages. Specify a device name. PAL18L4/PAL20L2 have dedicated
+  active-low outputs; PAL20L10 has programmable enables and physical
+  pad feedback. `jedcompare` checks these combinational maps.
 - Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps support DIP packages,
   PAL16 `alcc`, and PAL20 `lcc`/`mlcc` variants. Active-high PAL16H8 maps
   use DIP pin numbering. Specify the device in the JEDEC heading or

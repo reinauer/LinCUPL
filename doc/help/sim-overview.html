@@ -104,6 +104,12 @@ Latches start unknown until captured; output flip-flops reset low internally.
 An open-drain high is <tt>Z</tt>; drive <tt>0</tt> or <tt>1</tt> in a vector
 to supply an external level to released combinational pad feedback. No pull-up
 is assumed. Register feedback is independent of the output buffer.</li>
+<li><b>Wide combinational PALs.</b> PAL18L4, PAL20L2 and PAL20L10
+support DIP, <tt>lcc</tt> and <tt>mlcc</tt> packages. Specify a device name.
+PAL18L4/PAL20L2 have dedicated active-low outputs without feedback;
+PAL20L10 has programmable enables and physical pad feedback. Released
+pads accept external vector levels. These maps support combinational
+comparison in <tt>jedcompare</tt>.</li>
 <li><b>Fixed PAL16/20.</b> PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps
 support DIP pin numbering, PAL16 <tt>alcc</tt>, and PAL20 <tt>lcc</tt>/<tt>mlcc</tt>
 variants. Active-high PAL16H8 maps use DIP numbering. Specify the
