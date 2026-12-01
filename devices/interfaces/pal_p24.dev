@@ -164,7 +164,7 @@ family FAMILY_PAL_P24 {
 
 device p24l10 : FAMILY_PAL_P24 {
     package { pins = 28 }
-    power { ground = 7 supply = 21 }
+    power { ground = 21 supply = 7 }
     compatibility { }
     fuses { count = 3840 }
     signature { }
@@ -217,8 +217,8 @@ device p24l10 : FAMILY_PAL_P24 {
         arg_high = [44, 46]
         arg_low = [45, 47]
     }
-    instance input25 : input_supply_1 { arg_pin = 21 }
-    instance input26 : input_ground_1 { arg_pin = 7 }
+    instance input25 : input_supply_1 { arg_pin = 7 }
+    instance input26 : input_ground_1 { arg_pin = 21 }
     instances cell1 : cell_terms_oe_terms_none_1 {
         arg_resource = [reserved, oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8, oe9]
         arg_pin = [26, 25, 24, 23, 22, 20, 19, 18, 17, 16]
@@ -702,7 +702,7 @@ device p24r8 : FAMILY_PAL_P24 {
 
 device p24r10 : FAMILY_PAL_P24 {
     package { pins = 28 }
-    power { ground = 7 supply = 21 }
+    power { ground = 21 supply = 7 }
     compatibility { attribute_5 = 1 }
     fuses { count = 3840 }
     signature { }
@@ -809,8 +809,8 @@ device p24r10 : FAMILY_PAL_P24 {
     }
     input input25 { signal = clock1 pin = 1 role = clock }
     input input26 { signal = output_enable1 pin = 15 role = output_enable }
-    instance input27 : input_supply_1 { arg_pin = 21 }
-    instance input28 : input_ground_1 { arg_pin = 7 }
+    instance input27 : input_supply_1 { arg_pin = 7 }
+    instance input28 : input_ground_1 { arg_pin = 21 }
     instances cell1 : cell_terms_d_1 {
         arg_resource = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10]
         arg_pin = [26, 25, 24, 23, 22, 20, 19, 18, 17, 16]
