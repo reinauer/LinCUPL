@@ -130,6 +130,12 @@ have eight data terms per output and six output-feedback taps. Their
 outputs are always driven, with fixed low or high polarity respectively.
 Supply the device name: their 2048 fuses contain no polarity selector,
 output-enable terms or register state.</li>
+<li><b>PAL20RP.</b> RP4/6/8 and enhanced RP4A/6A/8A/10A maps support
+DIP and LCC packages with an explicit device name. Polarity, registers,
+enables and feedback are decoded. Enhanced registers reset raw Q low
+and apply polarity before D; older eight-output catalog interfaces
+retain unknown startup and post-register polarity. Sequential comparison
+accepts known or symbolic raw-Q preloads.</li>
 <li><b>Steering PALs.</b> PAL20S10 and PAL20RS4/8/10 support DIP,
 <tt>lcc</tt> and <tt>mlcc</tt> pin numbering. Supply the device name in the
 heading or on the command line. Each shared product term can feed one

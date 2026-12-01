@@ -180,6 +180,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
 - PAL16LD8 and PAL16HD8 maps use eight data terms per dedicated output,
   with six output-feedback taps and no output-enable or register state.
   Specify the device name to select fixed active-low or active-high polarity.
+- PAL20RP4/6/8 maps and enhanced PAL20RP4A/6A/8A/10A maps support
+  DIP and `lcc` packages. All 14 interfaces need a device name. Per-cell
+  polarity, fixed registers, enables and feedback are decoded. Enhanced
+  registers reset raw Q low and place polarity before D; older eight-output
+  catalog maps keep unknown startup and post-register polarity. Both
+  support sequential comparison with explicit raw-Q preloads.
 - PAL20S10 and PAL20RS4/8/10 maps support DIP, `lcc` and `mlcc` pin
   numbering. The decoder reads product-term steering and output polarity,
   including register reset, clock, enables and feedback. Specify the
