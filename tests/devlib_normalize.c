@@ -129,6 +129,45 @@ static int check_pal19_input_connection(void)
     return 0;
 }
 
+static int check_pal20rp_lcc_feedback(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 2, 16, 412);
+    wr16(input + 268, 28);
+    wr32(input + 281, 2568);
+    for (unsigned registers = 4; registers <= 8; registers += 4) {
+        const char *name = registers == 4 ? "p20rp4lcc" : "p20rp8lcc";
+        for (unsigned i = 0; i < 2; i++) {
+            uint8_t *r = input + 412 + 16*i;
+            wr16(r + 2, i ? 15 : 16);
+            r[5] = registers == 4 ? 7 : 11;
+            r[7] = i ? 34 : 30;
+            r[8] = r[7]+1;
+        }
+        memcpy(expected, input, sizeof(input));
+        wr16(expected + 414, 19);
+        if (registers == 8) wr16(expected + 430, 18);
+        CHECK(read_image(input, sizeof(input), name, 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(expected, sizeof(input), name, 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), name, 1, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), "p20rp6lcc", 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        /* An incomplete section must not yield partially repaired rows. */
+        CHECK(read_image(input, 443, name, 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, 443) == 0);
+    }
+    CHECK(read_image(input, sizeof(input), "P20RP8LCC", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    wr32(input + 281, 2567);
+    CHECK(read_image(input, sizeof(input), "p20rp8lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal18_feedback(void)
 {
     static const uint32_t stale[] = {5817, 5819, 5821, 5823, 5825, 5827, 5827, 5827};
@@ -710,6 +749,7 @@ int main(void)
     CHECK(check_pal19_input_connection() == 0);
     CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_pal20rp_startup() == 0);
+    CHECK(check_pal20rp_lcc_feedback() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
