@@ -200,6 +200,12 @@ comparison and raw-Q preloads. TI specifies a 72-bit signature word,
 consistent with the trailing 72 bits in the map. Their encoding is not
 verified: the compiler does not emit a signature and the simulator excludes
 them from logic. Programming and timing are not simulated.</li>
+<li><b>PLC16V8 and PLC20V8.</b> The <tt>f16v8</tt>/<tt>f20v8</tt>
+interfaces and their <tt>d</tt>/<tt>s</tt> compiler views use 2617/3193
+fuses. All four cell modes, polarity, Q-bar feedback and enables are
+decoded. Registers reset raw Q low; their outputs start high. Pin 1 and
+pin 11/13 serve as logic inputs or shared clock/OE controls according to
+the configuration fuse. Sequential comparison supports raw-Q preloads.</li>
 <li><b>PLC18V8Z.</b> The <tt>f18v8z</tt>, <tt>f18v8zd</tt> and
 <tt>f18v8zs</tt> interfaces use 2689 fuses. All four macrocell modes,
 polarity, register feedback, reset and preset are decoded. Pins 1 and 11

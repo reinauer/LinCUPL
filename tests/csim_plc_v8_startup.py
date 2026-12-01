@@ -57,12 +57,14 @@ def main():
                     state = [a ^ state[(mc+7)%8] ^ inverse for mc in range(8)]
                 vectors.append(f'{clock}{a}{disable}' + ('Z'*8 if disable else ''.join('LH'[v] for v in state)))
             header = 'ORDER:clk,a,disable,' + ','.join(f'q{mc}' for mc in range(8)) + ';\nVECTORS:\n'
-            (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
-            result = run('csim', ['-l', '-u', source, 'test'])
-            assert len(re.findall(r'^\d{4}:', result, re.M)) == len(vectors)
-            vectors[0] = vectors[0][:-1] + 'LH'[low[7]]
-            (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
-            assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
+            for flag in ('-l', '-fl'):
+                (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
+                result = run('csim', [flag, '-u', source, 'test'])
+                assert len(re.findall(r'^\d{4}:', result, re.M)) == len(vectors)
+                wrong = vectors.copy()
+                wrong[0] = wrong[0][:-1] + 'LH'[low[7]]
+                (work / 'test.si').write_text(header + '\n'.join(wrong) + '\n')
+                assert 'user expected' in run('csim', [flag, '-u', source, 'test'], 1)
     print(f'PASS: {checks} PLC V8 power-up simulation checks')
 
 

@@ -106,6 +106,8 @@ static const struct {
     uint32_t ptd_fuse;
 } k_families[] = {
     { 2752, 0, "p18v8", 0 },
+    { 2617, 0, "f16v8d", 0 },
+    { 3193, 0, "f20v8d", 0 },
     { 2689, 0, "f18v8zd", 0 },
     { 2696, 20, "p18cv8", 0 }, /* PAL20RSP8 has the same QF */
     { 4088, 0, "p20cg10", 0 },
@@ -217,7 +219,7 @@ static struct {
     int fixed_pal;             /* PAL16/20 fixed cells, without mode fuses */
     int steering;              /* 1: exclusive RS routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
-    int plc18;                 /* PLC18V8Z four-mode output macrocell */
+    int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int input_latches;         /* selected input paths need the LE pin */
     int power_pin;             /* CP input reserved by the option fuse */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
@@ -502,22 +504,21 @@ static void prepare_v5000(void)
     use_device_image(image, size);
 }
 
-/* PLC18V8Z has four independent cell modes and two shared register
- * controls. Build the selected hardware view for all three catalog names;
- * their compiler views need not list every valid macrocell configuration. */
+/* The PLC V8 cells have four modes. PLC18V8Z adds shared register
+ * controls and feeds back Q rather than the Q-bar of PLC16V8/PLC20V8.
+ * Build the hardware view independently of the selected compiler mode. */
 enum {
-    PLC18_WIDTH = 36, PLC18_CELLS = 8, PLC18_PINS = 20,
-    PLC18_POLARITY = 2592, PLC18_MODE = 2600, PLC18_GLOBAL = 2616,
+    PLC_CELLS = 8, PLC_ROWS = 72,
     PLC18_PRESET = 2617, PLC18_RESET = 2653,
-    PLC18_GLOBAL_OE_ROLE = 0x11, /* active-low physical enable */
-    PLC18_NODE_CAPACITY = 50, PLC18_LINK_CAPACITY = 64
+    PLC_GLOBAL_OE_ROLE = 0x11, /* active-low physical enable */
+    PLC_NODE_CAPACITY = 50, PLC_LINK_CAPACITY = 64
 };
 
-static uint8_t *plc18_node(uint8_t *nodes, int *count, unsigned array,
-                         unsigned pin, unsigned type)
+static uint8_t *plc_node(uint8_t *nodes, int *count, unsigned array,
+                        unsigned pin, unsigned type)
 {
-    if (*count >= PLC18_NODE_CAPACITY)
-        fatal_error(ERR_JEDEC_DEVICE, "too many PLC18V8Z nodes");
+    if (*count >= PLC_NODE_CAPACITY)
+        fatal_error(ERR_JEDEC_DEVICE, "too many PLC V8 nodes");
     uint8_t *n = nodes + (*count)++ * DEV_NODE_REC_SIZE;
     wr16(n, (uint16_t)array);
     wr16(n + NODE_NUMBER, (uint16_t)pin);
@@ -526,21 +527,21 @@ static uint8_t *plc18_node(uint8_t *nodes, int *count, unsigned array,
     return n;
 }
 
-static void plc18_array(uint8_t *nodes, int *count, unsigned array,
-                        unsigned pin, unsigned first, unsigned rows)
+static void plc_array(uint8_t *nodes, int *count, unsigned array,
+                      unsigned pin, unsigned first, unsigned rows)
 {
-    uint8_t *n = plc18_node(nodes, count, array, pin, NT_ARRAY);
+    uint8_t *n = plc_node(nodes, count, array, pin, NT_ARRAY);
     wr32(n + NODE_ROW_FUSE, first);
-    n[NODE_ROW_WIDTH] = n[26] = PLC18_WIDTH;
+    n[NODE_ROW_WIDTH] = n[26] = g_jed.plc == 20 ? 44 : 36;
     wr16(n + NODE_MAX_TERMS, (uint16_t)rows);
 }
 
-static void plc18_link(uint8_t *links, int *count, unsigned array,
-                       unsigned pin, unsigned type, unsigned target,
-                       unsigned other, unsigned role, int physical)
+static void plc_link(uint8_t *links, int *count, unsigned array,
+                     unsigned pin, unsigned type, unsigned target,
+                     unsigned other, unsigned role, int physical)
 {
-    if (*count + 2 > PLC18_LINK_CAPACITY)
-        fatal_error(ERR_JEDEC_DEVICE, "too many PLC18V8Z connections");
+    if (*count + 2 > PLC_LINK_CAPACITY)
+        fatal_error(ERR_JEDEC_DEVICE, "too many PLC V8 connections");
     unsigned group = (unsigned)*count / 2 + 1;
     uint8_t *c = links + *count * CONN_SIZE;
     wr16(c, (uint16_t)array); wr16(c + 2, (uint16_t)pin);
@@ -552,71 +553,79 @@ static void plc18_link(uint8_t *links, int *count, unsigned array,
     *count += 2;
 }
 
-static void prepare_plc18(void)
+static void prepare_plc(void)
 {
+    unsigned width = g_jed.plc == 20 ? 44 : 36;
+    unsigned npins = g_jed.plc == 20 ? 24 : 20;
+    unsigned last_output = g_jed.plc == 20 ? 22 : 19;
+    unsigned oe_pin = npins / 2 + 1;
+    unsigned polarity = PLC_ROWS * width, mode_base = polarity + PLC_CELLS;
     size_t old_size = device_image_size();
-    size_t size = old_size + PLC18_PINS * DEV_PIN_REC_SIZE +
-                  PLC18_NODE_CAPACITY * DEV_NODE_REC_SIZE + PLC18_LINK_CAPACITY * CONN_SIZE;
-    uint8_t *image = alloc_tracked(size, "PLC18V8Z cell view");
+    size_t size = old_size + npins * DEV_PIN_REC_SIZE +
+                  PLC_NODE_CAPACITY * DEV_NODE_REC_SIZE + PLC_LINK_CAPACITY * CONN_SIZE;
+    uint8_t *image = alloc_tracked(size, "PLC V8 cell view");
     memcpy(image, g_dev_rec, old_size);
     uint8_t *pins = image + old_size;
-    uint8_t *nodes = pins + PLC18_PINS * DEV_PIN_REC_SIZE;
-    uint8_t *links = nodes + PLC18_NODE_CAPACITY * DEV_NODE_REC_SIZE;
+    uint8_t *nodes = pins + npins * DEV_PIN_REC_SIZE;
+    uint8_t *links = nodes + PLC_NODE_CAPACITY * DEV_NODE_REC_SIZE;
     const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
     uint8_t *records[] = {pins, nodes, links};
     for (int i = 0; i < 3; i++)
         wr32(image + sections[i] * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(records[i] - image));
-    int global = fuse(PLC18_GLOBAL), nn = 0, nc = 0, registered = 0;
-    for (unsigned p = 1; p <= PLC18_PINS; p++) {
+    int global = fuse(mode_base + 2 * PLC_CELLS), nn = 0, nc = 0, registered = 0;
+    for (unsigned p = 1; p <= npins; p++) {
         uint8_t *r = pins + (p - 1) * DEV_PIN_REC_SIZE;
         wr16(r, (uint16_t)p); wr16(r + PIN_NUMBER, (uint16_t)p);
         int column = -1;
-        if (p >= 2 && p <= 9) column = (int)(p - 2) * 4;
-        if (p == 1) { column = 32; r[PIN_KIND] = global ? 5 : 0; }
-        if (p == 11) { column = 34; r[PIN_KIND] = global ? PIN_KIND_ENABLE : 0; }
-        if (p == 10 || p == 20) r[PIN_KIND] = p == 10 ? 2 : 3;
-        if (p >= 12 && p <= 19) {
-            unsigned mode = fuse_bits(PLC18_MODE + 2 * (19 - p), 2);
-            column = (int)(19 - p) * 4 + 2;
+        if (p >= 2 && p < npins / 2) column = (int)(p - 2) * 4;
+        if (p == 1) { column = g_jed.plc == 20 ? 2 : 32; r[PIN_KIND] = global ? 5 : 0; }
+        if (p == oe_pin) { column = g_jed.plc == 20 ? 38 : 34; r[PIN_KIND] = global ? PIN_KIND_ENABLE : 0; }
+        if (g_jed.plc == 20 && p == 14) column = 40;
+        if (g_jed.plc == 20 && p == 23) column = 42;
+        if (p == npins / 2 || p == npins) r[PIN_KIND] = p == npins / 2 ? 2 : 3;
+        if (p >= last_output - 7 && p <= last_output) {
+            unsigned mode = fuse_bits(mode_base + 2 * (last_output - p), 2);
+            column = (int)(last_output - p) * 4 + (g_jed.plc == 20 ? 6 : 2);
             r[PIN_KIND] = mode == 3 ? PIN_KIND_REGISTER_FEEDBACK : mode == 2 ? 0 : 7;
             r[6] = mode == 3 ? NT_REGISTER : NT_COMBINATORIAL;
         }
         if (column >= 0) { r[PIN_TRUE_COL] = (uint8_t)column; r[PIN_COMP_COL] = (uint8_t)(column + 1); }
     }
-    for (unsigned mc = 0; mc < PLC18_CELLS; mc++) {
-        unsigned pin = 19 - mc, array = 2 + 2 * mc;
-        unsigned mode = fuse_bits(PLC18_MODE + 2 * mc, 2);
+    for (unsigned mc = 0; mc < PLC_CELLS; mc++) {
+        unsigned pin = last_output - mc, array = 2 + 2 * mc;
+        unsigned mode = fuse_bits(mode_base + 2 * mc, 2);
         if (mode == 2) continue; /* input-only: driver disabled */
         if (mode == 3 && !global)
-            fatal_error(ERR_JEDEC_FILE, "PLC18V8Z registered mode requires the clock/enable configuration");
+            fatal_error(ERR_JEDEC_FILE, "PLC V8 registered mode requires the clock/enable configuration");
         unsigned type = mode == 3 ? NT_REGISTER : NT_COMBINATORIAL;
-        plc18_array(nodes, &nn, array, pin, (mc * 9 + 1) * PLC18_WIDTH, 8);
-        uint8_t *n = plc18_node(nodes, &nn, array, pin, type);
-        n[5] = fuse(PLC18_POLARITY + mc) ? 7 : 6;
-        n[6] = mode == 3;
+        plc_array(nodes, &nn, array, pin, (mc * 9 + 1) * width, 8);
+        uint8_t *n = plc_node(nodes, &nn, array, pin, type);
+        n[5] = fuse(polarity + mc) ? 7 : 6;
+        n[6] = mode == 3 && g_jed.plc == 18;
         n[37] = 1;
-        wr16(n + NODE_SEL_VALUE, (uint16_t)fuse(PLC18_POLARITY + mc));
-        wr32(n + NODE_ROW_FUSE, PLC18_POLARITY + mc);
+        wr16(n + NODE_SEL_VALUE, (uint16_t)fuse(polarity + mc));
+        wr32(n + NODE_ROW_FUSE, polarity + mc);
         n[NODE_ROW_WIDTH] = 1;
         if (mode == 0) {
-            plc18_array(nodes, &nn, array - 1, pin, mc * 9 * PLC18_WIDTH, 1);
-            plc18_node(nodes, &nn, array - 1, pin, NT_ENABLE);
-            plc18_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
+            plc_array(nodes, &nn, array - 1, pin, mc * 9 * width, 1);
+            plc_node(nodes, &nn, array - 1, pin, NT_ENABLE);
+            plc_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
         } else if (mode == 3) {
             registered = 1;
-            plc18_link(links, &nc, array, pin, type, 1, 1, NT_CLOCK, 1);
-            plc18_link(links, &nc, array, pin, type, 11, 11, PLC18_GLOBAL_OE_ROLE, 1);
-            plc18_node(nodes, &nn, 17, pin, NT_PRESET);
-            plc18_node(nodes, &nn, 18, pin, NT_RESET);
-            plc18_link(links, &nc, array, pin, type, 17, pin, NT_PRESET, 0);
-            plc18_link(links, &nc, array, pin, type, 18, pin, NT_RESET, 0);
+            plc_link(links, &nc, array, pin, type, 1, 1, NT_CLOCK, 1);
+            plc_link(links, &nc, array, pin, type, oe_pin, oe_pin, PLC_GLOBAL_OE_ROLE, 1);
+            if (g_jed.plc != 18) continue;
+            plc_node(nodes, &nn, 17, pin, NT_PRESET);
+            plc_node(nodes, &nn, 18, pin, NT_RESET);
+            plc_link(links, &nc, array, pin, type, 17, pin, NT_PRESET, 0);
+            plc_link(links, &nc, array, pin, type, 18, pin, NT_RESET, 0);
         }
     }
-    if (registered) {
-        plc18_array(nodes, &nn, 17, 0, PLC18_PRESET, 1);
-        plc18_array(nodes, &nn, 18, 0, PLC18_RESET, 1);
+    if (registered && g_jed.plc == 18) {
+        plc_array(nodes, &nn, 17, 0, PLC18_PRESET, 1);
+        plc_array(nodes, &nn, 18, 0, PLC18_RESET, 1);
     }
-    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, PLC18_PINS);
+    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)npins);
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
     uint8_t *h = image + (dev_header() - g_dev_rec);
@@ -800,7 +809,8 @@ static int mode_fuses_match(void)
     unsigned fuses = rd32(dev_header() + HDR_FUSES);
     /* These initializers choose writable feedback defaults, not a
      * different device interface. All feedback modes share one view. */
-    if (fuses == 2689 || fuses == 2696 || fuses == 4088 || fuses == 5838 || fuses == 5873)
+    if (fuses == 2617 || fuses == 3193 || fuses == 2689 || fuses == 2696 ||
+        fuses == 4088 || fuses == 5838 || fuses == 5873)
         return 1;
     if (fuses == 163164) return 1;
     /* The 22V10 CP interface reserves PD even in catalogs that omit its
@@ -1290,9 +1300,9 @@ static void scan_arrays(void)
             for (int c = 0; c < g_jed.ncolumns; c++) {
                 if (array_column(a, &g_jed.columns[c], width) &&
                     (fuse(row + g_jed.columns[c].true_col) == 0 || fuse(row + g_jed.columns[c].comp_col) == 0)) {
-                    if (g_jed.plc18 && fuse(PLC18_GLOBAL) &&
-                        (g_jed.columns[c].pin == 1 || g_jed.columns[c].pin == 11))
-                        fatal_error(ERR_JEDEC_FILE, "PLC18V8Z clock or enable pin used as a logic input");
+                    if (g_jed.plc && fuse((g_jed.plc == 20 ? 44 : 36) * PLC_ROWS + 3 * PLC_CELLS) &&
+                        (g_jed.columns[c].pin == 1 || g_jed.columns[c].pin == g_jed.npins / 2 + 1))
+                        fatal_error(ERR_JEDEC_FILE, "PLC V8 clock or enable pin used as a logic input");
                     if (g_jed.power_pin && g_jed.columns[c].pin == g_jed.power_pin)
                         fatal_error(ERR_JEDEC_FILE, "power-down pin is also used as a logic input");
                     g_jed.columns[c].used = 1;
@@ -2013,8 +2023,10 @@ static void build_symbols(void)
                 }
             } else if (col->pin == p) {
                 col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->sym;
-                if (g_jed.plc18 && p >= 12 && p <= 19 &&
-                    fuse_bits(PLC18_MODE + 2 * (19 - p), 2) == 1)
+                int plc_last = g_jed.plc == 20 ? 22 : 19;
+                unsigned plc_mode = (g_jed.plc == 20 ? 44 : 36) * PLC_ROWS + PLC_CELLS;
+                if (g_jed.plc && p >= plc_last - 7 && p <= plc_last &&
+                    fuse_bits(plc_mode + 2 * (plc_last - p), 2) == 1)
                     col->sym = 0; /* fixed-output mode grounds feedback */
                 if (g_jed.pal26 && pin->node >= 0) {
                     int mc = (int)rd32(dev_node(pin->node) + NODE_ROW_FUSE) - 7800;
@@ -3142,8 +3154,9 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.v5000 = g_jed.nfuses == 163164;
     memset(g_jed.valias, -1, sizeof(g_jed.valias));
     if (g_jed.v5000) prepare_v5000();
-    g_jed.plc18 = g_jed.nfuses == 2689;
-    if (g_jed.plc18) prepare_plc18();
+    g_jed.plc = g_jed.nfuses == 2617 ? 16 : g_jed.nfuses == 2689 ? 18 :
+                g_jed.nfuses == 3193 ? 20 : 0;
+    if (g_jed.plc) prepare_plc();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
     if (g_jed.steering == 1) ((uint8_t *)dev_header())[0x31] = 1;
