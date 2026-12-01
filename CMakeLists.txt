@@ -642,6 +642,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal18.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_pal18 PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_dedicated_pal
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_dedicated_pal.py"
+                "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_dedicated_pal PROPERTIES TIMEOUT 300)
     add_test(NAME csim_fixed_pal
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_fixed_pal.py"
                 "$<TARGET_FILE_DIR:cupl>")
