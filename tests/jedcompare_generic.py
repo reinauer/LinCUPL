@@ -57,7 +57,7 @@ def main():
             # The V8 registered output path inverts stored Q. The positive
             # output equations below therefore store one for a low pin.
             return int(device.startswith(('g16v8', 'g20v8', 'g20xv10', 'g24v10',
-                                          'f16v8', 'f18v8', 'f20v8')))
+                                          'f16v8', 'f18v8', 'f20v8', 'm16v8')))
 
         def compare(left, right, left_preload, right_preload, code=0):
             return run('jedcompare', ['--sequential', '--preload-left', left_preload,
@@ -101,6 +101,7 @@ def main():
         families.append(('p18v8', (1, 2, 19, 0)))
         families.append(('f16v8d', (1, 2, 19, 11)))
         families.append(('f20v8d', (1, 2, 22, 13)))
+        families.append(('m16v8ar', (1, 2, 19, 11)))
 
         for device, pins in families:
             left = compile_map(device, pins, 'd', 'q.d=a;')
@@ -126,7 +127,7 @@ def main():
         # D and T histories agree on the first edge from zero, then diverge
         # on a later edge. Check a stateful counterexample for each family.
         for device, pins in [families[i] for i in (0, 1, 3, 9, 21,
-                len(families)-4, len(families)-3, len(families)-2, len(families)-1)]:
+                len(families)-5, len(families)-4, len(families)-3, len(families)-2, len(families)-1)]:
             left = root / f'{device}-d/test.jed'
             right = compile_map(device, pins, 'toggle', 'q.d=q $ a;')
             initial = raw_zero(device)

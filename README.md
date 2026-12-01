@@ -225,6 +225,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   output polarity, Q-bar feedback, term/global enables and power-up reset
   are decoded. Pin 1 and pin 11/13 switch between logic inputs and shared
   clock/OE. Sequential comparison supports independent raw-Q preloads.
+- M16V8 (`m16v8a`, `m16v8as`, `m16v8ac`, `m16v8ar`) maps use the
+  catalog's 3136-fuse simple, complex and registered layouts; 3120-fuse
+  maps omit the signature. Interleaved AND/OR routing, polarity, feedback
+  and output enables are decoded. Sequential comparison supports raw-Q
+  preloads. Configuration and routing outside the catalog modes are rejected.
 - PLC18V8Z (`f18v8z`, `f18v8zd`, `f18v8zs`) maps have 2689 fuses.
   All four macrocell modes, programmable polarity, raw-Q feedback,
   asynchronous reset and synchronous preset are decoded. Pins 1 and 11
