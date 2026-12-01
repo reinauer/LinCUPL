@@ -642,6 +642,14 @@ static void set_input_pin_fuses(void)
             continue;
         }
         unsigned value = pin8(s->pin_index, PIN_CFG_VALUE);
+        unsigned fuses = attr32(ATTR_NFUSES);
+        if ((fuses == 2617 || fuses == 3193) &&
+            (s->flags & SYMF_40) && s->node_index >= 0 &&
+            node8(s->node_index, NODE_EXT) == 0) {
+            /* A driven PLC I/O already selects bidirectional mode.
+             * Its input-only AC2 setting would disable that driver. */
+            continue;
+        }
         if (pin8(s->pin_index, PIN_EXT) == 0x25 && pin8(s->pin_index, PIN_B6) == 0xff
             && pin8(s->pin_index, PIN_CFG_BITS) < 3 && !pin_has_registered_output(s->pin)) {
             value = value == 1 ? 0 : 1;
