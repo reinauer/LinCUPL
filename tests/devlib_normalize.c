@@ -36,6 +36,32 @@ static void section(uint8_t *image, unsigned id, unsigned count,
     wr32(h + 8, offset);
 }
 
+static int check_pal20ra10_startup(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    wr16(input + 268, 24);
+    wr32(input + 281, 3210);
+    memcpy(expected, input, sizeof(input));
+    expected[260 + 0x31] = 1;
+    CHECK(read_image(input, sizeof(input), "p20ra10", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P20RA10", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20ra10", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20r8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 411, "p20ra10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 411) == 0);
+    for (unsigned i = 411; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    input[260 + 0x31] = 2;
+    CHECK(read_image(input, sizeof(input), "p20ra10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal19_input_connection(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -649,6 +675,7 @@ int main(void)
     CHECK(check_peel18_feedback() == 0);
     CHECK(check_pal18_feedback() == 0);
     CHECK(check_pal19_input_connection() == 0);
+    CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");

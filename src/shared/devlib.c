@@ -555,6 +555,15 @@ static void correct_pal19_input_connection(uint8_t *image, size_t size)
     }
 }
 
+static void correct_pal20ra10_startup(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count == 1 && h[17] == 0 && rd32(h + 21) == 3210 &&
+        (rd16(h + 8) == 24 || rd16(h + 8) == 28) && h[0x31] == 0)
+        h[0x31] = 1;
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
@@ -572,6 +581,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         strcasecmp(name, "p19r6rlcc") == 0 || strcasecmp(name, "p19r6tlcc") == 0 ||
         strcasecmp(name, "p19r8rlcc") == 0 || strcasecmp(name, "p19r8tlcc") == 0)
         correct_pal19_input_connection(image, got);
+    if (strcasecmp(name, "p20ra10") == 0 || strcasecmp(name, "p20ra10lcc") == 0 ||
+        strcasecmp(name, "p20ra10slcc") == 0 || strcasecmp(name, "p20ra10mlcc") == 0)
+        correct_pal20ra10_startup(image, got);
     if (strcasecmp(name, "p18v8") == 0)
         correct_pal18_feedback(image, got);
     if (strcasecmp(name, "p18cv8") == 0)
