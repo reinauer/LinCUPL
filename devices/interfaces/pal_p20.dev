@@ -11571,7 +11571,7 @@ device p20rp4lcc : FAMILY_PAL_P20 {
         arg_low = 27
     }
     instance input16 : input_unspecified_1 { arg_signal = input9 arg_pin = 11 arg_high = 28 arg_low = 29 }
-    instance input17 : input_feedback_3 { arg_signal = feedback3 arg_pin = 16 arg_high = 30 arg_low = 31 }
+    instance input17 : input_feedback_3 { arg_signal = feedback3 arg_pin = 19 arg_high = 30 arg_low = 31 }
     instance input18 : input_unspecified_1 { arg_signal = input10 arg_pin = 12 arg_high = 32 arg_low = 33 }
     instance input19 : input_feedback_3 { arg_signal = feedback4 arg_pin = 18 arg_high = 34 arg_low = 35 }
     instances input20 : input_unspecified_1 {
@@ -12417,7 +12417,7 @@ device p20rp8lcc : FAMILY_PAL_P20 {
     instance input16 : input_unspecified_1 { arg_signal = input9 arg_pin = 11 arg_high = 28 arg_low = 29 }
     instance input17 : input_register_feedback_3 {
         arg_signal = register_feedback7
-        arg_pin = 16
+        arg_pin = 19
         arg_variant = default
         arg_high = 30
         arg_low = 31
@@ -12425,7 +12425,7 @@ device p20rp8lcc : FAMILY_PAL_P20 {
     instance input18 : input_unspecified_1 { arg_signal = input10 arg_pin = 12 arg_high = 32 arg_low = 33 }
     instance input19 : input_register_feedback_3 {
         arg_signal = register_feedback8
-        arg_pin = 15
+        arg_pin = 18
         arg_variant = default
         arg_high = 34
         arg_low = 35

@@ -22,6 +22,7 @@ from csim_rsp8_connections import check_rsp8_records
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
 from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
+from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 
@@ -89,6 +90,8 @@ def main():
             check_atv5000_records(entry['image'], expected[name]['image'])
         elif name in ('p20rsp8', 'p20rsp8lcc'):
             check_rsp8_records(entry['image'], expected[name]['image'], name)
+        elif name in PAL20RP_FEEDBACK:
+            check_pal20rp_feedback_records(entry['image'], expected[name]['image'], name)
         elif name in PAL19_LCC:
             check_pal19_records(entry['image'], expected[name]['image'], name)
         elif name in PAL_RA10:

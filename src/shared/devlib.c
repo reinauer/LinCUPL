@@ -576,6 +576,24 @@ static void correct_pal20ra10_startup(uint8_t *image, size_t size)
         h[0x31] = 1;
 }
 
+/* PAL20RP LCC feedback pairs must follow the output package pins. */
+static void correct_pal20rp_lcc_feedback(uint8_t *image, size_t size, int registers)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 || rd32(h + 21) != 2568)
+        return;
+    uint8_t *rows = image_records(image, size, 6, 16, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 16 * i;
+        if (r[4] != 0 || r[5] != (registers == 8 ? 11 : 7)) continue;
+        if (rd16(r + 2) == 16 && r[7] == 30 && r[8] == 31)
+            wr16(r + 2, 19);
+        if (registers == 8 && rd16(r + 2) == 15 && r[7] == 34 && r[8] == 35)
+            wr16(r + 2, 18);
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
@@ -593,6 +611,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_pal20rp_startup(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
+    if (strcasecmp(name, "p20rp4lcc") == 0 || strcasecmp(name, "p20rp8lcc") == 0)
+        correct_pal20rp_lcc_feedback(image, got, strcasecmp(name, "p20rp8lcc") == 0 ? 8 : 4);
     if (strcasecmp(name, "p19l8rlcc") == 0 || strcasecmp(name, "p19l8tlcc") == 0 ||
         strcasecmp(name, "p19r4rlcc") == 0 || strcasecmp(name, "p19r4tlcc") == 0 ||
         strcasecmp(name, "p19r6rlcc") == 0 || strcasecmp(name, "p19r6tlcc") == 0 ||
