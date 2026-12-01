@@ -8086,7 +8086,7 @@ device p20l2mlcc : FAMILY_PAL_P20 {
     }
     instances cell1 : cell_terms_none_1 {
         arg_resource = [logic1, logic2]
-        arg_pin = [23, 21]
+        arg_pin = [23, 22]
         arg_first_fuse = [0, 320]
     }
     plot_step plot1 { operation = begin_fuses }

@@ -95,6 +95,42 @@ static int check_pal20rp_startup(void)
     return 0;
 }
 
+static int check_pal20l2_mlcc_output(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 7, 2, 39, 412);
+    wr16(input + 268, 28);
+    wr32(input + 281, 640);
+    uint8_t *a = input + 412, *o = input + 451;
+    wr16(a, 2); wr16(o, 2);
+    wr16(a + 2, 21); wr16(o + 2, 21);
+    a[4] = 14; a[27] = 40;
+    wr32(a + 10, 320); wr16(a + 31, 8);
+    memcpy(expected, input, sizeof(input));
+    wr16(expected + 414, 22); wr16(expected + 453, 22);
+    CHECK(read_image(input, sizeof(input), "p20l2mlcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P20L2MLCC", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20l2mlcc", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20l2lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 489, "p20l2mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 489) == 0);
+    for (unsigned i = 489; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    a[27] = 39;
+    CHECK(read_image(input, sizeof(input), "p20l2mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    a[27] = 40;
+    wr32(input + 281, 641);
+    CHECK(read_image(input, sizeof(input), "p20l2mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal19_input_connection(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -785,6 +821,7 @@ int main(void)
     CHECK(check_pal20rp_startup() == 0);
     CHECK(check_pal20rp_lcc_feedback() == 0);
     CHECK(check_pal20rp8_input_pin() == 0);
+    CHECK(check_pal20l2_mlcc_output() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");

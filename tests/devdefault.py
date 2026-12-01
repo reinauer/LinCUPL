@@ -24,6 +24,7 @@ from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
 from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
 from csim_pal20rp8_input import check_pal20rp8_input_records
+from csim_pal20l2_package import check_pal20l2_records
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 
@@ -101,6 +102,8 @@ def main():
             check_ra10_startup(entry['image'], expected[name]['image'], name)
         elif name in PAL20RP_REPAIRED:
             check_pal20rp_records(entry['image'], expected[name]['image'], name)
+        elif name == 'p20l2mlcc':
+            check_pal20l2_records(entry['image'], expected[name]['image'])
         elif name in PLC_REPAIRED:
             check_plc_records(entry['image'], expected[name]['image'], name)
         else:

@@ -425,6 +425,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal19_connections.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_pal19_connections PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_pal20l2_package
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal20l2_package.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(csim_pal20l2_package PROPERTIES TIMEOUT 120)
     add_test(NAME csim_rsp8_connections
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_rsp8_connections.py"
                 "$<TARGET_FILE_DIR:csim>")
