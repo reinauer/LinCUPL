@@ -104,6 +104,13 @@ Latches start unknown until captured; output flip-flops reset low internally.
 An open-drain high is <tt>Z</tt>; drive <tt>0</tt> or <tt>1</tt> in a vector
 to supply an external level to released combinational pad feedback. No pull-up
 is assumed. Register feedback is independent of the output buffer.</li>
+<li><b>Fixed PAL16/20.</b> PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps
+support DIP pin numbering and the PAL20 <tt>lcc</tt> variants. Specify the
+device in the JEDEC heading or on the command line, for example
+<tt>csim -fl p16r4 design</tt>. Their 2048/2560 fuses do not encode register
+allocation or polarity. Combinational output enables, rising-edge clocks,
+shared active-low register enables and feedback are decoded. Registers
+start unknown; register feedback remains available with the pin disabled.</li>
 <li><b>GAL20XV10.</b> Maps have 1671 fuses, or 1631 without the signature.
 Both global modes and DIP24/PLCC28 packages support OR/XOR data paths,
 registers, term/global output enables and feedback.</li>

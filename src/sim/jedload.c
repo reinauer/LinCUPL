@@ -46,6 +46,7 @@ enum {
     NODE_ARRAY = 0x00,          /* u16 */
     NODE_NUMBER = 0x02,         /* u16 */
     NODE_TYPE = 0x04,           /* u8: NT_xxx */
+    NODE_POLARITY = 0x05,       /* u8: zero for an unspecified compiler placeholder */
     NODE_SEL_VALUE = 0x07,      /* u16 */
     NODE_CFG_VALUE = 0x09,      /* u8 */
     NODE_ROW_FUSE = 0x0a,       /* u32: first fuse of an array; of the select fuses otherwise */
@@ -211,6 +212,7 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
+    int fixed_pal;             /* PAL16/20L8 and R4/R6/R8, without mode fuses */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc18;                 /* PLC18V8Z four-mode output macrocell */
     int input_latches;         /* selected input paths need the LE pin */
@@ -808,6 +810,23 @@ static int simple_pal_fuses(uint32_t fuses)
     return fuses == 320 || fuses == 384 || fuses == 448 || fuses == 512;
 }
 
+/* These parts share their array size with other, unsupported PALs. The
+ * device name determines register allocation, polarity and pin routing;
+ * the fuse count alone cannot distinguish them. */
+static uint32_t fixed_pal_fuses(const char *device)
+{
+    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0)
+        return 0;
+    if (strncasecmp(device + 3, "l8", 2) != 0 &&
+        strncasecmp(device + 3, "r4", 2) != 0 &&
+        strncasecmp(device + 3, "r6", 2) != 0 &&
+        strncasecmp(device + 3, "r8", 2) != 0)
+        return 0;
+    if (device[1] == '1')
+        return device[5] == '\0' ? 2048 : 0;
+    return device[5] == '\0' || strcasecmp(device + 5, "lcc") == 0 ? 2560 : 0;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -815,7 +834,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
-    int known = simple_pal_fuses(fuses);
+    g_jed.fixed_pal = fuses != 0 && fuses == fixed_pal_fuses(device);
+    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal;
     int ok = hdr[HDR_TYPE] == 0;   /* the pin count, one byte, is <= MAX_PINS */
     g_jed.ptd_fuse = 0;
     for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]); i++) {
@@ -949,6 +969,12 @@ static void choose_device(const char *jed_name, int strict)
             if (simple_pal_fuses(g_jed.nfuses))
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "simple PAL maps require a device name; L/H polarity is not encoded in the fuses");
+            if (g_jed.nfuses == 2048 || g_jed.nfuses == 2560) {
+                snprintf(text, sizeof(text), "%lu fuses: PAL maps require a device name; "
+                         "register allocation and polarity are not encoded in the fuses",
+                         (unsigned long)g_jed.nfuses);
+                fatal_error(ERR_JEDEC_NO_DEVICE, text);
+            }
             snprintf(text, sizeof(text), "%s has %lu fuses; no supported device matches this map",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
@@ -1217,9 +1243,13 @@ static void configure_macrocells(void)
         if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER &&
              !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE)) || number < 1 ||
             number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0 &&
-                                    !simple_pal_fuses(g_jed.nfuses))) {
+                                    !simple_pal_fuses(g_jed.nfuses) && !g_jed.fixed_pal)) {
             continue;
         }
+        /* Fixed registered cells also have an inactive combinational
+         * compiler record. Only the real cell has a defined polarity. */
+        if (g_jed.fixed_pal && n[NODE_POLARITY] == 0)
+            continue;
         if (g_jed.gal20x && (n[NODE_CFG_BITS] == 0) != gal20x_xor(number))
             continue;
         pin = &g_jed.pins[number];
