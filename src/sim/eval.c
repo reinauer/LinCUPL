@@ -418,13 +418,18 @@ int eval_input_latch(int sym, int pass)
     const int *s = g_cells[sym].pin_state->s;
     uint8_t *q = &g_reg_q[s[1]];
     check_pin_type(sym, 0x18, 0x407, VTEXT("dl", "l-type input evaluation"));
-    if (!g_vsima && rd32(dev_header() + 0x15) == 2226) {
+    unsigned fuses = rd32(dev_header() + 0x15);
+    if (!g_vsima && (fuses == 2226 || fuses == 2443)) {
+        /* PAL19T latches are transparent low; HD latches are transparent
+         * high. An unknown enable merges the sampled and held values. */
+        int transparent = fuses == 2443 ? LV_LOW : LV_HIGH;
+        int held = fuses == 2443 ? LV_HIGH : LV_LOW;
         if (pass != 0) {
             int enable = s[10] < 0 ? LV_UNKNOWN : g_vec_level[s[10]];
             int value = g_pin_reg_input[s[0]];
             if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
-            if (enable == LV_HIGH) *q = (uint8_t)value;
-            else if (enable != LV_LOW && *q != value) *q = LV_UNKNOWN;
+            if (enable == transparent) *q = (uint8_t)value;
+            else if (enable != held && *q != value) *q = LV_UNKNOWN;
         }
         set_input_from_reg(s[1], s[0]);
         return 0;
