@@ -286,6 +286,7 @@ are reported.
 
 | Family / interface | Deliberate difference |
 | --- | --- |
+| PAL20RSP8 DIP and LCC | Replace the duplicated penultimate-register endpoint in both clock and output-enable groups with the last register (DIP pin 15, LCC pin 18). The reader applies the same correction to archival libraries; all other connection bytes are retained. |
 | Simple PAL, all eight L/H interfaces | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate line IDs in package order and initialize the expandable term workspace with 16 entries instead of 40. Fuse columns, output polarity and product allocations are unchanged. |
 | PAL16L2/H2 | Remove the unused line-ID gap; input slots become 19 instead of 20, including the sentinel and both power pins. |
 | PAL14H4 | Set the array polarity annotation to positive, matching its output record. Only the output record controls the physical polarity. |
