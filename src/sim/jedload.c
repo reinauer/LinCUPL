@@ -50,9 +50,11 @@ enum {
     NODE_SEL_VALUE = 0x07,      /* u16 */
     NODE_CFG_VALUE = 0x09,      /* u8 */
     NODE_ROW_FUSE = 0x0a,       /* u32: first fuse of an array; of the select fuses otherwise */
+    NODE_OR_FUSE = 0x0e,        /* u32: first steering fuse; output column otherwise */
     NODE_CFG_FUSE = 0x12,       /* u32 */
     NODE_PAIR_FUSE = 0x16,      /* u32: control-input selection */
     NODE_ROW_WIDTH = 0x1b,      /* u8: fuses per row; number of select fuses otherwise */
+    NODE_OR_WIDTH = 0x1c,       /* u8: steering fuses per product term */
     NODE_CFG_BITS = 0x1d,       /* u8 */
     NODE_MAX_TERMS = 0x1f,      /* u16 */
     NODE_SPLIT_TERMS = 0x21,    /* u8: terms in the first XOR operand */
@@ -213,6 +215,7 @@ static struct {
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
     int fixed_pal;             /* PAL16/20 fixed cells, without mode fuses */
+    int steering;              /* PAL20S10/RS shared product terms */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc18;                 /* PLC18V8Z four-mode output macrocell */
     int input_latches;         /* selected input paths need the LE pin */
@@ -728,6 +731,30 @@ static int array_rows(int array)
     return rows;
 }
 
+/* A programmed steering fuse disconnects this term from its output.
+ * Arrays without OR fuses have their usual fixed sum connections. */
+static int node_row_connected(const uint8_t *a, int node, int row)
+{
+    if (!g_jed.steering || !a[NODE_OR_WIDTH]) return 1;
+    uint32_t column = rd32(dev_node(node) + NODE_OR_FUSE);
+    if (column >= a[NODE_OR_WIDTH])
+        fatal_error(ERR_JEDEC_DEVICE, "invalid PAL steering column");
+    return !fuse(rd32(a + NODE_OR_FUSE) + (uint32_t)row * a[NODE_OR_WIDTH] + column);
+}
+
+/* A shared sum can be empty for one output while its neighbour is used. */
+static int node_has_terms(int node)
+{
+    const uint8_t *a = array_record(rd16(dev_node(node) + NODE_ARRAY));
+    if (!a) return 0;
+    for (int r = 0; r < (int)rd16(a + NODE_MAX_TERMS); r++) {
+        int width;
+        uint32_t first = array_row(a, r, &width);
+        if (node_row_connected(a, node, r) && !row_is_false(first, width)) return 1;
+    }
+    return 0;
+}
+
 /* The node record of type `type` that the connection table relates to the
  * output node `node` (same pin, same group, other member), -1 if none. */
 static int related_node(int node, int type)
@@ -830,6 +857,23 @@ static uint32_t fixed_pal_fuses(const char *device)
            strcasecmp(device + 5, "mlcc") == 0 ? 2560 : 0;
 }
 
+/* Names select the fixed register allocation and package pin map. */
+static uint32_t steering_pal_fuses(const char *device)
+{
+    static const struct { const char *name; uint32_t fuses; } parts[] = {
+        { "p20s10", 3322 }, { "p20rs4", 3330 },
+        { "p20rs8", 3338 }, { "p20rs10", 3338 }
+    };
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+        size_t len = strlen(parts[i].name);
+        if (strncasecmp(device, parts[i].name, len) == 0 &&
+            (device[len] == '\0' || strcasecmp(device + len, "lcc") == 0 ||
+             strcasecmp(device + len, "mlcc") == 0))
+            return parts[i].fuses;
+    }
+    return 0;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -838,8 +882,12 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
     g_jed.fixed_pal = fuses != 0 && fuses == fixed_pal_fuses(device);
-    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal;
-    int ok = hdr[HDR_TYPE] == 0;   /* the pin count, one byte, is <= MAX_PINS */
+    uint32_t steering_fuses = steering_pal_fuses(device);
+    /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
+    int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
+    g_jed.steering = steering_fuses && (fuses == steering_fuses || rs4_trailer);
+    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.steering;
+    int ok = hdr[HDR_TYPE] == (g_jed.steering ? 1 : 0);
     g_jed.ptd_fuse = 0;
     for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]); i++) {
         if (k_families[i].fuses == fuses) {
@@ -873,7 +921,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    if (g_jed.nfuses != fuses && !extra_power_down_disabled(fuses) &&
+    if (g_jed.nfuses != fuses && !(rs4_trailer && g_jed.nfuses == steering_fuses) &&
+        !extra_power_down_disabled(fuses) &&
         !(hdr[HDR_UES_BITS] != 0 && g_jed.nfuses == rd32(hdr + HDR_UES_FUSE) &&
           g_jed.nfuses + hdr[HDR_UES_BITS] == fuses)) {
         *code = ERR_JEDEC_FILE;
@@ -978,6 +1027,9 @@ static void choose_device(const char *jed_name, int strict)
                          (unsigned long)g_jed.nfuses);
                 fatal_error(ERR_JEDEC_NO_DEVICE, text);
             }
+            if (g_jed.nfuses == 3322 || g_jed.nfuses == 3330 || g_jed.nfuses == 3338)
+                fatal_error(ERR_JEDEC_NO_DEVICE,
+                            "steering PAL maps require a device name for register allocation and package routing");
             snprintf(text, sizeof(text), "%s has %lu fuses; no supported device matches this map",
                      jed_name, (unsigned long)g_jed.nfuses);
             fatal_error(ERR_JEDEC_NO_DEVICE, text);
@@ -1170,6 +1222,11 @@ static void scan_arrays(void)
         }
         width = a[NODE_ROW_WIDTH];
         terms = (int)rd16(a + NODE_MAX_TERMS);
+        uint32_t or_first = rd32(a + NODE_OR_FUSE);
+        if (g_jed.steering && a[NODE_OR_WIDTH] &&
+            (a[NODE_OR_WIDTH] != 2 || terms > 16 ||
+             or_first > g_jed.nfuses || (uint32_t)terms > (g_jed.nfuses - or_first) / 2))
+            fatal_error(ERR_JEDEC_DEVICE, "invalid PAL steering geometry");
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
         if ((g_jed.atf || g_jed.hd || g_jed.gal20x || g_jed.pal26) && width == 1)  /* clock or buffer selector */
@@ -1186,6 +1243,12 @@ static void scan_arrays(void)
             uint32_t row = array_row(a, r, &width);
             if (row_is_false(row, width)) {
                 continue;
+            }
+            if (g_jed.steering && a[NODE_OR_WIDTH]) {
+                unsigned routes = fuse_bits(rd32(a + NODE_OR_FUSE) + (uint32_t)r * 2, 2);
+                if (routes == 0)
+                    fatal_error(ERR_JEDEC_FILE, "PAL product term steered to both outputs");
+                if (routes == 3) continue;
             }
             if (g_jed.v5000 && g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin) {
                 int clock = g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin;
@@ -1316,7 +1379,8 @@ static void configure_macrocells(void)
             }
         }
         if ((!g_jed.gal20x || !gal20x_xor(p)) &&
-            array_rows((int)rd16(n + NODE_ARRAY)) == 0 && pin->enable >= 0 &&
+            (g_jed.steering ? !node_has_terms(pin->node) :
+             array_rows((int)rd16(n + NODE_ARRAY)) == 0) && pin->enable >= 0 &&
             array_rows((int)rd16(dev_node(pin->enable) + NODE_ARRAY)) == 0 &&
             !(feedback_register && pin->column >= 0 && g_jed.columns[pin->column].used)) {
             pin->off_enable = pin->enable;
@@ -1954,11 +2018,12 @@ static void build_symbols(void)
     g_row_words = g_plane_words * 3;
 }
 
-/* Mark in `outputs` (a bit plane) the symbols that array `array` drives.
- * Returns their number. */
-static int array_outputs(int array, uint16_t *outputs)
+/* Mark in `outputs` (a bit plane) the symbols that this array row drives.
+ * A negative row includes every output. Returns their number. */
+static int array_outputs(int array, int row, uint16_t *outputs)
 {
     int n = 0;
+    const uint8_t *a = array_record(array);
     for (int p = 1; p <= g_jed.nsignals; p++) {
         const jpin_t *pin = &g_jed.pins[p];
         const int16_t node[7] = { pin->node, pin->enable, pin->reset, pin->preset, pin->clock, pin->clock_select, pin->buffer };
@@ -1967,6 +2032,7 @@ static int array_outputs(int array, uint16_t *outputs)
         for (int k = 0; k < 7; k++) {
             int target = k == 0 && g_jed.atf ? pin->array : (int)rd16(dev_node(node[k]) + NODE_ARRAY);
             if (node[k] >= 0 && sym[k] >= 0 && target == array) {
+                if (row >= 0 && !node_row_connected(a, node[k], row)) continue;
                 if (outputs != NULL) {
                     bit_set(outputs + 1, sym[k]);
                 }
@@ -2004,12 +2070,16 @@ static frame_t *build_frame(int array)
     int buffer_select = g_jed.hd && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
     int split = g_jed.gal20x ? a[NODE_SPLIT_TERMS] : 0;
+    int steered = g_jed.steering && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
-               split ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
+               split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
     f->w8 = split != 0;
     f->index = (uint16_t)array;
     f->nsyms = g_nsyms;
     f->nrows = (uint16_t)(rows > 0 ? rows : 1);
+    /* Keep a false term for every output, including an empty routed sum.
+     * It follows the physical rows so their fault addresses stay intact. */
+    if (steered) f->nrows++;
     f->wa = (uint16_t)rd16(a + NODE_MAX_TERMS);
     f->row_words = g_row_words;
     f->total_words = f->nrows * f->row_words;
@@ -2022,9 +2092,15 @@ static frame_t *build_frame(int array)
         uint16_t *out = f->rows + (size_t)r * (size_t)g_row_words;
         uint16_t *used = out + g_plane_words;
         uint16_t *high = used + g_plane_words;
+        if (steered && r + 1 == f->nrows) {
+            array_outputs(array, -1, out);
+            bit_set(used + 1, 0);
+            bit_set(high + 1, 0);
+            continue;
+        }
         uint32_t row = array_row(a, r, &width);
         int inputs;
-        array_outputs(array, out);
+        int connected = array_outputs(array, steered ? r : -1, out);
         if (enable_select) {
             int oe = g_jed.pins[g_jed.npins == 28 ? 16 : 13].sym;
             bit_set(used + 1, oe);
@@ -2057,7 +2133,7 @@ static frame_t *build_frame(int array)
         if (r + 1 < f->nrows) {
             used[0] |= 1;           /* another term follows */
         }
-        if (rows == 0 || !row_selected(array, r) || row_is_false(row, width)) {
+        if (!connected || rows == 0 || !row_selected(array, r) || row_is_false(row, width)) {
             bit_set(used + 1, 0);
             bit_set(high + 1, 0);
             continue;
@@ -2112,7 +2188,7 @@ static void build_frames(void)
     g_terms = alloc_tracked(((size_t)g_nterms + 1) * sizeof(term_entry_t), "initialization");
     g_total_rows = 0;
     for (int array = 0; array < g_nterms; array++) {
-        if (array_record(array) != NULL && array_outputs(array, NULL) > 0) {
+        if (array_record(array) != NULL && array_outputs(array, -1, NULL) > 0) {
             frame_t *f = build_frame(array);
             g_terms[array].frame = f;
             g_terms[array].nrows = f->nrows;
@@ -2859,7 +2935,8 @@ static void warn_dead_terms(void)
     for (int p = 1; p <= g_jed.npins; p++) {
         const jpin_t *pin = &g_jed.pins[p];
         char text[NAME_SIZE + 16];
-        if (pin->node >= 0 || pin->array < 0 || array_rows(pin->array) == 0) {
+        if (pin->node >= 0 || pin->array < 0 || array_rows(pin->array) == 0 ||
+            (g_jed.steering && pin->off_enable >= 0)) {
             continue;
         }
         if (pin->named) {
@@ -3039,6 +3116,9 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.v5000) prepare_v5000();
     g_jed.plc18 = g_jed.nfuses == 2689;
     if (g_jed.plc18) prepare_plc18();
+    /* RS flip-flops reset raw Q to zero; the output inverter makes the
+     * initial pin high regardless of the polarity XOR before D. */
+    if (g_jed.steering) ((uint8_t *)dev_header())[0x31] = 1;
     if (!atf150x) configure_power_down();
     collect_pins();
     if (atf150x) {

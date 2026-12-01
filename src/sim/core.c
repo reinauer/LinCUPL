@@ -1075,6 +1075,9 @@ int stuck_fault_row(unsigned long id)
             long step = 0;
             long fuse = term_first_fuse(i, &step);
             for (int r = 0; r < t->nrows; r++) {
+                /* JEDEC frames can append a false row for an empty
+                 * steered sum. It has no physical fault address. */
+                if ((g_options & OPT_FUSEMAP) && t->frame->wa && r >= t->frame->wa) break;
                 if (fuse == (long)(int32_t)id) {
                     return t->first_row + r;
                 }
