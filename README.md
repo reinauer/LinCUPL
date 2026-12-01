@@ -167,6 +167,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including register reset, clock, enables and feedback. Specify the
   device name in the heading or on the command line. `jedcompare` supports
   combinational and sequential analysis of these maps.
+- The `p16sp8`, `p16rsp4/6/8`, `p20sp8` and `p20rsp4/6/8` catalog
+  interfaces support shared terms feeding either or both outputs. The
+  PAL20 names also support `lcc`. Registers start unknown; use explicit
+  raw-Q preloads for sequential proofs of observable initial state.
+  These maps require a device name. An unnamed 2696-fuse map needs `QP20`
+  to select PEEL18CV8, whose fuse count overlaps PAL20RSP8.
 - GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with

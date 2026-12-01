@@ -107,7 +107,7 @@ static const struct {
 } k_families[] = {
     { 2752, 0, "p18v8", 0 },
     { 2689, 0, "f18v8zd", 0 },
-    { 2696, 0, "p18cv8", 0 },
+    { 2696, 20, "p18cv8", 0 }, /* PAL20RSP8 has the same QF */
     { 4088, 0, "p20cg10", 0 },
     { 5838, 0, "p22cv10lcc", 0 },
     { 5873, 0, "p22cv10z", 0 },
@@ -215,7 +215,7 @@ static struct {
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
     int fixed_pal;             /* PAL16/20 fixed cells, without mode fuses */
-    int steering;              /* PAL20S10/RS shared product terms */
+    int steering;              /* 1: exclusive RS routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc18;                 /* PLC18V8Z four-mode output macrocell */
     int input_latches;         /* selected input paths need the LE pin */
@@ -874,6 +874,27 @@ static uint32_t steering_pal_fuses(const char *device)
     return 0;
 }
 
+/* SP/RSP interfaces share each pair's rows with either or both outputs.
+ * Each combinational cell uses one of the 64 rows for its fixed OE. */
+static uint32_t sharing_pal_fuses(const char *device)
+{
+    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0)
+        return 0;
+    int registers, length;
+    if (strncasecmp(device + 3, "sp8", 3) == 0) {
+        registers = 0;
+        length = 6;
+    } else if (strncasecmp(device + 3, "rsp", 3) == 0 &&
+               (device[6] == '4' || device[6] == '6' || device[6] == '8')) {
+        registers = device[6] - '0';
+        length = 7;
+    } else return 0;
+    if (device[length] != '\0' &&
+        !(device[1] == '2' && strcasecmp(device + length, "lcc") == 0))
+        return 0;
+    return (device[1] == '1' ? 2168 : 2680) + 2 * (unsigned)registers;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -886,8 +907,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
     int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
     g_jed.steering = steering_fuses && (fuses == steering_fuses || rs4_trailer);
+    if (fuses != 0 && fuses == sharing_pal_fuses(device)) g_jed.steering = 2;
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.steering;
-    int ok = hdr[HDR_TYPE] == (g_jed.steering ? 1 : 0);
+    int ok = hdr[HDR_TYPE] == g_jed.steering;
     g_jed.ptd_fuse = 0;
     for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]); i++) {
         if (k_families[i].fuses == fuses) {
@@ -1027,7 +1049,13 @@ static void choose_device(const char *jed_name, int strict)
                          (unsigned long)g_jed.nfuses);
                 fatal_error(ERR_JEDEC_NO_DEVICE, text);
             }
-            if (g_jed.nfuses == 3322 || g_jed.nfuses == 3330 || g_jed.nfuses == 3338)
+            if (g_jed.nfuses == 2696)
+                fatal_error(ERR_JEDEC_NO_DEVICE,
+                            "2696-fuse maps require a device name, or QP20 to select PEEL18CV8");
+            if (g_jed.nfuses == 3322 || g_jed.nfuses == 3330 || g_jed.nfuses == 3338 ||
+                g_jed.nfuses == 2168 || g_jed.nfuses == 2176 || g_jed.nfuses == 2180 ||
+                g_jed.nfuses == 2184 || g_jed.nfuses == 2680 || g_jed.nfuses == 2688 ||
+                g_jed.nfuses == 2692)
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "steering PAL maps require a device name for register allocation and package routing");
             snprintf(text, sizeof(text), "%s has %lu fuses; no supported device matches this map",
@@ -1104,7 +1132,7 @@ static void collect_pins(void)
     }
     g_jed.pal26 = g_jed.nfuses == 7848;
     unsigned count_fuses = rd32(dev_header() + HDR_FUSES);
-    g_jed.peel = count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
+    g_jed.peel = g_jed.steering ? 0 : count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
                  count_fuses == 4088 || count_fuses == 5873 ? 22 : 0;
     memset(g_jed.row_mask, 0xff, sizeof(g_jed.row_mask));
     g_jed.ncolumns = 0;
@@ -1246,7 +1274,7 @@ static void scan_arrays(void)
             }
             if (g_jed.steering && a[NODE_OR_WIDTH]) {
                 unsigned routes = fuse_bits(rd32(a + NODE_OR_FUSE) + (uint32_t)r * 2, 2);
-                if (routes == 0)
+                if (routes == 0 && g_jed.steering == 1)
                     fatal_error(ERR_JEDEC_FILE, "PAL product term steered to both outputs");
                 if (routes == 3) continue;
             }
@@ -3118,7 +3146,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.plc18) prepare_plc18();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
-    if (g_jed.steering) ((uint8_t *)dev_header())[0x31] = 1;
+    if (g_jed.steering == 1) ((uint8_t *)dev_header())[0x31] = 1;
     if (!atf150x) configure_power_down();
     collect_pins();
     if (atf150x) {

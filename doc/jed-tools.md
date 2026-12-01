@@ -108,6 +108,15 @@ Current proof scope:
   decoded. A device name is required. Registers reset raw Q low and use
   rising-edge clocks; disabled outputs retain register feedback.
   Sequential comparison accepts known or symbolic raw-Q preloads.
+- SP/RSP catalog maps: `p16sp8`, `p16rsp4`, `p16rsp6`, `p16rsp8`,
+  `p20sp8`, `p20rsp4`, `p20rsp6`, `p20rsp8`, and the four PAL20 names
+  suffixed with `lcc`. Each pair's terms may feed either output, both,
+  or neither. The decoder uses the catalog's row addresses, polarity,
+  register allocation, clock, enables and feedback. Startup remains
+  unknown as specified by these interfaces; sequential comparison needs
+  known or symbolic raw-Q preloads when initial state is observable.
+  A device name is required. PAL20RSP8 shares its 2696-fuse count with
+  PEEL18CV8; an unnamed map selects PEEL18CV8 only with `QP20`.
 - GAL20XV10 maps in both global modes and packages, with or without the
   signature. OR/XOR data paths and output enables are decoded. Registered
   outputs and physical feedback are supported by `--sequential`, including
