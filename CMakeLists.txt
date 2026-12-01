@@ -393,6 +393,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plc_v8_io.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(plc_v8_io PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_ra10_startup
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_startup.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_ra10_startup PROPERTIES TIMEOUT 120)
     add_test(NAME csim_plc_v8_startup
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_plc_v8_startup.py"
                 "$<TARGET_FILE_DIR:cupl>")

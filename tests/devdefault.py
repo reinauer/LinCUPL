@@ -20,6 +20,7 @@ from defects import fuses
 from devatv5000 import check_atv5000_records
 from csim_rsp8_connections import check_rsp8_records
 from csim_pal19_connections import check_pal19_records, PAL19_LCC
+from csim_ra10_startup import check_ra10_startup, PAL_RA10
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 
@@ -89,6 +90,8 @@ def main():
             check_rsp8_records(entry['image'], expected[name]['image'], name)
         elif name in PAL19_LCC:
             check_pal19_records(entry['image'], expected[name]['image'], name)
+        elif name in PAL_RA10:
+            check_ra10_startup(entry['image'], expected[name]['image'], name)
         elif name in PLC_REPAIRED:
             check_plc_records(entry['image'], expected[name]['image'], name)
         else:
