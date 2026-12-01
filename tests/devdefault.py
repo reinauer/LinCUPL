@@ -20,6 +20,7 @@ from defects import fuses
 from devatv5000 import check_atv5000_records
 from csim_rsp8_connections import check_rsp8_records
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
+from csim_pal20g10_connections import check_g10_clock_records, G10_PACKAGES
 from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
 from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
@@ -97,6 +98,8 @@ def main():
             check_pal20rp_feedback_records(entry['image'], expected[name]['image'], name)
         elif name == 'p20rp8alcc':
             check_pal20rp8_input_records(entry['image'], expected[name]['image'], name)
+        elif name in G10_PACKAGES:
+            check_g10_clock_records(entry['image'], expected[name]['image'], name)
         elif name in PAL19_LCC:
             check_pal19_records(entry['image'], expected[name]['image'], name)
         elif name in PAL_RA10:

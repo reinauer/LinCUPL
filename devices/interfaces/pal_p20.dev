@@ -7053,8 +7053,8 @@ family BASE_P20G10LCC : FAMILY_PAL_P20 {
         arg_compiler_link = no
     }
     instances link2 : link_2 {
-        arg_source = [product(oe1), product(oe2), product(oe3), product(oe4), product(oe5),
-            product(oe6), product(oe7), product(oe8), product(oe9), product(oe10)]
+        arg_source = [product(logic1), product(logic2), product(logic3), product(logic4), product(logic5),
+            product(logic6), product(logic7), product(logic8), product(logic9), product(logic10)]
         arg_pin = [27, 26, 25, 24, 23, 21, 20, 19, 18, 17]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1, link1, link1]
         arg_compiler_link = [no, no, no, no, no, no, no, no, no, no]
@@ -7297,8 +7297,8 @@ device p20g10slcc : BASE_P20G10LCC {
         arg_compiler_link = no
     }
     instances link2 : link_2 {
-        arg_source = [product(oe1), product(oe2), product(oe3), product(oe4), product(oe5),
-            product(oe6), product(oe7), product(oe8), product(oe9), product(oe10)]
+        arg_source = [product(logic1), product(logic2), product(logic3), product(logic4), product(logic5),
+            product(logic6), product(logic7), product(logic8), product(logic9), product(logic10)]
         arg_pin = [27, 26, 25, 24, 23, 22, 21, 20, 18, 17]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1, link1, link1]
         arg_compiler_link = [no, no, no, no, no, no, no, no, no, no]
@@ -7593,8 +7593,8 @@ device p20g10mlcc : FAMILY_PAL_P20 {
         arg_compiler_link = no
     }
     instances link2 : link_2 {
-        arg_source = [product(oe1), product(oe2), product(oe3), product(oe4), product(oe5),
-            product(oe6), product(oe7), product(oe8), product(oe9), product(oe10)]
+        arg_source = [product(logic1), product(logic2), product(logic3), product(logic4), product(logic5),
+            product(logic6), product(logic7), product(logic8), product(logic9), product(logic10)]
         arg_pin = [27, 26, 24, 23, 22, 21, 20, 19, 17, 16]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1, link1, link1]
         arg_compiler_link = [no, no, no, no, no, no, no, no, no, no]

@@ -551,6 +551,34 @@ static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
     }
 }
 
+/* PAL20G10 package entries must clock D arrays rather than OE arrays. */
+static void correct_pal20g10_clock_connections(uint8_t *image, size_t size)
+{
+    unsigned count, nodes_count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 || rd32(h + 21) != 3990)
+        return;
+    const uint8_t *nodes = image_records(image, size, 7, 39, &nodes_count);
+    uint8_t *links = image_records(image, size, 10, 13, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *c = links + 13 * i;
+        unsigned line = rd16(c);
+        if (line < 2 || line > 29 || line % 3 != 2 || rd16(c + 5) != 1 ||
+            rd16(c + 7) != 1 || rd16(c + 9) != 0 || c[11] != 0)
+            continue;
+        for (unsigned j = 0; j < nodes_count; j++) {
+            const uint8_t *n = nodes + 39 * j;
+            /* The endpoint names the adjacent OE array instead of D. */
+            if (rd16(n) == line - 1 && rd16(n + 2) == rd16(c + 2) &&
+                n[4] == 1 && (n[5] == 6 || n[5] == 7) && n[27] == 3 &&
+                rd32(n + 10) == 3960 + line - 2) {
+                wr16(c, (uint16_t)(line - 1));
+                break;
+            }
+        }
+    }
+}
+
 /* PAL19 LCC input storage uses pin 3; pin 2 is the output clock. */
 static void correct_pal19_input_connection(uint8_t *image, size_t size)
 {
@@ -666,6 +694,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_pal20l2_mlcc_output(image, got);
     if (strcasecmp(name, "p24l10") == 0 || strcasecmp(name, "p24r10") == 0)
         correct_pal24_power_pins(image, got);
+    if (strcasecmp(name, "p20g10lcc") == 0 || strcasecmp(name, "p20g10slcc") == 0 ||
+        strcasecmp(name, "p20g10mlcc") == 0)
+        correct_pal20g10_clock_connections(image, got);
     if (strcasecmp(name, "f16v8") == 0 || strcasecmp(name, "f16v8d") == 0 ||
         strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
         strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
