@@ -513,11 +513,12 @@ static void report_unstable(void)
     }
 }
 
-/* HD input latches are transparent paths, including between logic levels. */
-static int settle_hd_latches(int pass)
+/* Input latches are transparent paths, including between logic levels. */
+static int settle_input_latches(int pass)
 {
     int changed = 0;
-    if (g_vsima || rd32(dev_header() + 0x15) != 2226) return 0;
+    unsigned fuses = rd32(dev_header() + 0x15);
+    if (g_vsima || (fuses != 2226 && fuses != 2443)) return 0;
     for (int i = 0; i < g_nsyms; i++) {
         int type = g_cells[i].pin_type;
         if (type == 0x18) {
@@ -540,7 +541,7 @@ static void settle(int pass)
     if (jed150x_active()) { jed150x_step(pass); return; }
     int twice = dev_header()[0x11] == 3;
     memset(g_fb_undefined, 0, g_plane_words * sizeof(uint16_t));
-    settle_hd_latches(pass);
+    settle_input_latches(pass);
     for (int iteration = 0;; ) {
         int changed = 0;
         for (int round = 0; round < (twice ? 2 : 1); round++) {
@@ -556,7 +557,7 @@ static void settle(int pass)
         }
         /* Transparent input paths settle before a clock captures D, and
          * between logic levels when feedback passes through more latches. */
-        changed |= settle_hd_latches(pass);
+        changed |= settle_input_latches(pass);
         if (!changed) {
             break;
         }
