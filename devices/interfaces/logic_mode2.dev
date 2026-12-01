@@ -1504,14 +1504,14 @@ device p20rsp8 : FAMILY_LOGIC_MODE2 {
     instances link2 : link_4 {
         arg_source = [product(d1), product(d1), product(d2), product(d2), product(d3), product(d3),
             product(d4), product(d4)]
-        arg_pin = [22, 21, 20, 19, 18, 17, 16, 16]
+        arg_pin = [22, 21, 20, 19, 18, 17, 16, 15]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1]
     }
     instance link10 : link_5 { arg_source = product(unused22) arg_pin = 13 arg_group = link2 }
     instances link11 : link_4 {
         arg_source = [product(d1), product(d1), product(d2), product(d2), product(d3), product(d3),
             product(d4), product(d4)]
-        arg_pin = [22, 21, 20, 19, 18, 17, 16, 16]
+        arg_pin = [22, 21, 20, 19, 18, 17, 16, 15]
         arg_group = [link2, link2, link2, link2, link2, link2, link2, link2]
     }
     argument argument1 { }
@@ -2183,14 +2183,14 @@ device p20rsp8lcc : FAMILY_LOGIC_MODE2 {
     instances link2 : link_4 {
         arg_source = [product(d1), product(d1), product(d2), product(d2), product(d3), product(d3),
             product(d4), product(d4)]
-        arg_pin = [26, 25, 24, 23, 21, 20, 19, 19]
+        arg_pin = [26, 25, 24, 23, 21, 20, 19, 18]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1]
     }
     instance link10 : link_5 { arg_source = product(unused22) arg_pin = 16 arg_group = link2 }
     instances link11 : link_4 {
         arg_source = [product(d1), product(d1), product(d2), product(d2), product(d3), product(d3),
             product(d4), product(d4)]
-        arg_pin = [26, 25, 24, 23, 21, 20, 19, 19]
+        arg_pin = [26, 25, 24, 23, 21, 20, 19, 18]
         arg_group = [link2, link2, link2, link2, link2, link2, link2, link2]
     }
     argument argument1 { }

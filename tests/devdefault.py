@@ -18,6 +18,7 @@ from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
 from devatv5000 import check_atv5000_records
+from csim_rsp8_connections import check_rsp8_records
 from devv8 import NAMES, descriptions
 
 
@@ -82,6 +83,8 @@ def main():
             check_metadata(entry['image'], models[name], expected[name]['image'])
         elif name == 'v5000':
             check_atv5000_records(entry['image'], expected[name]['image'])
+        elif name in ('p20rsp8', 'p20rsp8lcc'):
+            check_rsp8_records(entry['image'], expected[name]['image'], name)
         else:
             assert entry['image'] == expected[name]['image'], name
     chosen = ['v750c', 'v2500clcc', 'g22v10i', 'g16v8ma', 'p16l8']
@@ -265,7 +268,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 77 default hardware interfaces, 582 unchanged interfaces, '
+    print('PASS: 77 default hardware interfaces, 580 unchanged interfaces, 2 repaired interfaces, '
           'completed ATV5000 internal nodes, metadata and selection checks')
 
 

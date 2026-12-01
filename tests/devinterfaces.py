@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import catalog
 from devatv5000 import check_atv5000_records
+from csim_rsp8_connections import check_rsp8_records
 
 
 def category(image):
@@ -42,6 +43,8 @@ def main():
             assert name not in found and name not in hardware, name
             if name == 'v5000':
                 check_atv5000_records(entry['image'], originals[name]['image'])
+            elif name in ('p20rsp8', 'p20rsp8lcc'):
+                check_rsp8_records(entry['image'], originals[name]['image'], name)
             else:
                 assert entry['image'] == originals[name]['image'], name
             found[name] = entry

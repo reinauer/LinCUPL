@@ -474,12 +474,43 @@ static void correct_peel18_register_feedback(uint8_t *image, size_t size)
     }
 }
 
+/* Older RSP8 entries repeat the penultimate register instead of linking
+ * the last one to clock and OE. Repair only those duplicated endpoints. */
+static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[8] != (plcc ? 28 : 24) || h[17] != 2 || rd32(h + 21) != 2696)
+        return;
+    uint8_t *rows = image_records(image, size, 10, 13, &count);
+    unsigned previous = plcc ? 19 : 16, last = plcc ? 18 : 15;
+    for (unsigned group = 1; group <= 2; group++) {
+        uint8_t *first = NULL, *second = NULL;
+        unsigned duplicates = 0, present = 0;
+        for (unsigned i = 0; i < count; i++) {
+            uint8_t *r = rows + 13 * i;
+            if (rd16(r) != 4 || rd16(r + 5) != 1 || rd16(r + 7) != group || rd16(r + 9) != 0)
+                continue;
+            if (rd16(r + 2) == last) present++;
+            if (rd16(r + 2) == previous) {
+                if (!first) first = r;
+                else second = r;
+                duplicates++;
+            }
+        }
+        if (!present && duplicates == 2 && memcmp(first, second, 13) == 0)
+            wr16(second + 2, (uint16_t)last);
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
+        correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p18v8") == 0)
         correct_pal18_feedback(image, got);
     if (strcasecmp(name, "p18cv8") == 0)
