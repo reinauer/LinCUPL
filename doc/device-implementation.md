@@ -12,9 +12,10 @@
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 77 entries in place. Of the other 583 interfaces, 582 retain
-identical images; ATV5000 adds the missing internal-node records described
-below. Lookup order and directory flags are unchanged. Registration files
+models replace 77 entries in place. Of the other 583 interfaces, 575 retain
+identical images; seven have the reviewed connection or feedback repairs
+below, and ATV5000 adds the missing internal-node records. Lookup order and
+directory flags are unchanged. Registration files
 in `devices/interfaces` select the reusable interface sources. The build
 needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
@@ -47,8 +48,8 @@ entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
 preserve the archival images, including discrepancies between pin annotations,
-workspace capacities and physical counts, except for the reviewed ATV5000
-additions below.
+workspace capacities and physical counts, except for the reviewed
+repairs and ATV5000 additions below.
 
 PROM descriptions cover all fourteen address/data-width combinations. Their
 address inputs, data outputs, enable connections, programmer options and
@@ -286,6 +287,7 @@ are reported.
 
 | Family / interface | Deliberate difference |
 | --- | --- |
+| PLC16V8/PLC20V8 | Register feedback uses Q-bar in the physical pad columns. Remove the extra node inversion in `f16v8d` and the reversed register columns in `f16v8`, `f20v8`, `f20v8d` and `f20v8s`. The reader applies the same repairs to archival libraries. |
 | PAL20RSP8 DIP and LCC | Replace the duplicated penultimate-register endpoint in both clock and output-enable groups with the last register (DIP pin 15, LCC pin 18). The reader applies the same correction to archival libraries; all other connection bytes are retained. |
 | Simple PAL, all eight L/H interfaces | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate line IDs in package order and initialize the expandable term workspace with 16 entries instead of 40. Fuse columns, output polarity and product allocations are unchanged. |
 | PAL16L2/H2 | Remove the unused line-ID gap; input slots become 19 instead of 20, including the sentinel and both power pins. |

@@ -325,7 +325,7 @@ device f20v8 : FAMILY_LOGIC_F20 {
         arg_low = 7
         arg_config_first_fuse = 3176
     }
-    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 7 arg_low = 6 }
+    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 6 arg_low = 7 }
     instance input19 : input_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
@@ -336,8 +336,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input20 : input_register_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
-        arg_high = 11
-        arg_low = 10
+        arg_high = 10
+        arg_low = 11
     }
     instance input21 : input_feedback_1 {
         arg_signal = feedback3
@@ -349,8 +349,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input22 : input_register_feedback_1 {
         arg_signal = feedback3
         arg_pin = 20
-        arg_high = 15
-        arg_low = 14
+        arg_high = 14
+        arg_low = 15
     }
     instance input23 : input_feedback_1 {
         arg_signal = feedback4
@@ -362,8 +362,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input24 : input_register_feedback_1 {
         arg_signal = feedback4
         arg_pin = 19
-        arg_high = 19
-        arg_low = 18
+        arg_high = 18
+        arg_low = 19
     }
     instance input25 : input_feedback_1 {
         arg_signal = feedback5
@@ -375,8 +375,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input26 : input_register_feedback_1 {
         arg_signal = feedback5
         arg_pin = 18
-        arg_high = 23
-        arg_low = 22
+        arg_high = 22
+        arg_low = 23
     }
     instance input27 : input_feedback_1 {
         arg_signal = feedback6
@@ -388,8 +388,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input28 : input_register_feedback_1 {
         arg_signal = feedback6
         arg_pin = 17
-        arg_high = 27
-        arg_low = 26
+        arg_high = 26
+        arg_low = 27
     }
     instance input29 : input_feedback_1 {
         arg_signal = feedback7
@@ -401,8 +401,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input30 : input_register_feedback_1 {
         arg_signal = feedback7
         arg_pin = 16
-        arg_high = 31
-        arg_low = 30
+        arg_high = 30
+        arg_low = 31
     }
     instance input31 : input_feedback_1 {
         arg_signal = feedback8
@@ -414,8 +414,8 @@ device f20v8 : FAMILY_LOGIC_F20 {
     instance input32 : input_register_feedback_1 {
         arg_signal = feedback8
         arg_pin = 15
-        arg_high = 35
-        arg_low = 34
+        arg_high = 34
+        arg_low = 35
     }
     instances input33 : input_unspecified_1 {
         arg_signal = [input13, input14]
@@ -556,7 +556,7 @@ device f20v8d : FAMILY_LOGIC_F20 {
         arg_low = 7
         arg_config_first_fuse = 3177
     }
-    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 7 arg_low = 6 }
+    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 6 arg_low = 7 }
     instance input19 : input_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
@@ -567,8 +567,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input20 : input_register_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
-        arg_high = 11
-        arg_low = 10
+        arg_high = 10
+        arg_low = 11
     }
     instance input21 : input_feedback_1 {
         arg_signal = feedback3
@@ -580,8 +580,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input22 : input_register_feedback_1 {
         arg_signal = feedback3
         arg_pin = 20
-        arg_high = 15
-        arg_low = 14
+        arg_high = 14
+        arg_low = 15
     }
     instance input23 : input_feedback_1 {
         arg_signal = feedback4
@@ -593,8 +593,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input24 : input_register_feedback_1 {
         arg_signal = feedback4
         arg_pin = 19
-        arg_high = 19
-        arg_low = 18
+        arg_high = 18
+        arg_low = 19
     }
     instance input25 : input_feedback_1 {
         arg_signal = feedback5
@@ -606,8 +606,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input26 : input_register_feedback_1 {
         arg_signal = feedback5
         arg_pin = 18
-        arg_high = 23
-        arg_low = 22
+        arg_high = 22
+        arg_low = 23
     }
     instance input27 : input_feedback_1 {
         arg_signal = feedback6
@@ -619,8 +619,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input28 : input_register_feedback_1 {
         arg_signal = feedback6
         arg_pin = 17
-        arg_high = 27
-        arg_low = 26
+        arg_high = 26
+        arg_low = 27
     }
     instance input29 : input_feedback_1 {
         arg_signal = feedback7
@@ -632,8 +632,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input30 : input_register_feedback_1 {
         arg_signal = feedback7
         arg_pin = 16
-        arg_high = 31
-        arg_low = 30
+        arg_high = 30
+        arg_low = 31
     }
     instance input31 : input_feedback_1 {
         arg_signal = feedback8
@@ -645,8 +645,8 @@ device f20v8d : FAMILY_LOGIC_F20 {
     instance input32 : input_register_feedback_1 {
         arg_signal = feedback8
         arg_pin = 15
-        arg_high = 35
-        arg_low = 34
+        arg_high = 34
+        arg_low = 35
     }
     instances input33 : input_unspecified_1 {
         arg_signal = [input13, input14]
@@ -779,7 +779,7 @@ device f20v8s : FAMILY_LOGIC_F20 {
         arg_low = 7
         arg_config_first_fuse = 3177
     }
-    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 7 arg_low = 6 }
+    instance input18 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 22 arg_high = 6 arg_low = 7 }
     instance input19 : input_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
@@ -790,8 +790,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input20 : input_register_feedback_1 {
         arg_signal = feedback2
         arg_pin = 21
-        arg_high = 11
-        arg_low = 10
+        arg_high = 10
+        arg_low = 11
     }
     instance input21 : input_feedback_1 {
         arg_signal = feedback3
@@ -803,8 +803,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input22 : input_register_feedback_1 {
         arg_signal = feedback3
         arg_pin = 20
-        arg_high = 15
-        arg_low = 14
+        arg_high = 14
+        arg_low = 15
     }
     instance input23 : input_feedback_1 {
         arg_signal = feedback4
@@ -816,8 +816,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input24 : input_register_feedback_1 {
         arg_signal = feedback4
         arg_pin = 19
-        arg_high = 19
-        arg_low = 18
+        arg_high = 18
+        arg_low = 19
     }
     instance input25 : input_feedback_1 {
         arg_signal = feedback5
@@ -829,8 +829,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input26 : input_register_feedback_1 {
         arg_signal = feedback5
         arg_pin = 18
-        arg_high = 23
-        arg_low = 22
+        arg_high = 22
+        arg_low = 23
     }
     instance input27 : input_feedback_1 {
         arg_signal = feedback6
@@ -842,8 +842,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input28 : input_register_feedback_1 {
         arg_signal = feedback6
         arg_pin = 17
-        arg_high = 27
-        arg_low = 26
+        arg_high = 26
+        arg_low = 27
     }
     instance input29 : input_feedback_1 {
         arg_signal = feedback7
@@ -855,8 +855,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input30 : input_register_feedback_1 {
         arg_signal = feedback7
         arg_pin = 16
-        arg_high = 31
-        arg_low = 30
+        arg_high = 30
+        arg_low = 31
     }
     instance input31 : input_feedback_1 {
         arg_signal = feedback8
@@ -868,8 +868,8 @@ device f20v8s : FAMILY_LOGIC_F20 {
     instance input32 : input_register_feedback_1 {
         arg_signal = feedback8
         arg_pin = 15
-        arg_high = 35
-        arg_low = 34
+        arg_high = 34
+        arg_low = 35
     }
     instances input33 : input_unspecified_1 {
         arg_signal = [input15, input16]

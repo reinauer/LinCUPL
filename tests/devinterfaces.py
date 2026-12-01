@@ -14,6 +14,7 @@ import devcompile
 from devlang import catalog
 from devatv5000 import check_atv5000_records
 from csim_rsp8_connections import check_rsp8_records
+from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 
 
 def category(image):
@@ -45,6 +46,8 @@ def main():
                 check_atv5000_records(entry['image'], originals[name]['image'])
             elif name in ('p20rsp8', 'p20rsp8lcc'):
                 check_rsp8_records(entry['image'], originals[name]['image'], name)
+            elif name in PLC_REPAIRED:
+                check_plc_records(entry['image'], originals[name]['image'], name)
             else:
                 assert entry['image'] == originals[name]['image'], name
             found[name] = entry

@@ -474,6 +474,38 @@ static void correct_peel18_register_feedback(uint8_t *image, size_t size)
     }
 }
 
+/* PLC16V8/PLC20V8 feed Q-bar into the same columns as the pad.
+ * Some compiler views invert that path a second time. */
+static void correct_plc_v8_feedback(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[17] != 0) return;
+    unsigned fuses = rd32(h + 21);
+    if ((fuses != 2617 || h[8] != 20) && (fuses != 3193 || h[8] != 24)) return;
+    unsigned last = fuses == 2617 ? 19 : 22;
+    uint8_t *pins = image_records(image, size, 6, 16, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        unsigned pin = rd16(p + 2);
+        if (pin < last - 7 || pin > last || p[4] != 0 || p[5] != 11 || p[6] != 1) continue;
+        unsigned column = 4 * (last - pin) + (fuses == 2617 ? 2 : 6);
+        if (p[7] == column + 1 && p[8] == column) {
+            p[7] = (uint8_t)column;
+            p[8] = (uint8_t)(column + 1);
+        }
+    }
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned pin = rd16(n + 2);
+        if (pin >= last - 7 && pin <= last && n[4] == 1 &&
+            (n[5] == 6 || n[5] == 7) && n[6] == 1 && n[27] == 1 &&
+            rd32(n + 10) == (fuses == 2617 ? 2592 : 3168) + last - pin)
+            n[6] = 0;
+    }
+}
+
 /* Older RSP8 entries repeat the penultimate register instead of linking
  * the last one to clock and OE. Repair only those duplicated endpoints. */
 static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
@@ -509,6 +541,10 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    if (strcasecmp(name, "f16v8") == 0 || strcasecmp(name, "f16v8d") == 0 ||
+        strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
+        strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
+        correct_plc_v8_feedback(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p18v8") == 0)
