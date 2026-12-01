@@ -271,7 +271,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 77 default hardware interfaces, 575 unchanged interfaces, 7 repaired interfaces, '
+    print('PASS: 77 default hardware interfaces, 574 unchanged interfaces, 8 repaired interfaces, '
           'completed ATV5000 internal nodes, metadata and selection checks')
 
 

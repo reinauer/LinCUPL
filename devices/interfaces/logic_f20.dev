@@ -293,7 +293,7 @@ device f20v8 : FAMILY_LOGIC_F20 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
@@ -524,7 +524,7 @@ device f20v8d : FAMILY_LOGIC_F20 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
@@ -750,7 +750,7 @@ device f20v8s : FAMILY_LOGIC_F20 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }

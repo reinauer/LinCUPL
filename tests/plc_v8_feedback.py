@@ -14,7 +14,7 @@ import devcompile
 from devlang import binary, catalog
 from defects import fuses
 
-PLC_REPAIRED = ('f16v8', 'f16v8d', 'f20v8', 'f20v8d', 'f20v8s')
+PLC_REPAIRED = ('f16v8', 'f16v8d', 'f16v8s', 'f20v8', 'f20v8d', 'f20v8s')
 
 
 def check_plc_records(actual, original, name):
@@ -24,11 +24,13 @@ def check_plc_records(actual, original, name):
         assert len(nodes) == 16 and all(n[6] == 1 for n in nodes)
         for n in nodes:
             n[6] = 0
-    else:
+    elif name != 'f16v8s':
         pins = [p for p in rows[6] if p[5] == 11]
         assert len(pins) == 8 and all(p[7] == p[8] + 1 for p in pins)
         for p in pins:
             p[7], p[8] = p[8], p[7]
+    assert rows[3][0][47] == rows[3][0][49] == 0
+    rows[3][0][47], rows[3][0][49] = 2, 1
     assert actual == binary.image(rows), (name, 'unexpected catalog change')
 
 
