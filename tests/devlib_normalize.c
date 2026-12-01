@@ -171,6 +171,54 @@ static int check_pal24_power_pins(void)
     return 0;
 }
 
+static int check_pal20g10_clock_connections(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 7, 1, 39, 412);
+    section(input, 10, 1, 13, 451);
+    wr16(input + 268, 28);
+    wr32(input + 281, 3990);
+    uint8_t *node = input + 412, *link = input + 451;
+    node[4] = 1; node[5] = 7; node[27] = 3;
+    wr16(link + 5, 1); wr16(link + 7, 1);
+    const char *names[] = {"p20g10lcc", "p20g10slcc", "p20g10mlcc"};
+    const unsigned pins[3][10] = {{27,26,25,24,23,21,20,19,18,17},
+                                 {27,26,25,24,23,22,21,20,18,17},
+                                 {27,26,24,23,22,21,20,19,17,16}};
+    for (unsigned package = 0; package < 3; package++) {
+        for (unsigned cell = 0; cell < 10; cell++) {
+            wr16(node, 3*cell + 1); wr16(node + 2, pins[package][cell]);
+            wr32(node + 10, 3960 + 3*cell);
+            wr16(link, 3*cell + 2); wr16(link + 2, pins[package][cell]);
+            memcpy(expected, input, sizeof(input));
+            wr16(expected + 451, 3*cell + 1);
+            CHECK(read_image(input, sizeof(input), names[package], 0, fixed) == 0);
+            CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+            CHECK(read_image(expected, sizeof(input), names[package], 0, fixed) == 0);
+            CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+            CHECK(read_image(input, sizeof(input), names[package], 1, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            CHECK(read_image(input, sizeof(input), "p20g10", 0, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        }
+    }
+    /* Do not repair unrelated geometry, endpoints or configuration fields. */
+    const unsigned offsets[] = {268, 277, 281, 412, 414, 416, 417, 422, 439,
+                                451, 453, 456, 458, 460, 461, 462};
+    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        input[offsets[i]] ^= 0x20;
+        CHECK(read_image(input, sizeof(input), "p20g10mlcc", 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        input[offsets[i]] ^= 0x20;
+    }
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 463, "p20g10mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 463) == 0);
+    for (unsigned i = 463; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    return 0;
+}
+
 static int check_pal19_input_connection(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -856,6 +904,7 @@ int main(void)
     CHECK(check_ecl_reset_polarity() == 0);
     CHECK(check_peel18_feedback() == 0);
     CHECK(check_pal18_feedback() == 0);
+    CHECK(check_pal20g10_clock_connections() == 0);
     CHECK(check_pal19_input_connection() == 0);
     CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_pal20rp_startup() == 0);
