@@ -131,6 +131,11 @@ or both outputs. PAL20 names also have <tt>lcc</tt> variants. Registers
 start unknown and retain feedback with their outputs disabled. Specify
 the device name; the 2696-fuse count overlaps PEEL18CV8, which is selected
 automatically only when an unnamed map has <tt>QP20</tt>.</li>
+<li><b>PAL22RX8.</b> DIP and LCC maps decode the single-product XOR
+operand, eight-product OR sum, register bypass, independent output enables,
+global asynchronous preset/reset and feedback. Registers reset raw Q low,
+so enabled registered outputs start high independently of the XOR path.
+Sequential comparison accepts known or symbolic register preloads.</li>
 <li><b>GAL20XV10.</b> Maps have 1671 fuses, or 1631 without the signature.
 Both global modes and DIP24/PLCC28 packages support OR/XOR data paths,
 registers, term/global output enables and feedback.</li>

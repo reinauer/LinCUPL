@@ -180,6 +180,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   raw-Q preloads for sequential proofs of observable initial state.
   These maps require a device name. An unnamed 2696-fuse map needs `QP20`
   to select PEEL18CV8, whose fuse count overlaps PAL20RSP8.
+- PAL22RX8 maps support DIP and LCC packages, the one-term/eight-term
+  XOR data path, per-output register bypass and enable, global asynchronous
+  preset/reset, and feedback while registered outputs are disabled.
+  Registers reset raw Q low, so enabled registered outputs start high.
+  `jedcompare` supports combinational and sequential analysis, including
+  independent known or symbolic register preloads.
 - GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with

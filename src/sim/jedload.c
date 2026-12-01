@@ -108,6 +108,8 @@ static const struct {
     { 3136, 0, "m16v8a", 0 },
     { 3120, 0, "m16v8a", 0 },
     { 2752, 0, "p18v8", 0 },
+    { 3616, 28, "p22rx8lcc", 0 },
+    { 3616, 0, "p22rx8", 0 },
     { 2617, 0, "f16v8d", 0 },
     { 3193, 0, "f20v8d", 0 },
     { 2689, 0, "f18v8zd", 0 },
@@ -218,6 +220,7 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
+    int pal22rx8;               /* one product XOR eight products per cell */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int pal19;                 /* selectable input registers or latches */
     int steering;              /* 1: exclusive RS routing, 2: SP/RSP sharing */
@@ -983,6 +986,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
             break;
+        case NT_ASYNC_PRESET:
+            ok = fuses == 3616;
+            break;
         case NT_TOGGLE:
             ok = atf_family() != 0 || fuses == 2226;
             break;
@@ -1225,6 +1231,7 @@ static void collect_pins(void)
         use_device_image(copy, device_image_size());
     }
     g_jed.pal26 = g_jed.nfuses == 7848;
+    g_jed.pal22rx8 = g_jed.nfuses == 3616;
     unsigned count_fuses = rd32(dev_header() + HDR_FUSES);
     g_jed.peel = g_jed.steering ? 0 : count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
                  count_fuses == 4088 || count_fuses == 5873 ? 22 : 0;
@@ -1525,6 +1532,7 @@ static void configure_macrocells(void)
                 pin->reset = -1;
             }
             pin->preset = (int16_t)related_node(pin->node, NT_PRESET);
+            if (pin->preset < 0) pin->preset = (int16_t)related_node(pin->node, NT_ASYNC_PRESET);
             if (pin->preset >= 0 && array_rows((int)rd16(dev_node(pin->preset) + NODE_ARRAY)) == 0) {
                 pin->preset = -1;
             }
@@ -2053,7 +2061,7 @@ static void build_symbols(void)
                 p, ext_kind, SYMF_OUTPUT, -1, pin->enable);
         }
         if (pin->preset >= 0) {
-            pin->preset_sym = (int16_t)add_symbol(pin->name, g_jed.v5000 ? "ap" : "sp", p, ext_kind, SYMF_OUTPUT, -1, pin->preset);
+            pin->preset_sym = (int16_t)add_symbol(pin->name, dev_node(pin->preset)[NODE_TYPE] == NT_ASYNC_PRESET ? "ap" : "sp", p, ext_kind, SYMF_OUTPUT, -1, pin->preset);
         }
         if (pin->clock >= 0) {
             pin->clock_sym = (int16_t)add_symbol(pin->name,
@@ -2201,7 +2209,7 @@ static frame_t *build_frame(int array)
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = g_jed.hd && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
-    int split = g_jed.gal20x ? a[NODE_SPLIT_TERMS] : 0;
+    int split = g_jed.gal20x || g_jed.pal22rx8 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
