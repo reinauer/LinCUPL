@@ -155,6 +155,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   of the output buffer. `jedcompare` uses the same decoder; active input
   latches require sequential analysis and can leave the initial state
   indeterminate.
+- Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps support DIP packages
+  and the PAL20 `lcc` variants. Specify the device in the JEDEC heading or
+  with `csim -fl p16r4 design`; QF cannot distinguish their fixed cells.
+  Combinational enables, register clocks and disabled-output feedback are
+  decoded. Registers start unknown; `jedcompare --sequential` accepts
+  explicit known or symbolic raw-Q preloads.
 - GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with
