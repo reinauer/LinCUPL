@@ -510,6 +510,18 @@ static void correct_plc_v8_registers(uint8_t *image, size_t size)
     }
 }
 
+/* Enhanced RP polarity is applied before D; raw-Q reset drives Q-bar high. */
+static void correct_pal20rp_startup(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[17] != 0 || (rd16(h + 8) != 24 && rd16(h + 8) != 28)) return;
+    unsigned fuses = rd32(h + 21);
+    if (fuses != 3210 && fuses != 3290 && fuses != 3370 && fuses != 3450) return;
+    if (h[47] == 0) h[47] = 2;
+    if (h[49] == 0) h[49] = 1;
+}
+
 /* Older RSP8 entries repeat the penultimate register instead of linking
  * the last one to clock and OE. Repair only those duplicated endpoints. */
 static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
@@ -574,6 +586,11 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
         strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
         correct_plc_v8_registers(image, got);
+    if (strcasecmp(name, "p20rp4a") == 0 || strcasecmp(name, "p20rp4alcc") == 0 ||
+        strcasecmp(name, "p20rp6a") == 0 || strcasecmp(name, "p20rp6alcc") == 0 ||
+        strcasecmp(name, "p20rp8a") == 0 || strcasecmp(name, "p20rp8alcc") == 0 ||
+        strcasecmp(name, "p20rp10a") == 0 || strcasecmp(name, "p20rp10alcc") == 0)
+        correct_pal20rp_startup(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p19l8rlcc") == 0 || strcasecmp(name, "p19l8tlcc") == 0 ||

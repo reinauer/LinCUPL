@@ -288,6 +288,7 @@ are reported.
 | Family / interface | Deliberate difference |
 | --- | --- |
 | PAL20RA10 startup | Set all four package interfaces to raw-register reset low. The polarity XOR precedes the register, so enabled physical outputs initially read high for either programmed polarity. The reader applies the same startup correction to archival libraries. |
+| Enhanced PAL20RP4/6/8/10 A variants | Model the polarity XOR before D and reset raw Q low, so all registered pins start high. The reader applies the same two simulation attributes to archival libraries; fuse maps are unchanged. |
 | PLC16V8/PLC20V8 startup | Model the XOR before D and raw-Q reset to zero. All registered outputs start high regardless of their programmed polarity. The reader applies these simulation settings to archival libraries too. |
 | PLC16V8/PLC20V8 | Register feedback uses Q-bar in the physical pad columns. Remove the extra node inversion in `f16v8d` and the reversed register columns in `f16v8`, `f20v8`, `f20v8d` and `f20v8s`. The reader applies the same repairs to archival libraries. |
 | PAL19 R/T LCC | Connect the first input register or latch to pin 3 instead of pin 2. The reader applies the same single-endpoint correction to archival libraries. |
