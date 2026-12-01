@@ -136,6 +136,14 @@ Current proof scope:
   polarity XOR before D, so all registered pads start high. Older catalog
   interfaces retain unknown startup and post-register polarity. All 14
   require a device name; sequential proofs accept raw-Q preloads.
+- PAL20RA10 and GAL20RA10 maps: `p20ra10`, `p20ra10lcc`,
+  `p20ra10slcc`, `p20ra10mlcc`, `g20ra10` and `g20ra10lcc`.
+  A device name is required, since the 28-pin package maps differ.
+  Decode all ten cells' data, polarity, clocks, asynchronous reset/preset,
+  local/global enables and physical pad feedback. GAL signatures may be
+  omitted. Registers reset raw Q low; `csim -f` also accepts parallel
+  preload through the dedicated preload pin with the outputs disabled.
+  Permanently asserted reset and preset select combinational bypass.
 - PAL20S10 and PAL20RS4/8/10 maps, including `lcc` and `mlcc` packages.
   Shared product terms, polarity, enables, registers and feedback are
   decoded. A device name is required. Registers reset raw Q low and use
@@ -302,6 +310,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
 PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19, PAL20RP,
+PAL20RA10, GAL20RA10,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
@@ -312,6 +321,14 @@ pin needs a determinate pull or keeper value when its output is disabled.
 ATF150x power-down retains
 registers, clock history, output values and output enables; logical pin
 keeper state is retained too.
+
+RA10 sequential comparison holds the dedicated preload pin inactive;
+`--preload-left` and `--preload-right` select the initial raw-Q states.
+Dynamic reset and preset asserted together produce a known bypass output
+but unspecified stored Q. Such transitions make a proof inconclusive,
+including release without a clock or a single reset/preset control.
+An undriven disabled pad likewise has unknown feedback; no pull is assumed.
+Permanently bypassed cells have no live register state.
 
 The first input assignment settles the power-up inputs. Subsequent
 assignments use csim's binary-vector transition rules: register updates

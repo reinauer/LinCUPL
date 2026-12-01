@@ -405,6 +405,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal20rp_startup.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_pal20rp_startup PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_ra10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_ra10 PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_ra10_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_ra10_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_ra10_bypass
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_bypass.py"
                 "$<TARGET_FILE_DIR:cupl>")

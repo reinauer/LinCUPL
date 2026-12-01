@@ -74,6 +74,7 @@ enum {
     NT_RESET = 0x07,            /* asynchronous reset term */
     NT_ARRAY = 0x0e,
     NT_CLOCK = 0x0f,
+    NT_ASYNC_REGISTER = 0x15,   /* RA10: AR + AP bypass the register */
     NT_TOGGLE = 0x1b,
     NT_CLOCK_ENABLE = 0x1f,
     NT_CLOCK_SELECT = 0x2a,
@@ -217,6 +218,7 @@ static struct {
     int nsignals;              /* includes the numbered buried registers */
     int atf;                   /* 750 or 2500, zero for GAL devices */
     int gal20x;                /* GAL20XV10 OR/XOR and enable selection */
+    int ra10;                  /* asynchronous RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
@@ -655,7 +657,8 @@ static int atf_family(void)
 static int registered_node(int node)
 {
     return node >= 0 && (dev_node(node)[NODE_TYPE] == NT_REGISTER ||
-                         dev_node(node)[NODE_TYPE] == NT_TOGGLE);
+                         dev_node(node)[NODE_TYPE] == NT_TOGGLE ||
+                         dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER);
 }
 
 static int row_selected(int array, int row)
@@ -1003,6 +1006,19 @@ static uint32_t sharing_pal_fuses(const char *device)
     return (device[1] == '1' ? 2168 : 2680) + 2 * (unsigned)registers;
 }
 
+/* Several RA10 packages share QF/QP, so an explicit catalog name selects
+ * the package. GAL parts add a nonfunctional electronic signature. */
+static uint32_t ra10_fuses(const char *device)
+{
+    static const char *const pal[] = {
+        "p20ra10", "p20ra10lcc", "p20ra10slcc", "p20ra10mlcc"
+    };
+    for (size_t i = 0; i < sizeof(pal) / sizeof(pal[0]); i++)
+        if (strcasecmp(device, pal[i]) == 0) return 3210;
+    return strcasecmp(device, "g20ra10") == 0 ||
+           strcasecmp(device, "g20ra10lcc") == 0 ? 3274 : 0;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -1013,6 +1029,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
+    g_jed.ra10 = fuses != 0 && fuses == ra10_fuses(device);
     uint32_t steering_fuses = steering_pal_fuses(device);
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
     int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
@@ -1024,7 +1041,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
                 strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
-                g_jed.steering || polarity_pal;
+                g_jed.steering || polarity_pal || g_jed.ra10;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
     if ((g_jed.m16 || polarity_pal) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
@@ -1042,8 +1059,11 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
             break;
+        case NT_ASYNC_REGISTER:
+            ok = g_jed.ra10;
+            break;
         case NT_ASYNC_PRESET:
-            ok = fuses == 3616;
+            ok = fuses == 3616 || g_jed.ra10;
             break;
         case NT_TOGGLE:
             ok = atf_family() != 0 || fuses == 2226;
@@ -1055,7 +1075,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = fuses == 2226;
             break;
         case NT_CLOCK: case NT_CLOCK_ENABLE: case NT_CLOCK_SELECT:
-            ok = atf_family() != 0 || (fuses == 7848 && dev_node(i)[NODE_TYPE] == NT_CLOCK_SELECT);
+            ok = atf_family() != 0 ||
+                 (g_jed.ra10 && dev_node(i)[NODE_TYPE] == NT_CLOCK) ||
+                 (fuses == 7848 && dev_node(i)[NODE_TYPE] == NT_CLOCK_SELECT);
             break;
         default:
             ok = 0;
@@ -1333,8 +1355,8 @@ static void collect_pins(void)
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->stored_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
-        if ((g_jed.pal26 || g_jed.peel) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
-        if ((g_jed.pal26 || g_jed.peel) && rec[PIN_EXTENSION] != 0) continue;
+        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
+        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10) && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -1491,6 +1513,24 @@ static int peel_feedback(int node)
     return (select == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
 }
 
+/* Both asynchronous terms tied high bypass the RA10 register permanently.
+ * Dynamic control terms retain the register and are evaluated by its cell. */
+static int ra10_bypass(int node)
+{
+    const int types[] = { NT_RESET, NT_ASYNC_PRESET };
+    for (unsigned i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
+        int control = related_node(node, types[i]);
+        if (control < 0) fatal_error(ERR_JEDEC_DEVICE, "missing RA10 control");
+        const uint8_t *a = array_record(rd16(dev_node(control) + NODE_ARRAY));
+        if (a == NULL || rd16(a + NODE_MAX_TERMS) != 1)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid RA10 control term");
+        uint32_t first = rd32(a + NODE_ROW_FUSE);
+        for (unsigned col = 0; col < a[NODE_ROW_WIDTH]; col++)
+            if (!fuse(first + col)) return 0;
+    }
+    return 1;
+}
+
 /* What the fuses make of every macrocell.  A pin is an output if the
  * select and configuration fuses of one of its node records have the
  * values of that record.  A macrocell without a product term whose output
@@ -1504,7 +1544,8 @@ static void configure_macrocells(void)
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
         if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER &&
-             !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE)) || number < 1 ||
+             !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE) &&
+             !(g_jed.ra10 && n[NODE_TYPE] == NT_ASYNC_REGISTER)) || number < 1 ||
             number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0 &&
                                     !simple_pal_fuses(g_jed.nfuses) && !g_jed.fixed_pal)) {
             continue;
@@ -1514,6 +1555,8 @@ static void configure_macrocells(void)
         if (g_jed.fixed_pal && n[NODE_POLARITY] == 0)
             continue;
         if (g_jed.gal20x && (n[NODE_CFG_BITS] == 0) != gal20x_xor(number))
+            continue;
+        if (g_jed.ra10 && (n[NODE_TYPE] == NT_COMBINATORIAL) != ra10_bypass(i))
             continue;
         pin = &g_jed.pins[number];
         /* HD D/T records select SL5; SL0 independently bypasses the FF. */
@@ -1559,7 +1602,7 @@ static void configure_macrocells(void)
         if (g_jed.fixed_pal && !registered && pin->in_rec < 0)
             pin->in_rec = pin->reg_rec;
         pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
-        int feedback_register = registered;
+        int feedback_register = registered && !g_jed.ra10;
         if (g_jed.pal26) {
             unsigned mc = rd32(n + NODE_ROW_FUSE) - 7800;
             feedback_register = fuse(7812 + mc) != fuse(7836 + mc);
@@ -1593,6 +1636,8 @@ static void configure_macrocells(void)
             }
             pin->preset = (int16_t)related_node(pin->node, NT_PRESET);
             if (pin->preset < 0) pin->preset = (int16_t)related_node(pin->node, NT_ASYNC_PRESET);
+            if (g_jed.ra10)
+                pin->clock = (int16_t)related_node(pin->node, NT_CLOCK);
             if (pin->preset >= 0 && array_rows((int)rd16(dev_node(pin->preset) + NODE_ARRAY)) == 0) {
                 pin->preset = -1;
             }
@@ -2104,7 +2149,7 @@ static void build_symbols(void)
             pin->out_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -2198,6 +2243,8 @@ static void build_symbols(void)
                         col->sym = pin->io_sym;
                     }
                 }
+                if (g_jed.ra10 && pin->io_sym >= 0)
+                    col->sym = pin->io_sym;
                 if (g_jed.peel && pin->node >= 0) {
                     int path = peel_feedback(pin->node);
                     if (pin->feedback >= 0) {
