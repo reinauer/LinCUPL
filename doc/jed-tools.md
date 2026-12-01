@@ -146,6 +146,13 @@ Current proof scope:
   The decoder reads all four macrocell modes independently of the selected
   compiler view. Register reset/preset, global clock/enable selection and
   feedback are included; use sequential mode for registers or feedback.
+- M16V8 maps through `m16v8a` and its `s`/`c`/`r` views. The catalog's
+  simple, complex and registered modes use 3136 fuses, or 3120 without
+  the signature. Each row interleaves 32 AND and 16 OR fuses. The decoder
+  includes output polarity, feedback, term/global OE and the catalog's
+  raw-Q startup state. Sequential proofs accept independent preloads.
+  Settings outside these modes, including OR routes outside the catalog's
+  cell row groups, are rejected rather than ignored.
 - PAL18V8 (`p18v8`) maps with 2752 fuses. Output polarity, register or
   pad feedback, asynchronous reset and synchronous preset are decoded.
   Registers and feedback use sequential mode, including raw-Q preloads.
@@ -208,7 +215,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL18V8, PAL26V12,
-PLC16V8, PLC18V8Z, PLC20V8, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+PLC16V8, PLC18V8Z, PLC20V8, M16V8, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.

@@ -211,6 +211,11 @@ the configuration fuse. Sequential comparison supports raw-Q preloads.</li>
 polarity, register feedback, reset and preset are decoded. Pins 1 and 11
 serve as logic inputs or global clock/enable controls according to the
 configuration fuse. Standby delays and programming are not simulated.</li>
+<li><b>M16V8.</b> The <tt>m16v8a</tt> interface and its
+<tt>s</tt>/<tt>c</tt>/<tt>r</tt> views decode the catalog's simple, complex
+and registered modes. Maps have 3136 fuses, or 3120 without the signature.
+Interleaved AND/OR routing, polarity, feedback, enables and raw-Q preloads
+are supported. Settings outside the catalog modes are rejected.</li>
 <li><b>PEEL.</b> PEEL18CV8, PEEL20CG10 and PEEL22CV10Z use 2696, 4088 and
 5873 fuses; a 22CV10Z map may omit its 24 signature fuses.
 The <tt>p22cv10lcc</tt> catalog interface has a separate 5838-fuse layout.
