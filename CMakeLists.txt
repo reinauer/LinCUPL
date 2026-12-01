@@ -389,6 +389,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdefault.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdefault PROPERTIES TIMEOUT 120)
+    add_test(NAME plc_v8_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plc_v8_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(plc_v8_feedback PROPERTIES TIMEOUT 180)
     add_test(NAME csim_rsp8_connections
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_rsp8_connections.py"
                 "$<TARGET_FILE_DIR:csim>")

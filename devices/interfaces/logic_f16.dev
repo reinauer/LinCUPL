@@ -326,7 +326,7 @@ device f16v8 : FAMILY_LOGIC_F16 {
         arg_low = 3
         arg_config_first_fuse = 2601
     }
-    instance input14 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 19 arg_high = 3 arg_low = 2 }
+    instance input14 : input_register_feedback_1 { arg_signal = feedback1 arg_pin = 19 arg_high = 2 arg_low = 3 }
     instance input15 : input_feedback_1 {
         arg_signal = feedback2
         arg_pin = 18
@@ -334,7 +334,7 @@ device f16v8 : FAMILY_LOGIC_F16 {
         arg_low = 7
         arg_config_first_fuse = 2603
     }
-    instance input16 : input_register_feedback_1 { arg_signal = feedback2 arg_pin = 18 arg_high = 7 arg_low = 6 }
+    instance input16 : input_register_feedback_1 { arg_signal = feedback2 arg_pin = 18 arg_high = 6 arg_low = 7 }
     instance input17 : input_feedback_1 {
         arg_signal = feedback3
         arg_pin = 17
@@ -345,8 +345,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input18 : input_register_feedback_1 {
         arg_signal = feedback3
         arg_pin = 17
-        arg_high = 11
-        arg_low = 10
+        arg_high = 10
+        arg_low = 11
     }
     instance input19 : input_feedback_1 {
         arg_signal = feedback4
@@ -358,8 +358,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input20 : input_register_feedback_1 {
         arg_signal = feedback4
         arg_pin = 16
-        arg_high = 15
-        arg_low = 14
+        arg_high = 14
+        arg_low = 15
     }
     instance input21 : input_feedback_1 {
         arg_signal = feedback5
@@ -371,8 +371,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input22 : input_register_feedback_1 {
         arg_signal = feedback5
         arg_pin = 15
-        arg_high = 19
-        arg_low = 18
+        arg_high = 18
+        arg_low = 19
     }
     instance input23 : input_feedback_1 {
         arg_signal = feedback6
@@ -384,8 +384,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input24 : input_register_feedback_1 {
         arg_signal = feedback6
         arg_pin = 14
-        arg_high = 23
-        arg_low = 22
+        arg_high = 22
+        arg_low = 23
     }
     instance input25 : input_feedback_1 {
         arg_signal = feedback7
@@ -397,8 +397,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input26 : input_register_feedback_1 {
         arg_signal = feedback7
         arg_pin = 13
-        arg_high = 27
-        arg_low = 26
+        arg_high = 26
+        arg_low = 27
     }
     instance input27 : input_feedback_1 {
         arg_signal = feedback8
@@ -410,8 +410,8 @@ device f16v8 : FAMILY_LOGIC_F16 {
     instance input28 : input_register_feedback_1 {
         arg_signal = feedback8
         arg_pin = 12
-        arg_high = 31
-        arg_low = 30
+        arg_high = 30
+        arg_low = 31
     }
     instances input29 : input_unspecified_1 {
         arg_signal = [input9, input10]
@@ -654,7 +654,7 @@ device f16v8d : FAMILY_LOGIC_F16 {
         arg_first_row_fuse = [2592, 2593, 2594, 2595, 2596, 2597, 2598, 2599]
         arg_config_first_fuse = [2600, 2602, 2604, 2606, 2608, 2610, 2612, 2614]
         arg_resource6 = [d1, d2, d3, d4, d5, d6, d7, d8]
-        arg_invert = [yes, yes, yes, yes, yes, yes, yes, yes]
+        arg_invert = [no, no, no, no, no, no, no, no]
     }
     plot_step plot1 { operation = begin_fuses }
     instance plot2 : plot_setup_loop_1 { arg_group = 0 arg_b = 1 arg_d = 2616 }
