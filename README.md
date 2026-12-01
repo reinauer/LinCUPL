@@ -170,6 +170,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Combinational enables, register clocks and disabled-output feedback are
   decoded. Registers start unknown; `jedcompare --sequential` accepts
   explicit known or symbolic raw-Q preloads.
+- PAL24L10/R4/R8/R10 maps decode all ten fixed output cells, their
+  enables, clock and feedback. Supply a device name because all four
+  variants have 3840 fuses. Registers reset raw Q low, giving high
+  physical outputs at startup; sequential proof also accepts preloads.
 - PAL19 R/T maps support all 16 DIP and `lcc` interfaces: L8, R4, R6
   and R8 outputs with selectable input storage. R inputs capture on the
   input clock's rising edge; T inputs are transparent while INLE is low.
