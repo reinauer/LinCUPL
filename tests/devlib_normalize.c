@@ -62,6 +62,39 @@ static int check_pal20ra10_startup(void)
     return 0;
 }
 
+static int check_pal20rp_startup(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, fixed[IMAGE_SIZE], expected[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    wr16(input + 268, 24);
+    wr32(input + 281, 3290);
+    memcpy(expected, input, sizeof(input));
+    expected[307] = 2;
+    expected[309] = 1;
+    CHECK(read_image(input, sizeof(input), "p20rp8a", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P20RP8A", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20rp8a", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20rp8", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 411, "p20rp8a", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 411) == 0);
+    for (unsigned i = 411; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    /* Explicit simulation settings must survive; so must other layouts. */
+    input[307] = 1;
+    input[309] = 2;
+    CHECK(read_image(input, sizeof(input), "p20rp8a", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[307] = input[309] = 0;
+    wr32(input + 281, 2568);
+    CHECK(read_image(input, sizeof(input), "p20rp8a", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal19_input_connection(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -676,6 +709,7 @@ int main(void)
     CHECK(check_pal18_feedback() == 0);
     CHECK(check_pal19_input_connection() == 0);
     CHECK(check_pal20ra10_startup() == 0);
+    CHECK(check_pal20rp_startup() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
