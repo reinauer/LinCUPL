@@ -131,6 +131,46 @@ static int check_pal20l2_mlcc_output(void)
     return 0;
 }
 
+static int check_pal24_power_pins(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 2, 16, 412);
+    input[262] = 7; input[263] = 21;
+    wr16(input + 268, 28);
+    wr32(input + 281, 3840);
+    wr16(input + 414, 7); input[417] = 2;
+    wr16(input + 430, 21); input[433] = 3;
+    memcpy(expected, input, sizeof(input));
+    expected[262] = 21; expected[263] = 7;
+    wr16(expected + 414, 21); wr16(expected + 430, 7);
+    const char *names[] = {"p24l10", "p24r10"};
+    for (unsigned n = 0; n < 2; n++) {
+        CHECK(read_image(input, sizeof(input), names[n], 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(expected, sizeof(input), names[n], 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), names[n], 1, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    }
+    CHECK(read_image(input, sizeof(input), "P24R10", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p24r4", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 443, "p24r10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 443) == 0);
+    for (unsigned i = 443; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    input[433] = 0;
+    CHECK(read_image(input, sizeof(input), "p24r10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[433] = 3;
+    wr32(input + 281, 3841);
+    CHECK(read_image(input, sizeof(input), "p24r10", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal19_input_connection(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -822,6 +862,7 @@ int main(void)
     CHECK(check_pal20rp_lcc_feedback() == 0);
     CHECK(check_pal20rp8_input_pin() == 0);
     CHECK(check_pal20l2_mlcc_output() == 0);
+    CHECK(check_pal24_power_pins() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");

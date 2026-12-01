@@ -633,6 +633,29 @@ static void correct_pal20l2_mlcc_output(uint8_t *image, size_t size)
     }
 }
 
+/* All PAL24R10-series packages put VCC on 7 and ground on 21. */
+static void correct_pal24_power_pins(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 || rd32(h + 21) != 3840 ||
+        h[2] != 7 || h[3] != 21)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &count);
+    uint8_t *ground = NULL, *supply = NULL;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (rd16(p + 2) == 7 && p[5] == 2) ground = p;
+        if (rd16(p + 2) == 21 && p[5] == 3) supply = p;
+    }
+    if (ground && supply) {
+        h[2] = 21;
+        h[3] = 7;
+        wr16(ground + 2, 21);
+        wr16(supply + 2, 7);
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
@@ -641,6 +664,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     name[DL_ENTRY_NAME_SIZE] = '\0';
     if (strcasecmp(name, "p20l2mlcc") == 0)
         correct_pal20l2_mlcc_output(image, got);
+    if (strcasecmp(name, "p24l10") == 0 || strcasecmp(name, "p24r10") == 0)
+        correct_pal24_power_pins(image, got);
     if (strcasecmp(name, "f16v8") == 0 || strcasecmp(name, "f16v8d") == 0 ||
         strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
         strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
