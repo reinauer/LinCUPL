@@ -39,8 +39,7 @@ def main():
             for lcc in (False, True):
                 name = f'p19{kind}t' + ('lcc' if lcc else '')
                 physical = lambda p: DIP24_TO_LCC[p] if lcc else p
-                # LCC pin 3 has a separate catalog connection regression.
-                pins = [*range(3 if lcc else 2, 12), 23]
+                pins = [*range(2, 12), 23]
                 for pin in pins:
                     for inverted in (False, True):
                         work = root / f'{name}-{pin}-{inverted}'
@@ -67,16 +66,17 @@ def main():
                                    for a, le, value in events]
                         header = f'ORDER:{order};\nVECTORS:\n'
                         si = work / 'test.si'
-                        si.write_text(header + '\n'.join(vectors) + '\n')
-                        text = run('csim', ['-l', '-u', library, 'test'], work)
-                        lines = re.findall(r'^\d{4}:\s*(\S+)', text, re.M)
-                        assert len(lines) == len(vectors), text
-                        assert [line[-1] for line in lines] == [v[-1] for v in vectors], text
-                        for index, value in ((0, 'L'), (0, 'H'), (3, 'H'), (8, 'L'), (8, 'H')):
-                            wrong = vectors.copy()
-                            wrong[index] = wrong[index][:-1] + value
-                            si.write_text(header + '\n'.join(wrong) + '\n')
-                            assert 'user expected' in run('csim', ['-l', '-u', library, 'test'], work, 1)
+                        for flags in ('-l', '-fl'):
+                            si.write_text(header + '\n'.join(vectors) + '\n')
+                            text = run('csim', [flags, '-u', library, 'test'], work)
+                            lines = re.findall(r'^\d{4}:\s*(\S+)', text, re.M)
+                            assert len(lines) == len(vectors), text
+                            assert [line[-1] for line in lines] == [v[-1] for v in vectors], text
+                            for index, value in ((0, 'L'), (0, 'H'), (3, 'H'), (8, 'L'), (8, 'H')):
+                                wrong = vectors.copy()
+                                wrong[index] = wrong[index][:-1] + value
+                                si.write_text(header + '\n'.join(wrong) + '\n')
+                                assert 'user expected' in run('csim', [flags, '-u', library, 'test'], work, 1)
     print(f'PASS: {checks} PAL19T latch, startup and unknown-enable checks')
 
 

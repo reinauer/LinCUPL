@@ -103,6 +103,13 @@ Current proof scope:
   active-low output enable. Register feedback remains available while the
   pin is disabled. Registers start unknown; sequential proof requires
   explicit known or symbolic raw-Q preloads for observable initial state.
+- PAL19 R/T maps: `p19l8r/t`, `p19r4r/t`, `p19r6r/t`, `p19r8r/t`
+  and their `lcc` packages. A device name is required: all 16 interfaces
+  have 2443 fuses, comprising a 38-column, 64-row array and 11 independent
+  input-storage bypass selections. R inputs capture on rising INCLK;
+  T inputs are transparent at low INLE. Input and output storage starts
+  unknown. Selected input storage requires sequential analysis, with
+  `R<pin>` input-register or `L<pin>` input-latch preloads as needed.
 - PAL20S10 and PAL20RS4/8/10 maps, including `lcc` and `mlcc` packages.
   Shared product terms, polarity, enables, registers and feedback are
   decoded. A device name is required. Registers reset raw Q low and use
@@ -166,6 +173,14 @@ Current proof scope:
   maps with buried registers. Invalid active routing configurations are
   rejected.
 
+PAL19 input-storage selectors, array routing and control polarity follow
+TI's [1988 Programmable Logic Data Book](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf),
+pages 2-169 through 2-190. Tests encode maps independently of the compiler,
+exercise every product row and input selector, and check both feedback
+paths with output buffers enabled and disabled. Compiled ABS and JEDEC
+traces also cover both packages and every stored input. This is simulator
+validation; it does not establish operation on physical devices.
+
 Fixed PAL16/20 geometry, output cells and package numbering follow the
 [TI Programmable Logic Data Book, pages 2-3 through 2-22](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
 The supported names are `p16l8`, `p16r4`, `p16r6`, `p16r8`, `p20l8`,
@@ -215,7 +230,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL18V8, PAL26V12,
-PLC16V8, PLC18V8Z, PLC20V8, M16V8, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.

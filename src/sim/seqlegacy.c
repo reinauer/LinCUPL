@@ -37,7 +37,7 @@ typedef struct {
     size_t state_size, image_size;
     struct { void *data; size_t size; } blocks[MAX_BLOCKS];
     unsigned nblocks, nstorage;
-    struct { unsigned number, sym; size_t offset; char prefix; int input_latch; } storage[MAX_STORAGE];
+    struct { unsigned number, sym; size_t offset; char prefix; int input_storage; } storage[MAX_STORAGE];
 #define DECL_BYTE(n) uint8_t *n;
     BYTE_ARRAYS(DECL_BYTE)
 #undef DECL_BYTE
@@ -159,7 +159,7 @@ static int legacy_preload(void *context, unsigned char *state,
     activate(m);
     state_copy(m, state, 0);
     unsigned sym = m->storage[i].sym;
-    if (m->storage[i].input_latch)
+    if (m->storage[i].input_storage)
         g_reg_q[sym] = value ? LV_HIGH : LV_LOW;
     else
         g_reg_state[sym] = g_reg_prev[sym] = g_reg_before[sym] = value ? LV_HIGH : LV_LOW;
@@ -236,7 +236,7 @@ sim_seq_model_t *sim_legacy_seq_copy(char *error, size_t size)
     for (int i = 0; i < g_nsyms; i++) {
         const cell_t *c = &g_cells[i];
         unsigned sym;
-        int input_latch = 0;
+        int input_storage = 0;
         char prefix;
         if (c->is_node && c->node_state &&
             (c->node_type == 1 || c->node_type == 0x1b ||
@@ -244,17 +244,17 @@ sim_seq_model_t *sim_legacy_seq_copy(char *error, size_t size)
             sym = (unsigned)c->node_state->s[1];
             prefix = 'R';
         } else if (c->bound && c->pin_state &&
-                   (c->pin_type == 0x18 || c->pin_type == 0x34)) {
-            input_latch = c->pin_type == 0x18;
-            sym = input_latch ? (unsigned)c->pin_state->s[1] : (unsigned)i;
-            prefix = 'L';
+                   (c->pin_type == 0x17 || c->pin_type == 0x18 || c->pin_type == 0x34)) {
+            input_storage = c->pin_type == 0x17 || c->pin_type == 0x18;
+            sym = input_storage ? (unsigned)c->pin_state->s[1] : (unsigned)i;
+            prefix = c->pin_type == 0x17 ? 'R' : 'L';
         } else continue;
         if (sym >= g_nsyms) {
             snprintf(error, size, "invalid storage binding");
             sim_seq_free(result);
             return NULL;
         }
-        uint8_t *buffer = input_latch ? g_reg_q : g_reg_state;
+        uint8_t *buffer = input_storage ? g_reg_q : g_reg_state;
         size_t offset = 1;
         for (unsigned b = 0; b < m->nblocks; b++) {
             if (m->blocks[b].data == buffer) break;
@@ -273,7 +273,7 @@ sim_seq_model_t *sim_legacy_seq_copy(char *error, size_t size)
         m->storage[j].sym = sym;
         m->storage[j].offset = offset;
         m->storage[j].prefix = prefix;
-        m->storage[j].input_latch = input_latch;
+        m->storage[j].input_storage = input_storage;
         m->nstorage++;
     }
     m->initial = malloc(m->state_size);
