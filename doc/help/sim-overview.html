@@ -105,7 +105,8 @@ An open-drain high is <tt>Z</tt>; drive <tt>0</tt> or <tt>1</tt> in a vector
 to supply an external level to released combinational pad feedback. No pull-up
 is assumed. Register feedback is independent of the output buffer.</li>
 <li><b>Fixed PAL16/20.</b> PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps
-support DIP pin numbering and the PAL20 <tt>lcc</tt> variants. Specify the
+support DIP pin numbering, PAL16 <tt>alcc</tt>, and PAL20 <tt>lcc</tt>/<tt>mlcc</tt>
+variants. Active-high PAL16H8 maps use DIP numbering. Specify the
 device in the JEDEC heading or on the command line, for example
 <tt>csim -fl p16r4 design</tt>. Their 2048/2560 fuses do not encode register
 allocation or polarity. Combinational output enables, rising-edge clocks,

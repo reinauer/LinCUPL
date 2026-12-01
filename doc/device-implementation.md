@@ -628,6 +628,12 @@ and JEDEC simulator resolve their input columns and configuration fuses.
 | 11 | `config_bits` | Width/enabling of that configuration write |
 | 12–15 | `config_first_fuse` | First fuse of that configuration write |
 
+For fixed PALs, the selected node function determines whether feedback is
+combinational or registered. The `p16r4alcc` pin 10 record retains the
+`register_feedback` compiler kind, but its node describes a combinational
+I/O. The JEDEC decoder retains that record as a pad input, including when
+the output is disabled or the pin is used only as an input.
+
 ### Node functions, section 7, 39 bytes
 
 | Bytes | Field | Consumer and established interpretation |

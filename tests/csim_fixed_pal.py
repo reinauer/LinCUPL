@@ -11,12 +11,18 @@ import tempfile
 
 
 # TI Programmable Logic Data Book (1988), pages 2-3 through 2-22.
+# AMD PAL Device Handbook (1993), pages 2-6 and 2-168, supplies the
+# alternate package maps. AMD's 1984 handbook, page 2-14, specifies H8.
 # Columns and pin maps are independent of the library and its compiler.
 DIP24_TO_LCC = (0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13,
                 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28)
+DIP20_TO_ALCC = (0, 24, 25, 26, 27, 28, 2, 3, 4, 5, 15,
+                 7, 8, 10, 12, 14, 16, 18, 20, 22, 1)
+DIP24_TO_MLCC = (0, 1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14,
+                 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28)
 
 
-def geometry(size, registers, lcc):
+def geometry(size, registers, package):
     if size == 16:
         columns = [p for pair in zip(range(2, 10), range(19, 11, -1)) for p in pair]
         outputs, clock, enable, pins = list(range(19, 11, -1)), 1, 11, 20
@@ -27,10 +33,11 @@ def geometry(size, registers, lcc):
         outputs, clock, enable, pins = list(range(22, 14, -1)), 1, 13, 24
         if not registers:
             columns[1], columns[3], columns[-3], columns[-1] = 1, 23, 14, 13
-    if lcc:
-        columns = [DIP24_TO_LCC[p] for p in columns]
-        outputs = [DIP24_TO_LCC[p] for p in outputs]
-        clock, enable, pins = DIP24_TO_LCC[clock], DIP24_TO_LCC[enable], 28
+    if package:
+        mapping = {'lcc': DIP24_TO_LCC, 'alcc': DIP20_TO_ALCC, 'mlcc': DIP24_TO_MLCC}[package]
+        columns = [mapping[p] for p in columns]
+        outputs = [mapping[p] for p in outputs]
+        clock, enable, pins = mapping[clock], mapping[enable], 28
     registered = set(range((8 - registers) // 2, (8 + registers) // 2))
     return columns, outputs, clock, enable, pins, registered
 
@@ -67,10 +74,14 @@ def main():
                 assert 'user expected' in run('csim', [flags, '-u', library, device, 'test'], work, 1)
             return text
 
-        for size, registers in itertools.product((16, 20), (0, 4, 6, 8)):
-            for lcc in range(1 if size == 16 else 2):
-                name = f'p{size}' + (f'r{registers}' if registers else 'l8') + ('lcc' if lcc else '')
-                columns, outputs, clock, enable, pins, registered = geometry(size, registers, lcc)
+        variants = [(size, registers, False) for size, registers in itertools.product((16, 20), (0, 4, 6, 8))]
+        variants.append((16, 0, True))
+        for size, registers, positive in variants:
+            packages = ('',) if positive else ('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc')
+            for package in packages:
+                name = f'p{size}' + (f'r{registers}' if registers else 'h8' if positive else 'l8') + package
+                columns, outputs, clock, enable, pins, registered = geometry(size, registers, package)
+                output_invert = int(not positive)
                 width = size * 2
                 work = root / name
                 work.mkdir()
@@ -116,7 +127,7 @@ def main():
                             state = values.copy()
                         shown = ''.join('Z' if (i in registered and oe) or
                                         (i == mc and is_enable and not (a ^ inverse)) else
-                                        'LH'[1 - (state[i] if i in registered else values[i])]
+                                        'LH'[output_invert ^ (state[i] if i in registered else values[i])]
                                         for i in range(8))
                         prefix = f'{clk}{oe}' if registers else ''
                         vectors.append(prefix + str(a) + shown)
@@ -136,7 +147,7 @@ def main():
                             row(bits, data_row(mc), 2 * pair + inverse)
                         write_map(bits)
                         vectors = [(('C0' if registers else '') + str(a) +
-                                    'LH'[1 - (a ^ inverse)] * 8) for a in (0, 1, 0)]
+                                    'LH'[output_invert ^ a ^ inverse] * 8) for a in (0, 1, 0)]
                         order = ([clock, enable] if registers else []) + [pin, *outputs]
                         simulate(work, name, ['P' + str(p) for p in order], vectors)
 
@@ -166,8 +177,8 @@ def main():
                             def values():
                                 v = [0] * 8
                                 v[source] = a
-                                feedback = (1 - state[source] if source in registered else
-                                            1 - a if en else external)
+                                feedback = (output_invert ^ state[source] if source in registered else
+                                            output_invert ^ a if en else external)
                                 v[dest] = feedback ^ inverse
                                 return v
                             v = values()
@@ -184,21 +195,48 @@ def main():
                                 elif step == 0 and mc == dest and source in registered and dest in registered:
                                     shown.append('X')  # capture can still depend on unknown Q
                                 else:
-                                    shown.append('LH'[1 - (state[mc] if mc in registered else v[mc])])
+                                    shown.append('LH'[output_invert ^ (state[mc] if mc in registered else v[mc])])
                             prefix = f'{clk}{oe}' if registers else ''
                             vectors.append(prefix + f'{a}{en}' + ''.join(shown))
                         order = ([clock, enable] if registers else []) + [columns[0], columns[2], *outputs]
                         simulate(work, name, ['P' + str(p) for p in order], vectors,
                                  negative=vectors[-1][-1] in 'LH')
 
+                # A released combinational pad also works as a pure input,
+                # with no data or OE terms of its own. This includes PAL16R4
+                # ALCC pin 10, whose compiler pin kind says register feedback.
+                for source in range(8):
+                    if source in registered or outputs[source] not in columns:
+                        continue
+                    dest = (source + 1) % 8
+                    bits = blank()
+                    bits[8 * source * width:(8 * source + 8) * width] = [0] * (8 * width)
+                    row(bits, data_row(dest), 2 * columns.index(outputs[source]))
+                    write_map(bits)
+                    order = ([clock, enable] if registers else []) + [outputs[source], outputs[dest]]
+                    vectors = [(('C0' if registers else '') + str(a) + 'LH'[a ^ output_invert])
+                               for a in (0, 1, 0)]
+                    simulate(work, name, ['P' + str(p) for p in order], vectors)
+                    if name == 'p16r4alcc' and outputs[source] == 10:
+                        # The comparator must enumerate this pad as an input,
+                        # including a counterexample that changes its level.
+                        write_map(bits, 'input.jed')
+                        row(bits, data_row(dest), 0)
+                        write_map(bits, 'other.jed')
+                        preload = ','.join(f'R{outputs[mc]}=0' for mc in sorted(registered))
+                        args = ['--sequential', '--preload-left', preload, '--preload-right', preload]
+                        run('jedcompare', [*args, 'input.jed', 'input.jed'], work)
+                        text = run('jedcompare', [*args, 'input.jed', 'other.jed'], work, 1)
+                        assert 'P10=' in text, text
+
                 # Empty products are true; contradictory products are false.
-                for literals, level in (((), 'L'), ((0, 1), 'H')):
+                for literals, value in (((), 1), ((0, 1), 0)):
                     bits = blank()
                     for mc in range(8):
                         row(bits, data_row(mc), *literals)
                     write_map(bits)
                     order = ([clock, enable] if registers else []) + outputs
-                    vectors = [('C0' if registers else '') + level * 8]
+                    vectors = [('C0' if registers else '') + 'LH'[value ^ output_invert] * 8]
                     simulate(work, name, ['P' + str(p) for p in order], vectors)
 
                 # Named maps work independently of source files. Fuse counts
@@ -207,7 +245,7 @@ def main():
                 row(bits, data_row(3), 0)
                 write_map(bits, heading=False)
                 order = ([clock, enable] if registers else []) + [columns[0], outputs[3]]
-                vectors = [(('C0' if registers else '') + str(a) + 'HL'[a]) for a in (0, 1, 0)]
+                vectors = [(('C0' if registers else '') + str(a) + 'LH'[a ^ output_invert]) for a in (0, 1, 0)]
                 simulate(work, name, ['P' + str(p) for p in order], vectors, negative=False)
                 assert 'require a device name' in run('csim', ['-fl', 'test'], work, 1)
                 write_map(bits)
@@ -274,7 +312,7 @@ def main():
                     (work / 'test.abs').unlink()
         # Unsupported architectures with the same QF must stay rejected.
         work = root / 'p16r8'
-        for name in ('p16h8', 'p16l8alcc', 'p20r8mlcc'):
+        for name in ('p16rsp8', 'p20x8mlcc', 'p20rp6alcc'):
             text = run('csim', ['-fl', name, 'test'], work, 1)
             assert 'device cannot be simulated from a JEDEC file' in text, text
     print(f'PASS: {checks} fixed PAL simulation and equivalence checks')
