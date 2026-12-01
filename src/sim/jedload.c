@@ -944,6 +944,9 @@ static uint32_t fixed_pal_fuses(const char *device)
              strcasecmp(device + len, "mlcc") == 0))
             return wide[i].fuses;
     }
+    if (strcasecmp(device, "p24l10") == 0 || strcasecmp(device, "p24r4") == 0 ||
+        strcasecmp(device, "p24r8") == 0 || strcasecmp(device, "p24r10") == 0)
+        return 3840;
     if (strcasecmp(device, "p16h8") == 0 || strcasecmp(device, "p16ld8") == 0 ||
         strcasecmp(device, "p16hd8") == 0)
         return 2048;
@@ -1189,7 +1192,7 @@ static void choose_device(const char *jed_name, int strict)
             if (simple_pal_fuses(g_jed.nfuses))
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "simple PAL maps require a device name; L/H polarity is not encoded in the fuses");
-            if (g_jed.nfuses == 2048 || g_jed.nfuses == 2560) {
+            if (g_jed.nfuses == 2048 || g_jed.nfuses == 2560 || g_jed.nfuses == 3840) {
                 snprintf(text, sizeof(text), "%lu fuses: PAL maps require a device name; "
                          "register allocation and polarity are not encoded in the fuses",
                          (unsigned long)g_jed.nfuses);
