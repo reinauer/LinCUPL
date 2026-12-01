@@ -605,6 +605,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal20x_powerup.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_gal20x_powerup PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_pal22rx8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22rx8.py"
+                "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_pal22rx8 PROPERTIES TIMEOUT 300)
     add_test(NAME csim_gal20x
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal20x.py"
                 "$<TARGET_FILE_DIR:cupl>")

@@ -129,6 +129,12 @@ Current proof scope:
   known or symbolic raw-Q preloads when initial state is observable.
   A device name is required. PAL20RSP8 shares its 2696-fuse count with
   PEEL18CV8; an unnamed map selects PEEL18CV8 only with `QP20`.
+- PAL22RX8 maps (`p22rx8`, `p22rx8lcc`), with 3616 fuses. Each cell XORs
+  one product with an eight-product OR sum before its optional D register.
+  The decoder includes independent output enables, global asynchronous
+  preset/reset, and registered or physical-pad feedback. Registers reset
+  raw Q low independently of the XOR path, making enabled registered
+  outputs high at startup. Known and symbolic raw-Q preloads are supported.
 - GAL20XV10 maps in both global modes and packages, with or without the
   signature. OR/XOR data paths and output enables are decoded. Registered
   outputs and physical feedback are supported by `--sequential`, including
@@ -186,6 +192,13 @@ paths with output buffers enabled and disabled. Compiled ABS and JEDEC
 traces also cover both packages and every stored input. This is simulator
 validation; it does not establish operation on physical devices.
 
+PAL22RX8 routing and register behavior follow AMD's
+[1988 PAL Device Data Book](https://ftpmirror.your.org/pub/misc/bitsavers/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf),
+pages 5-87 through 5-94. Independent maps test both XOR operands, all
+bypass combinations, asynchronous controls and feedback. D, T and J/K
+behavior uses the same D-register data path; T and J/K functions are
+synthesized by the product terms, without separate register-type fuses.
+
 Fixed PAL16/20 geometry, output cells and package numbering follow the
 [TI Programmable Logic Data Book, pages 2-3 through 2-22](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
 The supported names are `p16l8`, `p16r4`, `p16r6`, `p16r8`, `p20l8`,
@@ -234,8 +247,9 @@ jedcompare --sequential left.jed right.jed
 jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed right.jed
 ```
 
-Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL18V8, PAL26V12,
-PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
+PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19,
+ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.
