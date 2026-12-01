@@ -539,6 +539,22 @@ static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
     }
 }
 
+/* PAL19 LCC input storage uses pin 3; pin 2 is the output clock. */
+static void correct_pal19_input_connection(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 || rd32(h + 21) != 2443)
+        return;
+    uint8_t *rows = image_records(image, size, 10, 13, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 13 * i;
+        if (rd16(r) == 2 && rd16(r + 2) == 2 &&
+            (r[5] == 0x17 || r[5] == 0x18) && rd16(r + 9) == 0x100)
+            wr16(r + 2, 3);
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
@@ -551,6 +567,11 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_plc_v8_registers(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
+    if (strcasecmp(name, "p19l8rlcc") == 0 || strcasecmp(name, "p19l8tlcc") == 0 ||
+        strcasecmp(name, "p19r4rlcc") == 0 || strcasecmp(name, "p19r4tlcc") == 0 ||
+        strcasecmp(name, "p19r6rlcc") == 0 || strcasecmp(name, "p19r6tlcc") == 0 ||
+        strcasecmp(name, "p19r8rlcc") == 0 || strcasecmp(name, "p19r8tlcc") == 0)
+        correct_pal19_input_connection(image, got);
     if (strcasecmp(name, "p18v8") == 0)
         correct_pal18_feedback(image, got);
     if (strcasecmp(name, "p18cv8") == 0)

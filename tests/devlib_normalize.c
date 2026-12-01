@@ -36,6 +36,40 @@ static void section(uint8_t *image, unsigned id, unsigned count,
     wr32(h + 8, offset);
 }
 
+static int check_pal19_input_connection(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 10, 1, 13, 412);
+    wr16(input + 268, 28);
+    wr32(input + 281, 2443);
+    wr16(input + 412, 2);
+    wr16(input + 414, 2);
+    wr16(input + 421, 0x100);
+    for (unsigned type = 0x17; type <= 0x18; type++) {
+        input[417] = (uint8_t)type;
+        memcpy(expected, input, sizeof(input));
+        wr16(expected + 414, 3);
+        CHECK(read_image(input, sizeof(input), "p19l8rlcc", 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(expected, sizeof(input), "P19L8RLCC", 0, fixed) == 0);
+        CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), "p19l8rlcc", 1, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        CHECK(read_image(input, sizeof(input), "p19l8r", 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    }
+    /* Truncated connection records and an unrelated geometry stay intact. */
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 424, "p19l8rlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 424) == 0);
+    for (unsigned i = 424; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    wr32(input + 281, 2442);
+    CHECK(read_image(input, sizeof(input), "p19l8rlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal18_feedback(void)
 {
     static const uint32_t stale[] = {5817, 5819, 5821, 5823, 5825, 5827, 5827, 5827};
@@ -614,6 +648,7 @@ int main(void)
     CHECK(check_ecl_reset_polarity() == 0);
     CHECK(check_peel18_feedback() == 0);
     CHECK(check_pal18_feedback() == 0);
+    CHECK(check_pal19_input_connection() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");

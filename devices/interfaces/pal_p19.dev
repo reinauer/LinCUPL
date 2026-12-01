@@ -2014,7 +2014,7 @@ family BASE_P19L8RLCC : FAMILY_PAL_P19 {
         arg_source = [product(logic1), signal(input3), signal(input5), signal(input6), signal(input7),
             signal(input8), signal(input9), signal(input10), signal(input11), signal(input12),
             signal(input4)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link10, link10, link10, link10, link10, link10, link10, link10, link10, link10, link10]
     }
     argument argument1 { }
@@ -2126,7 +2126,7 @@ device p19l8tlcc : BASE_P19L8RLCC {
         arg_source = [product(logic1), signal(input3), signal(input5), signal(input6), signal(input7),
             signal(input8), signal(input9), signal(input10), signal(input11), signal(input12),
             signal(input4)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link9, link9, link9, link9, link9, link9, link9, link9, link9, link9, link9]
     }
 }
@@ -2418,7 +2418,7 @@ family BASE_P19R4RLCC : FAMILY_PAL_P19 {
         arg_source = [product(logic1), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link7, link7, link7, link7, link7, link7, link7, link7, link7, link7, link7]
     }
     argument argument1 { }
@@ -2521,7 +2521,7 @@ device p19r4tlcc : BASE_P19R4RLCC {
         arg_source = [product(logic1), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link7, link7, link7, link7, link7, link7, link7, link7, link7, link7, link7]
     }
 }
@@ -2822,7 +2822,7 @@ family BASE_P19R6RLCC : FAMILY_PAL_P19 {
         arg_source = [product(logic1), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link5, link5, link5, link5, link5, link5, link5, link5, link5, link5, link5]
     }
     argument argument1 { }
@@ -2925,7 +2925,7 @@ device p19r6tlcc : BASE_P19R6RLCC {
         arg_source = [product(logic1), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link5, link5, link5, link5, link5, link5, link5, link5, link5, link5, link5]
     }
 }
@@ -3217,7 +3217,7 @@ family BASE_P19R8RLCC : FAMILY_PAL_P19 {
         arg_source = [product(logic2), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link3, link3, link3, link3, link3, link3, link3, link3, link3, link3, link3]
     }
     argument argument1 { }
@@ -3319,7 +3319,7 @@ device p19r8tlcc : BASE_P19R8RLCC {
         arg_source = [product(logic2), signal(input3), signal(input4), signal(input5), signal(input6),
             signal(input7), signal(input8), signal(input9), signal(input10), signal(input11),
             signal(input2)]
-        arg_pin = [2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
+        arg_pin = [3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 27]
         arg_group = [link3, link3, link3, link3, link3, link3, link3, link3, link3, link3, link3]
     }
 }
