@@ -87,11 +87,13 @@ def main():
                     run('cupl', ['-jaxm0', '-u', source, 'test.pld'])
                     si = work / 'test.si'
                     header = f'ORDER:{order};\nVECTORS:\n'
-                    si.write_text(header + '\n'.join(vectors) + '\n')
-                    run('csim', ['-l', '-u', source, 'test'])
-                    vectors[-1] = vectors[-1][:-1] + 'H'
-                    si.write_text(header + '\n'.join(vectors) + '\n')
-                    assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
+                    for flags in ('-l', '-fl'):
+                        si.write_text(header + '\n'.join(vectors) + '\n')
+                        run('csim', [flags, '-u', source, 'test'])
+                        wrong = vectors.copy()
+                        wrong[-1] = wrong[-1][:-1] + 'H'
+                        si.write_text(header + '\n'.join(wrong) + '\n')
+                        assert 'user expected' in run('csim', [flags, '-u', source, 'test'], 1)
             assert loaded[0] == loaded[1], name
     print(f'PASS: {checks} PAL19 input-clock checks')
 

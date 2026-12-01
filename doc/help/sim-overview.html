@@ -112,6 +112,13 @@ device in the JEDEC heading or on the command line, for example
 allocation or polarity. Combinational output enables, rising-edge clocks,
 shared active-low register enables and feedback are decoded. Registers
 start unknown; register feedback remains available with the pin disabled.</li>
+<li><b>PAL19 R/T.</b> All L8, R4, R6 and R8 interfaces support DIP and
+<tt>lcc</tt> packages. Each of the eleven inputs selects storage or bypass.
+R inputs capture on rising INCLK; T input latches are transparent while
+INLE is low. Output registers have their own clock and active-low enable.
+Supply the device name: all sixteen interfaces share 2443 fuses. Storage
+starts unknown; sequential comparison accepts independent input-register
+<tt>R&lt;pin&gt;</tt> and input-latch <tt>L&lt;pin&gt;</tt> preloads.</li>
 <li><b>Steering PALs.</b> PAL20S10 and PAL20RS4/8/10 support DIP,
 <tt>lcc</tt> and <tt>mlcc</tt> pin numbering. Supply the device name in the
 heading or on the command line. Each shared product term can feed one

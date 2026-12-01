@@ -187,7 +187,7 @@ typedef struct {
     int16_t preset_sym;
     int16_t clock, clock_sym, clock_select, clock_select_sym;
     int16_t io_rec, io_sym;     /* separate physical input of an ATF output */
-    int16_t latch_rec, latch_sym, buffer, buffer_sym;
+    int16_t stored_rec, latch_sym, buffer, buffer_sym;
     int16_t alias;              /* same flip-flop as this pin, or -1 */
     int16_t feedback;           /* independent buried register, or -1 */
     uint8_t named;              /* the name is from the .pld file */
@@ -218,12 +218,13 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
-    int fixed_pal;             /* PAL16/20 fixed cells, without mode fuses */
+    int fixed_pal;             /* fixed output cells, without mode fuses */
+    int pal19;                 /* selectable input registers or latches */
     int steering;              /* 1: exclusive RS routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
-    int input_latches;         /* selected input paths need the LE pin */
+    int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* CP input reserved by the option fuse */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
@@ -890,13 +891,18 @@ static uint32_t fixed_pal_fuses(const char *device)
 {
     if (strcasecmp(device, "p16h8") == 0)
         return 2048;
-    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0)
+    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0 &&
+        strncasecmp(device, "p19", 3) != 0)
         return 0;
     if (strncasecmp(device + 3, "l8", 2) != 0 &&
         strncasecmp(device + 3, "r4", 2) != 0 &&
         strncasecmp(device + 3, "r6", 2) != 0 &&
         strncasecmp(device + 3, "r8", 2) != 0)
         return 0;
+    if (device[2] == '9')
+        return (strncasecmp(device + 5, "r", 1) == 0 ||
+                strncasecmp(device + 5, "t", 1) == 0) &&
+               (device[6] == '\0' || strcasecmp(device + 6, "lcc") == 0) ? 2443 : 0;
     if (device[1] == '1')
         return device[5] == '\0' || strcasecmp(device + 5, "alcc") == 0 ? 2048 : 0;
     return device[5] == '\0' || strcasecmp(device + 5, "lcc") == 0 ||
@@ -949,6 +955,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
     g_jed.fixed_pal = fuses != 0 && fuses == fixed_pal_fuses(device);
+    g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     uint32_t steering_fuses = steering_pal_fuses(device);
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
     int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
@@ -1231,7 +1238,7 @@ static void collect_pins(void)
         pin->sym = pin->out_sym = pin->enable_sym = pin->reset_sym = pin->preset_sym = -1;
         pin->clock = pin->clock_sym = pin->clock_select = pin->clock_select_sym = -1;
         pin->io_rec = pin->io_sym = pin->alias = pin->feedback = -1;
-        pin->latch_rec = pin->latch_sym = pin->buffer = pin->buffer_sym = -1;
+        pin->stored_rec = pin->latch_sym = pin->buffer = pin->buffer_sym = -1;
         snprintf(pin->name, sizeof(pin->name), "P%d", p);
     }
     for (int i = 0; i < count; i++) {
@@ -1245,7 +1252,7 @@ static void collect_pins(void)
             g_jed.nsignals = number;
         pin = &g_jed.pins[number];
         if (g_jed.v5000) {
-            if (rec[4] == 24) pin->latch_rec = (int16_t)i;
+            if (rec[4] == 24) pin->stored_rec = (int16_t)i;
             if (rec[4] == 37 && fuse(rd32(rec + PIN_SELECT_FUSE))) pin->io_rec = (int16_t)i;
             if (rec[4] == 52 && !fuse(rd32(rec + PIN_SELECT_FUSE))) pin->io_rec = (int16_t)i;
             if (rec[4] != 0) continue;
@@ -1253,7 +1260,10 @@ static void collect_pins(void)
              * accept external levels even when latch feedback is selected. */
             if (rec[PIN_KIND] == 16) pin->in_rec = (int16_t)i;
         }
-        if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->latch_rec = (int16_t)i;
+        if (g_jed.pal19 && (rec[PIN_EXTENSION] == 0x17 || rec[PIN_EXTENSION] == 0x18))
+            pin->stored_rec = (int16_t)i;
+        if (g_jed.pal19 && rec[PIN_EXTENSION] != 0) continue;
+        if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->stored_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
         if ((g_jed.pal26 || g_jed.peel) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
@@ -1998,12 +2008,12 @@ static void build_symbols(void)
             continue;
         if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
-        int latched = (g_jed.hd || g_jed.v5000) && used && pin->latch_rec >= 0 &&
-                      !fuse(rd32(dev_pin(pin->latch_rec) + PIN_SELECT_FUSE));
-        if (latched) g_jed.input_latches = 1;
+        int latched = (g_jed.hd || g_jed.v5000 || g_jed.pal19) && used && pin->stored_rec >= 0 &&
+                      !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE));
+        if (latched) g_jed.input_storage = 1;
         if (pin->node < 0) {
             pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low,
-                                           latched ? pin->latch_rec : pin->in_rec, -1);
+                                           latched ? pin->stored_rec : pin->in_rec, -1);
             if (pin->named && pin->off_enable >= 0) {
                 pin->enable = pin->off_enable;
                 pin->enable_sym = (int16_t)add_symbol(pin->name, "oe", p, ext_kind, SYMF_OUTPUT, -1, pin->enable);
@@ -3288,6 +3298,8 @@ void jedec_truth_pins(sim_truth_t *table)
     if (jed150x_active()) { jed150x_truth_pins(table); return; }
     table->npins = (unsigned)g_jed.npins;
     snprintf(table->device, sizeof(table->device), "%s", g_device_name);
+    int input_control = g_jed.pal19 ? (g_jed.npins == 28 ? 17 : 14) :
+                                    (g_jed.npins == 28 ? 5 : 4);
     for (int p = 1; p <= g_jed.npins; p++) {
         const jpin_t *pin = &g_jed.pins[p];
         if (pin->node >= 0) {
@@ -3302,7 +3314,7 @@ void jedec_truth_pins(sim_truth_t *table)
             table->role[p] = SIM_PIN_INPUT;
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
                 p == g_jed.global_enable || kind == PIN_KIND_POWER_DOWN ||
-                (g_jed.input_latches && p == (g_jed.npins == 28 ? 5 : 4))) {
+                (g_jed.input_storage && p == input_control)) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }
         }

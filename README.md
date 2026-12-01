@@ -162,6 +162,13 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Combinational enables, register clocks and disabled-output feedback are
   decoded. Registers start unknown; `jedcompare --sequential` accepts
   explicit known or symbolic raw-Q preloads.
+- PAL19 R/T maps support all 16 DIP and `lcc` interfaces: L8, R4, R6
+  and R8 outputs with selectable input storage. R inputs capture on the
+  input clock's rising edge; T inputs are transparent while INLE is low.
+  Each input can bypass storage. Supply a device name because the 2443
+  fuses do not identify the fixed architecture. Storage starts unknown;
+  `jedcompare --sequential` accepts input-register `R<pin>` and
+  input-latch `L<pin>` preloads, independently of output registers.
 - PAL20S10 and PAL20RS4/8/10 maps support DIP, `lcc` and `mlcc` pin
   numbering. The decoder reads product-term steering and output polarity,
   including register reset, clock, enables and feedback. Specify the
