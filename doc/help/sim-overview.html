@@ -118,6 +118,12 @@ heading or on the command line. Each shared product term can feed one
 output of its pair; a live term connected to both outputs is rejected.
 Output polarity, enables and feedback are decoded. Registers reset raw Q
 low, clock on rising edges and retain feedback with their pins disabled.</li>
+<li><b>SP/RSP catalog interfaces.</b> <tt>p16sp8</tt>, <tt>p16rsp4/6/8</tt>,
+<tt>p20sp8</tt> and <tt>p20rsp4/6/8</tt> decode shared terms feeding either
+or both outputs. PAL20 names also have <tt>lcc</tt> variants. Registers
+start unknown and retain feedback with their outputs disabled. Specify
+the device name; the 2696-fuse count overlaps PEEL18CV8, which is selected
+automatically only when an unnamed map has <tt>QP20</tt>.</li>
 <li><b>GAL20XV10.</b> Maps have 1671 fuses, or 1631 without the signature.
 Both global modes and DIP24/PLCC28 packages support OR/XOR data paths,
 registers, term/global output enables and feedback.</li>
