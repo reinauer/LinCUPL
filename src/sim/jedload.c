@@ -912,6 +912,16 @@ static uint32_t polarity_pal_fuses(const char *device)
  * the fuse count alone cannot distinguish them. */
 static uint32_t fixed_pal_fuses(const char *device)
 {
+    static const struct { const char *name; uint32_t fuses; } wide[] = {
+        { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 }
+    };
+    for (size_t i = 0; i < sizeof(wide) / sizeof(wide[0]); i++) {
+        size_t len = strlen(wide[i].name);
+        if (strncasecmp(device, wide[i].name, len) == 0 &&
+            (device[len] == '\0' || strcasecmp(device + len, "lcc") == 0 ||
+             strcasecmp(device + len, "mlcc") == 0))
+            return wide[i].fuses;
+    }
     if (strcasecmp(device, "p16h8") == 0 || strcasecmp(device, "p16ld8") == 0 ||
         strcasecmp(device, "p16hd8") == 0)
         return 2048;

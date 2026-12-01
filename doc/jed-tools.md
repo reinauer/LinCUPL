@@ -99,6 +99,13 @@ Current proof scope:
   combinational outputs without feedback or output enables. The `v`
   views double the product allocation and require the catalog's fixed
   mode-bit pair `1,0` for each output; other encodings are rejected.
+- PAL18L4, PAL20L2 and PAL20L10 maps, including `lcc` and `mlcc`
+  packages. A device name is required. The first two have dedicated
+  active-low outputs with 6/4/4/6 and 8/8 product allocations and no
+  feedback. PAL20L10 has ten outputs with one enable and three data
+  terms each; its middle eight cells feed the physical pad back to the
+  array. A released pad can be driven externally without assuming a
+  pull-up. These maps support combinational equivalence.
 - Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps, with DIP pin numbering,
   PAL16 `alcc`, and PAL20 `lcc`/`mlcc` variants. Active-high PAL16H8 maps
   use DIP numbering. These need a device name in the heading or
@@ -209,6 +216,13 @@ pages 5-87 through 5-94. Independent maps test both XOR operands, all
 bypass combinations, asynchronous controls and feedback. D, T and J/K
 behavior uses the same D-register data path; T and J/K functions are
 synthesized by the product terms, without separate register-type fuses.
+
+PAL18L4, PAL20L2 and PAL20L10 geometry follows AMD's
+[1988 PAL Device Data Book](https://ftpmirror.your.org/pub/misc/bitsavers/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf),
+pages 5-118, 5-155 and 5-156. Independent maps exercise each physical
+row and column, both LCC package conventions, output enables and pad
+feedback. Compiled ABS/JEDEC checks cover every output and both source
+polarities. These tests validate simulation, not physical programming.
 
 Fixed PAL16/20 geometry, output cells and package numbering follow the
 [TI Programmable Logic Data Book, pages 2-3 through 2-22](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
