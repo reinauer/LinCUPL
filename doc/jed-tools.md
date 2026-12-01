@@ -127,6 +127,15 @@ Current proof scope:
   the 2048-fuse array and require a device name to select their fixed
   output polarity. These devices have no storage; feedback networks can
   be checked with sequential mode's combinational settling.
+- PAL20RP maps in DIP and `lcc` packages: older `p20rp4/6/8` interfaces
+  have eight outputs and 2568 fuses; enhanced `p20rp4a/6a/8a/10a` interfaces
+  have ten outputs and 3450/3370/3290/3210 fuses respectively. The names
+  select distinct maps and cannot be substituted for each other. Per-cell
+  polarity, register clocks, combinational enables and disabled-register
+  feedback are decoded. Enhanced registers reset raw Q low and put the
+  polarity XOR before D, so all registered pads start high. Older catalog
+  interfaces retain unknown startup and post-register polarity. All 14
+  require a device name; sequential proofs accept raw-Q preloads.
 - PAL20S10 and PAL20RS4/8/10 maps, including `lcc` and `mlcc` packages.
   Shared product terms, polarity, enables, registers and feedback are
   decoded. A device name is required. Registers reset raw Q low and use
@@ -201,6 +210,13 @@ Current proof scope:
   feedback. Use sequential mode for these designs and for ATF750/ATF2500
   maps with buried registers. Invalid active routing configurations are
   rejected.
+
+Enhanced PAL20RP geometry, polarity and package numbering follow AMD's
+1988 Programmable Logic Handbook/Data Book, pages 5-295, 5-298 and
+5-300 through 5-303. Tests encode rows and column pairs independently,
+exercise both polarities, and check clocked feedback with disabled pads.
+The older eight-output RP interfaces model their catalog layouts; they
+are not aliases for the manufacturer's enhanced ten-output devices.
 
 PAL19 input-storage selectors, array routing and control polarity follow
 TI's [1988 Programmable Logic Data Book](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf),
@@ -285,7 +301,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
-PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19,
+PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19, PAL20RP,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.

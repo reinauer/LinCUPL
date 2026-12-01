@@ -907,6 +907,25 @@ static uint32_t polarity_pal_fuses(const char *device)
     return 0;
 }
 
+/* RP interfaces fix the register allocation but select output polarity.
+ * Older eight-output entries and enhanced ten-output entries have distinct
+ * maps; their names are never interchangeable even at the same pin count. */
+static uint32_t pal_rp_fuses(const char *device)
+{
+    static const struct { const char *name; uint32_t fuses; } parts[] = {
+        { "p20rp4", 2568 }, { "p20rp6", 2568 }, { "p20rp8", 2568 },
+        { "p20rp4a", 3450 }, { "p20rp6a", 3370 },
+        { "p20rp8a", 3290 }, { "p20rp10a", 3210 }
+    };
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+        size_t n = strlen(parts[i].name);
+        if (strncasecmp(device, parts[i].name, n) == 0 &&
+            (device[n] == '\0' || strcasecmp(device + n, "lcc") == 0))
+            return parts[i].fuses;
+    }
+    return 0;
+}
+
 /* These parts share their array size with other, unsupported PALs. The
  * device name determines register allocation, polarity and pin routing;
  * the fuse count alone cannot distinguish them. */
@@ -991,7 +1010,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
-    g_jed.fixed_pal = fuses != 0 && fuses == fixed_pal_fuses(device);
+    g_jed.fixed_pal = fuses != 0 &&
+                      (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     uint32_t steering_fuses = steering_pal_fuses(device);
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
@@ -1156,6 +1176,10 @@ static void choose_device(const char *jed_name, int strict)
             if (g_jed.nfuses == 2696)
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "2696-fuse maps require a device name, or QP20 to select PEEL18CV8");
+            if (g_jed.nfuses == 2568 || g_jed.nfuses == 3210 || g_jed.nfuses == 3290 ||
+                g_jed.nfuses == 3370 || g_jed.nfuses == 3450)
+                fatal_error(ERR_JEDEC_NO_DEVICE,
+                            "RP PAL maps require a device name for register allocation and package routing");
             if (g_jed.nfuses == 3322 || g_jed.nfuses == 3330 || g_jed.nfuses == 3338 ||
                 g_jed.nfuses == 2168 || g_jed.nfuses == 2176 || g_jed.nfuses == 2180 ||
                 g_jed.nfuses == 2184 || g_jed.nfuses == 2680 || g_jed.nfuses == 2688 ||

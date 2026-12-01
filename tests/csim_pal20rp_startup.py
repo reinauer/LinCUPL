@@ -81,13 +81,14 @@ def main():
                                                                ''.join('LH'[v] for v in state)))
                     header = 'ORDER:clk,a,disable,' + ','.join(f'q{mc}' for mc in range(registers)) + ';\nVECTORS:\n'
                     si = work / 'test.si'
-                    si.write_text(header + '\n'.join(vectors) + '\n')
-                    result = run('csim', ['-l', '-u', source, 'test'])
-                    assert len(re.findall(r'^\d{4}:', result, re.M)) == len(vectors), result
-                    wrong = vectors.copy()
-                    wrong[0] = wrong[0][:-1] + 'LH'[low[-1]]
-                    si.write_text(header + '\n'.join(wrong) + '\n')
-                    assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
+                    for flags in ('-l', '-fl'):
+                        si.write_text(header + '\n'.join(vectors) + '\n')
+                        result = run('csim', [flags, '-u', source, 'test'])
+                        assert len(re.findall(r'^\d{4}:', result, re.M)) == len(vectors), result
+                        wrong = vectors.copy()
+                        wrong[0] = wrong[0][:-1] + 'LH'[low[-1]]
+                        si.write_text(header + '\n'.join(wrong) + '\n')
+                        assert 'user expected' in run('csim', [flags, '-u', source, 'test'], 1)
             assert loaded[0] == loaded[1], name
     print(f'PASS: {checks} PAL20RP startup, polarity and feedback checks')
 
