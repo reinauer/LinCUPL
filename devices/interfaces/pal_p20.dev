@@ -12571,7 +12571,7 @@ device p20rp8alcc : FAMILY_PAL_P20 {
         arg_high = 18
         arg_low = 19
     }
-    instance input12 : input_unspecified_1 { arg_signal = input6 arg_pin = 8 arg_high = 20 arg_low = 21 }
+    instance input12 : input_unspecified_1 { arg_signal = input6 arg_pin = 9 arg_high = 20 arg_low = 21 }
     instance input13 : input_register_feedback_3 {
         arg_signal = register_feedback5
         arg_pin = 21

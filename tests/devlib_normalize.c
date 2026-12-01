@@ -168,6 +168,40 @@ static int check_pal20rp_lcc_feedback(void)
     return 0;
 }
 
+static int check_pal20rp8_input_pin(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 1, 16, 412);
+    wr16(input + 268, 28);
+    wr32(input + 281, 3290);
+    input[260 + 47] = 2;
+    input[260 + 49] = 1;
+    wr16(input + 414, 8);
+    input[419] = 20;
+    input[420] = 21;
+    memcpy(expected, input, sizeof(input));
+    wr16(expected + 414, 9);
+    CHECK(read_image(input, sizeof(input), "p20rp8alcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P20RP8ALCC", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20rp8alcc", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20rp8lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, 427, "p20rp8alcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 427) == 0);
+    input[417] = 19; /* NC record, not the malformed dedicated input. */
+    CHECK(read_image(input, sizeof(input), "p20rp8alcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[417] = 0;
+    wr32(input + 281, 3291);
+    CHECK(read_image(input, sizeof(input), "p20rp8alcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal18_feedback(void)
 {
     static const uint32_t stale[] = {5817, 5819, 5821, 5823, 5825, 5827, 5827, 5827};
@@ -750,6 +784,7 @@ int main(void)
     CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_pal20rp_startup() == 0);
     CHECK(check_pal20rp_lcc_feedback() == 0);
+    CHECK(check_pal20rp8_input_pin() == 0);
     CHECK(check_gal24_enable_capacity() == 0);
     CHECK(check_gal20x_register_polarity() == 0);
     puts("device normalization: passed");
