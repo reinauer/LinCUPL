@@ -220,6 +220,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Their encoding remains unverified; the compiler does not emit a
   signature and the simulator excludes them from logic. Programming and timing
   are not simulated.
+- PLC16V8 (`f16v8`, `f16v8d`, `f16v8s`) and PLC20V8 (`f20v8`,
+  `f20v8d`, `f20v8s`) maps use 2617 and 3193 fuses. All four cell modes,
+  output polarity, Q-bar feedback, term/global enables and power-up reset
+  are decoded. Pin 1 and pin 11/13 switch between logic inputs and shared
+  clock/OE. Sequential comparison supports independent raw-Q preloads.
 - PLC18V8Z (`f18v8z`, `f18v8zd`, `f18v8zs`) maps have 2689 fuses.
   All four macrocell modes, programmable polarity, raw-Q feedback,
   asynchronous reset and synchronous preset are decoded. Pins 1 and 11

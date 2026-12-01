@@ -65,8 +65,7 @@ def main():
                 shown = 'LH'[q] if driven and en else str(q)
                 vectors.append(f'{a}{en}' + shown + 'LH'[q ^ inverse])
             header = 'ORDER:a,en,q,obs;\nVECTORS:\n'
-            flags = ('-l', '-fl') if family == 18 else ('-l',)
-            for flag in flags:
+            for flag in ('-l', '-fl'):
                 (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
                 result = run('csim', [flag, '-u', library, 'test'])
                 assert len(re.findall(r'^\d{4}:', result, re.M)) == len(vectors)

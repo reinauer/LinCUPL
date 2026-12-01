@@ -136,6 +136,12 @@ Current proof scope:
 - Binary external inputs and logical output levels, including high
   impedance. Timing, hazards, programming/security settings and analog
   behavior are outside the comparison.
+- PLC16V8 and PLC20V8 maps through the `f16v8`/`f20v8` names and their
+  `d`/`s` compiler views. All four macrocell modes are decoded, including
+  input-only and fixed-output cells. Registers reset raw Q low and feed
+  back Q-bar while their outputs are disabled. Pin 1 is the shared clock;
+  pin 11/13 is the active-low global OE. Their configuration bit can make
+  both pins logic inputs. Sequential proofs accept raw-Q preloads.
 - PLC18V8Z maps through the `f18v8z`, `f18v8zd` and `f18v8zs` names.
   The decoder reads all four macrocell modes independently of the selected
   compiler view. Register reset/preset, global clock/enable selection and
@@ -202,7 +208,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12, PAL18V8, PAL26V12,
-PLC18V8Z, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+PLC16V8, PLC18V8Z, PLC20V8, ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.
