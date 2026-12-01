@@ -94,6 +94,11 @@ Current proof scope:
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or
   contents. `csim -fl p10l8 design` also accepts a positional device name.
+- Programmable-polarity `p10p8`, `p12p6`, `p14p4` and `p16p2` catalog
+  maps, including their `v` views. A device name is required. These are
+  combinational outputs without feedback or output enables. The `v`
+  views double the product allocation and require the catalog's fixed
+  mode-bit pair `1,0` for each output; other encodings are rejected.
 - Fixed PAL16L8/R4/R6/R8 and PAL20L8/R4/R6/R8 maps, with DIP pin numbering,
   PAL16 `alcc`, and PAL20 `lcc`/`mlcc` variants. Active-high PAL16H8 maps
   use DIP numbering. These need a device name in the heading or
