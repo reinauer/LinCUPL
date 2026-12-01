@@ -472,11 +472,15 @@ int eval_d(int sym, int pass)
     uint8_t *state = &g_reg_state[s[1]];
     int unstable = 0;
     int edge = clock_edge(s[10], s[12]);
+    unsigned fuses = rd32(dev_header() + 0x15);
+    int ra10 = !g_vsima && (fuses == 3210 || fuses == 3274);
+    int bypass = is_high(s[6]) && is_high(s[7]);
     check_node_type(sym, 0x15, 0x15, 0x15, 0x407, VTEXT("dt", "d-type output evaluation"));
     if ((!edge && pass != 0) || (edge && pass > 1)) {
-        if (is_high(s[6]) && is_high(s[7])) {
-            /* reset and preset together make the register transparent */
-            *state = (uint8_t)register_input(sym, s[0]);
+        if (bypass) {
+            /* RA10 selects D through a bypass mux. Simultaneous reset
+             * and preset do not specify a stored Q on release. */
+            *state = ra10 ? LV_UNKNOWN : (uint8_t)register_input(sym, s[0]);
             unstable = (int8_t)g_sig_unstable[s[0]];
         } else if (!edge) {
             if (!async_controls(state, s[6], s[7], g_vsima ? -1 : s[13], &unstable)) {
@@ -492,7 +496,8 @@ int eval_d(int sym, int pass)
             *state = (uint8_t)enabled_register_value(sym, *state, register_input(sym, s[0]));
         }
     }
-    g_sig_out[sym] = (uint8_t)drive_output(sym, 1, (int8_t)*state, s[2], s[3], s[4]);
+    int output = ra10 && bypass ? register_input(sym, s[0]) : (int8_t)*state;
+    g_sig_out[sym] = (uint8_t)drive_output(sym, 1, output, s[2], s[3], s[4]);
     return unstable;
 }
 
