@@ -476,13 +476,17 @@ static void correct_peel18_register_feedback(uint8_t *image, size_t size)
 
 /* PLC16V8/PLC20V8 feed Q-bar into the same columns as the pad.
  * Some compiler views invert that path a second time. */
-static void correct_plc_v8_feedback(uint8_t *image, size_t size)
+static void correct_plc_v8_registers(uint8_t *image, size_t size)
 {
     unsigned count;
-    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    uint8_t *h = image_records(image, size, 3, 152, &count);
     if (count != 1 || h[17] != 0) return;
     unsigned fuses = rd32(h + 21);
     if ((fuses != 2617 || h[8] != 20) && (fuses != 3193 || h[8] != 24)) return;
+    /* The polarity XOR precedes D. Power-up clears raw Q, so the
+     * fixed output inverter drives every registered pin high. */
+    if (h[47] == 0) h[47] = 2;
+    if (h[49] == 0) h[49] = 1;
     unsigned last = fuses == 2617 ? 19 : 22;
     uint8_t *pins = image_records(image, size, 6, 16, &count);
     for (unsigned i = 0; i < count; i++) {
@@ -544,7 +548,7 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "f16v8") == 0 || strcasecmp(name, "f16v8d") == 0 ||
         strcasecmp(name, "f16v8s") == 0 || strcasecmp(name, "f20v8") == 0 ||
         strcasecmp(name, "f20v8d") == 0 || strcasecmp(name, "f20v8s") == 0)
-        correct_plc_v8_feedback(image, got);
+        correct_plc_v8_registers(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p18v8") == 0)
