@@ -169,6 +169,9 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   fuses do not identify the fixed architecture. Storage starts unknown;
   `jedcompare --sequential` accepts input-register `R<pin>` and
   input-latch `L<pin>` preloads, independently of output registers.
+- PAL16LD8 and PAL16HD8 maps use eight data terms per dedicated output,
+  with six output-feedback taps and no output-enable or register state.
+  Specify the device name to select fixed active-low or active-high polarity.
 - PAL20S10 and PAL20RS4/8/10 maps support DIP, `lcc` and `mlcc` pin
   numbering. The decoder reads product-term steering and output polarity,
   including register reset, clock, enables and feedback. Specify the

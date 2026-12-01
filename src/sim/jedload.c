@@ -889,7 +889,8 @@ static int simple_pal_fuses(uint32_t fuses)
  * the fuse count alone cannot distinguish them. */
 static uint32_t fixed_pal_fuses(const char *device)
 {
-    if (strcasecmp(device, "p16h8") == 0)
+    if (strcasecmp(device, "p16h8") == 0 || strcasecmp(device, "p16ld8") == 0 ||
+        strcasecmp(device, "p16hd8") == 0)
         return 2048;
     if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0 &&
         strncasecmp(device, "p19", 3) != 0)

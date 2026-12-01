@@ -110,6 +110,11 @@ Current proof scope:
   T inputs are transparent at low INLE. Input and output storage starts
   unknown. Selected input storage requires sequential analysis, with
   `R<pin>` input-register or `L<pin>` input-latch preloads as needed.
+- PAL16LD8 and PAL16HD8 maps have eight data terms per dedicated output,
+  no output-enable term, and six physical output-feedback taps. They use
+  the 2048-fuse array and require a device name to select their fixed
+  output polarity. These devices have no storage; feedback networks can
+  be checked with sequential mode's combinational settling.
 - PAL20S10 and PAL20RS4/8/10 maps, including `lcc` and `mlcc` packages.
   Shared product terms, polarity, enables, registers and feedback are
   decoded. A device name is required. Registers reset raw Q low and use
