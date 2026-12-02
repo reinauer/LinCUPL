@@ -831,3 +831,46 @@ device PAL24R10 : PAL24_ARRAY {
     macrocell output17 : registered { pin = 17 first_row = 64 feedback_column = 42 }
     macrocell output16 : registered { pin = 16 first_row = 72 feedback_column = 46 }
 }
+
+family PAL16_DEDICATED : PAL16_ARRAY {
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 30 low = 31 }
+    }
+    macrocell_template always_feedback {
+        parameters = [pin, first_row, feedback_column]
+        product_terms { sum = rows(logic, first_row, 8) }
+        output { pin = pin source = sum polarity = device.output_polarity enable = always }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template always_output {
+        parameters = [pin, first_row]
+        product_terms { sum = rows(logic, first_row, 8) }
+        output { pin = pin source = sum polarity = device.output_polarity enable = always }
+        feedback { source = none }
+    }
+    macrocell output19 : always_output { pin = 19 first_row = 0 }
+    macrocell output18 : always_feedback { pin = 18 first_row = 8 feedback_column = 6 }
+    macrocell output17 : always_feedback { pin = 17 first_row = 16 feedback_column = 10 }
+    macrocell output16 : always_feedback { pin = 16 first_row = 24 feedback_column = 14 }
+    macrocell output15 : always_feedback { pin = 15 first_row = 32 feedback_column = 18 }
+    macrocell output14 : always_feedback { pin = 14 first_row = 40 feedback_column = 22 }
+    macrocell output13 : always_feedback { pin = 13 first_row = 48 feedback_column = 26 }
+    macrocell output12 : always_output { pin = 12 first_row = 56 }
+}
+
+device PAL16LD8 : PAL16_DEDICATED { mnemonic = p16ld8 }
+device PAL16HD8 : PAL16_DEDICATED { mnemonic = p16hd8 output_polarity = active_high }

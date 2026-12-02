@@ -108,7 +108,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 134
+    assert len(models) == 136
     for entry in actual:
         name = entry['name']
         if name in models:

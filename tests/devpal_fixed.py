@@ -25,10 +25,14 @@ FIXED_NAMES = {f'p{size}{mode}{suffix}' for size in (16, 20) for mode in ('l8', 
 
 WIDE_NAMES = {part + suffix for part in WIDE_PARTS for suffix in ('', 'lcc', 'mlcc')}
 PAL24_NAMES = {'p24l10', 'p24r4', 'p24r8', 'p24r10'}
-NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES
+DEDICATED_NAMES = {'p16ld8', 'p16hd8'}
+NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES | DEDICATED_NAMES
 
 
 def hardware_geometry(name):
+    if name in DEDICATED_NAMES:
+        return ([2, 1, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 11],
+                list(range(19, 11, -1)), 0, 0, 20, set(), [8] * 8, set())
     if name in PAL24_NAMES:
         registers = int(name[4:]) if name.startswith('p24r') else 0
         columns, outputs, clock, enable, pins, registered = pal24_geometry(registers)
@@ -157,7 +161,24 @@ def audit_pal24(actual, original, name):
     assert a == b, (name, 'unreviewed PAL24 record difference')
 
 
+def audit_dedicated(actual, original, name):
+    a, _ = canonical(actual, repairs=False, family='pal_fixed')
+    b, _ = canonical(original, repairs=False, family='pal_fixed')
+    assert u16(b[3][0], 0) == 6 and u16(b[3][0], 37) == 70
+    struct.pack_into('<H', b[3][0], 0, 1)
+    struct.pack_into('<H', b[3][0], 37, 64)
+    b[6].sort(key=lambda r: u16(r, 2))
+    for line, row in enumerate(b[6], 1):
+        struct.pack_into('<H', row, 0, line)
+    # Dedicated feedback retains its compiler role; there is no register
+    # or output-enable resource. Its complete plots are checked below.
+    a[8] = b[8] = []
+    assert a == b, (name, 'unreviewed dedicated-output PAL record difference')
+
+
 def audit(actual, original, name):
+    if name in DEDICATED_NAMES:
+        return audit_dedicated(actual, original, name)
     if name in PAL24_NAMES:
         return audit_pal24(actual, original, name)
     return audit_wide(actual, original, name) if name in WIDE_NAMES else audit_fixed(actual, original, name)
@@ -226,7 +247,7 @@ def main():
             loaded = work / 'loaded.image'
             run('devlib_read_test', [library, name, loaded], work)
             assert loaded.read_bytes() == installed[name], name
-            active_low = name != 'p16h8'
+            active_low = name not in ('p16h8', 'p16hd8')
             for pair, pin in enumerate(columns):
                 if pin in outputs:
                     continue
