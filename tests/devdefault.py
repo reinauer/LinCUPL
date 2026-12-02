@@ -47,6 +47,7 @@ FAMILIES = {
     'ra10': set(RA10),
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
+    'pal22rx8': {'p22rx8', 'p22rx8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
        for size in (16, 20)},
@@ -132,7 +133,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 209
+    assert len(models) == 211
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -311,6 +312,10 @@ def main():
                 body = (f'Name test; Device {device}; pin {clock}=clk; pin {data_pin}=a; '
                         f'pin {output_pin}=q; q.d=a;\n' + ('q.ck=clk;\n' if device.startswith('v') else ''))
                 vectors = 'ORDER:clk,a,q;\nVECTORS:\nC0L\nC1H\n00H\nC0L\n'
+                if device in FAMILIES['pal22rx8']:
+                    from csim_fixed_pal import DIP24_TO_LCC
+                    p = lambda pin: DIP24_TO_LCC[pin] if device.endswith('lcc') else pin
+                    body = f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; pin {p(22)}=q; q.d=a;'
                 if device in FAMILIES['pal_simple'] | FAMILIES['pal_polarity']:
                     output_pin = dict(p10=19, p12=18, p14=17, p16=16)[device[:3]]
                     body = f'Name test; Device {device}; pin 2=a; pin {output_pin}=q; q=a;'

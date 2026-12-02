@@ -1,0 +1,76 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family PAL22RX8_CORE {
+    architecture = pal22rx8
+    package = DIP24
+    pins = 24
+    fuses = 3616
+    default_fuse = 0
+    inputs = [1..11, 13, 14, 23]
+    outputs = [15..22]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 82
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18,
+                   8, 17, 9, 16, 10, 15, 11, 14, 1, 13]
+    }
+    controls {
+        preset = rows(logic, 80, 1)
+        reset = rows(logic, 81, 1)
+        priority = reset
+        clock = pin(1)
+    }
+    macrocell_template xor_cell {
+        parameters = [pin, first_row, mode_fuse]
+        product_terms {
+            enable = rows(logic, first_row, 1)
+            xor_term = rows(logic, first_row + 1, 1)
+            sum = rows(logic, first_row + 2, 8)
+        }
+        register state {
+            type = d
+            data = xor(xor_term, sum)
+            clock { source = controls.clock edge = rising }
+            asynchronous_reset = controls.reset
+            asynchronous_preset = controls.preset
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = not(mux(mode, state.q, xor(xor_term, sum)))
+            enable = enable
+            setting mode { fuses = [mode_fuse] registered = 0 combinational = 1 }
+        }
+        feedback {
+            registered = not(state.q)
+            combinational = pin_level(pin)
+        }
+    }
+    macrocell output22 : xor_cell { pin = 22 first_row = 0 mode_fuse = 3608 }
+    macrocell output21 : xor_cell { pin = 21 first_row = 10 mode_fuse = 3609 }
+    macrocell output20 : xor_cell { pin = 20 first_row = 20 mode_fuse = 3610 }
+    macrocell output19 : xor_cell { pin = 19 first_row = 30 mode_fuse = 3611 }
+    macrocell output18 : xor_cell { pin = 18 first_row = 40 mode_fuse = 3612 }
+    macrocell output17 : xor_cell { pin = 17 first_row = 50 mode_fuse = 3613 }
+    macrocell output16 : xor_cell { pin = 16 first_row = 60 mode_fuse = 3614 }
+    macrocell output15 : xor_cell { pin = 15 first_row = 70 mode_fuse = 3615 }
+}
+
+device PAL22RX8 : PAL22RX8_CORE { mnemonic = p22rx8 }
+
+device PAL22RX8LCC : PAL22RX8_CORE {
+    mnemonic = p22rx8lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2..7, 9..14, 16..21, 23..28]
+        unconnected = [1, 8, 15, 22]
+    }
+}

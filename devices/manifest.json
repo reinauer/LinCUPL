@@ -84,6 +84,10 @@
                   "p20ra10mlcc", "g20ra10", "g20ra10lcc"]
     },
     {
+      "file": "families/pal22rx8.dev",
+      "devices": ["p22rx8", "p22rx8lcc"]
+    },
+    {
       "file": "families/pal_simple.dev",
       "devices": ["p10l8", "p10h8", "p12l6", "p12h6",
                   "p14l4", "p14h4", "p16l2", "p16h2"]

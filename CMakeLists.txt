@@ -546,6 +546,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devv8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devv8 PROPERTIES TIMEOUT 180)
+    add_test(NAME devpal22rx8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal22rx8.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal22rx8 PROPERTIES TIMEOUT 300)
     add_test(NAME devvp8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devvp8.py"
                 "${CMAKE_BINARY_DIR}/bin")
