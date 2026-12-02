@@ -330,6 +330,9 @@ def compile_model(device):
     if architecture in ('pal_fixed', 'pal24'):
         from .pal_fixed import compile_model as lower
         return lower(device)
+    if architecture == 'peel':
+        from .peel import compile_model as lower
+        return lower(device)
     if architecture == 'pal_simple':
         from .pal_simple import compile_model as lower
         return lower(device)

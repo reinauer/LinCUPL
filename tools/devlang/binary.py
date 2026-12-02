@@ -125,6 +125,9 @@ def sections(model, options):
     if model['architecture'] in ('pal_fixed', 'pal24'):
         from .pal_fixed import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'peel':
+        from .peel import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'pal_simple':
         from .pal_simple import sections as lower
         return lower(model, options)
