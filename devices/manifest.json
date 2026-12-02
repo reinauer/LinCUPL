@@ -11,6 +11,32 @@
       "devices": ["f18v8z", "f18v8zd", "f18v8zs"]
     },
     {
+      "file": "families/pal_fixed.dev",
+      "devices": [
+        "p16l8",
+        "p16l8alcc",
+        "p16r4",
+        "p16r4alcc",
+        "p16r6",
+        "p16r6alcc",
+        "p16r8",
+        "p16r8alcc",
+        "p20l8",
+        "p20l8lcc",
+        "p20l8mlcc",
+        "p20r4",
+        "p20r4lcc",
+        "p20r4mlcc",
+        "p20r6",
+        "p20r6lcc",
+        "p20r6mlcc",
+        "p20r8",
+        "p20r8lcc",
+        "p20r8mlcc",
+        "p16h8"
+      ]
+    },
+    {
       "file": "families/pal_simple.dev",
       "devices": ["p10l8", "p10h8", "p12l6", "p12h6",
                   "p14l4", "p14h4", "p16l2", "p16h2"]

@@ -15,6 +15,7 @@ import devcompile
 from devlang import binary, catalog
 from csim_pal20l2_package import check_pal20l2_records
 from csim_ra10_startup import check_ra10_startup
+from devpal_fixed import NAMES as FIXED_PAL, audit as audit_fixed_pal
 
 MLCC_GROUND = (
     'p14l8mlcc', 'p16l6mlcc', 'p18l4mlcc', 'p20c1mlcc', 'p20l2mlcc',
@@ -92,7 +93,11 @@ def main():
                 assert ports[ground - 1] == 'GND' and ports[supply - 1] == 'VCC', (name, ports)
                 assert ports[input_pin - 1] == 'a', (name, ports)
                 programming.append(re.findall(rb'L\d+\s+[01\s]+\*', (work / 'test.jed').read_bytes()))
-            assert loaded[0] == loaded[1], name
+            if name in FIXED_PAL:
+                original = next(e['image'] for e in entries if e['name'] == name)
+                audit_fixed_pal(loaded[1], original, name)
+            else:
+                assert loaded[0] == loaded[1], name
             assert programming[0] == programming[1], name
     print(f'PASS: {checks} MLCC ground and netlist checks')
 

@@ -1,0 +1,230 @@
+# SPDX-License-Identifier: BSD-2-Clause
+"""Lower fixed PAL arrays, register controls and package wiring."""
+import re
+import struct
+
+from .hardware import Array, FixedClock, FuseMap, Package
+from .model import atom, call, expect, integer, require, shape
+from .syntax import Block, expanded, symbol
+
+
+PIN_CLOCK, PIN_ENABLE, REGISTER_FEEDBACK, NOT_CONNECTED = 5, 9, 11, 19
+
+
+def compile_model(device):
+    templates = {t.name: t for t in device.all('macrocell_template')}
+    instances = device.all('macrocell')
+    d = expanded(Block(device.kind, device.name, fields=device.fields,
+                       children=[c for c in device.children
+                                 if c.kind not in ('macrocell', 'macrocell_template')]))
+    shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'reference_pins',
+              'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
+              'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map'))
+    expect(d, dict(architecture='pal_fixed', default_fuse=0))
+    mnemonic = atom(d.fields['mnemonic'])
+    require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
+    npins = integer(d.fields['reference_pins'], 1, 255, 'reference package pins')
+    mapping = d.all('pin_map')
+    if mapping:
+        shape(mapping[0], ('physical', 'unconnected', 'ground', 'supply'))
+        require(all(isinstance(v, list) for v in mapping[0].fields.values()) and
+                len(mapping[0].fields['physical']) == npins, 'incomplete reference pin map')
+        package = Package(atom(d.fields['package']), d.fields['pins'],
+                          **{k: tuple(v) for k, v in mapping[0].fields.items()},
+                          drawing=1 if atom(d.fields['package']) == 'ALCC28' else 4)
+    else:
+        require(d.fields['pins'] == npins, 'package requires a pin map')
+        package = Package(atom(d.fields['package']), npins, tuple(range(1, npins + 1)))
+    power = d.one('power')
+    shape(power, ('ground', 'supply'))
+    ground, supply = [integer(power.fields[k], 1, npins, k) for k in ('ground', 'supply')]
+    polarity = atom(d.fields['output_polarity'])
+    require(polarity in ('active_low', 'active_high'), 'unsupported fixed output polarity')
+    inputs, outputs = d.fields['inputs'], d.fields['outputs']
+    require(isinstance(inputs, list) and isinstance(outputs, list) and
+            all(type(p) is int for p in inputs + outputs), 'logic pins must be integer lists')
+    clock = enable = None
+    if d.fields['global_clock'] != symbol('none'):
+        clock = FixedClock(integer(call(d.fields['global_clock'], 'pin', 1)[0], 1, npins, 'clock'))
+        enable = integer(call(call(d.fields['global_enable'], 'inverted', 1)[0], 'pin', 1)[0],
+                         1, npins, 'output enable')
+    else:
+        expect(d, dict(global_enable='none'))
+    controls = [clock.source, enable] if clock else []
+    require(sorted(inputs + outputs + controls + [ground, supply]) == list(range(1, npins + 1)),
+            'logic, control and power pins must cover the reference package exactly once')
+    a = d.one('array', 'logic')
+    shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
+    expect(a, dict(first_fuse=0, address_order='row_major'))
+    crosspoint = a.one('crosspoint')
+    shape(crosspoint, ('connected', 'disconnected'))
+    expect(crosspoint, dict(connected=0, disconnected=1))
+    array = Array(a.name, integer(a.fields['rows'], 1, 65535, 'array rows'),
+                  integer(a.fields['columns'], 1, 255, 'array columns'), **crosspoint.fields)
+    nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
+    owners = FuseMap(nfuses)
+    columns = d.one('pin_columns')
+    shape(columns, children=('pin',))
+    require(sorted(p.name for p in columns.children) == sorted(inputs),
+            'input columns must cover every dedicated input')
+    pin_columns = {}
+    for p in columns.children:
+        shape(p, ('high', 'low'))
+        pin_columns[p.name] = tuple(integer(p.fields[k], 0, array.columns - 1, 'input column')
+                                   for k in ('high', 'low'))
+    cells = []
+    for instance in instances:
+        require(instance.parent in templates and not instance.children, 'unknown macrocell template')
+        template = templates[instance.parent]
+        shape(template, ('parameters',), ('product_terms', 'register', 'output', 'feedback'))
+        parameters = [atom(v) for v in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
+        require(len(set(parameters)) == len(parameters) and set(instance.fields) == set(parameters),
+                'macrocell parameters do not match its template')
+        env = expanded(instance).fields
+        require(all(type(v) is int for v in env.values()), 'macrocell parameters must be integers')
+        cell = expanded(Block(template.kind, children=template.children), env)
+        output = cell.one('output')
+        shape(output, ('pin', 'source', 'polarity', 'enable'))
+        expect(output, dict(polarity='device.output_polarity'))
+        pin = integer(output.fields['pin'], 1, npins, 'output pin')
+        registered = bool(cell.all('register'))
+        products = cell.one('product_terms')
+        shape(products, ('sum',) if registered else ('sum', 'output_enable'))
+        args = call(products.fields['sum'], 'rows', 3)
+        require(args[0] == symbol('logic'), 'products must use the logic array')
+        terms = array.product(*args[1:])
+        owners.claim_range(terms.first_fuse, terms.count * array.columns, f'pin {pin} data')
+        if registered:
+            require(clock, 'registered cell requires global clock and enable')
+            require(polarity == 'active_low', 'registered PAL output must be active-low')
+            state = cell.one('register', 'state')
+            shape(state, ('data', 'clock', 'edge', 'type', 'power_up'))
+            expect(state, dict(data='sum', clock='device.global_clock', edge='rising',
+                               type='d', power_up='unknown'))
+            expect(output, dict(source='state.q', enable='device.global_enable'))
+            oe = None
+        else:
+            expect(output, dict(source='sum', enable='output_enable'))
+            args = call(products.fields['output_enable'], 'product', 2)
+            require(args[0] == symbol('logic'), 'enable product must use the logic array')
+            oe = array.product(args[1])
+            require(oe.first_row + 1 == terms.first_row, 'enable must precede its sum')
+            owners.claim_range(oe.first_fuse, array.columns, f'pin {pin} enable')
+        feedback = cell.one('feedback')
+        if feedback.fields.get('source') == symbol('none'):
+            shape(feedback, ('source',))
+            require(not registered, 'registered cells require Q-bar feedback')
+        else:
+            shape(feedback, ('source', 'high_column', 'low_column'))
+            source = feedback.fields['source']
+            if registered:
+                require(call(source, 'inverted', 1)[0] == symbol('state.q'), 'register feedback must use Q-bar')
+            else:
+                require(call(source, 'pin_level', 1)[0] == pin, 'combinational feedback must use its pad')
+            require(pin not in pin_columns, 'duplicate input/feedback pin')
+            pin_columns[pin] = tuple(integer(feedback.fields[k], 0, array.columns - 1, 'feedback column')
+                                     for k in ('high_column', 'low_column'))
+        cells.append(dict(pin=pin, products=terms, enable=oe, registered=registered))
+    require(sorted(c['pin'] for c in cells) == sorted(outputs), 'missing or duplicate output cell')
+    require(sorted(v for pair in pin_columns.values() for v in pair) == list(range(array.columns)),
+            'input and feedback columns overlap or are unassigned')
+    require(bool(clock) == any(c['registered'] for c in cells), 'unused register controls')
+    owners.complete()
+    cells.sort(key=lambda c: c['products'].first_row)
+    return dict(name=device.name, architecture='pal_fixed', mnemonic=mnemonic, variants={mnemonic: ()},
+                package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
+                inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
+                polarity=polarity, fuse_owners=owners.owners)
+
+
+def sections(model, options):
+    from . import binary as dl
+    from .pal_simple import plot_program
+    require(not options, 'fixed PAL has no fuse-selectable modes')
+    result = [[] for _ in range(dl.SECTION_COUNT)]
+    cells, array, columns = model['cells'], model['array'], model['columns']
+    package = model['package']
+    physical = package.number
+    registered = [c for c in cells if c['registered']]
+    combinational = [c for c in cells if not c['registered']]
+    # Allocate compiler line IDs from package pins, independently of columns.
+    pin_values = {}
+    for pin, (high, low) in columns.items():
+        kind = REGISTER_FEEDBACK if any(c['pin'] == pin for c in registered) else dl.FEEDBACK if pin in model['outputs'] else 0
+        pin_values[physical(pin)] = dict(high=high, low=low, kind=kind)
+    for pin, kind in [(model['ground'], dl.GROUND), (model['supply'], dl.SUPPLY)]:
+        pin_values[physical(pin)] = dict(kind=kind)
+    if registered:
+        pin_values[physical(model['clock'].source)] = dict(kind=PIN_CLOCK)
+        pin_values[physical(model['enable'])] = dict(kind=PIN_ENABLE)
+    for pins, kind in [(package.unconnected, NOT_CONNECTED), (package.ground, dl.GROUND), (package.supply, dl.SUPPLY)]:
+        for pin in pins:
+            pin_values[pin] = dict(kind=kind)
+    lines = {}
+    for line, (pin, values) in enumerate(sorted(pin_values.items()), 1):
+        lines[pin] = line
+        result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
+    polarity = dl.NEGATIVE if model['polarity'] == 'active_low' else dl.POSITIVE
+    arrays = {}
+    next_array = 1
+    def product(pin, terms, kind):
+        nonlocal next_array
+        number = next_array
+        next_array += 1
+        result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
+                         extension=dl.ARRAY, kind=kind, first=terms.first_fuse,
+                         width=array.columns, terms=terms.count)))
+        return number
+    for c in cells:
+        pin, terms = c['pin'], c['products']
+        if c['registered']:
+            number = product(pin, terms, polarity)
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
+                             extension=dl.D, kind=polarity, active=1)))
+            arrays[pin] = (number,)
+        else:
+            oe = product(pin, c['enable'], dl.CONTROL)
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=oe, pin=physical(pin),
+                             extension=dl.OE, kind=dl.CONTROL, default=2)))
+            number = product(pin, terms, polarity)
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
+                             kind=polarity, has_default=1, active=1)))
+            arrays[pin] = (number, oe)
+    def link(pin, line, group, extension=0, **values):
+        result[10].append(dl.record(13, dl.LINK_FIELDS, dict(pin=physical(pin), line=line,
+                          group=group, extension=extension, **values)))
+    first_group = 0 if registered else 1
+    for group, c in enumerate(combinational, first_group):
+        number, oe = arrays[c['pin']]
+        if registered:
+            link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
+        link(c['pin'], number, group, compiler_link=1)
+        if not registered:
+            link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
+    if registered:
+        for group, pin, extension in [(len(combinational), model['clock'].source, dl.CK),
+                                      (len(combinational) + 1, model['enable'], dl.OE_TERM)]:
+            link(pin, lines[physical(pin)], group, extension, member=1, source_pin=1)
+            for c in registered:
+                link(c['pin'], arrays[c['pin']][0], group, dl.D)
+    attr = bytearray(152)
+    for offset, code, value in [(0, 'H', 1), (2, 'B', physical(model['ground'])),
+                               (3, 'B', physical(model['supply'])), (8, 'B', package.pins),
+                               (11, 'B', package.drawing), (21, 'I', model['fuses']),
+                               (25, 'H', len(registered)), (27, 'B', len(registered)),
+                               (29, 'H', array.rows), (37, 'H', array.rows),
+                               (39, 'H', next_array), (41, 'H', len(lines) + 1),
+                               (43, 'B', 1), (44, 'H', len(combinational))]:
+        struct.pack_into('<' + code, attr, offset, value)
+    if registered:
+        for offset in (51, 53, 54, 56):
+            attr[offset] = dl.D
+    result[3] = [bytes(attr)]
+    result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in
+                 ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])]
+    plotted = dict(model, cells=[dict(pin=physical(c['pin']), products=array.product(
+        c['enable'].first_row if c['enable'] else c['products'].first_row,
+        c['products'].count + (1 if c['enable'] else 0))) for c in cells])
+    result[8] = plot_program(plotted)
+    return result

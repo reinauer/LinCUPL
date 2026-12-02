@@ -32,6 +32,8 @@ from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 from devvp8 import descriptions as vp8_descriptions
+from devpal_fixed import NAMES as FIXED_PAL, description as fixed_description
+from csim_fixed_pal import geometry as fixed_geometry
 
 
 FAMILIES = {
@@ -42,6 +44,7 @@ FAMILIES = {
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
        for size in (16, 20)},
+    "pal_fixed": FIXED_PAL,
     'pal_simple': {'p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2'},
     'palce16v8hd': {n + s for n in ('g16v8h', 'g16v8hms', 'g16v8hma', 'g16v8hs')
                    for s in ('', 'lcc')},
@@ -102,7 +105,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 100
+    assert len(models) == 121
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -282,6 +285,16 @@ def main():
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in FIXED_PAL:
+                    columns, outputs, clock, enable, pins, registered = fixed_geometry(*fixed_description(device))
+                    cell = min(registered) if registered else 0
+                    body = f'Name test; Device {device}; pin {columns[0]}=a; pin {outputs[cell]}=q; '
+                    if registered:
+                        body += f'pin {clock}=clk; pin {enable}=oe; q.d=a;'
+                        vectors = 'ORDER:clk,a,oe,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
+                    else:
+                        body += 'q=a;'
+                        vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in v8_models:
                     h = v8_models[device]
                     p = h['package'].number
@@ -333,8 +346,11 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 100 default hardware interfaces and all 560 remaining interfaces, '
-          'completed ATV5000 internal nodes, metadata and selection checks')
+    unchanged = sum(e['name'] not in models and e['image'] == expected[e['name']]['image']
+                    for e in actual)
+    repaired = len(actual) - len(models) - unchanged
+    print(f'PASS: {len(models)} default hardware interfaces, {unchanged} unchanged interfaces, '
+          f'{repaired} reviewed interface changes, metadata and selection checks')
 
 
 if __name__ == '__main__':

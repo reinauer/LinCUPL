@@ -92,7 +92,7 @@ def compatibility_differences(left, right):
 
 
 def canonical(image, repairs=True, family='atf750c', compatibility=True):
-    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18'),
+    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18', 'pal_fixed'),
             'unsupported hardware comparison family')
     result = records(image)
     changes = Counter()
@@ -211,6 +211,10 @@ def compare_libraries(generated, reference):
     families = {name: 'atf750c' for name in dip | {name + 'lcc' for name in dip}}
     families.update({name: 'pal_simple' for name in
                      ('p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2')})
+    families.update({f'p{size}{mode}{suffix}': 'pal_fixed'
+                     for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
+                     for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))})
+    families['p16h8'] = 'pal_fixed'
     families.update({name: 'gal22v10' for name in
                      ('g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc')})
     families.update({name: 'gal16v8' for name in (
