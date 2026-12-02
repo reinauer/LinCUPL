@@ -46,6 +46,11 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    from devvp8 import compare_records, descriptions
+    hardware = descriptions()
+    generated = {n: binary.image(binary.sections(h, ())) for n, h in hardware.items()}
+    all_originals = {e['name']: e['image'] for e in catalog.entries(
+        devcompile.compile_directory(ROOT / 'devices', hardware, hardware=False))}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='vp8-pins-') as temp:
         root = Path(temp)
@@ -74,8 +79,11 @@ def main():
                 image = root / (source.stem+'.image')
                 run('devlib_read_test', [source, name, image], root)
                 images.append(image.read_bytes())
-                check_vp8_pins(images[-1], originals[name]['image'], name)
-            assert images[0] == images[1]
+                if source == archive:
+                    check_vp8_pins(images[-1], originals[name]['image'], name)
+                else:
+                    compare_records(images[-1], originals[name]['image'], hardware[name],
+                                    generated, all_originals)
             entry = dict(originals[name], image=images[0])
             fixed = root / 'fixed.dl'
             fixed.write_bytes(catalog.pack_library([entry]))

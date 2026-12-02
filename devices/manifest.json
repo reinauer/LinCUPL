@@ -50,6 +50,19 @@
       "file": "families/atf2500.dev",
       "devices": ["v2500", "v2500lcc", "v2500b", "v2500blcc",
                   "v2500c", "v2500cppk", "v2500clcc", "v2500cppklcc"]
+    },
+    {
+      "file": "families/gal16vp8.dev",
+      "devices": [
+        "g16vp8", "g16vp8ms", "g16vp8ma", "g16vp8s"
+      ]
+    },
+    {
+      "file": "families/gal20vp8.dev",
+      "devices": [
+        "g20vp8", "g20vp8ms", "g20vp8ma", "g20vp8s",
+        "g20vp8lcc", "g20vp8mslcc", "g20vp8malcc", "g20vp8slcc"
+      ]
     }
   ],
   "interfaces": "interfaces"

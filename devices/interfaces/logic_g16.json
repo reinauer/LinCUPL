@@ -1,10 +1,6 @@
 {
   "file": "logic_g16.dev",
   "devices": [
-    "g16vp8",
-    "g16vp8s",
-    "g16vp8ma",
-    "g16vp8ms",
     "g16z8",
     "g16z8ma",
     "g16z8ms",

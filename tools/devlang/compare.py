@@ -92,7 +92,7 @@ def compatibility_differences(left, right):
 
 
 def canonical(image, repairs=True, family='atf750c', compatibility=True):
-    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple'),
+    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8'),
             'unsupported hardware comparison family')
     result = records(image)
     changes = Counter()
@@ -141,11 +141,11 @@ def canonical(image, repairs=True, family='atf750c', compatibility=True):
     zero(attr, [9, 10], f'inactive {family.upper()} PROM operands')
     if compatibility:
         normalize_compatibility(result, changes)
-    if family in ('atf750c', 'gal16v8', 'gal20v8'):
+    if family in ('atf750c', 'gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8'):
         for p in result[6]:
             if p[11] == 0:
                 zero(p, [10, 12, 13, 14, 15], 'inactive pin configuration operands')
-    if family in ('gal16v8', 'gal20v8'):
+    if family in ('gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8'):
         for n in result[7]:
             if n[29] == 0:
                 zero(n, [18, 19, 20, 21], 'inactive node configuration address')
@@ -223,6 +223,9 @@ def compare_libraries(generated, reference):
     families.update({name: 'atf2500' for name in
                      ('v2500', 'v2500b', 'v2500lcc', 'v2500blcc',
                       'v2500c', 'v2500cppk', 'v2500clcc', 'v2500cppklcc')})
+    families.update({f'g{size}vp8{mode}{pkg}': f'gal{size}vp8'
+                     for size in (16, 20) for mode in ('', 'ms', 'ma', 's')
+                     for pkg in (('', 'lcc') if size == 20 else ('',))})
     require(set(actual) <= set(families), 'unsupported device in hardware comparison')
     return {name: compare_image(data, original[name], family=families[name])
             for name, data in actual.items()}

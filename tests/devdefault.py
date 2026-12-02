@@ -30,10 +30,14 @@ from gal20vp8_pins import check_vp8_pins, VP8_PLCC
 from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
+from devvp8 import descriptions as vp8_descriptions
 
 
 FAMILIES = {
     **NAMES,
+    **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
+                       for pkg in (('', 'lcc') if size == 20 else ('',))}
+       for size in (16, 20)},
     'pal_simple': {'p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2'},
     'palce16v8hd': {n + s for n in ('g16v8h', 'g16v8hms', 'g16v8hma', 'g16v8hs')
                    for s in ('', 'lcc')},
@@ -61,6 +65,9 @@ def check_metadata(actual, model, original):
     widths = {}
     for row in old[7]:
         key = identity(row)
+        if old[3][0][2:4] == bytes([14, 28]) and b[3][0][2:4] == bytes([21, 7]):
+            array, pin, function = key
+            key = array, (pin + 6) % 28 + 1 if pin else 0, function
         assert key not in widths or widths[key] == row[26]
         widths[key] = row[26]
     for row, modeled in zip(a[7], b[7]):
@@ -78,6 +85,7 @@ def main():
     assert len(actual) == len(old) == 660
     assert [(e['name'], e['flags']) for e in actual] == [(e['name'], e['flags']) for e in old]
     v8_models = descriptions()
+    v8_models.update(vp8_descriptions())
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/palce16v8hd.dev').read_text()))})
     models = {}
@@ -86,7 +94,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 77
+    assert len(models) == 89
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -134,6 +142,15 @@ def main():
     sentinels = binary.image(source)
     patched = catalog.preserve_compatibility(models['v750c'], sentinels)
     check_metadata(patched, models['v750c'], sentinels)
+
+    vp8_source = catalog.records(expected['g20vp8mslcc']['image'])
+    for row in vp8_source[7]:
+        array, pin, function = identity(row)
+        row[26] = (array * 3 + pin + function) % 256
+    vp8_source[7].reverse()
+    vp8_sentinels = binary.image(vp8_source)
+    patched = catalog.preserve_compatibility(models['g20vp8mslcc'], vp8_sentinels)
+    check_metadata(patched, models['g20vp8mslcc'], vp8_sentinels)
 
     def rejected(action):
         try:
@@ -261,6 +278,10 @@ def main():
                     else:
                         body += 'q=a;'
                         vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                        if 'vp8' in device and h['mode'] == 'simple':
+                            for c in h['cells'][3:5]:
+                                center = p(c['pin'])
+                                body += f'pin {center}=c{center}; c{center}=a;'
                 maps = []
                 for label, options in [('default', []), ('explicit', ['-u', explicit])]:
                     work = root / f'{device}-{label}'
@@ -298,7 +319,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 77 default hardware interfaces, 574 unchanged interfaces, 8 repaired interfaces, '
+    print('PASS: 89 default hardware interfaces and all 571 remaining interfaces, '
           'completed ATV5000 internal nodes, metadata and selection checks')
 
 

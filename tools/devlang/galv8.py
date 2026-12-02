@@ -14,13 +14,15 @@ def compile_model(device):
                        children=[c for c in device.children
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     hd = atom(d.fields['architecture']) == 'palce16v8hd'
+    vp = atom(d.fields['architecture']) in ('gal16vp8', 'gal20vp8')
+    buffered = hd or vp
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs', 'global_clock', 'global_enable', 'mode'),
           ('power', 'array', 'pin_columns', 'setting', 'signature', 'product_disable',
            'mode_devices', 'pin_map', 'power_down') + (('latch_bank',) if hd else ()))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('gal16v8', 'gal20v8', 'palce16v8hd'), 'unsupported V8 architecture')
-    wide = architecture == 'gal20v8'
+    require(architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8'), 'unsupported V8 architecture')
+    wide = architecture in ('gal20v8', 'gal20vp8')
     npins, width, first_output = (24, 40, 15) if wide else (20, 32, 12)
     ground, enable_pin = npins // 2, npins // 2 + 1
     outputs = list(range(first_output, first_output + 8))
@@ -30,6 +32,11 @@ def compile_model(device):
         npins, ground, enable_pin = 24, 12, 10
         inputs, outputs = list(range(2, 10)), [13, 14, 15, 16, 19, 20, 22, 23]
         grounds, supplies = [12, 17, 21], [11, 18, 24]
+    if vp:
+        ground, enable_pin = 18 if wide else 15, 12 if wide else 10
+        outputs = [14, 15, 16, 17, 19, 20, 21, 22] if wide else [11, 12, 13, 14, 16, 17, 18, 19]
+        inputs = [2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 23, 24] if wide else [2, 3, 4, 6, 7, 8, 9, 20]
+        grounds, supplies = [ground], [6 if wide else 5]
     base_fuses = 64 * width + 146
     expect(d, dict(default_fuse=0, global_clock='pin(1)',
                    global_enable=f'inverted(pin({enable_pin}))'))
@@ -50,7 +57,7 @@ def compile_model(device):
     require(mode in ('automatic', 'registered', 'complex', 'simple'), 'invalid V8 mode')
     power = d.one('power')
     shape(power, ('ground', 'supply'))
-    expect(power, dict(ground=grounds if hd else ground, supply=supplies if hd else npins))
+    expect(power, dict(ground=grounds if hd else ground, supply=supplies if hd else supplies[0]))
     require(d.fields['inputs'] == inputs and d.fields['outputs'] == outputs, 'invalid V8 pin allocation')
     a = d.one('array', 'logic')
     require(len(d.all('array')) == 1 and len(d.all('setting')) == 1,
@@ -65,7 +72,7 @@ def compile_model(device):
     owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
     power_down = None
     if d.all('power_down'):
-        require(not hd, 'PALCE16V8HD has no power-down selector')
+        require(not buffered, 'buffer-selectable V8 devices have no power-down selector')
         pd = d.one('power_down')
         shape(pd, ('control', 'fuse', 'disabled', 'pin_controlled', 'selection'))
         pd_pin = 4
@@ -73,7 +80,7 @@ def compile_model(device):
                         disabled=0, pin_controlled=1, selection='pin_controlled'))
         power_down = dict(pin=pd_pin, fuse=pd.fields['fuse'], value=pd.fields['pin_controlled'])
         owners.claim([power_down['fuse']], 'power-down option')
-    require(d.fields['fuses'] == base_fuses + (32 if hd else bool(power_down)), 'invalid V8 fuse count')
+    require(d.fields['fuses'] == base_fuses + (32 if hd else 8 if vp else bool(power_down)), 'invalid V8 fuse count')
     setting = d.one('setting', 'mode')
     shape(setting, ('fuses', 'registered', 'complex', 'simple'))
     expect(setting, dict(fuses=[base_fuses - 2, base_fuses - 1], registered=2, complex=3, simple=1))
@@ -137,7 +144,7 @@ def compile_model(device):
     template = templates[0]
     shape(template, ('parameters',), ('product_terms', 'setting', 'register', 'output', 'feedback'))
     require([s.name for s in template.all('setting')] ==
-            ['polarity', 'cell_mode'] + (['register_type', 'buffer'] if hd else []) and
+            ['polarity', 'cell_mode'] + (['register_type'] if hd else []) + (['buffer'] if buffered else []) and
             [r.name for r in template.all('register')] == ['state'], 'invalid V8 cell controls')
     parameters = [atom(v) for v in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
     require(len(set(parameters)) == len(parameters), 'duplicate template parameter')
@@ -184,9 +191,10 @@ def compile_model(device):
         expect(reg, dict(data='polarity(sum)', clock='device.global_clock', edge='rising',
                          type='register_type' if hd else 'd', power_up='low'))
         extra = {}
-        if hd:
-            for name, choices in [('register_type', dict(d=1, t=0)),
-                                  ('buffer', dict(totem_pole=1, open_drain=0))]:
+        if buffered:
+            controls = ([('register_type', dict(d=1, t=0))] if hd else [])
+            controls += [('buffer', dict(totem_pole=1, open_drain=0))]
+            for name, choices in controls:
                 control = cell.one('setting', name)
                 shape(control, ('fuses', *choices))
                 expect(control, choices)
@@ -198,11 +206,11 @@ def compile_model(device):
                             extra.get('register_type', 'd'), None, None, 'low')
         output = cell.one('output')
         shape(output, ('pin', 'registered', 'combinational', 'registered_enable',
-                       'combinational_enable', 'simple_enable') + (('buffer',) if hd else ()))
+                       'combinational_enable', 'simple_enable') + (('buffer',) if buffered else ()))
         expect(output, dict(registered='inverted(state.q)', combinational='inverted(polarity(sum))',
                             registered_enable='device.global_enable', combinational_enable='output_enable',
                             simple_enable='always'))
-        if hd:
+        if buffered:
             expect(output, dict(buffer='buffer'))
         pin = integer(output.fields['pin'], outputs[0], outputs[-1], 'output pin')
         fb = cell.one('feedback')
@@ -221,6 +229,9 @@ def compile_model(device):
         require(all(c['register_type'].positions == (2218 + i,) and
                     c['buffer'].positions == (2210 + i,) for i, c in enumerate(cells)),
                 'register and buffer selectors must follow physical output order')
+    if vp:
+        require(all(c['buffer'].positions == (base_fuses + i,) for i, c in enumerate(cells)),
+                'buffer selectors must follow physical output order')
     owners.complete()
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, fuses=d.fields['fuses'],
                 variants={mnemonic: ()}, package=package, reference_pins=npins, enable_pin=enable_pin,
@@ -237,6 +248,7 @@ def plot_program(model):
     def emit(op, group=0, a=0, b=0, c=0, d=0, text=' '):
         result.append(text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
     hd = model['architecture'] == 'palce16v8hd'
+    vp = model['architecture'] in ('gal16vp8', 'gal20vp8')
     emit(9, text='')
     emit(3, 0, 1, 1, 0, model['mode_selector'].positions[0])
     for i, label in enumerate(('SG0 ', 'SG1 ') if hd else ('Syn ', 'Ac0 ')):
@@ -261,17 +273,21 @@ def plot_program(model):
         emit(14, 1, 6, next(iter(model['latches']['feedback'].values())).positions[0])
         emit(14, 1, 7, model['cells'][0]['buffer'].positions[0])
         emit(14, 1, 8, model['cells'][0]['register_type'].positions[0])
+    if vp:
+        emit(14, 1, 6, model['cells'][0]['buffer'].positions[0])
     emit(3, 1, 1, model['array'].rows, 0, model['array'].first_fuse)
     # Update discontinuous package numbering before the next cell header.
     for i, pin in enumerate(pins[1:], 1):
         if pin != pins[i - 1] - 1:
             emit(20, 1, 1, model['array'].rows - 8 * i + 1, 0, 1)
             emit(14, 1, 2, pin)
-    emit(18, 1, 9 if hd else 7, 0, 8, 20 if hd else 9)
+    emit(18, 1, 9 if hd else 7, 0, 8, 20 if hd else 13 if vp else 9)
     emit(17, 1, 2, 1, text='Pin #')
     labels = [(4, ' Pol'), (5, ' SL0' if hd else ' Ac1')]
     if hd:
         labels += [(6, ' SL3'), (7, ' SL4'), (8, ' SL5')]
+    if vp:
+        labels += [(6, ' Ac2')]
     for reg, label in labels:
         emit(7, 1, reg)
         emit(4, 1, text=label)
@@ -281,6 +297,8 @@ def plot_program(model):
     if hd:
         emit(12, 1, 6, 1, 7, 1, '')
         emit(12, 1, 8, 1, text='')
+    if vp:
+        emit(12, 1, 6, 1, text='')
     emit(7, 1)
     emit(5, 1, 0, 0, 1, model['array'].columns, 'x-')
     emit(10, 1, 1)
@@ -299,10 +317,12 @@ def sections(model, options):
     cells, array, columns = model['cells'], model['array'], model['columns'][mode]
     npins, enable_pin, power_down = model['reference_pins'], model['enable_pin'], model['power_down']
     hd = model['architecture'] == 'palce16v8hd'
-    ground = npins // 2
-    per_cell = 3 if registered else 1 if simple else 2
+    vp = model['architecture'] in ('gal16vp8', 'gal20vp8')
+    ground = model['grounds'][0]
+    supply = model['supplies'][0] if vp else npins
+    per_cell = (3 if registered else 1 if simple else 2) + vp
     attr = bytearray(152)
-    for offset, code, value in [(0, 'H', 1), (2, 'B', ground), (3, 'B', npins), (8, 'B', npins),
+    for offset, code, value in [(0, 'H', 1), (2, 'B', ground), (3, 'B', supply), (8, 'B', npins),
             (21, 'I', model['fuses']), (25, 'H', len(cells) if registered else 0),
             (27, 'B', len(cells) if registered else 0), (29, 'H', array.rows),
             # Initial compiler workspace, independent of silicon row limits.
@@ -321,6 +341,8 @@ def sections(model, options):
         le = [('le', dl.LE)] if model['package'].name == 'PLCC28' else []
         extensions += ([('lq', dl.LQ), *le, ('iol', dl.IOL)] if simple else
                        ([('t', dl.T)] if registered else []) + [('iol', dl.IOL), ('lq', dl.LQ), *le])
+        extensions += [('tec', dl.TEC)]
+    if vp:
         extensions += [('tec', dl.TEC)]
     result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in extensions]
     def pin(**values):
@@ -375,17 +397,25 @@ def sections(model, options):
                      select=cell['polarity'].encode(polarity), first=cell['polarity'].positions[0], width=1,
                      value=config.encode(choice), config=config.positions[0], bits=1,
                      has_default=int(not is_register), sharing=int(registered), active=1)
+        def buffer(number):
+            node(array=number, pin=p, extension=dl.ARRAY, kind=1 if simple and model['architecture'] == 'gal16vp8' else 0,
+                 first=cell['buffer'].positions[0], width=1, terms=1)
+            node(array=number, pin=p, extension=dl.TEC, kind=dl.CONTROL)
         if simple:
             rows(first, cell['products']['simple'], 1)
             function(first, dl.NONE)
+            if vp:
+                buffer(first + 1)
         else:
             rows(first, cell['products']['output_enable'], dl.CONTROL)
             node(array=first, pin=p, extension=dl.OE, kind=dl.CONTROL, default=2)
-            rows(first + 1, cell['products']['combinational'], 1)
-            function(first + 1, dl.NONE)
+            if vp:
+                buffer(first + 1)
+            rows(first + 1 + vp, cell['products']['combinational'], 1)
+            function(first + 1 + vp, dl.NONE)
             if registered:
-                rows(first + 2, cell['products']['registered'], 1)
-                function(first + 2, dl.D)
+                rows(first + 2 + vp, cell['products']['registered'], 1)
+                function(first + 2 + vp, dl.D)
                 if hd:
                     function(first + 2, dl.T)
     if hd:
@@ -398,13 +428,13 @@ def sections(model, options):
             line = pin_lines[p]
             link(line=line, pin=p, extension=function, group=group, member=1, source_pin=1)
             for i, c in enumerate(cells):
-                link(line=3 * (i + 1), pin=c['pin'], extension=dl.D, group=group)
+                link(line=per_cell * (i + 1), pin=c['pin'], extension=dl.D, group=group)
                 if hd:
-                    link(line=3 * (i + 1), pin=c['pin'], extension=dl.T, group=group)
+                    link(line=per_cell * (i + 1), pin=c['pin'], extension=dl.T, group=group)
     if not simple:
         for i, c in enumerate(cells):
             for extension, member in [(dl.NONE, 0), (dl.OE, 1)]:
-                link(line=per_cell * i + (1 if member else 2), pin=c['pin'], extension=extension,
+                link(line=per_cell * i + (1 if member else 2 + vp), pin=c['pin'], extension=extension,
                      group=i + (2 if registered else 1), member=member, compiler_link=1)
     if hd:
         group = len(cells) + (2 if registered else 1) if not simple else 1
@@ -424,7 +454,7 @@ def sections(model, options):
         init(fuse, 1, (selected >> i) & 1)
     if power_down:
         init(power_down['fuse'], 1, power_down['value'])
-    if hd:
+    if hd or vp:
         init(cells[0]['buffer'].positions[0], len(cells), cells[0]['buffer'].encode('totem_pole'))
     result[8] = plot_program(model)
     if automatic:
