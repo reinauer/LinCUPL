@@ -12,10 +12,22 @@ import tempfile
 from csim_fixed_pal import DIP24_TO_LCC, DIP24_TO_MLCC
 
 
-# AMD PAL Device Data Book (1988), pages 5-118, 5-155 and 5-156.
+# AMD PAL Device Data Book (1988), pages 5-118, 5-145/146 and 5-152/156.
 # Remove unused columns/rows from the numbered drawings to obtain the
 # dense JEDEC array. Package maps include both LCC conventions.
 PARTS = {
+    'p6l16': (list(range(4, 10)),
+              [1, 23, 2, 3, 22, 21, 20, 19, 18, 17, 16, 10, 15, 14, 11, 13],
+              [1] * 16, False),
+    'p8l14': (list(range(3, 11)),
+              [1, 23, 2, 22, 21, 20, 19, 18, 17, 16, 15, 14, 11, 13],
+              [1] * 14, False),
+    'p12l10': ([2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13],
+               list(range(23, 13, -1)), [2] * 10, False),
+    'p14l8': ([2, 1, 3, 23, 4, 5, 6, 7, 8, 9, 10, 14, 11, 13],
+              list(range(22, 14, -1)), [4, 2, 2, 2, 2, 2, 2, 4], False),
+    'p16l6': ([2, 1, 3, 23, 4, 22, 5, 6, 7, 8, 9, 15, 10, 14, 11, 13],
+              list(range(21, 15, -1)), [4, 4, 2, 2, 4, 4], False),
     'p18l4': ([2, 1, 3, 23, 4, 22, 5, 21, 6, 7, 8, 16, 9, 15, 10, 14, 11, 13],
               [20, 19, 18, 17], [6, 4, 4, 6], False),
     'p20l2': ([2, 1, 3, 23, 4, 22, 5, 21, 6, 20, 7, 17, 8, 16, 9, 15, 10, 14, 11, 13],
@@ -23,6 +35,11 @@ PARTS = {
     'p20l10': ([2, 1, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 13],
                list(range(23, 13, -1)), [4] * 10, True),
 }
+
+PACKAGES = {part: ('',) if part in ('p6l16', 'p8l14') else ('', 'lcc', 'mlcc')
+            for part in PARTS}
+# PAL12L10 LCC retains its compiler-only interface.
+PACKAGES['p12l10'] = ('', 'mlcc')
 
 
 def main():
@@ -44,7 +61,7 @@ def main():
             return p.stdout + p.stderr
 
         for part, (dip_columns, dip_outputs, counts, oe) in PARTS.items():
-            for package in ('', 'lcc', 'mlcc'):
+            for package in PACKAGES[part]:
                 name = part + package
                 work = root / name
                 work.mkdir()

@@ -223,13 +223,13 @@ def compare_libraries(generated, reference):
     families.update({f'p{size}{mode}{suffix}': 'pal_fixed'
                      for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
                      for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))})
-    families.update({name: 'pal_fixed' for name in ('p16h8', 'p16ld8', 'p16hd8')})
+    families.update({name: 'pal_fixed' for name in ('p16h8', 'p16ld8', 'p16hd8', 'p6l16', 'p8l14', 'p12l10', 'p12l10mlcc')})
     families.update({f'p19{kind}{storage}{suffix}': 'pal_fixed' for kind in ('l8', 'r4', 'r6', 'r8')
                      for storage in ('r', 't') for suffix in ('', 'lcc')})
     families.update({f'p20rp{n}{enhanced}{suffix}': 'pal_fixed' for enhanced, counts in (('', (4, 6, 8)), ('a', (4, 6, 8, 10)))
                      for n in counts for suffix in ('', 'lcc')})
     families.update({name: 'pal_fixed' for name in ('p24l10', 'p24r4', 'p24r8', 'p24r10')})
-    families.update({name + suffix: 'pal_fixed' for name in ('p18l4', 'p20l2', 'p20l10')
+    families.update({name + suffix: 'pal_fixed' for name in ('p14l8', 'p16l6', 'p18l4', 'p20l2', 'p20l10')
                      for suffix in ('', 'lcc', 'mlcc')})
     families.update({name: 'gal22v10' for name in
                      ('g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc')})

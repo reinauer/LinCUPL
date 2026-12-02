@@ -15,7 +15,7 @@ import devcompile
 from devlang import binary, catalog, model, syntax
 from devlang.compare import canonical, u16
 from csim_fixed_pal import geometry, DIP24_TO_LCC, DIP24_TO_MLCC
-from csim_pal_wide import PARTS as WIDE_PARTS
+from csim_pal_wide import PARTS as WIDE_PARTS, PACKAGES as WIDE_PACKAGES
 from csim_pal24 import geometry as pal24_geometry
 from defects import fuses
 
@@ -23,9 +23,12 @@ FIXED_NAMES = {f'p{size}{mode}{suffix}' for size in (16, 20) for mode in ('l8', 
          for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))} | {'p16h8'}
 
 
-WIDE_NAMES = {part + suffix for part in WIDE_PARTS for suffix in ('', 'lcc', 'mlcc')}
+WIDE_NAMES = {part + suffix for part in WIDE_PARTS for suffix in WIDE_PACKAGES[part]}
 PAL24_NAMES = {'p24l10', 'p24r4', 'p24r8', 'p24r10'}
 DEDICATED_NAMES = {'p16ld8', 'p16hd8'}
+DECODER_NAMES = {'p6l16', 'p8l14', 'p12l10', 'p12l10mlcc',
+                 'p14l8', 'p14l8lcc', 'p14l8mlcc',
+                 'p16l6', 'p16l6lcc', 'p16l6mlcc'}
 NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES | DEDICATED_NAMES
 
 
@@ -127,6 +130,46 @@ def audit_wide(actual, original, name):
     assert a == b, (name, 'unreviewed wide PAL record difference')
 
 
+def audit_decoder(actual, original, name):
+    # Preserve every compatibility byte before comparing raw records.
+    # Only the named changes below may differ from the archival image.
+    a = catalog.records(catalog.preserve_compatibility(actual, original, name))
+    b = catalog.records(original)
+    counts = hardware_geometry(name)[6]
+    revision = 2 if name in ('p6l16', 'p8l14') else 8 if name.endswith('mlcc') else 7
+    assert u16(b[3][0], 0) == revision and u16(a[3][0], 0) == 1
+    struct.pack_into('<H', b[3][0], 0, 1)
+    assert u16(b[3][0], 37) == 40 and u16(a[3][0], 37) == sum(counts)
+    struct.pack_into('<H', b[3][0], 37, sum(counts))
+    # PROM data width has no consumer for these combinational PALs.
+    prom_width = 16 if name in ('p6l16', 'p8l14') else len(counts)
+    assert b[3][0][9:11] == bytes((0, prom_width)) and a[3][0][9:11] == bytes(2)
+    b[3][0][10] = 0
+    if name == 'p8l14':
+        assert u16(b[3][0], 29) == 16 and u16(a[3][0], 29) == 14
+        struct.pack_into('<H', b[3][0], 29, 14)
+    if name in ('p14l8mlcc', 'p16l6mlcc'):
+        assert b[3][0][2] == 14 and a[3][0][2] == 15
+        b[3][0][2] = 15
+    lines = list(range(1, len(b[6]) + 1))
+    if name in ('p14l8lcc', 'p14l8mlcc'):
+        # The third unconnected pin repeats line 18. It has no column
+        # or connection target, and receives its unique physical-order ID.
+        assert catalog.PIN_TYPES[b[6][18][5]] == 'not_connected'
+        lines[18] = 18
+    assert [u16(r, 0) for r in b[6]] == lines
+    b[6].sort(key=lambda r: u16(r, 2))
+    for line, row in enumerate(b[6], 1):
+        struct.pack_into('<H', row, 0, line)
+    assert b[11] == [bytes(24)] and not a[11]
+    b[11] = []  # No external fitter or command exists for these parts.
+    # The generated program is validated through every printed row,
+    # physical label, address and fuse bit in the native compiler below.
+    assert a[8] and b[8]
+    a[8] = b[8] = []
+    assert a == b, (name, 'unreviewed decoder PAL record difference')
+
+
 def audit_pal24(actual, original, name):
     a, _ = canonical(actual, repairs=False, family='pal_fixed')
     b, _ = canonical(original, repairs=False, family='pal_fixed')
@@ -177,6 +220,8 @@ def audit_dedicated(actual, original, name):
 
 
 def audit(actual, original, name):
+    if name in DECODER_NAMES:
+        return audit_decoder(actual, original, name)
     if name in DEDICATED_NAMES:
         return audit_dedicated(actual, original, name)
     if name in PAL24_NAMES:
@@ -258,7 +303,7 @@ def main():
                     for i, output in enumerate(outputs):
                         body += f'pin {output}={"!" if active_low else ""}q{i};'
                         body += f'q{i}{".d" if i in registered else ""}={"!" if inverse else ""}a;'
-                    (work / 'test.pld').write_text(body)
+                    (work / 'test.pld').write_text(body.replace(';', ';\n'))
                     run('cupl', ['-jafm0', 'test.pld'], work)
                     bits = fuses(work / 'test.jed')
                     expected = [0] * (width * rows)

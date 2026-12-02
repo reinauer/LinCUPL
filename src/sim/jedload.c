@@ -1003,6 +1003,7 @@ static uint32_t pal_rp_fuses(const char *device)
 static uint32_t fixed_pal_fuses(const char *device)
 {
     static const struct { const char *name; uint32_t fuses; } wide[] = {
+        { "p14l8", 560 }, { "p16l6", 640 },
         { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 }
     };
     for (size_t i = 0; i < sizeof(wide) / sizeof(wide[0]); i++) {
@@ -1012,6 +1013,12 @@ static uint32_t fixed_pal_fuses(const char *device)
              strcasecmp(device + len, "mlcc") == 0))
             return wide[i].fuses;
     }
+    if (strcasecmp(device, "p12l10") == 0 || strcasecmp(device, "p12l10mlcc") == 0)
+        return 480;
+    if (strcasecmp(device, "p6l16") == 0)
+        return 192;
+    if (strcasecmp(device, "p8l14") == 0)
+        return 224;
     if (strcasecmp(device, "p24l10") == 0 || strcasecmp(device, "p24r4") == 0 ||
         strcasecmp(device, "p24r8") == 0 || strcasecmp(device, "p24r10") == 0)
         return 3840;
