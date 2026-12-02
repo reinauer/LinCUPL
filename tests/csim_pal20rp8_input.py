@@ -83,7 +83,10 @@ def main():
                 wrong[-1] = wrong[-1][:-1] + 'LH'[1 ^ inverse]
                 si.write_text(header+'\n'.join(wrong)+'\n')
                 assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
-        assert loaded[0] == loaded[1], name
+        from devpal20rp import audit
+        original = catalog.entries(archive.read_bytes())[0]['image']
+        check_pal20rp8_input_records(loaded[0], original, name)
+        audit(loaded[1], original, name)
     print(f'PASS: {checks} PAL20RP8 package input checks')
 
 

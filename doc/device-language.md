@@ -183,7 +183,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -221,6 +221,41 @@ are combinational. Data and enable products must own every fuse exactly
 once; dedicated inputs and feedback must own every array column once.
 The backend generates table identifiers, capacity counts, control groups
 and fuse plots from these resources.
+
+`pal20rp` uses one polarity selector per macrocell after its data array.
+The selector declares `active_low = 0` and `active_high = 1`. Combinational
+cells use `polarity = polarity` and pad feedback. Ordinary registered cells
+use `data = sum`, selectable output polarity and
+`source = inverted(xor(state.q, polarity))` for feedback before output enable.
+
+`pal20rp_enhanced` moves that XOR before the register:
+
+```text
+register state {
+    data = xor(sum, polarity)
+    clock = device.global_clock
+    edge = rising
+    type = d
+    power_up = low
+}
+output {
+    pin = pin
+    source = state.q
+    polarity = active_low
+    enable = device.global_enable
+}
+feedback {
+    source = inverted(state.q)
+    high_column = feedback_column
+    low_column = feedback_column + 1
+}
+```
+
+The enhanced profile gives every output eight data terms; combinational
+outputs have one additional enable row. The ordinary profile divides eight
+rows between data and enable, leaving seven data terms for combinational
+outputs. Selectors follow the complete array in product-row order. The
+compiler generates both polarity choices, register controls and fuse plots.
 
 `pal19` adds eleven optional input registers or latches to the fixed-PAL
 macrocells. Each input has a one-bit bypass selector after the 64 by 38

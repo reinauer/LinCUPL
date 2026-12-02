@@ -89,7 +89,14 @@ def main():
                         wrong[0] = wrong[0][:-1] + 'LH'[low[-1]]
                         si.write_text(header + '\n'.join(wrong) + '\n')
                         assert 'user expected' in run('csim', [flags, '-u', source, 'test'], 1)
-            assert loaded[0] == loaded[1], name
+            from devpal20rp import audit
+            original = next(e['image'] for e in entries if e['name'] == name)
+            if name == 'p20rp8alcc':
+                from csim_pal20rp8_input import check_pal20rp8_input_records
+                check_pal20rp8_input_records(loaded[0], original, name)
+            else:
+                check_pal20rp_records(loaded[0], original, name)
+            audit(loaded[1], original, name)
     print(f'PASS: {checks} PAL20RP startup, polarity and feedback checks')
 
 

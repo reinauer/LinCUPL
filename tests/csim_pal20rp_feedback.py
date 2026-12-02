@@ -88,7 +88,10 @@ def main():
                     si.write_text(header+'\n'.join(vectors)+f'\n00{a}{b}'+
                                   ('LH'[state_q] if registered else 'LH'[a])+('LH'[1-r])+'\n')
                     assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
-            assert loaded[0] == loaded[1], name
+            from devpal20rp import audit
+            original = next(e['image'] for e in entries if e['name'] == name)
+            check_pal20rp_feedback_records(loaded[0], original, name)
+            audit(loaded[1], original, name)
     print(f'PASS: {checks} PAL20RP package feedback checks')
 
 

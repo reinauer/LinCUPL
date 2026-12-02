@@ -327,7 +327,7 @@ def compile_model(device):
     if architecture == 'plc18':
         from .plc18 import compile_model as lower
         return lower(device)
-    if architecture in ('pal_fixed', 'pal24', 'pal19'):
+    if architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced'):
         from .pal_fixed import compile_model as lower
         return lower(device)
     if architecture == 'peel':

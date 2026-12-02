@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 160 explicit hardware replacements |
-| `devices/families/*.dev` | 160 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 174 explicit hardware replacements |
+| `devices/families/*.dev` | 174 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 160 entries in place. The other 500 interfaces retain their
+models replace 174 entries in place. The other 486 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,10 +24,11 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 160 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 174 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
+14 PAL20RP ordinary/enhanced package interfaces,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
@@ -97,7 +98,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 263 PAL, IFL and special logic
+Native interface families cover the remaining 249 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -342,6 +343,7 @@ are reported.
 | Family / interface | Deliberate difference |
 | --- | --- |
 | PAL20RA10 startup | Set all four package interfaces to raw-register reset low. The polarity XOR precedes the register, so enabled physical outputs initially read high for either programmed polarity. The reader applies the same startup correction to archival libraries. |
+| PAL20RP hardware models | Use revision 1 and derive term-workspace capacity from populated rows, with physical-order pin IDs and complete generated plots. Order registered polarity choices consistently before the inactive combinational alias. Remove unused `io` names from DIP RP4A/RP6A and unused `oe` names from RP10A packages; neither has matching function resources. Their equations are rejected through both library paths. Preserve every other normalized record, including the reviewed startup and pin corrections. |
 | Enhanced PAL20RP4/6/8/10 A variants | Model the polarity XOR before D and reset raw Q low, so all registered pins start high. The reader applies the same two simulation attributes to archival libraries; fuse maps are unchanged. |
 | PAL20G10 28-pin packages | Connect the clock group to the ten D arrays, not their adjacent OE arrays. The reader applies the same endpoint correction to archival libraries. |
 | PLC16V8/PLC20V8 hardware descriptions | Generate all six views from one shared family, retaining the automatic mode-selection policies. Emit revision 1, clear inactive PROM width and omit the empty fitter argument. The automatic PLC20V8 body uses the fixed view's AC2 input selector. Generate all 72 rows at width 36/44 and print each polarity, two-bit mode and shared control fuse in the plot. |
@@ -421,6 +423,20 @@ an explicitly supplied external level; register feedback remains available
 with its output disabled. `csim_vp8_buffers` covers both buffer settings,
 both declared pin polarities, every output, all modes and automatic mode
 selection, including compiler fuse values and incorrect-vector rejection.
+
+PAL20RP hardware models cover all fourteen ordinary and enhanced DIP/LCC
+interfaces. The ordinary eight-output plane has 64 rows of 40 columns;
+each combinational output uses one of its eight rows for enable. The
+enhanced ten-output plane provides eight data terms per output plus one
+enable row for each combinational cell. Its polarity XOR precedes D and
+raw Q resets low, so the Q-bar output starts high for either polarity
+selection. Ordinary registers retain unknown startup and post-register
+polarity. All polarity fuses and feedback paths are explicit in the model.
+`devpal20rp` checks exact record deltas, selector ownership, 608 independently
+predicted compiled maps, all plot bits, full-capacity sums and overflow
+rejection. The existing PAL20RP suites cover every data/OE row, input literal,
+polarity selection, physical feedback endpoint, startup and sequential
+comparison through the generated and archival library paths.
 
 PAL19 models describe the 64 by 38 array, eight output macrocells,
 eleven input-storage bypass selectors and separate input/output clocks.
@@ -631,9 +647,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 160 replacements against
+native merger. `devdefault` independently checks all 174 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 500 fallback images byte for byte. It checks that a family-source
+and all 486 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
