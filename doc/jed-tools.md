@@ -90,6 +90,15 @@ Current proof scope:
   register power-up reset does not establish a latch reset value. A
   reachable output that still depends on that value makes the comparison
   inconclusive.
+- GAL16VP8 and GAL20VP8 maps in simple, complex and registered modes,
+  including GAL20VP8 PLCC. Simple mode supports center AC1=0 only;
+  center AC1=1 has unverified behavior and is reported as unsupported.
+  Polarity, AC1 cell selection, AC2 output-buffer
+  selection, all product-disable bits, output enables and feedback are
+  decoded. Open-drain high outputs release the pin. Sequential comparison
+  handles registers and physical output feedback; disabled registered
+  outputs retain their internal feedback. Raw Q resets low, making the
+  initial output high or released, independently of programmed polarity.
 - Simple combinational PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and PAL16L2/H2
   maps. A device name in the JEDEC heading or `-d` is required: L/H output
   polarity is fixed in silicon and cannot be inferred from fuse count or
@@ -301,6 +310,23 @@ is 3329. The decoder accepts both 3330-bit maps and that catalog form;
 the extra eight bits have no modeled logic effect. Other map lengths
 must match their named entry. These are logical simulation checks, not
 physical programming verification.
+
+The VP8 decoder follows the
+[Lattice GAL16VP8](https://www.latticesemi.com/api/document/download?id=109)
+and [GAL20VP8](https://www.latticesemi.com/api/document/download?id=116)
+data sheets, pages 4 through 9. SYN/AC0 select the global mode; AC1 selects
+input/output or registered/combinational cells where that mode permits
+it. AC1 has no effect in complex mode. Simple-mode decoding supports
+AC1=0 for the two center outputs, as shown in the documented configuration.
+Their AC1=1 behavior is unverified, so those maps are reported as unsupported.
+This includes ordinary compiler maps that leave either center output unused;
+the catalog defaults are retained. Complex and registered modes do not have
+this restriction. AC2 independently selects a totem-pole output (one) or
+open drain (zero). The signature does not affect logic.
+`csim_gal_vp8` tests each data row and dedicated input literal, all polarity
+and buffer combinations, mode-dependent AC1 selection, each product-disable
+bit, output enables, every available feedback pin, package and mode rejection,
+compiled ABS/JEDEC behavior, and equivalence/counterexample results.
 
 PAL10H20P8 follows the
 [AMD PAL Device Data Book, pages 5-386 and 5-388](https://ftpmirror.your.org/pub/misc/bitsavers/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
