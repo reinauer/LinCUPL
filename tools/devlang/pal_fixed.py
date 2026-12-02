@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-"""Lower fixed PAL arrays, register controls and package wiring."""
+"""Lower PAL product arrays, input storage and package wiring."""
 import re
 import struct
 
@@ -21,7 +21,9 @@ def compile_model(device):
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
               'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map', 'input_storage', 'input_bypass'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pal_fixed', 'pal24', 'pal19'), 'unsupported fixed PAL architecture')
+    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced'), 'unsupported fixed PAL architecture')
+    programmable = architecture in ('pal20rp', 'pal20rp_enhanced')
+    pre_register_polarity = architecture == 'pal20rp_enhanced'
     expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
@@ -41,7 +43,8 @@ def compile_model(device):
     shape(power, ('ground', 'supply'))
     ground, supply = [integer(power.fields[k], 1, npins, k) for k in ('ground', 'supply')]
     polarity = atom(d.fields['output_polarity'])
-    require(polarity in ('active_low', 'active_high'), 'unsupported fixed output polarity')
+    require(polarity == 'selectable' if programmable else polarity in ('active_low', 'active_high'),
+            'unsupported PAL output polarity')
     inputs, outputs = d.fields['inputs'], d.fields['outputs']
     require(isinstance(inputs, list) and isinstance(outputs, list) and
             all(type(p) is int for p in inputs + outputs), 'logic pins must be integer lists')
@@ -108,7 +111,8 @@ def compile_model(device):
     for instance in instances:
         require(instance.parent in templates and not instance.children, 'unknown macrocell template')
         template = templates[instance.parent]
-        shape(template, ('parameters',), ('product_terms', 'register', 'output', 'feedback'))
+        shape(template, ('parameters',), ('product_terms', 'register', 'output', 'feedback', 'setting')
+              if programmable else ('product_terms', 'register', 'output', 'feedback'))
         parameters = [atom(v) for v in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
         require(len(set(parameters)) == len(parameters) and set(instance.fields) == set(parameters),
                 'macrocell parameters do not match its template')
@@ -117,9 +121,19 @@ def compile_model(device):
         cell = expanded(Block(template.kind, children=template.children), env)
         output = cell.one('output')
         shape(output, ('pin', 'source', 'polarity', 'enable'))
-        expect(output, dict(polarity='device.output_polarity'))
-        pin = integer(output.fields['pin'], 1, npins, 'output pin')
         registered = bool(cell.all('register'))
+        expected_polarity = ('active_low' if registered and pre_register_polarity else 'polarity') if programmable else 'device.output_polarity'
+        expect(output, dict(polarity=expected_polarity))
+        pin = integer(output.fields['pin'], 1, npins, 'output pin')
+        selector = None
+        if programmable:
+            setting = cell.one('setting', 'polarity')
+            shape(setting, ('fuses', 'active_low', 'active_high'))
+            expect(setting, dict(active_low=0, active_high=1))
+            require(isinstance(setting.fields['fuses'], list) and len(setting.fields['fuses']) == 1,
+                    'polarity requires exactly one fuse')
+            selector = Selector(tuple(setting.fields['fuses']), dict(active_low=0, active_high=1))
+            owners.claim(selector.positions, f'pin {pin} polarity')
         always = output.fields['enable'] == symbol('always')
         products = cell.one('product_terms')
         shape(products, ('sum',) if registered or always else ('sum', 'output_enable'))
@@ -129,11 +143,16 @@ def compile_model(device):
         owners.claim_range(terms.first_fuse, terms.count * array.columns, f'pin {pin} data')
         if registered:
             require(clock, 'registered cell requires global clock and enable')
-            require(polarity == 'active_low', 'registered PAL output must be active-low')
+            require(programmable or polarity == 'active_low', 'registered PAL output must be active-low')
             state = cell.one('register', 'state')
             shape(state, ('data', 'clock', 'edge', 'type', 'power_up'))
-            expect(state, dict(data='sum', clock='device.global_clock', edge='rising',
-                               type='d', power_up='low' if architecture == 'pal24' else 'unknown'))
+            expect(state, dict(clock='device.global_clock', edge='rising', type='d',
+                               power_up='low' if architecture == 'pal24' or pre_register_polarity else 'unknown'))
+            if pre_register_polarity:
+                require(call(state.fields['data'], 'xor', 2) == (symbol('sum'), symbol('polarity')),
+                        'enhanced PAL polarity must precede the register')
+            else:
+                expect(state, dict(data='sum'))
             expect(output, dict(source='state.q', enable='device.global_enable'))
             oe = None
         elif always:
@@ -154,29 +173,40 @@ def compile_model(device):
             shape(feedback, ('source', 'high_column', 'low_column'))
             source = feedback.fields['source']
             if registered:
-                require(call(source, 'inverted', 1)[0] == symbol('state.q'), 'register feedback must use Q-bar')
+                value = call(source, 'inverted', 1)[0]
+                if programmable and not pre_register_polarity:
+                    require(call(value, 'xor', 2) == (symbol('state.q'), symbol('polarity')),
+                            'register feedback must follow its polarity selector')
+                else:
+                    require(value == symbol('state.q'), 'register feedback must use Q-bar')
             else:
                 require(call(source, 'pin_level', 1)[0] == pin, 'combinational feedback must use its pad')
             require(pin not in pin_columns, 'duplicate input/feedback pin')
             pin_columns[pin] = tuple(integer(feedback.fields[k], 0, array.columns - 1, 'feedback column')
                                      for k in ('high_column', 'low_column'))
-        cells.append(dict(pin=pin, products=terms, enable=oe, registered=registered))
+        cells.append(dict(pin=pin, products=terms, enable=oe, registered=registered, polarity=selector))
     require(sorted(c['pin'] for c in cells) == sorted(outputs), 'missing or duplicate output cell')
     require(sorted(v for pair in pin_columns.values() for v in pair) == list(range(array.columns)),
             'input and feedback columns overlap or are unassigned')
     require(bool(clock) == any(c['registered'] for c in cells), 'unused register controls')
     owners.complete()
     cells.sort(key=lambda c: c['products'].first_row)
+    if programmable:
+        require(npins == 24 and array.columns == 40 and len(cells) == (10 if pre_register_polarity else 8),
+                'unsupported PAL20RP geometry')
+        require([c['polarity'].positions[0] for c in cells] ==
+                list(range(array.fuse_count, nfuses)), 'polarity fuses must follow the array in row order')
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
-                polarity=polarity, power_up=int(architecture == 'pal24'), storage=storage, fuse_owners=owners.owners)
+                polarity=polarity, power_up=int(architecture == 'pal24' or pre_register_polarity), storage=storage,
+                pre_register_polarity=pre_register_polarity, fuse_owners=owners.owners)
 
 
 def sections(model, options):
     from . import binary as dl
     from .pal_simple import plot_program
-    require(not options, 'fixed PAL has no fuse-selectable modes')
+    require(not options, 'PAL profile has no library option variants')
     result = [[] for _ in range(dl.SECTION_COUNT)]
     cells, array, columns = model['cells'], model['array'], model['columns']
     package = model['package']
@@ -213,7 +243,7 @@ def sections(model, options):
                     extension=extension, value=selector.encode(choice), bits=1, fuse=selector.positions[0])))
         else:
             result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
-    polarity = dl.NEGATIVE if model['polarity'] == 'active_low' else dl.POSITIVE
+    polarity = dl.POSITIVE if model['polarity'] == 'active_high' else dl.NEGATIVE
     arrays = {}
     pal24 = model['architecture'] == 'pal24'
     # PAL24L10 uses array zero; retain the resource identities so archival
@@ -227,27 +257,37 @@ def sections(model, options):
                          extension=dl.ARRAY, kind=kind, first=terms.first_fuse,
                          width=array.columns, terms=terms.count)))
         return number
+    def output(c, number, extension=0, default=0):
+        values = dict(array=number, pin=physical(c['pin']), extension=extension,
+                      has_default=default, active=1)
+        if c['polarity']:
+            selector = c['polarity']
+            for choice, kind in [('active_high', dl.NORMAL_OUTPUT), ('active_low', dl.INVERTED_OUTPUT)]:
+                result[7].append(dl.record(39, dl.NODE_FIELDS, dict(values, kind=kind,
+                    select=selector.encode(choice), first=selector.positions[0], width=1)))
+        else:
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(values, kind=polarity)))
     for c in cells:
         pin, terms = c['pin'], c['products']
         if c['registered']:
             number = product(pin, terms, polarity)
+            if c['polarity']:
+                output(c, number, dl.D)
             if not pal24:
                 result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
-            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
-                             extension=dl.D, kind=polarity, has_default=int(pal24), active=1)))
+            if not c['polarity']:
+                output(c, number, dl.D, int(pal24))
             arrays[pin] = (number,)
         elif c['enable'] is None:
             number = product(pin, terms, polarity)
-            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
-                             kind=polarity, active=1)))
+            output(c, number)
             arrays[pin] = (number,)
         else:
             oe = product(pin, c['enable'], dl.CONTROL)
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=oe, pin=physical(pin),
                              extension=dl.OE, kind=dl.CONTROL, default=2)))
             number = product(pin, terms, polarity)
-            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
-                             kind=polarity, has_default=1, active=1)))
+            output(c, number, default=1)
             arrays[pin] = (number, oe)
     def link(pin, line, group, extension=0, **values):
         result[10].append(dl.record(13, dl.LINK_FIELDS, dict(pin=physical(pin), line=line,
@@ -286,6 +326,7 @@ def sections(model, options):
                                (29, 'H', array.rows), (37, 'H', array.rows),
                                (39, 'H', next_array), (41, 'H', len(lines) + 1),
                                (43, 'B', 1), (44, 'H', len(combinational)),
+                               (47, 'B', 2 if model['pre_register_polarity'] else 0),
                                (49, 'B', model['power_up'])]:
         struct.pack_into('<' + code, attr, offset, value)
     if registered:
@@ -302,16 +343,18 @@ def sections(model, options):
         c['enable'].first_row if c['enable'] else c['products'].first_row,
         c['products'].count + (1 if c['enable'] else 0))) for c in cells])
     result[8] = plot_program(plotted)
-    if storage:
-        # Add each input selector once, in its physical fuse-address order.
+    selectors = [(p, s, 'In #') for p, s in storage['selectors'].items()] if storage else []
+    selectors += [(c['pin'], c['polarity'], 'Pol #') for c in cells if c['polarity']]
+    if selectors:
+        # Add each selector once, in its physical fuse-address order.
         end = result[8].pop()
-        for group, (pin, selector) in enumerate(sorted(storage['selectors'].items(),
+        for group, (pin, selector, label) in enumerate(sorted(selectors,
                 key=lambda item: item[1].positions), len(cells) + 1):
             def emit(op, a=0, b=0, c=0, d=0, text=' '):
                 result[8].append(dl.text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
             emit(14, 2, physical(pin))
             emit(3, 1, 1, 0, selector.positions[0])
-            emit(17, 2, text='In #')
+            emit(17, 2, text=label)
             emit(7)
             emit(5, 0, 0, 1, 1, 'x-')
             emit(10, 1)

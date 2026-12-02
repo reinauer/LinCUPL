@@ -122,7 +122,7 @@ def sections(model, options):
     if model['architecture'] == 'plc18':
         from .plc18 import sections as lower
         return lower(model, options)
-    if model['architecture'] in ('pal_fixed', 'pal24', 'pal19'):
+    if model['architecture'] in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced'):
         from .pal_fixed import sections as lower
         return lower(model, options)
     if model['architecture'] == 'peel':
