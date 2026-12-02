@@ -60,6 +60,34 @@ supports parentheses, unary minus, `+`, `-`, `*` and `/`; division must produce
 an integer. `[1..4, 8]` expands to `[1, 2, 3, 4, 8]`. Expressions are interpreted
 by the parser and cannot execute Python code.
 
+## Shared and steered PAL banks
+
+`architecture = pal_shared` describes SP/RSP and S/RS devices in
+`devices/families/pal_shared.dev`. Banks assign product rows and destinations:
+
+```text
+bank sum0 {
+    products = rows(logic, 1, 14)
+    outputs = [19, 18]
+    routing {
+        first_fuse = 2056
+        selection = device.routing
+        connected = 0
+        disconnected = 1
+    }
+}
+```
+
+`routing = shared` permits either or both destinations; `exclusive` permits
+one destination per live term. Single-output banks have no routing plane.
+Macrocell templates declare individual enable products, polarity selectors,
+D-register data and rising-edge clocks, fixed Q-bar feedback and output
+sources. DIP reference pins are mapped to packages after allocating the
+silicon resources. Every product row and fuse must have one owner; duplicate
+outputs, overlapping ranges and unsupported control paths are rejected.
+An `unused` trailing range explicitly retains otherwise unassigned catalog
+fuses with their default value, without assigning them a hardware function.
+
 ## Library representation
 
 `device mnemonic { representation = library ... }` describes the compiler's
@@ -488,7 +516,8 @@ family files remain independently compilable.
 
 Default assembly retains the four compatibility attributes from the selected
 catalog entry. It matches each generated node's `legacy_width` by array, pin
-and function, ignoring pin annotations on array declarations. Missing or
+and function, ignoring pin annotations on array declarations. Reviewed RS8/RS10 misuse-guard identities
+are mapped explicitly where the archive names a neighbouring pin or bank. Missing or
 ambiguous metadata matches are errors. All hardware fields come from the
 family model, including its documented corrections.
 

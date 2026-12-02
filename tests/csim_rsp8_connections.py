@@ -32,6 +32,8 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    models = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_text(
+        (ROOT / 'devices/families/pal_shared.dev').read_text()))}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='rsp8-connections-') as temp:
         work = Path(temp)
@@ -75,7 +77,9 @@ def main():
                     vectors[-1] = vectors[-1][:-1] + 'L'
                     (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
                     assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
-            assert loaded[0] == loaded[1], name
+            original = next(e['image'] for e in entries if e['name'] == name)
+            check_rsp8_records(loaded[0], original, name)
+            assert loaded[1] == catalog.preserve_compatibility(models[name], original), name
     print(f'PASS: {checks} PAL20RSP8 connection checks')
 
 

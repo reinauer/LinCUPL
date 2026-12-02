@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 174 explicit hardware replacements |
-| `devices/families/*.dev` | 174 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 198 explicit hardware replacements |
+| `devices/families/*.dev` | 198 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 174 entries in place. The other 486 interfaces retain their
+models replace 198 entries in place. The other 462 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,11 +24,12 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 174 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 198 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
 14 PAL20RP ordinary/enhanced package interfaces,
+12 SP/RSP and 12 S/RS interfaces,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
@@ -89,6 +90,51 @@ and both simulation paths. Eight-product and overflow cases check exclusive
 allocation across each pair. The independent ECL map regression checks
 routing, output polarity and physical feedback. Archival files are unchanged.
 
+## Shared and steered PAL hardware
+
+`pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20
+S10/RS4/RS8/RS10, including their supported LCC and MLCC packages. The
+64-row SP/RSP arrays allow each pair to share a product; the 80-row S/RS
+arrays steer products exclusively and include two fixed end sums. An
+unregistered output consumes one edge row for OE. RSP6 pairs can mix a
+register and combinational output. Polarity is before D; registered output
+and feedback use Q-bar independently of the global active-low output enable.
+
+Resource IDs, D/OE extensions, connection groups and capacities are generated
+from the banks and cells. Default assembly retains archival compatibility
+attributes and node metadata. Deliberate record differences are:
+
+- New descriptions use revision 1 and initially allocate one term slot per
+  physical product row. RS4 uses 13 array slots, including the sentinel,
+  instead of the archival spare slot.
+- PAL20RSP8 generates the already-reviewed clock/OE endpoint for the eighth
+  register. MLCC power attributes use ground 15, matching the pin table.
+- RS8's plain-output rejection guard for pin 21 names that pin instead of
+  pin 22. RS10's guard for pin 18 names that pin, and the pin 16 guard belongs
+  to bank 5. The same changes use each package's physical pins; the RS10 MLCC
+  pin 18 guard was already correct. Both versions reject plain equations on
+  these registered outputs. A restricted identity map carries the original
+  metadata to the corrected guards; active D functions are unchanged.
+- Generated fuse plots show every logic, routing and polarity bit with
+  physical output labels and separate OE rows. RS4 MLCC retains its eight
+  trailing zero-default fuses and its 3338-bit catalog length. Those bits
+  have no assigned circuit function; the JEDEC reader also accepts the
+  3330-bit map.
+
+RS raw-Q startup is low in JEDEC simulation, as specified in the device
+model; SP/RSP startup is unknown. The legacy ABS header's unknown startup
+convention is retained. Native ABS/JEDEC comparisons initialize registers
+before checking outputs, while the independent raw-map suites explicitly
+check initial state and preload behavior.
+
+`devpal_shared` checks every active record against reviewed deltas, exact
+metadata attachment, bank ownership, malformed models, native readers,
+standalone/default/archive fuse equality, all bank-capacity boundaries,
+complete native fuse plots and register-use rejection. `csim_pal_sharing` and `csim_pal_steering` exercise
+independently assembled maps for every product, route, input, polarity,
+register control and feedback path. These are software validation results,
+not physical-device measurements.
+
 ## Reusable compiler interfaces
 
 The interface profile assigns signal, product and connection identifiers
@@ -98,7 +144,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 249 PAL, IFL and special logic
+Native interface families cover the remaining 225 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -647,9 +693,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 174 replacements against
+native merger. `devdefault` independently checks all 198 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 486 fallback images byte for byte. It checks that a family-source
+and all 462 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

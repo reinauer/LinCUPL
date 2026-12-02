@@ -44,6 +44,8 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    models = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_text(
+        (ROOT / 'devices/families/pal_shared.dev').read_text()))}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='mlcc-ground-') as tmp:
         work = Path(tmp)
@@ -96,6 +98,10 @@ def main():
             if name in FIXED_PAL:
                 original = next(e['image'] for e in entries if e['name'] == name)
                 audit_fixed_pal(loaded[1], original, name)
+            elif name in models:
+                original = next(e['image'] for e in entries if e['name'] == name)
+                check_mlcc_ground_records(loaded[0], original, name)
+                assert loaded[1] == catalog.preserve_compatibility(models[name], original), name
             else:
                 assert loaded[0] == loaded[1], name
             assert programming[0] == programming[1], name

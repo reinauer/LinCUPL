@@ -234,6 +234,13 @@ def preserve_compatibility(generated, reference, name=None):
         require(key not in widths or widths[key] == width,
                 f'ambiguous legacy width for node {key}')
         widths[key] = width
+    # A small set of RS guard records names a neighbouring pin or bank.
+    # Match the reviewed physical identities before attaching metadata to
+    # the generated misuse guards; active D nodes remain untouched.
+    for old, new in shared_pal_guard_identities(source, target):
+        if new not in widths:
+            require(old in widths, f'no catalog legacy width for guard {old}')
+            widths[new] = widths[old]
     for row in target[7]:
         key = identity(row)
         # The reviewed MLCC output correction moves only this endpoint;
@@ -243,6 +250,44 @@ def preserve_compatibility(generated, reference, name=None):
         require(key in widths, f'no catalog legacy width for node {key}')
         row[fields['legacy_width'].offset] = widths[key]
     return binary.image(target)
+
+
+def shared_pal_guard_identities(source, target):
+    """Reviewed inactive-guard identities for the 80-row RS8/RS10 maps."""
+    old, new = source[3][0], target[3][0]
+    regs = int.from_bytes(old[25:27], 'little')
+    if not (old[17] == new[17] == 1 and old[8] == new[8] and
+            old[21:25] == new[21:25] == (3338).to_bytes(4, 'little') and
+            old[25:27] == new[25:27] and regs in (8, 10) and
+            old[29:31] == new[29:31] == (80).to_bytes(2, 'little')):
+        return []
+    # The first input column distinguishes the two 28-pin package maps.
+    inputs = [int.from_bytes(r[2:4], 'little') for r in source[6]
+              if r[4:9] == bytes([0, 0, 0, 0, 1])]
+    if inputs == [2] and old[8] == 24:
+        pins = {16: 16, 17: 17, 18: 18, 21: 21, 22: 22}
+    elif inputs == [3] and old[8] == 28:
+        pins = {16: 19, 17: 20, 18: 21, 21: 25, 22: 26}
+    elif inputs == [2] and old[8] == 28:
+        pins = {16: 20, 17: 21, 18: 22, 21: 25, 22: 26}
+    else:
+        return []
+    pairs = [((3, pins[22], 0), (3, pins[21], 0))] if regs == 8 else [
+        ((4, pins[17], 0), (4, pins[18], 0)),
+        ((4, pins[16], 0), (5, pins[16], 0))]
+    def guard(key):
+        return binary.record(39, binary.NODE_FIELDS,
+                             dict(array=key[0], pin=key[1], sharing=2))
+    def normalized(rows):
+        result = []
+        for raw in rows:
+            row = bytearray(raw)
+            row[26] = 0
+            result.append(bytes(row))
+        return result
+    a, b = normalized(source[7]), normalized(target[7])
+    return [(before, after) for before, after in pairs
+            if guard(before) in a and guard(after) in b]
 
 
 def bare_name(value, context):

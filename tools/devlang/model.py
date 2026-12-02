@@ -333,6 +333,9 @@ def compile_model(device):
     if architecture == 'peel':
         from .peel import compile_model as lower
         return lower(device)
+    if architecture == 'pal_shared':
+        from .pal_shared import compile_model as lower
+        return lower(device)
     if architecture in ('pal_simple', 'pal_polarity'):
         from .pal_simple import compile_model as lower
         return lower(device)
