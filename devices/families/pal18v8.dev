@@ -1,0 +1,109 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+device PAL18V8 {
+    architecture = pal18v8
+    mnemonic = p18v8
+    package = DIP20
+    pins = 20
+    fuses = 2752
+    default_fuse = 0
+    inputs = [1..9, 11]
+    outputs = [12..19]
+    global_clock = pin(1)
+    asynchronous_reset = product(logic, 72)
+    synchronous_preset = product(logic, 73)
+
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 74
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 4 low = 5 }
+        pin 3 { high = 8 low = 9 }
+        pin 4 { high = 12 low = 13 }
+        pin 5 { high = 16 low = 17 }
+        pin 6 { high = 20 low = 21 }
+        pin 7 { high = 24 low = 25 }
+        pin 8 { high = 28 low = 29 }
+        pin 9 { high = 32 low = 33 }
+        pin 11 { high = 2 low = 3 }
+    }
+
+    signature {
+        first_fuse = 2680
+        bits = 72
+        encoding = unresolved
+    }
+
+    macrocell_template configurable {
+        parameters = [pin, enable_row, terms, mode_fuse, feedback_column]
+        product_terms {
+            sum = rows(logic, enable_row + 1, terms)
+            output_enable = product(logic, enable_row)
+        }
+        setting mode {
+            fuses = [mode_fuse, mode_fuse + 1]
+            registered_inverted = 0
+            registered_normal = 1
+            combinational_inverted = 2
+            combinational_normal = 3
+        }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            asynchronous_reset = device.asynchronous_reset
+            synchronous_preset = device.synchronous_preset
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = mode
+            registered = state.q
+            combinational = sum
+            enable = output_enable
+        }
+        feedback {
+            source = mode
+            registered = inverted(state.q)
+            combinational = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+
+    macrocell output19 : configurable {
+        pin = 19 enable_row = 0 terms = 8 mode_fuse = 2664 feedback_column = 6
+    }
+    macrocell output18 : configurable {
+        pin = 18 enable_row = 9 terms = 8 mode_fuse = 2666 feedback_column = 10
+    }
+    macrocell output17 : configurable {
+        pin = 17 enable_row = 18 terms = 8 mode_fuse = 2668 feedback_column = 14
+    }
+    macrocell output16 : configurable {
+        pin = 16 enable_row = 27 terms = 8 mode_fuse = 2670 feedback_column = 18
+    }
+    macrocell output15 : configurable {
+        pin = 15 enable_row = 36 terms = 8 mode_fuse = 2672 feedback_column = 22
+    }
+    macrocell output14 : configurable {
+        pin = 14 enable_row = 45 terms = 8 mode_fuse = 2674 feedback_column = 26
+    }
+    macrocell output13 : configurable {
+        pin = 13 enable_row = 54 terms = 8 mode_fuse = 2676 feedback_column = 30
+    }
+    macrocell output12 : configurable {
+        pin = 12 enable_row = 63 terms = 8 mode_fuse = 2678 feedback_column = 34
+    }
+}
