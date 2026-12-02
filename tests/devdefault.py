@@ -40,6 +40,7 @@ from devpal20rp import NAMES as PAL20RP
 
 
 FAMILIES = {
+    'gal24': {'g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s'},
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
     'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
@@ -131,13 +132,15 @@ def main():
         (ROOT / 'devices/families/pal20rp.dev').read_text()))})
     g_models = {h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/pal_g.dev').read_text()))}
+    v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/gal24.dev').read_text()))})
     models = {}
     for family, names in FAMILIES.items():
         path = ROOT / 'devices/families' / (family + '.dev')
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 217
+    assert len(models) == 221
     for entry in actual:
         name = entry['name']
         if name in models:

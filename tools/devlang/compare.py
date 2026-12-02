@@ -92,7 +92,7 @@ def compatibility_differences(left, right):
 
 
 def canonical(image, repairs=True, family='atf750c', compatibility=True):
-    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18', 'pal_fixed', 'peel', 'pal_shared', 'pal_g', 'ra10', 'pal22rx8', 'gal20x'),
+    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18', 'pal_fixed', 'peel', 'pal_shared', 'pal_g', 'ra10', 'pal22rx8', 'gal20x', 'gal24'),
             'unsupported hardware comparison family')
     result = records(image)
     changes = Counter()
@@ -251,6 +251,7 @@ def compare_libraries(generated, reference):
                      ('p18g8', 'p20g10', 'p20g10lcc', 'p20g10slcc', 'p20g10mlcc')})
     families.update({f'g20xv10{mode}{pkg}': 'gal20x'
                      for mode in ('', 'i', 'f') for pkg in ('', 'lcc')})
+    families.update({name: 'gal24' for name in ('g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s')})
     require(set(actual) <= set(families), 'unsupported device in hardware comparison')
     return {name: compare_image(data, original[name], family=families[name])
             for name, data in actual.items()}

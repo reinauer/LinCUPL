@@ -312,6 +312,9 @@ def compile_model(device):
     if architecture == 'gal20x':
         from .gal20x import compile_model as lower
         return lower(device)
+    if architecture == 'gal24':
+        from .gal24 import compile_model as lower
+        return lower(device)
     if architecture == 'gal22v10':
         from .gal22v10 import compile_model as lower
         return lower(device)
