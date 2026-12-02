@@ -183,7 +183,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -221,6 +221,31 @@ are combinational. Data and enable products must own every fuse exactly
 once; dedicated inputs and feedback must own every array column once.
 The backend generates table identifiers, capacity counts, control groups
 and fuse plots from these resources.
+
+`pal19` adds eleven optional input registers or latches to the fixed-PAL
+macrocells. Each input has a one-bit bypass selector after the 64 by 38
+array. The register profile declares:
+
+```text
+input_storage {
+    type = register
+    control = pin(14)
+    trigger = rising
+    power_up = unknown
+}
+input_bypass {
+    direct = 1
+    stored = 0
+    pin 23 { fuse = 2432 }
+    # Remaining input selectors follow here.
+}
+```
+
+The latch profile changes `type` to `latch` and `trigger` to `low`: low
+control is transparent and high control holds the sampled value. Package
+maps translate both the storage control and every input endpoint. The
+backend generates `.dq` or `.lq` aliases and their control group; the
+output-register clock remains a separate signal.
 
 `pal_simple` describes the DIP20 PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and
 PAL16L2/H2. Each output is a fixed sum with no feedback, registers, enable

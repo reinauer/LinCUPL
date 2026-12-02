@@ -94,7 +94,13 @@ def main():
                         wrong[-1] = wrong[-1][:-1] + 'H'
                         si.write_text(header + '\n'.join(wrong) + '\n')
                         assert 'user expected' in run('csim', [flags, '-u', source, 'test'], 1)
-            assert loaded[0] == loaded[1], name
+            from devpal19 import audit
+            original = next(e['image'] for e in entries if e['name'] == name)
+            if name in PAL19_LCC:
+                check_pal19_records(loaded[0], original, name)
+            else:
+                assert loaded[0] == original, name
+            audit(loaded[1], original, name)
     print(f'PASS: {checks} PAL19 input-clock checks')
 
 

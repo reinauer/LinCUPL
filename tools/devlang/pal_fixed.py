@@ -3,7 +3,7 @@
 import re
 import struct
 
-from .hardware import Array, FixedClock, FuseMap, Package
+from .hardware import Array, FixedClock, FuseMap, Package, Selector
 from .model import atom, call, expect, integer, require, shape
 from .syntax import Block, expanded, symbol
 
@@ -19,9 +19,9 @@ def compile_model(device):
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'reference_pins',
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
-              'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map'))
+              'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map', 'input_storage', 'input_bypass'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pal_fixed', 'pal24'), 'unsupported fixed PAL architecture')
+    require(architecture in ('pal_fixed', 'pal24', 'pal19'), 'unsupported fixed PAL architecture')
     expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
@@ -53,6 +53,21 @@ def compile_model(device):
     else:
         expect(d, dict(global_enable='none'))
     controls = [clock.source, enable] if clock else []
+    storage = None
+    if architecture == 'pal19':
+        state = d.one('input_storage')
+        shape(state, ('type', 'control', 'trigger', 'power_up'))
+        storage_type = atom(state.fields['type'])
+        require(storage_type in ('register', 'latch'), 'unsupported input storage')
+        expect(state, dict(trigger='rising' if storage_type == 'register' else 'low',
+                           power_up='unknown'))
+        control = integer(call(state.fields['control'], 'pin', 1)[0], 1, npins, 'storage control')
+        controls.append(control)
+        storage = dict(type=storage_type, control=control, selectors={})
+        require(npins == 24 and control == 14, 'PAL19 requires the DIP24 storage control')
+    else:
+        require(not d.all('input_storage') and not d.all('input_bypass'),
+                'input storage requires the PAL19 profile')
     require(sorted(inputs + outputs + controls + [ground, supply]) == list(range(1, npins + 1)),
             'logic, control and power pins must cover the reference package exactly once')
     a = d.one('array', 'logic')
@@ -65,6 +80,21 @@ def compile_model(device):
                   integer(a.fields['columns'], 1, 255, 'array columns'), **crosspoint.fields)
     nfuses = integer(d.fields['fuses'], 1, 65535, 'fuse count')
     owners = FuseMap(nfuses)
+    if storage:
+        bypass = d.one('input_bypass')
+        shape(bypass, ('direct', 'stored'), ('pin',))
+        expect(bypass, dict(direct=1, stored=0))
+        for pin in bypass.children:
+            shape(pin, ('fuse',))
+            require(pin.name in inputs and pin.name not in storage['selectors'],
+                    'input bypass requires a unique logic input')
+            selector = Selector((pin.fields['fuse'],), dict(direct=1, stored=0))
+            owners.claim(selector.positions, f'pin {pin.name} input bypass')
+            storage['selectors'][pin.name] = selector
+        require(set(storage['selectors']) == {*range(2, 12), 23}, 'PAL19 requires eleven stored inputs')
+        require((array.rows, array.columns, nfuses) == (64, 38, 2443), 'unsupported PAL19 geometry')
+        require(sorted(s.positions[0] for s in storage['selectors'].values()) ==
+                list(range(array.fuse_count, nfuses)), 'bypass fuses must follow the array')
     columns = d.one('pin_columns')
     shape(columns, children=('pin',))
     require(sorted(p.name for p in columns.children) == sorted(inputs),
@@ -140,7 +170,7 @@ def compile_model(device):
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
-                polarity=polarity, power_up=int(architecture == 'pal24'), fuse_owners=owners.owners)
+                polarity=polarity, power_up=int(architecture == 'pal24'), storage=storage, fuse_owners=owners.owners)
 
 
 def sections(model, options):
@@ -152,6 +182,8 @@ def sections(model, options):
     package = model['package']
     physical = package.number
     registered = [c for c in cells if c['registered']]
+    storage = model['storage']
+    storage_extension = (dl.DQ if storage['type'] == 'register' else dl.LQ) if storage else None
     combinational = [c for c in cells if c['enable'] is not None]
     # Allocate compiler line IDs from package pins, independently of columns.
     pin_values = {}
@@ -166,13 +198,21 @@ def sections(model, options):
     if registered:
         pin_values[physical(model['clock'].source)] = dict(kind=PIN_CLOCK)
         pin_values[physical(model['enable'])] = dict(kind=PIN_ENABLE)
+    if storage:
+        pin_values[physical(storage['control'])] = dict(kind=PIN_CLOCK)
     for pins, kind in [(package.unconnected, NOT_CONNECTED), (package.ground, dl.GROUND), (package.supply, dl.SUPPLY)]:
         for pin in pins:
             pin_values[pin] = dict(kind=kind)
     lines = {}
     for line, (pin, values) in enumerate(sorted(pin_values.items()), 1):
         lines[pin] = line
-        result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
+        selector = next((s for p, s in storage['selectors'].items() if physical(p) == pin), None) if storage else None
+        if selector:
+            for extension, choice in [(0, 'direct'), (storage_extension, 'stored')]:
+                result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values,
+                    extension=extension, value=selector.encode(choice), bits=1, fuse=selector.positions[0])))
+        else:
+            result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
     polarity = dl.NEGATIVE if model['polarity'] == 'active_low' else dl.POSITIVE
     arrays = {}
     pal24 = model['architecture'] == 'pal24'
@@ -221,22 +261,28 @@ def sections(model, options):
                 link(c['pin'], arrays[c['pin']][0], group, dl.D, compiler_link=int(pal24))
     if pal24 and registered:
         register_links(1)
-    first_group = (3 if pal24 else 0) if registered else 1
+    first_group = (3 if pal24 else 1 if storage else 0) if registered else 1
     for group, c in enumerate(combinational, first_group):
         number, oe = arrays[c['pin']]
-        enable_first = bool(registered) != pal24
+        enable_first = bool(registered) != pal24 and not storage
         if enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
         link(c['pin'], number, group, compiler_link=1)
         if not enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
     if registered and not pal24:
-        register_links(len(combinational))
+        register_links(len(combinational) + bool(storage))
+    if storage:
+        group = len(combinational) + (3 if registered else 1)
+        link(storage['control'], lines[physical(storage['control'])], group, dl.CK,
+             member=1, source_pin=1)
+        for pin in sorted(storage['selectors']):
+            link(pin, lines[physical(pin)], group, storage_extension, source_pin=1)
     attr = bytearray(152)
     for offset, code, value in [(0, 'H', 1), (2, 'B', physical(model['ground'])),
                                (3, 'B', physical(model['supply'])), (8, 'B', package.pins),
                                (11, 'B', package.drawing), (21, 'I', model['fuses']),
-                               (25, 'H', len(registered)), (27, 'B', len(registered)),
+                               (25, 'H', len(registered) + (len(storage['selectors']) if storage else 0)), (27, 'B', len(registered)),
                                (29, 'H', array.rows), (37, 'H', array.rows),
                                (39, 'H', next_array), (41, 'H', len(lines) + 1),
                                (43, 'B', 1), (44, 'H', len(combinational)),
@@ -247,6 +293,8 @@ def sections(model, options):
             attr[offset] = dl.D
     result[3] = [bytes(attr)]
     extensions = ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])
+    if storage:
+        extensions = [('oe', dl.OE), ('dq' if storage['type'] == 'register' else 'lq', storage_extension)] + ([('d', dl.D)] if registered else [])
     if pal24:
         extensions.reverse()
     result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in extensions]
@@ -254,4 +302,19 @@ def sections(model, options):
         c['enable'].first_row if c['enable'] else c['products'].first_row,
         c['products'].count + (1 if c['enable'] else 0))) for c in cells])
     result[8] = plot_program(plotted)
+    if storage:
+        # Add each input selector once, in its physical fuse-address order.
+        end = result[8].pop()
+        for group, (pin, selector) in enumerate(sorted(storage['selectors'].items(),
+                key=lambda item: item[1].positions), len(cells) + 1):
+            def emit(op, a=0, b=0, c=0, d=0, text=' '):
+                result[8].append(dl.text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
+            emit(14, 2, physical(pin))
+            emit(3, 1, 1, 0, selector.positions[0])
+            emit(17, 2, text='In #')
+            emit(7)
+            emit(5, 0, 0, 1, 1, 'x-')
+            emit(10, 1)
+            emit(8, d=1)
+        result[8].append(end)
     return result

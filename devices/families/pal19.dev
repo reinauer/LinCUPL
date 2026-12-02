@@ -1,0 +1,333 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# PAL19 input storage, output macrocells and package wiring.
+format = 1
+
+family PAL19 {
+    architecture = pal19
+    default_fuse = 0
+    output_polarity = active_low
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2443
+    outputs = [15..22]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 64
+        columns = 38
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    input_storage {
+        type = register
+        control = pin(14)
+        trigger = rising
+        power_up = unknown
+    }
+    input_bypass {
+        direct = 1
+        stored = 0
+        pin 23 { fuse = 2432 }
+        pin 2 { fuse = 2433 }
+        pin 3 { fuse = 2434 }
+        pin 4 { fuse = 2435 }
+        pin 5 { fuse = 2436 }
+        pin 6 { fuse = 2437 }
+        pin 7 { fuse = 2438 }
+        pin 8 { fuse = 2439 }
+        pin 9 { fuse = 2440 }
+        pin 10 { fuse = 2441 }
+        pin 11 { fuse = 2442 }
+    }
+
+    macrocell_template combinational {
+        parameters = [pin, first_row, feedback_column]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template dedicated_output {
+        parameters = [pin, first_row]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback { source = none }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, feedback_column]
+        product_terms { sum = rows(logic, first_row, 8) }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = unknown
+        }
+        output { pin = pin source = state.q polarity = device.output_polarity enable = device.global_enable }
+        feedback {
+            source = inverted(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+}
+
+device PAL19L8R : PAL19 {
+    mnemonic = p19l8r
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 23]
+    global_clock = none
+    global_enable = none
+    pin_columns {
+        pin 1 { high = 6 low = 7 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 34 low = 35 }
+        pin 23 { high = 2 low = 3 }
+    }
+    macrocell output22 : dedicated_output { pin = 22 first_row = 0 }
+    macrocell output21 : combinational { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : combinational { pin = 20 first_row = 16 feedback_column = 14 }
+    macrocell output19 : combinational { pin = 19 first_row = 24 feedback_column = 18 }
+    macrocell output18 : combinational { pin = 18 first_row = 32 feedback_column = 22 }
+    macrocell output17 : combinational { pin = 17 first_row = 40 feedback_column = 26 }
+    macrocell output16 : combinational { pin = 16 first_row = 48 feedback_column = 30 }
+    macrocell output15 : dedicated_output { pin = 15 first_row = 56 }
+}
+
+device PAL19L8T : PAL19L8R {
+    mnemonic = p19l8t
+    input_storage {
+        type = latch
+        control = pin(14)
+        trigger = low
+        power_up = unknown
+    }
+}
+
+device PAL19L8R_LCC : PAL19L8R {
+    mnemonic = p19l8rlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19L8T_LCC : PAL19L8T {
+    mnemonic = p19l8tlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R4R : PAL19 {
+    mnemonic = p19r4r
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23]
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 23 { high = 2 low = 3 }
+    }
+    macrocell output22 : combinational { pin = 22 first_row = 0 feedback_column = 6 }
+    macrocell output21 : combinational { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 16 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 24 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 32 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 40 feedback_column = 26 }
+    macrocell output16 : combinational { pin = 16 first_row = 48 feedback_column = 30 }
+    macrocell output15 : combinational { pin = 15 first_row = 56 feedback_column = 34 }
+}
+
+device PAL19R4T : PAL19R4R {
+    mnemonic = p19r4t
+    input_storage {
+        type = latch
+        control = pin(14)
+        trigger = low
+        power_up = unknown
+    }
+}
+
+device PAL19R4R_LCC : PAL19R4R {
+    mnemonic = p19r4rlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R4T_LCC : PAL19R4T {
+    mnemonic = p19r4tlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R6R : PAL19 {
+    mnemonic = p19r6r
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23]
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 23 { high = 2 low = 3 }
+    }
+    macrocell output22 : combinational { pin = 22 first_row = 0 feedback_column = 6 }
+    macrocell output21 : registered { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 16 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 24 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 32 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 40 feedback_column = 26 }
+    macrocell output16 : registered { pin = 16 first_row = 48 feedback_column = 30 }
+    macrocell output15 : combinational { pin = 15 first_row = 56 feedback_column = 34 }
+}
+
+device PAL19R6T : PAL19R6R {
+    mnemonic = p19r6t
+    input_storage {
+        type = latch
+        control = pin(14)
+        trigger = low
+        power_up = unknown
+    }
+}
+
+device PAL19R6R_LCC : PAL19R6R {
+    mnemonic = p19r6rlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R6T_LCC : PAL19R6T {
+    mnemonic = p19r6tlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R8R : PAL19 {
+    mnemonic = p19r8r
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23]
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 23 { high = 2 low = 3 }
+    }
+    macrocell output22 : registered { pin = 22 first_row = 0 feedback_column = 6 }
+    macrocell output21 : registered { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 16 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 24 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 32 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 40 feedback_column = 26 }
+    macrocell output16 : registered { pin = 16 first_row = 48 feedback_column = 30 }
+    macrocell output15 : registered { pin = 15 first_row = 56 feedback_column = 34 }
+}
+
+device PAL19R8T : PAL19R8R {
+    mnemonic = p19r8t
+    input_storage {
+        type = latch
+        control = pin(14)
+        trigger = low
+        power_up = unknown
+    }
+}
+
+device PAL19R8R_LCC : PAL19R8R {
+    mnemonic = p19r8rlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL19R8T_LCC : PAL19R8T {
+    mnemonic = p19r8tlcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}

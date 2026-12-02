@@ -18,7 +18,7 @@ SECTION_NAMES = ('reserved0', 'reserved1', 'reserved2', 'attributes', 'extension
 # Binary ABI codes; these do not appear in the device description.
 NONE, D, OE, SP, AR, ARRAY, CK, T, DFB, TFB, IO, CKMUX = 0, 1, 2, 3, 7, 14, 15, 27, 34, 36, 37, 42
 OE_TERM = 17
-LQ, LE, TEC, IOL = 24, 29, 45, 52
+DQ, LQ, LE, TEC, IOL = 23, 24, 29, 45, 52
 GROUND, SUPPLY, FEEDBACK, CLOCK, COMBINATIONAL, INPUT, REGISTER = 2, 3, 7, 12, 16, 22, 23
 NEGATIVE, POSITIVE, CONTROL, INVERTED_OUTPUT, NORMAL_OUTPUT = 1, 2, 4, 6, 7
 EXTENSIONS = [('d', D), ('t', T), ('ar', AR), ('ck', CK), ('ckmux', CKMUX),
@@ -122,7 +122,7 @@ def sections(model, options):
     if model['architecture'] == 'plc18':
         from .plc18 import sections as lower
         return lower(model, options)
-    if model['architecture'] in ('pal_fixed', 'pal24'):
+    if model['architecture'] in ('pal_fixed', 'pal24', 'pal19'):
         from .pal_fixed import sections as lower
         return lower(model, options)
     if model['architecture'] == 'peel':

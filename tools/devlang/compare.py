@@ -215,6 +215,8 @@ def compare_libraries(generated, reference):
                      for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
                      for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))})
     families.update({name: 'pal_fixed' for name in ('p16h8', 'p16ld8', 'p16hd8')})
+    families.update({f'p19{kind}{storage}{suffix}': 'pal_fixed' for kind in ('l8', 'r4', 'r6', 'r8')
+                     for storage in ('r', 't') for suffix in ('', 'lcc')})
     families.update({name: 'pal_fixed' for name in ('p24l10', 'p24r4', 'p24r8', 'p24r10')})
     families.update({name + suffix: 'pal_fixed' for name in ('p18l4', 'p20l2', 'p20l10')
                      for suffix in ('', 'lcc', 'mlcc')})
