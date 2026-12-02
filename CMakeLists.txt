@@ -402,6 +402,10 @@ if(Python3_EXECUTABLE)
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devpeel PROPERTIES TIMEOUT 180)
 
+    add_test(NAME devgal20x
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devgal20x.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devgal20x PROPERTIES TIMEOUT 180)
     add_test(NAME plc_v8_io
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plc_v8_io.py"
                 "$<TARGET_FILE_DIR:cupl>")

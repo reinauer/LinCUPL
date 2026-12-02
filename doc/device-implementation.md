@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 211 explicit hardware replacements |
-| `devices/families/*.dev` | 211 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 217 explicit hardware replacements |
+| `devices/families/*.dev` | 217 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 211 entries in place. The other 449 interfaces retain their
+models replace 217 entries in place. The other 443 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 211 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 217 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
@@ -38,7 +38,8 @@ DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
 package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
-views and four PEEL CV/CG profiles. Other special 22V10 modes still use their catalog records.
+views, four PEEL CV/CG profiles and six GAL20XV10 routing/package views.
+Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -181,7 +182,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 212 PAL, IFL and special logic
+Native interface families cover the remaining 206 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -730,9 +731,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 211 replacements against
+native merger. `devdefault` independently checks all 217 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 449 fallback images byte for byte. It checks that a family-source
+and all 443 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1135,3 +1136,37 @@ by unchanged resource identities. `devpal22rx8` checks every other
 canonical byte, package maps, complete plots, malformed models, emitted
 maps and both simulation paths; `csim_pal22rx8` independently exercises
 all array rows, bypass masks, feedback and shared register controls.
+
+## GAL20XV10 hardware models
+
+`devices/families/gal20x.dev` generates six automatic, input-mode and
+feedback-mode interfaces for DIP24 and PLCC28. Its shared macrocell template
+describes the four product rows, split two-plus-two XOR inputs, alternative
+three-term sum with product-term OE, register and fixed output inverter.
+The XOR/polarity stage precedes D; power-up clears raw Q. Feedback selects
+Q-bar or the pad, with SYN replacing the two outer feedback paths with the
+clock and disable pins in input mode. The 40-bit signature is retained.
+
+The Lattice [GAL20XV10 data sheet](https://www.latticesemi.com/-/media/LatticeSemi/Documents/DataSheets/GAL/GAL20XV10DataSheet.ashx),
+pages 4–7, supplies the mode diagrams, column routing and selector coordinates.
+All hardware data, feedback and routing choices remain explicit in the
+validated model. Compiler lowering generates resource IDs, mode alternatives,
+connection groups and initialization ranges.
+
+Reviewed record differences are revision 3 to 1, removal of inactive PROM
+width and the empty fitter argument, and output-polarity mode 2 matching the
+existing native-reader correction. Plots now include every matrix, XOR,
+AC0, AC1, SYN and signature bit. Other record bytes remain unchanged,
+including the automatic DIP view's inactive array-pin annotation and the
+synthetic OEMUX resource at 1800, which is a compiler operand outside the
+physical fuse map. Archival sources and compatibility metadata are preserved.
+Where one resource has different legacy widths for fixed and programmable
+polarity classes, metadata matching also uses that class; ambiguous matches
+still fail.
+
+`devgal20x` checks every fuse owner, rejected descriptions, nested feedback
+muxes, exact record deltas, 48 native maps against archival compilation and
+all plot values. The existing raw-map and power-up suites independently
+exercise both package maps, all cell modes, outer routing, empty XOR halves,
+preloads and equivalence counterexamples. This is software validation;
+physical programming and readback are separate checks.

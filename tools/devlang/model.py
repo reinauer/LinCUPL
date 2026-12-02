@@ -309,6 +309,9 @@ def compile_model(device):
     architecture = atom(device.fields.get('architecture'))
     if architecture in ('atf750', 'atf750c'):
         return compile_atf750c(device)
+    if architecture == 'gal20x':
+        from .gal20x import compile_model as lower
+        return lower(device)
     if architecture == 'gal22v10':
         from .gal22v10 import compile_model as lower
         return lower(device)

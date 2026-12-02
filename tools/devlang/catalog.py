@@ -201,6 +201,7 @@ def preserve_compatibility(generated, reference, name=None):
     """Attach catalog metadata without replacing modeled hardware records.
 
     Node identity is its array, pin and function, not its record position.
+    Distinct polarity classes may carry separate metadata for that resource.
     Array declarations use only the array number; their historical pin
     annotations do not identify a hardware resource. Never derive legacy
     width from the modeled fuse-row width or guess an ambiguous match.
@@ -231,9 +232,11 @@ def preserve_compatibility(generated, reference, name=None):
     widths = {}
     for row in source[7]:
         key, width = identity(row, original=True), value(row, 'legacy_width')
-        require(key not in widths or widths[key] == width,
-                f'ambiguous legacy width for node {key}')
-        widths[key] = width
+        polarity = value(row, 'polarity')
+        classes = widths.setdefault(key, {})
+        require(polarity not in classes or classes[polarity] == width,
+                f'ambiguous legacy width for node {key}, polarity {polarity}')
+        classes[polarity] = width
     # A small set of RS guard records names a neighbouring pin or bank.
     # Match the reviewed physical identities before attaching metadata to
     # the generated misuse guards; active D nodes remain untouched.
@@ -248,7 +251,17 @@ def preserve_compatibility(generated, reference, name=None):
         if name == 'p20l2mlcc' and key == (2, 22, binary.NONE) and key not in widths:
             key = (2, 21, binary.NONE)
         require(key in widths, f'no catalog legacy width for node {key}')
-        row[fields['legacy_width'].offset] = widths[key]
+        classes = widths[key]
+        values = set(classes.values())
+        if len(values) == 1:
+            # Preserve reviewed polarity-class repairs when the metadata
+            # agrees across every catalog form of the same resource.
+            width = next(iter(values))
+        else:
+            polarity = value(row, 'polarity')
+            require(polarity in classes, f'no catalog legacy width for node {key}, polarity {polarity}')
+            width = classes[polarity]
+        row[fields['legacy_width'].offset] = width
     return binary.image(target)
 
 

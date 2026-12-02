@@ -45,6 +45,7 @@ FAMILIES = {
     'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
     'pal_shared': set(SHARED_PAL),
     'ra10': set(RA10),
+    'gal20x': {f'g20xv10{mode}{pkg}' for mode in ('', 'i', 'f') for pkg in ('', 'lcc')},
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     'pal22rx8': {'p22rx8', 'p22rx8lcc'},
@@ -88,13 +89,16 @@ def check_metadata(actual, model, original, name=None):
             key = array, (pin + 6) % 28 + 1 if pin else 0, function
         if name == 'p20l2mlcc' and key == (2, 21, 0):
             key = (2, 22, 0)
-        assert key not in widths or widths[key] == row[26]
-        widths[key] = row[26]
+        widths.setdefault(key, []).append((row[5], row[26]))
     for before, after in catalog.shared_pal_guard_identities(old, b):
         if after not in widths:
             widths[after] = widths[before]
     for row, modeled in zip(a[7], b[7]):
-        assert row[26] == widths[identity(row)]
+        candidates = widths[identity(row)]
+        values = {width for _, width in candidates}
+        if len(values) > 1:
+            values = {width for polarity, width in candidates if polarity == row[5]}
+        assert values == {row[26]}
         row[26] = modeled[26]
     assert a == b, 'default assembly changed modeled hardware'
 
@@ -133,7 +137,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 211
+    assert len(models) == 217
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -191,6 +195,17 @@ def main():
     patched = catalog.preserve_compatibility(models['g20vp8mslcc'], vp8_sentinels)
     check_metadata(patched, models['g20vp8mslcc'], vp8_sentinels)
 
+    # Automatic GAL20XV10 rows share a resource but have distinct legacy
+    # widths for fixed-negative and programmable-output polarity classes.
+    xor_source = catalog.records(expected['g20xv10']['image'])
+    for row in xor_source[7]:
+        array, pin, function = identity(row)
+        row[26] = (array + pin + function + 17*row[5]) % 256
+    xor_source[7].reverse()
+    xor_sentinels = binary.image(xor_source)
+    patched = catalog.preserve_compatibility(models['g20xv10'], xor_sentinels)
+    check_metadata(patched, models['g20xv10'], xor_sentinels)
+
     def rejected(action):
         try:
             action()
@@ -206,6 +221,19 @@ def main():
     alias_target = catalog.preserve_compatibility(models['p20l2mlcc'], alias_image, 'p20l2mlcc')
     check_metadata(alias_target, models['p20l2mlcc'], alias_image, 'p20l2mlcc')
     rejected(lambda: catalog.preserve_compatibility(models['p20l2mlcc'], alias_image))
+
+    unknown_kind = catalog.records(models['g20xv10'])
+    target = next(r for r in unknown_kind[7] if r[4] == 0 and r[5] == 6)
+    target[5] = 255
+    rejected(lambda: catalog.preserve_compatibility(binary.image(unknown_kind), xor_sentinels))
+    missing_kind = copy.deepcopy(xor_source)
+    missing_kind[7] = [r for r in missing_kind[7] if r[4] != 0 or r[5] != 6]
+    rejected(lambda: catalog.preserve_compatibility(models['g20xv10'], binary.image(missing_kind)))
+    conflicting_kind = copy.deepcopy(xor_source)
+    duplicate = bytearray(next(r for r in conflicting_kind[7] if r[4] == 0 and r[5] == 6))
+    duplicate[26] ^= 1
+    conflicting_kind[7].append(duplicate)
+    rejected(lambda: catalog.preserve_compatibility(models['g20xv10'], binary.image(conflicting_kind)))
 
     conflict = copy.deepcopy(source)
     duplicate = bytearray(conflict[7][0])
