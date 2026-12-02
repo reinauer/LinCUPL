@@ -125,6 +125,12 @@ Current proof scope:
   decoded. A device name is required. Registers reset raw Q low and use
   rising-edge clocks; disabled outputs retain register feedback.
   Sequential comparison accepts known or symbolic raw-Q preloads.
+- ECL PAL10H20P8 maps, named `p1020p8` for DIP24 or `p1020p8lcc` for
+  PLCC28. All eight outputs have programmable polarity and physical pad
+  feedback. Each pair shares eight product terms exclusively; a live
+  term routed to both outputs is rejected. An empty sum still drives
+  its output because these cells have no output enables. Use sequential
+  comparison when physical output feedback is present.
 - SP/RSP catalog maps: `p16sp8`, `p16rsp4`, `p16rsp6`, `p16rsp8`,
   `p20sp8`, `p20rsp4`, `p20rsp6`, `p20rsp8`, and the four PAL20 names
   suffixed with `lcc`. Each pair's terms may feed either output, both,
@@ -230,6 +236,18 @@ is 3329. The decoder accepts both 3330-bit maps and that catalog form;
 the extra eight bits have no modeled logic effect. Other map lengths
 must match their named entry. These are logical simulation checks, not
 physical programming verification.
+
+PAL10H20P8 follows the
+[AMD PAL Device Data Book, pages 5-386 and 5-388](https://ftpmirror.your.org/pub/misc/bitsavers/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
+Its 32 rows have 40 input columns, followed by eight polarity bits and
+64 steering bits. A cleared polarity bit selects positive output polarity;
+a cleared steering bit connects the term to that output. The decoder
+retains the catalog's fuse addresses and requires an explicit device name.
+`csim_pal_ecl` covers every input literal and product-row destination,
+every polarity combination, physical feedback, disconnected and invalid
+routing, package selection, compiled ABS/JEDEC vectors and equivalence
+counterexamples. The simulator models logic levels without ECL voltages
+or termination circuitry.
 
 The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
 the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
