@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 136 explicit hardware replacements |
-| `devices/families/*.dev` | 136 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 140 explicit hardware replacements |
+| `devices/families/*.dev` | 140 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 136 entries in place. The other 524 interfaces retain their
+models replace 140 entries in place. The other 520 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,14 +24,14 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 136 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 140 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
 package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
-views. Other special 22V10 modes still use their catalog records.
+views and four PEEL CV/CG profiles. Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -95,7 +95,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 287 PAL, IFL and special logic
+Native interface families cover the remaining 283 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -609,9 +609,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 136 replacements against
+native merger. `devdefault` independently checks all 140 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 524 fallback images byte for byte. It checks that a family-source
+and all 520 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -924,3 +924,44 @@ inputs, and every plotted fuse. `csim_plc18` independently exercises all
 macrocells and modes, control pins, preset/reset, raw-Q feedback, preloads,
 negative vectors and equivalence. These are software checks rather than
 physical programming results.
+
+## PEEL CV/CG hardware models
+
+`devices/families/peel.dev` generates `p18cv8`, `p20cg10`, `p22cv10z` and
+`p22cv10lcc`. A shared macrocell template describes data and OE products,
+D registers, shared asynchronous reset and synchronous preset, programmable
+output polarity, and independently selected feedback. Internal register
+feedback uses Q-bar; raw-sum feedback bypasses the register and output stage;
+physical feedback observes the pad. The CV8 and CG/CV10 selector encodings
+remain distinct. Package maps preserve the PLCC pin ordering and unconnected
+pins without putting compiler line identifiers in the hardware descriptions.
+
+The ICT [1990 CMOS Programmable Products Data Book](https://bitsavers.org/components/ict/1990_ICT_CMOS_Programmable_Products.pdf),
+pages 5-3 through 5-6, 5-15 through 5-18, and 5-23 through 5-34, supplies the
+array and macrocell diagrams. The CV10Z standby bit at 5848 selects automatic
+standby when zero; the existing 24-bit signature metadata is retained. Fuse
+coordinates otherwise retain the established compiler map and independent
+JEDEC regression coverage.
+
+The `p22cv10lcc` compatibility profile retains its 5,838-fuse map, including
+ten feedback selectors at 5828–5837. Existing compiler and raw-map tests cover
+this extension, but its physical programming layout has not been independently
+confirmed. The manufacturer's standard CV10 table describes two configuration
+bits per cell and directs the additional modes to the CV10Z map. The catalog
+extension is preserved as a compatibility profile, not presented as a newly
+verified programming specification.
+
+Lowering preserves every pin, node, connection and initialization record
+outside the following reviewed changes: revision 2 becomes 1, inactive PROM
+width and the empty fitter argument are omitted, and CV8 register inversion
+matches the existing native-reader feedback correction. Generated plots show
+every array bit, output/feedback selector, standby bit and signature bit.
+Compatibility metadata and all archival sources remain unchanged.
+
+`devpeel` checks all fuse ownership, invalid descriptions, exact reviewed
+record differences, native compiler maps against archival inputs and full
+plot values. The existing PEEL raw-map suite exercises every macrocell,
+output polarity/type and supported feedback path, including hidden register
+states, physical input drive, reset/preset and equivalence counterexamples.
+The feedback suites exercise `.dfb`, `.io` and `.int`. These checks establish
+software behavior and do not substitute for device programming/readback.

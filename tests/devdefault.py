@@ -38,6 +38,7 @@ from devpal_fixed import NAMES as FIXED_PAL
 FAMILIES = {
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
+    'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
@@ -102,13 +103,15 @@ def main():
         (ROOT / 'devices/families/plc18.dev').read_text()))})
     fixed_models = {h["mnemonic"]: h for h in model.models(syntax.parse(
         (ROOT / "devices/families/pal_fixed.dev").read_text()))}
+    peel_models = {h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/peel.dev').read_text()))}
     models = {}
     for family, names in FAMILIES.items():
         path = ROOT / 'devices/families' / (family + '.dev')
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 136
+    assert len(models) == 140
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -321,6 +324,11 @@ def main():
                             for c in h['cells'][3:5]:
                                 center = p(c['pin'])
                                 body += f'pin {center}=c{center}; c{center}=a;'
+                if device in peel_models:
+                    h = peel_models[device]
+                    p = h['package'].number
+                    body = (f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; '
+                            f'pin {p(h["cells"][0]["pin"])}=q; q.d=a;')
                 maps = []
                 for label, options in [('default', []), ('explicit', ['-u', explicit])]:
                     work = root / f'{device}-{label}'

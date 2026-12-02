@@ -397,6 +397,10 @@ if(Python3_EXECUTABLE)
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/devplc18.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devplc18 PROPERTIES TIMEOUT 180)
+    add_test(NAME devpeel
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpeel.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpeel PROPERTIES TIMEOUT 180)
 
     add_test(NAME plc_v8_io
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/plc_v8_io.py"

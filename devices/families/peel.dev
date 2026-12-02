@@ -1,0 +1,306 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# See doc/device-implementation.md for map profiles and reviewed differences.
+format = 1
+
+family PEEL {
+    architecture = peel
+    default_fuse = 0
+    global_clock = pin(1)
+
+    macrocell_template configurable {
+        parameters = [pin, first_row, terms, enable_row, config, feedback_fuses]
+        product_terms {
+            sum = rows(logic, first_row, terms)
+            output_enable = product(logic, enable_row)
+        }
+        setting polarity {
+            fuses = [config]
+            normal = normal_encoding
+            inverted = 1 - normal_encoding
+        }
+        setting output_type {
+            fuses = [config + 1]
+            registered = register_encoding
+            combinational = 1 - register_encoding
+        }
+        setting feedback { fuses = feedback_fuses }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+            asynchronous_reset = product(logic, reset_row)
+            synchronous_preset = product(logic, preset_row)
+        }
+        output {
+            pin = pin
+            registered = polarity(state.q)
+            combinational = polarity(sum)
+            enable = output_enable
+        }
+        feedback {
+            register = inverted(state.q)
+            sum = sum
+            physical = pin_level(pin)
+        }
+    }
+}
+
+family PEEL18CV8 : PEEL {
+    profile = cv8
+    package = DIP20
+    pins = 20
+    logical_pins = 20
+    fuses = 2696
+    normal_encoding = 0
+    register_encoding = 1
+    reset_row = 73
+    preset_row = 72
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 74
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [1, 11, 2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12] }
+    pin_map { physical = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] unconnected = [] }
+    feedback_modes registered { register = 0 sum = 1 physical = 3 }
+    feedback_modes combinational { register = 0 sum = 1 physical = 3 }
+    macrocell output19 : configurable {
+        pin = 19 first_row = 0 terms = 8 enable_row = 64
+        config = 2664 feedback_fuses = [2666, 2667]
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 8 terms = 8 enable_row = 65
+        config = 2668 feedback_fuses = [2670, 2671]
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 16 terms = 8 enable_row = 66
+        config = 2672 feedback_fuses = [2674, 2675]
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 24 terms = 8 enable_row = 67
+        config = 2676 feedback_fuses = [2678, 2679]
+    }
+    macrocell output15 : configurable {
+        pin = 15 first_row = 32 terms = 8 enable_row = 68
+        config = 2680 feedback_fuses = [2682, 2683]
+    }
+    macrocell output14 : configurable {
+        pin = 14 first_row = 40 terms = 8 enable_row = 69
+        config = 2684 feedback_fuses = [2686, 2687]
+    }
+    macrocell output13 : configurable {
+        pin = 13 first_row = 48 terms = 8 enable_row = 70
+        config = 2688 feedback_fuses = [2690, 2691]
+    }
+    macrocell output12 : configurable {
+        pin = 12 first_row = 56 terms = 8 enable_row = 71
+        config = 2692 feedback_fuses = [2694, 2695]
+    }
+}
+
+family PEEL20CG10 : PEEL {
+    profile = cg10
+    package = DIP24
+    pins = 24
+    logical_pins = 24
+    fuses = 4088
+    normal_encoding = 1
+    register_encoding = 0
+    reset_row = 0
+    preset_row = 91
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 92
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [1, 23, 2, 22, 3, 21, 4, 20, 5, 19, 6, 18, 7, 17, 8, 16, 9, 15, 10, 14, 11, 13] }
+    pin_map { physical = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] unconnected = [] }
+    feedback_modes registered { register = 0 physical = 1 sum = 3 }
+    feedback_modes combinational { register = 1 physical = 0 sum = 3 }
+    macrocell output23 : configurable {
+        pin = 23 first_row = 2 terms = 8 enable_row = 1
+        config = 4048 feedback_fuses = [4050, 4051]
+    }
+    macrocell output22 : configurable {
+        pin = 22 first_row = 11 terms = 8 enable_row = 10
+        config = 4052 feedback_fuses = [4054, 4055]
+    }
+    macrocell output21 : configurable {
+        pin = 21 first_row = 20 terms = 8 enable_row = 19
+        config = 4056 feedback_fuses = [4058, 4059]
+    }
+    macrocell output20 : configurable {
+        pin = 20 first_row = 29 terms = 8 enable_row = 28
+        config = 4060 feedback_fuses = [4062, 4063]
+    }
+    macrocell output19 : configurable {
+        pin = 19 first_row = 38 terms = 8 enable_row = 37
+        config = 4064 feedback_fuses = [4066, 4067]
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 47 terms = 8 enable_row = 46
+        config = 4068 feedback_fuses = [4070, 4071]
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 56 terms = 8 enable_row = 55
+        config = 4072 feedback_fuses = [4074, 4075]
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 65 terms = 8 enable_row = 64
+        config = 4076 feedback_fuses = [4078, 4079]
+    }
+    macrocell output15 : configurable {
+        pin = 15 first_row = 74 terms = 8 enable_row = 73
+        config = 4080 feedback_fuses = [4082, 4083]
+    }
+    macrocell output14 : configurable {
+        pin = 14 first_row = 83 terms = 8 enable_row = 82
+        config = 4084 feedback_fuses = [4086, 4087]
+    }
+}
+
+family PEEL22CV10Z : PEEL {
+    profile = cv10z
+    package = DIP24
+    pins = 24
+    logical_pins = 24
+    fuses = 5873
+    normal_encoding = 1
+    register_encoding = 0
+    reset_row = 0
+    preset_row = 131
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 132
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [1, 23, 2, 22, 3, 21, 4, 20, 5, 19, 6, 18, 7, 17, 8, 16, 9, 15, 10, 14, 11, 13] }
+    pin_map { physical = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] unconnected = [] }
+    feedback_modes registered { register = 0 physical = 1 sum = 3 }
+    feedback_modes combinational { register = 1 physical = 0 sum = 3 }
+    standby { fuse = 5848 automatic = 0 disabled = 1 }
+    user_row { first_fuse = 5849 bits = 24 }
+    macrocell output23 : configurable {
+        pin = 23 first_row = 2 terms = 8 enable_row = 1
+        config = 5808 feedback_fuses = [5810, 5811]
+    }
+    macrocell output22 : configurable {
+        pin = 22 first_row = 11 terms = 10 enable_row = 10
+        config = 5812 feedback_fuses = [5814, 5815]
+    }
+    macrocell output21 : configurable {
+        pin = 21 first_row = 22 terms = 12 enable_row = 21
+        config = 5816 feedback_fuses = [5818, 5819]
+    }
+    macrocell output20 : configurable {
+        pin = 20 first_row = 35 terms = 14 enable_row = 34
+        config = 5820 feedback_fuses = [5822, 5823]
+    }
+    macrocell output19 : configurable {
+        pin = 19 first_row = 50 terms = 16 enable_row = 49
+        config = 5824 feedback_fuses = [5826, 5827]
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 67 terms = 16 enable_row = 66
+        config = 5828 feedback_fuses = [5830, 5831]
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 84 terms = 14 enable_row = 83
+        config = 5832 feedback_fuses = [5834, 5835]
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 99 terms = 12 enable_row = 98
+        config = 5836 feedback_fuses = [5838, 5839]
+    }
+    macrocell output15 : configurable {
+        pin = 15 first_row = 112 terms = 10 enable_row = 111
+        config = 5840 feedback_fuses = [5842, 5843]
+    }
+    macrocell output14 : configurable {
+        pin = 14 first_row = 123 terms = 8 enable_row = 122
+        config = 5844 feedback_fuses = [5846, 5847]
+    }
+}
+
+family PEEL22CV10_COMPAT : PEEL {
+    profile = cv10_compat
+    package = PLCC28
+    pins = 28
+    logical_pins = 24
+    fuses = 5838
+    normal_encoding = 1
+    register_encoding = 0
+    reset_row = 0
+    preset_row = 131
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 132
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [1, 23, 2, 22, 3, 21, 4, 20, 5, 19, 6, 18, 7, 17, 8, 16, 9, 15, 10, 14, 11, 13] }
+    pin_map { physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28] unconnected = [1, 8, 15, 22] }
+    feedback_modes registered { register = 0 physical = 1 }
+    feedback_modes combinational { register = 1 physical = 0 }
+    macrocell output23 : configurable {
+        pin = 23 first_row = 2 terms = 8 enable_row = 1
+        config = 5808 feedback_fuses = [5828]
+    }
+    macrocell output22 : configurable {
+        pin = 22 first_row = 11 terms = 10 enable_row = 10
+        config = 5810 feedback_fuses = [5829]
+    }
+    macrocell output21 : configurable {
+        pin = 21 first_row = 22 terms = 12 enable_row = 21
+        config = 5812 feedback_fuses = [5830]
+    }
+    macrocell output20 : configurable {
+        pin = 20 first_row = 35 terms = 14 enable_row = 34
+        config = 5814 feedback_fuses = [5831]
+    }
+    macrocell output19 : configurable {
+        pin = 19 first_row = 50 terms = 16 enable_row = 49
+        config = 5816 feedback_fuses = [5832]
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 67 terms = 16 enable_row = 66
+        config = 5818 feedback_fuses = [5833]
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 84 terms = 14 enable_row = 83
+        config = 5820 feedback_fuses = [5834]
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 99 terms = 12 enable_row = 98
+        config = 5822 feedback_fuses = [5835]
+    }
+    macrocell output15 : configurable {
+        pin = 15 first_row = 112 terms = 10 enable_row = 111
+        config = 5824 feedback_fuses = [5836]
+    }
+    macrocell output14 : configurable {
+        pin = 14 first_row = 123 terms = 8 enable_row = 122
+        config = 5826 feedback_fuses = [5837]
+    }
+}
+
+device p18cv8 : PEEL18CV8 { mnemonic = p18cv8 }
+
+device p20cg10 : PEEL20CG10 { mnemonic = p20cg10 }
+
+device p22cv10z : PEEL22CV10Z { mnemonic = p22cv10z }
+
+device p22cv10lcc : PEEL22CV10_COMPAT { mnemonic = p22cv10lcc }

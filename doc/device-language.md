@@ -454,3 +454,16 @@ The `automatic`, `registered` and `combinational` compiler views share this
 hardware description. Automatic selection chooses the registered view when
 D equations occur and the combinational view otherwise. The backend allocates
 array identifiers, input lines and connection groups from these resources.
+## PEEL output and feedback selection
+
+`devices/families/peel.dev` separates product terms, output polarity/type,
+register controls and feedback selection. One template serves the CV8,
+CG10 and CV10 layouts. `feedback_modes registered` and
+`feedback_modes combinational` name the independently selectable register,
+raw-sum and physical-pad paths; the allowed encodings depend on the map
+profile. Reserved encodings are omitted. Package maps translate logical
+pins after hardware resources have been allocated.
+
+The CV10Z profile also names its automatic-standby selector and 24-bit user
+row. The `cv10_compat` profile preserves the catalog PLCC feedback extension;
+its evidence boundary is documented in `device-implementation.md`.
