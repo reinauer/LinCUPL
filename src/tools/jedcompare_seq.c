@@ -232,9 +232,9 @@ int jedcompare_list_state(const char *path, const char *library, const char *dev
     return 0;
 }
 
-static int counterexample(const seq_graph_t *graph, size_t parent, uint32_t input,
-                           const unsigned *pins, unsigned count,
-                           unsigned output, int left, int right, const preload_t *preload)
+static int input_trace(const seq_graph_t *graph, size_t parent, uint32_t input,
+                       const unsigned *pins, unsigned count,
+                       unsigned output, int left, int right, const preload_t *preload)
 {
     uint32_t root = graph->nodes[parent].root;
     size_t depth = 0;
@@ -242,7 +242,7 @@ static int counterexample(const seq_graph_t *graph, size_t parent, uint32_t inpu
         depth++;
     uint32_t *trace = malloc((depth + 1) * sizeof(*trace));
     if (!trace) {
-        fprintf(stderr, "jedcompare: inconclusive: cannot allocate the counterexample trace\n");
+        fprintf(stderr, "jedcompare: inconclusive: cannot allocate the input trace\n");
         return 2;
     }
     trace[depth] = input;
@@ -250,7 +250,7 @@ static int counterexample(const seq_graph_t *graph, size_t parent, uint32_t inpu
     for (size_t n = parent; graph->nodes[n].parent != NO_PARENT; n = graph->nodes[n].parent)
         trace[--i] = graph->nodes[n].input;
     print_preload(preload, root);
-    printf("Not equivalent: P%u is %c versus %c\n", output, left, right);
+    if (output) printf("Not equivalent: P%u is %c versus %c\n", output, left, right);
     printf("Shortest input trace: %zu steps (step 0 settles initial inputs)\n", depth + 1);
     for (i = 0; i <= depth; i++) {
         printf("Step %zu:", i);
@@ -393,6 +393,7 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
                 if (!sim_seq_step(models[i], current + offset, input, next + offset,
                                   output[i], error, sizeof(error))) {
                     fprintf(stderr, "jedcompare: inconclusive: transition of %s: %s\n", paths[i], error);
+                    input_trace(&graph, head, row, inputs, ninputs, 0, 0, 0, &preload);
                     goto done;
                 }
             }
@@ -401,10 +402,11 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
                 int a = output[0][p], b = output[1][p];
                 if ((a != '0' && a != '1' && a != 'Z') || (b != '0' && b != '1' && b != 'Z')) {
                     fprintf(stderr, "jedcompare: inconclusive: indeterminate output at P%u\n", p);
+                    input_trace(&graph, head, row, inputs, ninputs, 0, 0, 0, &preload);
                     goto done;
                 }
                 if (a != b) {
-                    result = counterexample(&graph, head, row, inputs, ninputs, p, a, b, &preload);
+                    result = input_trace(&graph, head, row, inputs, ninputs, p, a, b, &preload);
                     goto done;
                 }
             }

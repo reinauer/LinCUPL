@@ -226,7 +226,10 @@ def main():
         # result. Even comparison with itself must remain inconclusive.
         ambiguous = fit(one_cell('DFFARS', ('CLK', 'D', 'AR', 'AS')),
                         {'clk': 2, 'd': 5, 'ar': 1, 'as': 6, 'q': 4})
-        assert 'indeterminate' in compare(ambiguous, ambiguous, code=2)
+        text = compare(ambiguous, ambiguous, code=2)
+        sequence = trace(text)
+        assert 'indeterminate' in text and 'Not equivalent:' not in text
+        assert len(sequence) == 1 and sequence[0][1] == sequence[0][6] == 1, text
         bidirectional = document(
             [('a', 'INPUT'), ('en', 'INPUT'), ('pad', 'INOUT'), ('q', 'OUTPUT')],
             {'BIBUF': [('A', 'INPUT'), ('EN', 'INPUT'), ('PAD', 'INOUT'), ('Q', 'OUTPUT')]},
@@ -236,7 +239,7 @@ def main():
         broken = root / 'broken.jed'
         broken.write_text('not a JEDEC map')
         compare(direct, broken, code=2)
-        compare(root / 'absent.jed', direct, code=2)
+        assert 'Shortest input trace:' not in compare(root / 'absent.jed', direct, code=2)
         unsupported = root / 'unsupported.jed'
         unsupported.write_text('\x02QF100*QP24*F0*\x030000')
         compare(unsupported, unsupported, code=2)
@@ -289,7 +292,18 @@ def main():
         kept.write_text('\x02Device f1502plcc44\n*QF16808*QP44*L0 ' +
                         ''.join(map(str, bits)) + '*\x030000')
         compare(kept, kept)
-        assert 'indeterminate' in compare(kept_source, kept_source, code=2)
+        text = compare(kept_source, kept_source, code=2)
+        sequence = trace(text)
+        # Q=1 disables its own driver, so the observing output reads Z
+        # as unknown. The trace must reach the rising edge that set Q.
+        assert 'indeterminate' in text and 'Not equivalent:' not in text
+        assert len(sequence) == 2 and delay(sequence) == [0, 1], text
+        name, = storage(kept_source)
+        text = compare(kept_source, kept_source, '--preload-left', name + '=s',
+                       '--preload-right', name + '=s', code=2)
+        assert 'Preload seeds: s=1' in text and len(trace(text)) == 1, text
+        assert 'Initial left: ' + name + '=1' in text
+        assert 'Initial right: ' + name + '=1' in text
         wrong_physical = compile_map('pin 7=z; q.d=a; q.ck=clk; z=!q.io;')
         compare(physical, wrong_physical, code=1)
 
@@ -298,7 +312,9 @@ def main():
         (loop / 'test.pld').write_text('Name test; Device g22v10; '
             "pin 23=q; pin 22=y; q=!q; y='b'0;")
         run('cupl', ['-jxm1', '-u', library, 'test.pld'], loop)
-        assert 'unstable' in compare(loop / 'test.jed', loop / 'test.jed', code=2)
+        text = compare(loop / 'test.jed', loop / 'test.jed', code=2)
+        assert 'unstable' in text and 'Not equivalent:' not in text
+        assert trace(text) == [{}], text
 
         copied = root / 'a stateful map.bin'
         copied.write_bytes(direct.read_bytes())
