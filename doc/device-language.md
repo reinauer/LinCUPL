@@ -183,7 +183,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_fixed`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -192,6 +192,28 @@ An array defines its rows, columns, first fuse, address order, and connected
 and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated
 from the array geometry.
+
+`pal_fixed` describes fixed combinational and D-register macrocells with
+product-term output enables, global clock/enable pins and fixed polarity.
+`reference_pins` defines the logical package in which array and macrocell
+pins are written. A derived package supplies `pin_map` with `physical`,
+`unconnected`, additional `ground` and additional `supply` lists; every
+physical package pin must occur exactly once. The `power` block names the
+reference ground and supply pins. Package variants inherit the silicon.
+
+A combinational cell assigns `sum = rows(logic, first_row + 1, 7)` and
+`output_enable = product(logic, first_row)`. Its output uses `source = sum`
+and `enable = output_enable`. Feedback is either `source = none` or
+`source = pin_level(pin)` with `high_column` and `low_column`. A registered
+cell assigns all eight rows to its sum, declares a rising-edge D register
+with unknown startup, and selects `source = state.q` with
+`enable = device.global_enable`. Its feedback uses `inverted(state.q)`.
+The family declares `global_clock = pin(...)` and
+`global_enable = inverted(pin(...))`, or `none` for both when all cells
+are combinational. Data and enable products must own every fuse exactly
+once; dedicated inputs and feedback must own every array column once.
+The backend generates table identifiers, capacity counts, control groups
+and fuse plots from these resources.
 
 `pal_simple` describes the DIP20 PAL10L8/H8, PAL12L6/H6, PAL14L4/H4 and
 PAL16L2/H2. Each output is a fixed sum with no feedback, registers, enable
