@@ -300,6 +300,14 @@ or columns, and invalid aliases rather than ignoring them.
 
 ## Families and package maps
 
+`pal_steering` describes paired outputs sharing product rows. A
+`bank_template` declares `product_terms`, an exclusive `routing` block and
+two always-enabled outputs with individual polarity and physical feedback.
+The `logic` array holds literals; the `steering` array holds two destination
+bits per row. `bank` instances assign rows and pins, while the backend
+generates resource IDs and offsets. The PAL10H20P8 power block declares
+`negative_supply` and a list of `supply` pins explicitly.
+
 `family Parent` is abstract. `device Child : Parent` inherits fields and
 blocks from a family or another device. Child fields replace parent fields;
 child blocks replace blocks with the same kind and name. A `macrocell`
