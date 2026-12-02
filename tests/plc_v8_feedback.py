@@ -17,7 +17,7 @@ from defects import fuses
 PLC_REPAIRED = ('f16v8', 'f16v8d', 'f16v8s', 'f20v8', 'f20v8d', 'f20v8s')
 
 
-def check_plc_records(actual, original, name):
+def corrected_plc_records(original, name):
     rows = catalog.records(original)
     if name == 'f16v8d':
         nodes = [n for n in rows[7] if n[4] == 1]
@@ -31,7 +31,11 @@ def check_plc_records(actual, original, name):
             p[7], p[8] = p[8], p[7]
     assert rows[3][0][47] == rows[3][0][49] == 0
     rows[3][0][47], rows[3][0][49] = 2, 1
-    assert actual == binary.image(rows), (name, 'unexpected catalog change')
+    return binary.image(rows)
+
+
+def check_plc_records(actual, original, name):
+    assert actual == corrected_plc_records(original, name), (name, 'unexpected catalog change')
 
 
 def feedback_output(bits, width, observer, column, level):
@@ -80,7 +84,10 @@ def main():
                 image = work / (source.stem + '.image')
                 run('devlib_read_test', [source, name, image])
                 loaded.append(image.read_bytes())
-            assert loaded[0] == loaded[1], name
+            from devplcv8 import check_records
+            original = next(e['image'] for e in entries if e['name'] == name)
+            check_plc_records(loaded[0], original, name)
+            check_records(loaded[1], original, name)
         for family, suffix, mc, low, inverse, source in itertools.product(
                 (16, 20), ('', 'd'), range(8), (0, 1), (0, 1), (archive, library)):
             last, width, oe = (19, 36, 11) if family == 16 else (22, 44, 13)
