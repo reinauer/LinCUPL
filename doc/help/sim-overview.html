@@ -235,6 +235,11 @@ comparison and raw-Q preloads. TI specifies a 72-bit signature word,
 consistent with the trailing 72 bits in the map. Their encoding is not
 verified: the compiler does not emit a signature and the simulator excludes
 them from logic. Programming and timing are not simulated.</li>
+<li><b>PAL18G8.</b> The <tt>p18g8</tt> 2624-fuse map has 16 modes per
+cell. Output polarity, register bypass, output-enable source and feedback
+selection are independent. Q-bar feedback can retain a hidden register
+while the output is combinational. Registers start with raw Q low;
+sequential comparison includes hidden storage and explicit preloads.</li>
 <li><b>PAL20G10.</b> Specify <tt>p20g10</tt>, <tt>p20g10lcc</tt>,
 <tt>p20g10slcc</tt> or <tt>p20g10mlcc</tt> for 3990-fuse maps. All eight
 macrocell modes include output polarity, register bypass and pin or

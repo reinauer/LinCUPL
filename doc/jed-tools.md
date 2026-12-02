@@ -197,6 +197,11 @@ Current proof scope:
 - Binary external inputs and logical output levels, including high
   impedance. Timing, hazards, programming/security settings and analog
   behavior are outside the comparison.
+- PAL18G8 (`p18g8`) maps with 2624 fuses. All 16 modes independently
+  select output polarity, register bypass, pin/product-term OE and
+  Q-bar/physical-pin feedback. An enabled Q-bar path retains its register
+  even in combinational output mode. Sequential comparison includes
+  those hidden registers, raw-Q startup and independent preloads.
 - PAL20G10 maps with 3990 fuses through `p20g10`, `p20g10lcc`,
   `p20g10slcc` and `p20g10mlcc`. Specify the package name explicitly.
   All eight macrocell modes include selectable polarity, registered or
@@ -323,6 +328,17 @@ The compiler retains the catalog's disabled signature metadata.
 equivalence ignore them. This is not validation of a device programming
 algorithm or signature encoding.
 
+PAL18G8 behavior follows the PLDC18G8 macrocell, configuration and array
+diagrams in the [Cypress 1990 BiCMOS/CMOS Data Book, pages 4-26 through
+4-31](https://bitsavers.trailing-edge.com/components/cypress/_dataBooks/1990_Cypress_BiCMOS_CMOS_Data_Book.pdf).
+Its 72 rows have 36 columns, followed by four selector bits per cell.
+C3 selects feedback independently of the output mode: zero selects Q-bar,
+one selects the physical pin. C2 selects term OE when set, the opposite
+encoding to PAL20G10. Hidden registers appear as `R21` through `R28` in
+`--list-state`, corresponding to output pins 19 through 12. Their startup
+and preload values describe raw Q; programming voltages and timing are
+outside the logical model.
+
 PAL20G10 behavior follows the PLDC20G10 macrocell diagrams, configuration
 and package tables in the [Cypress 1994 Programmable Logic Data Book,
 pages 2-39 through 2-45](https://bitsavers.trailing-edge.com/components/cypress/_dataBooks/1994_Cypress_Programmable_Logic_Data_Book.pdf).
@@ -341,7 +357,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
-PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL20G10, M16V8,
+PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
 PAL19, PAL20RP, PAL20RA10, GAL20RA10, PAL24,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union

@@ -106,6 +106,7 @@ static const struct {
     const char *device;
     uint32_t ptd_fuse;
 } k_families[] = {
+    { 2624, 0, "p18g8", 0 },
     { 3136, 0, "m16v8a", 0 },
     { 3120, 0, "m16v8a", 0 },
     { 2752, 0, "p18v8", 0 },
@@ -662,25 +663,26 @@ static int registered_node(int node)
                          dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER);
 }
 
-/* Each G10 cell independently selects polarity, registered/combinational
- * output and pin/product-term OE. Compiler entries expose only some of
- * these combinations; construct all eight from the programmed selectors. */
+/* G cells independently select polarity, registered/combinational output
+ * and pin/product-term OE. G8 has an independent feedback selector. */
 static void prepare_palg(void)
 {
-    enum { CELLS = 10, WIDTH = 44, ARRAY_FUSES = 3960, STRIDE = 3 };
-    unsigned outputs[CELLS] = {0}, clock = 0, enable = 0;
+    unsigned cells = g_jed.palg == 18 ? 8 : 10;
+    unsigned width = g_jed.palg == 18 ? 36 : 44;
+    unsigned first_config = 9 * cells * width, stride = g_jed.palg == 18 ? 4 : 3;
+    unsigned outputs[10] = {0}, clock = 0, enable = 0;
     for (int i = 0; i < dev_section_count(DEV_SEC_PINS); i++) {
         const uint8_t *r = dev_pin(i);
         unsigned p = rd16(r + PIN_NUMBER);
         if (r[PIN_EXTENSION] != 0) continue;
         if (r[PIN_KIND] == 12 && r[PIN_TRUE_COL] == 0) clock = p;
-        if (r[PIN_KIND] == 13 && r[PIN_TRUE_COL] == 42) enable = p;
+        if (r[PIN_KIND] == 13 && r[PIN_TRUE_COL] == width - 2) enable = p;
         unsigned col = r[PIN_TRUE_COL];
-        if (r[PIN_KIND] == 7 && col >= 2 && col <= 38 && col % 4 == 2)
+        if (r[PIN_KIND] == 7 && col >= 2 && col < cells * 4 && col % 4 == 2)
             outputs[(col - 2) / 4] = p;
     }
     if (!clock || !enable)
-        fatal_error(ERR_JEDEC_DEVICE, "missing PAL20G10 control pin");
+        fatal_error(ERR_JEDEC_DEVICE, "missing PAL G control pin");
     size_t old_size = device_image_size();
     size_t size = old_size + CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PAL G macrocell view");
@@ -690,12 +692,13 @@ static void prepare_palg(void)
     wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(nodes - image));
     wr32(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(links - image));
     int nn = 0, nc = 0;
-    for (unsigned mc = 0; mc < CELLS; mc++) {
-        unsigned pin = outputs[mc], array = 2 * mc + 1, cfg = ARRAY_FUSES + STRIDE * mc;
-        if (!pin) fatal_error(ERR_JEDEC_DEVICE, "missing PAL20G10 output pin");
-        int positive = fuse(cfg), registered = !fuse(cfg + 1), pin_enable = fuse(cfg + 2);
+    for (unsigned mc = 0; mc < cells; mc++) {
+        unsigned pin = outputs[mc], array = 2 * mc + 1, cfg = first_config + stride * mc;
+        if (!pin) fatal_error(ERR_JEDEC_DEVICE, "missing PAL G output pin");
+        int positive = fuse(cfg), registered = !fuse(cfg + 1);
+        int pin_enable = fuse(cfg + 2) == (g_jed.palg == 20);
         unsigned type = registered ? NT_REGISTER : NT_COMBINATORIAL;
-        cell_array(nodes, &nn, array, pin, (9 * mc + 1) * WIDTH, 8, WIDTH);
+        cell_array(nodes, &nn, array, pin, (9 * mc + 1) * width, 8, width);
         uint8_t *n = cell_node(nodes, &nn, array, pin, type);
         n[NODE_POLARITY] = positive ? 7 : 6;
         n[6] = (uint8_t)(registered && positive); /* fixed Q-bar feedback */
@@ -709,7 +712,7 @@ static void prepare_palg(void)
             g_jed.global_enable = (int)enable;
             cell_link(links, &nc, array, pin, type, enable, enable, PLC_GLOBAL_OE_ROLE, 1);
         } else {
-            cell_array(nodes, &nn, array - 1, pin, 9 * mc * WIDTH, 1, WIDTH);
+            cell_array(nodes, &nn, array - 1, pin, 9 * mc * width, 1, width);
             cell_node(nodes, &nn, array - 1, pin, NT_ENABLE);
             cell_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
         }
@@ -717,7 +720,7 @@ static void prepare_palg(void)
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
     uint8_t *h = image + (dev_header() - g_dev_rec);
-    wr16(h + HDR_ARRAYS, 2 * CELLS);
+    wr16(h + HDR_ARRAYS, 2 * cells);
     h[0x2e] = 0; h[0x2f] = 0; h[0x30] = 0; h[0x31] = 1;
     use_device_image(image, size);
 }
@@ -1085,6 +1088,7 @@ static uint32_t ra10_fuses(const char *device)
 
 static int palg_family(const char *device)
 {
+    if (strcasecmp(device, "p18g8") == 0) return 18;
     if (strncasecmp(device, "p20g10", 6) != 0) return 0;
     const char *package = device + 6;
     return package[0] == '\0' || strcasecmp(package, "lcc") == 0 ||
@@ -1111,7 +1115,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
                 strcasecmp(device, "m16v8as") == 0 ? 1 :
                 strcasecmp(device, "m16v8ac") == 0 ? 2 :
                 strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
-    g_jed.palg = fuses == 3990 ? palg_family(device) : 0;
+    g_jed.palg = palg_family(device);
+    if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg;
@@ -1430,8 +1435,8 @@ static void collect_pins(void)
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->stored_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
-        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
-        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10) && rec[PIN_EXTENSION] != 0) continue;
+        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
+        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -1684,6 +1689,8 @@ static void configure_macrocells(void)
         }
         if (g_jed.peel)
             feedback_register = peel_feedback(pin->node) != PEEL_PAD;
+        if (g_jed.palg == 18)
+            feedback_register = !fuse(rd32(n + NODE_ROW_FUSE) + 3);
         if (g_jed.gal20x && gal20x_xor(p)) {
             g_jed.global_enable = g_jed.npins == 28 ? 16 : 13;
             pin->enable = -1;
@@ -2043,6 +2050,55 @@ static void configure_pal26(void)
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
 }
 
+/* A G8 combinational output can still feed back its clocked register.
+ * Materialize that independent state only when the array observes it. */
+static void configure_palg(void)
+{
+    int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
+    int nc = dev_section_count(SEC_CONNECTIONS);
+    size_t old_size = device_image_size(), at = old_size;
+    size_t size = old_size + (np + 8) * DEV_PIN_REC_SIZE +
+                  CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
+    uint8_t *image = alloc_tracked(size, "PAL G internal feedback");
+    memcpy(image, g_dev_rec, old_size);
+    const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
+    const int counts[] = {np, nn, nc};
+    const int capacities[] = {np + 8, CELL_NODE_CAPACITY, CELL_LINK_CAPACITY};
+    const int widths[] = {DEV_PIN_REC_SIZE, DEV_NODE_REC_SIZE, CONN_SIZE};
+    for (int k = 0; k < 3; k++) {
+        memcpy(image + at, dev_section(sections[k]), (size_t)counts[k] * widths[k]);
+        wr32(image + sections[k] * DL_SECTION_HEADER_SIZE + 8, (uint32_t)at);
+        at += (size_t)capacities[k] * widths[k];
+    }
+    use_device_image(image, size);
+    for (unsigned mc = 0; mc < 8; mc++) {
+        jpin_t *pin = &g_jed.pins[19 - mc];
+        if (fuse(2595 + 4 * mc) || registered_node(pin->node) || pin->node < 0 ||
+            pin->column < 0 || !g_jed.columns[pin->column].used)
+            continue;
+        int buried = 21 + (int)mc;
+        jpin_t *tap = &g_jed.pins[buried];
+        pin->feedback = (int16_t)buried;
+        if (buried > g_jed.nsignals) g_jed.nsignals = buried;
+        if (pin->reg_rec < 0) fatal_error(ERR_JEDEC_DEVICE, "missing PAL G register feedback");
+        uint8_t *pr = (uint8_t *)dev_section(DEV_SEC_PINS) + np * DEV_PIN_REC_SIZE;
+        memcpy(pr, dev_pin(pin->reg_rec), DEV_PIN_REC_SIZE);
+        wr16(pr + PIN_NUMBER, (uint16_t)buried);
+        tap->in_rec = tap->reg_rec = (int16_t)np++;
+        tap->array = pin->array;
+        tap->node = (int16_t)nn;
+        uint8_t *n = cell_node((uint8_t *)dev_section(DEV_SEC_NODES), &nn,
+                               (unsigned)tap->array, (unsigned)buried, NT_REGISTER);
+        n[NODE_POLARITY] = 7; /* raw Q, before the output polarity mux */
+        n[37] = 1;
+        cell_link((uint8_t *)dev_section(SEC_CONNECTIONS), &nc,
+                  (unsigned)tap->array, (unsigned)buried, NT_REGISTER, 1, 1, NT_CLOCK, 1);
+    }
+    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)np);
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+    wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
+}
+
 /* Internal PEEL feedback bypasses the pad's polarity and enable. Give a
  * sum-term tap or a hidden register its own signal in the private image. */
 static void configure_peel(void)
@@ -2194,7 +2250,7 @@ static void build_symbols(void)
         if (p == g_jed.power_pin || p == g_jed.global_enable) used = SYMF_INPUT;
         if (pin->alias >= 0)
             continue;
-        if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.v5000) && registered_node(pin->node))
+        if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
         int latched = (g_jed.hd || g_jed.v5000 || g_jed.pal19) && used && pin->stored_rec >= 0 &&
                       !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE));
@@ -2224,7 +2280,7 @@ static void build_symbols(void)
             pin->out_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -2320,6 +2376,14 @@ static void build_symbols(void)
                 }
                 if (g_jed.ra10 && pin->io_sym >= 0)
                     col->sym = pin->io_sym;
+                if (g_jed.palg == 18 && pin->node >= 0) {
+                    if (pin->feedback >= 0) {
+                        col->sym = g_jed.pins[pin->feedback].sym;
+                        col->inverted = 1;
+                    } else if (fuse(rd32(dev_node(pin->node) + NODE_ROW_FUSE) + 3) && pin->io_sym >= 0) {
+                        col->sym = pin->io_sym;
+                    }
+                }
                 if (g_jed.peel && pin->node >= 0) {
                     int path = peel_feedback(pin->node);
                     if (pin->feedback >= 0) {
@@ -3466,6 +3530,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         configure_macrocells();
     if (g_jed.pal26) configure_pal26();
     if (g_jed.peel) configure_peel();
+    if (g_jed.palg == 18) configure_palg();
     name_pins();
     if (g_jed.v5000) retain_v5000();
     if (!g_jed.atf && !g_jed.v5000)
