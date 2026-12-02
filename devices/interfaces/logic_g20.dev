@@ -4152,7 +4152,7 @@ device g20ra10lcc : FAMILY_LOGIC_G20 {
 
 device g20vp8lcc : FAMILY_LOGIC_G20 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 21 supply = 7 }
     compatibility { attribute_20 = 1 }
     fuses { count = 2714 }
     signature { bits = 64 first_fuse = 2568 }
@@ -4187,19 +4187,19 @@ device g20vp8lcc : FAMILY_LOGIC_G20 {
         arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
             input11, input12, input13, input14, input15, input16, input17, input18, input19, input20,
             input21, input22]
-        arg_pin = [23, 21, 24, 25, 26, 27, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20]
+        arg_pin = [2, 28, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27]
         arg_high = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         arg_low = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     }
-    instance input23 : input_ground_1 { arg_pin = 14 }
-    instance input24 : input_supply_1 { arg_pin = 28 }
+    instance input23 : input_ground_1 { arg_pin = 21 }
+    instance input24 : input_supply_1 { arg_pin = 7 }
     instances input25 : input_not_connected_1 {
         arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
-        arg_pin = [1, 8, 15, 22]
+        arg_pin = [8, 15, 22, 1]
     }
     instances cell1 : cell_terms_oe_terms_tec_1 {
         arg_resource = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_resource3 = [tec1, tec2, tec3, tec4, tec5, tec6, tec7, tec8]
         arg_resource5 = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
         arg_resource8 = [d1, d2, d3, d4, d5, d6, d7, d8]
@@ -4214,7 +4214,7 @@ device g20vp8lcc : FAMILY_LOGIC_G20 {
 
 device g20vp8malcc : FAMILY_LOGIC_G20 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 21 supply = 7 }
     compatibility { attribute_20 = 1 }
     fuses { count = 2714 }
     signature { bits = 64 first_fuse = 2568 }
@@ -4243,36 +4243,36 @@ device g20vp8malcc : FAMILY_LOGIC_G20 {
     extension extension2 { name = "tec" function = tec }
     instances input1 : input_unspecified_1 {
         arg_signal = [input1, input2, input3, input4, input5]
-        arg_pin = [23, 21, 24, 20, 25]
+        arg_pin = [2, 28, 3, 27, 4]
         arg_high = [2, 0, 4, 6, 8]
         arg_low = [3, 1, 5, 7, 9]
     }
-    instance input6 : input_feedback_1 { arg_signal = feedback1 arg_pin = 18 arg_high = 10 arg_low = 11 }
-    instance input7 : input_unspecified_1 { arg_signal = input6 arg_pin = 26 arg_high = 12 arg_low = 13 }
-    instance input8 : input_feedback_1 { arg_signal = feedback2 arg_pin = 17 arg_high = 14 arg_low = 15 }
-    instance input9 : input_unspecified_1 { arg_signal = input7 arg_pin = 27 arg_high = 16 arg_low = 17 }
-    instance input10 : input_feedback_1 { arg_signal = feedback3 arg_pin = 16 arg_high = 18 arg_low = 19 }
-    instance input11 : input_unspecified_1 { arg_signal = input8 arg_pin = 2 arg_high = 20 arg_low = 21 }
-    instance input12 : input_feedback_1 { arg_signal = feedback4 arg_pin = 13 arg_high = 22 arg_low = 23 }
-    instance input13 : input_unspecified_1 { arg_signal = input9 arg_pin = 3 arg_high = 24 arg_low = 25 }
-    instance input14 : input_feedback_1 { arg_signal = feedback5 arg_pin = 12 arg_high = 26 arg_low = 27 }
-    instance input15 : input_unspecified_1 { arg_signal = input10 arg_pin = 4 arg_high = 28 arg_low = 29 }
-    instance input16 : input_feedback_1 { arg_signal = feedback6 arg_pin = 11 arg_high = 30 arg_low = 31 }
+    instance input6 : input_feedback_1 { arg_signal = feedback1 arg_pin = 25 arg_high = 10 arg_low = 11 }
+    instance input7 : input_unspecified_1 { arg_signal = input6 arg_pin = 5 arg_high = 12 arg_low = 13 }
+    instance input8 : input_feedback_1 { arg_signal = feedback2 arg_pin = 24 arg_high = 14 arg_low = 15 }
+    instance input9 : input_unspecified_1 { arg_signal = input7 arg_pin = 6 arg_high = 16 arg_low = 17 }
+    instance input10 : input_feedback_1 { arg_signal = feedback3 arg_pin = 23 arg_high = 18 arg_low = 19 }
+    instance input11 : input_unspecified_1 { arg_signal = input8 arg_pin = 9 arg_high = 20 arg_low = 21 }
+    instance input12 : input_feedback_1 { arg_signal = feedback4 arg_pin = 20 arg_high = 22 arg_low = 23 }
+    instance input13 : input_unspecified_1 { arg_signal = input9 arg_pin = 10 arg_high = 24 arg_low = 25 }
+    instance input14 : input_feedback_1 { arg_signal = feedback5 arg_pin = 19 arg_high = 26 arg_low = 27 }
+    instance input15 : input_unspecified_1 { arg_signal = input10 arg_pin = 11 arg_high = 28 arg_low = 29 }
+    instance input16 : input_feedback_1 { arg_signal = feedback6 arg_pin = 18 arg_high = 30 arg_low = 31 }
     instances input17 : input_unspecified_1 {
         arg_signal = [input11, input12, input13, input14]
-        arg_pin = [5, 9, 6, 7]
+        arg_pin = [12, 16, 13, 14]
         arg_high = [32, 34, 36, 38]
         arg_low = [33, 35, 37, 39]
     }
-    instance input21 : input_ground_1 { arg_pin = 14 }
-    instance input22 : input_supply_1 { arg_pin = 28 }
+    instance input21 : input_ground_1 { arg_pin = 21 }
+    instance input22 : input_supply_1 { arg_pin = 7 }
     instances input23 : input_not_connected_1 {
         arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
-        arg_pin = [1, 8, 15, 22]
+        arg_pin = [8, 15, 22, 1]
     }
     instances cell1 : cell_terms_oe_terms_tec_2 {
         arg_resource = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_first_fuse = [0, 320, 640, 960, 1280, 1600, 1920, 2240]
         arg_resource3 = [tec1, tec2, tec3, tec4, tec5, tec6, tec7, tec8]
         arg_first_fuse3 = [2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713]
@@ -4292,7 +4292,7 @@ device g20vp8malcc : FAMILY_LOGIC_G20 {
     instance plot9 : plot_fuses_forward_1 { arg_group = 0 arg_a = 0 arg_d = 1 }
     instance plot10 : plot_newline_1 { arg_group = 0 arg_text = " " arg_a = 2 }
     instance plot11 : plot_end_row_1 { arg_group = 0 arg_d = 0 }
-    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [19, 2560, 2632, 2706] }
+    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [26, 2560, 2632, 2706] }
     instance plot16 : plot_setup_loop_1 { arg_group = 1 arg_b = 32 arg_c = 0 arg_d = 0 }
     instance plot17 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot18 : plot_print_decrement_1 { arg_group = 1 }
@@ -4317,7 +4317,7 @@ device g20vp8malcc : FAMILY_LOGIC_G20 {
     instance plot32 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 40 }
     instance plot33 : plot_newline_1 { arg_group = 1 arg_text = " " arg_a = 1 }
     instance plot34 : plot_end_row_1 { arg_group = 1 arg_d = 40 }
-    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [13, 2564, 2636] }
+    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [20, 2564, 2636] }
     instance plot38 : plot_setup_loop_1 { arg_group = 2 arg_b = 32 arg_c = 6 arg_d = 2710 }
     instance plot39 : plot_loop_1 { arg_group = 2 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot40 : plot_print_decrement_1 { arg_group = 2 }
@@ -4350,66 +4350,66 @@ device g20vp8malcc : FAMILY_LOGIC_G20 {
     }
     instance link1 : link_3 {
         arg_source = product(logic1)
-        arg_pin = 19
+        arg_pin = 26
         arg_group = link1
         arg_compiler_link = yes
     }
-    instance link2 : link_2 { arg_source = product(oe1) arg_pin = 19 arg_group = link1 }
+    instance link2 : link_2 { arg_source = product(oe1) arg_pin = 26 arg_group = link1 }
     instance link3 : link_3 {
         arg_source = product(logic2)
-        arg_pin = 18
+        arg_pin = 25
         arg_group = link2
         arg_compiler_link = yes
     }
-    instance link4 : link_2 { arg_source = product(oe2) arg_pin = 18 arg_group = link2 }
+    instance link4 : link_2 { arg_source = product(oe2) arg_pin = 25 arg_group = link2 }
     instance link5 : link_3 {
         arg_source = product(logic3)
-        arg_pin = 17
+        arg_pin = 24
         arg_group = link3
         arg_compiler_link = yes
     }
-    instance link6 : link_2 { arg_source = product(oe3) arg_pin = 17 arg_group = link3 }
+    instance link6 : link_2 { arg_source = product(oe3) arg_pin = 24 arg_group = link3 }
     instance link7 : link_3 {
         arg_source = product(logic4)
-        arg_pin = 16
+        arg_pin = 23
         arg_group = link4
         arg_compiler_link = yes
     }
-    instance link8 : link_2 { arg_source = product(oe4) arg_pin = 16 arg_group = link4 }
+    instance link8 : link_2 { arg_source = product(oe4) arg_pin = 23 arg_group = link4 }
     instance link9 : link_3 {
         arg_source = product(logic5)
-        arg_pin = 13
+        arg_pin = 20
         arg_group = link5
         arg_compiler_link = yes
     }
-    instance link10 : link_2 { arg_source = product(oe5) arg_pin = 13 arg_group = link5 }
+    instance link10 : link_2 { arg_source = product(oe5) arg_pin = 20 arg_group = link5 }
     instance link11 : link_3 {
         arg_source = product(logic6)
-        arg_pin = 12
+        arg_pin = 19
         arg_group = link6
         arg_compiler_link = yes
     }
-    instance link12 : link_2 { arg_source = product(oe6) arg_pin = 12 arg_group = link6 }
+    instance link12 : link_2 { arg_source = product(oe6) arg_pin = 19 arg_group = link6 }
     instance link13 : link_3 {
         arg_source = product(logic7)
-        arg_pin = 11
+        arg_pin = 18
         arg_group = link7
         arg_compiler_link = yes
     }
-    instance link14 : link_2 { arg_source = product(oe7) arg_pin = 11 arg_group = link7 }
+    instance link14 : link_2 { arg_source = product(oe7) arg_pin = 18 arg_group = link7 }
     instance link15 : link_3 {
         arg_source = product(logic8)
-        arg_pin = 10
+        arg_pin = 17
         arg_group = link8
         arg_compiler_link = yes
     }
-    instance link16 : link_2 { arg_source = product(oe8) arg_pin = 10 arg_group = link8 }
+    instance link16 : link_2 { arg_source = product(oe8) arg_pin = 17 arg_group = link8 }
     argument argument1 { }
 }
 
 device g20vp8mslcc : FAMILY_LOGIC_G20 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 21 supply = 7 }
     compatibility { attribute_5 = 23 attribute_20 = 1 }
     fuses { count = 2714 }
     signature { bits = 64 first_fuse = 2568 }
@@ -4440,44 +4440,44 @@ device g20vp8mslcc : FAMILY_LOGIC_G20 {
     extension extension1 { name = "oe" function = oe }
     extension extension2 { name = "d" function = d }
     extension extension3 { name = "tec" function = tec }
-    instance input1 : input_clock_1 { arg_pin = 23 }
+    instance input1 : input_clock_1 { arg_pin = 2 }
     instances input2 : input_unspecified_1 {
         arg_signal = [input1, input2, input3]
-        arg_pin = [21, 20, 24]
+        arg_pin = [28, 27, 3]
         arg_high = [0, 2, 4]
         arg_low = [1, 3, 5]
     }
-    instance input5 : input_feedback_1 { arg_signal = feedback1 arg_pin = 19 arg_high = 6 arg_low = 7 }
-    instance input6 : input_unspecified_1 { arg_signal = input4 arg_pin = 25 arg_high = 8 arg_low = 9 }
-    instance input7 : input_feedback_1 { arg_signal = feedback2 arg_pin = 18 arg_high = 10 arg_low = 11 }
-    instance input8 : input_unspecified_1 { arg_signal = input5 arg_pin = 26 arg_high = 12 arg_low = 13 }
-    instance input9 : input_feedback_1 { arg_signal = feedback3 arg_pin = 17 arg_high = 14 arg_low = 15 }
-    instance input10 : input_unspecified_1 { arg_signal = input6 arg_pin = 27 arg_high = 16 arg_low = 17 }
-    instance input11 : input_feedback_1 { arg_signal = feedback4 arg_pin = 16 arg_high = 18 arg_low = 19 }
-    instance input12 : input_unspecified_1 { arg_signal = input7 arg_pin = 2 arg_high = 20 arg_low = 21 }
-    instance input13 : input_feedback_1 { arg_signal = feedback5 arg_pin = 13 arg_high = 22 arg_low = 23 }
-    instance input14 : input_unspecified_1 { arg_signal = input8 arg_pin = 3 arg_high = 24 arg_low = 25 }
-    instance input15 : input_feedback_1 { arg_signal = feedback6 arg_pin = 12 arg_high = 26 arg_low = 27 }
-    instance input16 : input_unspecified_1 { arg_signal = input9 arg_pin = 4 arg_high = 28 arg_low = 29 }
-    instance input17 : input_feedback_1 { arg_signal = feedback7 arg_pin = 11 arg_high = 30 arg_low = 31 }
-    instance input18 : input_unspecified_1 { arg_signal = input10 arg_pin = 5 arg_high = 32 arg_low = 33 }
-    instance input19 : input_feedback_1 { arg_signal = feedback8 arg_pin = 10 arg_high = 34 arg_low = 35 }
+    instance input5 : input_feedback_1 { arg_signal = feedback1 arg_pin = 26 arg_high = 6 arg_low = 7 }
+    instance input6 : input_unspecified_1 { arg_signal = input4 arg_pin = 4 arg_high = 8 arg_low = 9 }
+    instance input7 : input_feedback_1 { arg_signal = feedback2 arg_pin = 25 arg_high = 10 arg_low = 11 }
+    instance input8 : input_unspecified_1 { arg_signal = input5 arg_pin = 5 arg_high = 12 arg_low = 13 }
+    instance input9 : input_feedback_1 { arg_signal = feedback3 arg_pin = 24 arg_high = 14 arg_low = 15 }
+    instance input10 : input_unspecified_1 { arg_signal = input6 arg_pin = 6 arg_high = 16 arg_low = 17 }
+    instance input11 : input_feedback_1 { arg_signal = feedback4 arg_pin = 23 arg_high = 18 arg_low = 19 }
+    instance input12 : input_unspecified_1 { arg_signal = input7 arg_pin = 9 arg_high = 20 arg_low = 21 }
+    instance input13 : input_feedback_1 { arg_signal = feedback5 arg_pin = 20 arg_high = 22 arg_low = 23 }
+    instance input14 : input_unspecified_1 { arg_signal = input8 arg_pin = 10 arg_high = 24 arg_low = 25 }
+    instance input15 : input_feedback_1 { arg_signal = feedback6 arg_pin = 19 arg_high = 26 arg_low = 27 }
+    instance input16 : input_unspecified_1 { arg_signal = input9 arg_pin = 11 arg_high = 28 arg_low = 29 }
+    instance input17 : input_feedback_1 { arg_signal = feedback7 arg_pin = 18 arg_high = 30 arg_low = 31 }
+    instance input18 : input_unspecified_1 { arg_signal = input10 arg_pin = 12 arg_high = 32 arg_low = 33 }
+    instance input19 : input_feedback_1 { arg_signal = feedback8 arg_pin = 17 arg_high = 34 arg_low = 35 }
     instances input20 : input_unspecified_1 {
         arg_signal = [input11, input12]
-        arg_pin = [6, 9]
+        arg_pin = [13, 16]
         arg_high = [36, 38]
         arg_low = [37, 39]
     }
-    instance input22 : input_output_enable_1 { arg_pin = 7 }
-    instance input23 : input_ground_1 { arg_pin = 14 }
-    instance input24 : input_supply_1 { arg_pin = 28 }
+    instance input22 : input_output_enable_1 { arg_pin = 14 }
+    instance input23 : input_ground_1 { arg_pin = 21 }
+    instance input24 : input_supply_1 { arg_pin = 7 }
     instances input25 : input_not_connected_1 {
         arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
-        arg_pin = [1, 8, 15, 22]
+        arg_pin = [8, 15, 22, 1]
     }
     instances cell1 : cell_terms_oe_terms_tec_3 {
         arg_resource = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_first_fuse = [0, 320, 640, 960, 1280, 1600, 1920, 2240]
         arg_resource3 = [tec1, tec2, tec3, tec4, tec5, tec6, tec7, tec8]
         arg_first_fuse3 = [2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713]
@@ -4498,7 +4498,7 @@ device g20vp8mslcc : FAMILY_LOGIC_G20 {
     instance plot9 : plot_fuses_forward_1 { arg_group = 0 arg_a = 0 arg_d = 1 }
     instance plot10 : plot_newline_1 { arg_group = 0 arg_text = " " arg_a = 2 }
     instance plot11 : plot_end_row_1 { arg_group = 0 arg_d = 0 }
-    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [19, 2560, 2632, 2706] }
+    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [26, 2560, 2632, 2706] }
     instance plot16 : plot_setup_loop_1 { arg_group = 1 arg_b = 32 arg_c = 0 arg_d = 0 }
     instance plot17 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot18 : plot_print_decrement_1 { arg_group = 1 }
@@ -4523,7 +4523,7 @@ device g20vp8mslcc : FAMILY_LOGIC_G20 {
     instance plot32 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 40 }
     instance plot33 : plot_newline_1 { arg_group = 1 arg_text = " " arg_a = 1 }
     instance plot34 : plot_end_row_1 { arg_group = 1 arg_d = 40 }
-    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [13, 2564, 2636] }
+    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [20, 2564, 2636] }
     instance plot38 : plot_setup_loop_1 { arg_group = 2 arg_b = 32 arg_c = 6 arg_d = 2710 }
     instance plot39 : plot_loop_1 { arg_group = 2 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot40 : plot_print_decrement_1 { arg_group = 2 }
@@ -4556,7 +4556,7 @@ device g20vp8mslcc : FAMILY_LOGIC_G20 {
     }
     instance link1 : link_5 {
         arg_source = product(oe1)
-        arg_pin = 23
+        arg_pin = 2
         arg_group = reserved
         arg_source_pin = 1
         arg_compiler_link = no
@@ -4564,78 +4564,78 @@ device g20vp8mslcc : FAMILY_LOGIC_G20 {
     instances link2 : link_4 {
         arg_source = [product(d1), product(d2), product(d3), product(d4), product(d5), product(d6),
             product(d7), product(d8)]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_group = [reserved, reserved, reserved, reserved, reserved, reserved, reserved, reserved]
     }
-    instance link10 : link_1 { arg_source = product(tec6) arg_pin = 7 arg_group = link1 }
+    instance link10 : link_1 { arg_source = product(tec6) arg_pin = 14 arg_group = link1 }
     instances link11 : link_4 {
         arg_source = [product(d1), product(d2), product(d3), product(d4), product(d5), product(d6),
             product(d7), product(d8)]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_group = [link1, link1, link1, link1, link1, link1, link1, link1]
     }
     instance link19 : link_3 {
         arg_source = product(logic1)
-        arg_pin = 19
+        arg_pin = 26
         arg_group = link2
         arg_compiler_link = yes
     }
-    instance link20 : link_2 { arg_source = product(oe1) arg_pin = 19 arg_group = link2 }
+    instance link20 : link_2 { arg_source = product(oe1) arg_pin = 26 arg_group = link2 }
     instance link21 : link_3 {
         arg_source = product(logic2)
-        arg_pin = 18
+        arg_pin = 25
         arg_group = link3
         arg_compiler_link = yes
     }
-    instance link22 : link_2 { arg_source = product(oe2) arg_pin = 18 arg_group = link3 }
+    instance link22 : link_2 { arg_source = product(oe2) arg_pin = 25 arg_group = link3 }
     instance link23 : link_3 {
         arg_source = product(logic3)
-        arg_pin = 17
+        arg_pin = 24
         arg_group = link4
         arg_compiler_link = yes
     }
-    instance link24 : link_2 { arg_source = product(oe3) arg_pin = 17 arg_group = link4 }
+    instance link24 : link_2 { arg_source = product(oe3) arg_pin = 24 arg_group = link4 }
     instance link25 : link_3 {
         arg_source = product(logic4)
-        arg_pin = 16
+        arg_pin = 23
         arg_group = link5
         arg_compiler_link = yes
     }
-    instance link26 : link_2 { arg_source = product(oe4) arg_pin = 16 arg_group = link5 }
+    instance link26 : link_2 { arg_source = product(oe4) arg_pin = 23 arg_group = link5 }
     instance link27 : link_3 {
         arg_source = product(logic5)
-        arg_pin = 13
+        arg_pin = 20
         arg_group = link6
         arg_compiler_link = yes
     }
-    instance link28 : link_2 { arg_source = product(oe5) arg_pin = 13 arg_group = link6 }
+    instance link28 : link_2 { arg_source = product(oe5) arg_pin = 20 arg_group = link6 }
     instance link29 : link_3 {
         arg_source = product(logic6)
-        arg_pin = 12
+        arg_pin = 19
         arg_group = link7
         arg_compiler_link = yes
     }
-    instance link30 : link_2 { arg_source = product(oe6) arg_pin = 12 arg_group = link7 }
+    instance link30 : link_2 { arg_source = product(oe6) arg_pin = 19 arg_group = link7 }
     instance link31 : link_3 {
         arg_source = product(logic7)
-        arg_pin = 11
+        arg_pin = 18
         arg_group = link8
         arg_compiler_link = yes
     }
-    instance link32 : link_2 { arg_source = product(oe7) arg_pin = 11 arg_group = link8 }
+    instance link32 : link_2 { arg_source = product(oe7) arg_pin = 18 arg_group = link8 }
     instance link33 : link_3 {
         arg_source = product(logic8)
-        arg_pin = 10
+        arg_pin = 17
         arg_group = link9
         arg_compiler_link = yes
     }
-    instance link34 : link_2 { arg_source = product(oe8) arg_pin = 10 arg_group = link9 }
+    instance link34 : link_2 { arg_source = product(oe8) arg_pin = 17 arg_group = link9 }
     argument argument1 { }
 }
 
 device g20vp8slcc : FAMILY_LOGIC_G20 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 21 supply = 7 }
     compatibility { attribute_20 = 1 }
     fuses { count = 2714 }
     signature { bits = 64 first_fuse = 2568 }
@@ -4662,36 +4662,36 @@ device g20vp8slcc : FAMILY_LOGIC_G20 {
     extension extension1 { name = "tec" function = tec }
     instances input1 : input_unspecified_1 {
         arg_signal = [input1, input2, input3, input4, input5]
-        arg_pin = [21, 23, 24, 20, 25]
+        arg_pin = [28, 2, 3, 27, 4]
         arg_high = [0, 2, 4, 6, 8]
         arg_low = [1, 3, 5, 7, 9]
     }
-    instance input6 : input_feedback_1 { arg_signal = feedback1 arg_pin = 19 arg_high = 10 arg_low = 11 }
-    instance input7 : input_unspecified_1 { arg_signal = input6 arg_pin = 26 arg_high = 12 arg_low = 13 }
-    instance input8 : input_feedback_1 { arg_signal = feedback2 arg_pin = 18 arg_high = 14 arg_low = 15 }
-    instance input9 : input_unspecified_1 { arg_signal = input7 arg_pin = 27 arg_high = 16 arg_low = 17 }
-    instance input10 : input_feedback_1 { arg_signal = feedback3 arg_pin = 17 arg_high = 18 arg_low = 19 }
-    instance input11 : input_unspecified_1 { arg_signal = input8 arg_pin = 2 arg_high = 20 arg_low = 21 }
-    instance input12 : input_feedback_1 { arg_signal = feedback4 arg_pin = 12 arg_high = 22 arg_low = 23 }
-    instance input13 : input_unspecified_1 { arg_signal = input9 arg_pin = 3 arg_high = 24 arg_low = 25 }
-    instance input14 : input_feedback_1 { arg_signal = feedback5 arg_pin = 11 arg_high = 26 arg_low = 27 }
-    instance input15 : input_unspecified_1 { arg_signal = input10 arg_pin = 4 arg_high = 28 arg_low = 29 }
-    instance input16 : input_feedback_1 { arg_signal = feedback6 arg_pin = 10 arg_high = 30 arg_low = 31 }
+    instance input6 : input_feedback_1 { arg_signal = feedback1 arg_pin = 26 arg_high = 10 arg_low = 11 }
+    instance input7 : input_unspecified_1 { arg_signal = input6 arg_pin = 5 arg_high = 12 arg_low = 13 }
+    instance input8 : input_feedback_1 { arg_signal = feedback2 arg_pin = 25 arg_high = 14 arg_low = 15 }
+    instance input9 : input_unspecified_1 { arg_signal = input7 arg_pin = 6 arg_high = 16 arg_low = 17 }
+    instance input10 : input_feedback_1 { arg_signal = feedback3 arg_pin = 24 arg_high = 18 arg_low = 19 }
+    instance input11 : input_unspecified_1 { arg_signal = input8 arg_pin = 9 arg_high = 20 arg_low = 21 }
+    instance input12 : input_feedback_1 { arg_signal = feedback4 arg_pin = 19 arg_high = 22 arg_low = 23 }
+    instance input13 : input_unspecified_1 { arg_signal = input9 arg_pin = 10 arg_high = 24 arg_low = 25 }
+    instance input14 : input_feedback_1 { arg_signal = feedback5 arg_pin = 18 arg_high = 26 arg_low = 27 }
+    instance input15 : input_unspecified_1 { arg_signal = input10 arg_pin = 11 arg_high = 28 arg_low = 29 }
+    instance input16 : input_feedback_1 { arg_signal = feedback6 arg_pin = 17 arg_high = 30 arg_low = 31 }
     instances input17 : input_unspecified_1 {
         arg_signal = [input11, input12, input13, input14]
-        arg_pin = [5, 9, 6, 7]
+        arg_pin = [12, 16, 13, 14]
         arg_high = [32, 34, 36, 38]
         arg_low = [33, 35, 37, 39]
     }
-    instance input21 : input_ground_1 { arg_pin = 14 }
-    instance input22 : input_supply_1 { arg_pin = 28 }
+    instance input21 : input_ground_1 { arg_pin = 21 }
+    instance input22 : input_supply_1 { arg_pin = 7 }
     instances input23 : input_not_connected_1 {
         arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
-        arg_pin = [1, 8, 15, 22]
+        arg_pin = [8, 15, 22, 1]
     }
     instances cell1 : cell_terms_none_none_terms_1 {
         arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
-        arg_pin = [19, 18, 17, 16, 13, 12, 11, 10]
+        arg_pin = [26, 25, 24, 23, 20, 19, 18, 17]
         arg_first_fuse = [0, 320, 640, 960, 1280, 1600, 1920, 2240]
         arg_first_row_fuse = [2560, 2561, 2562, 2563, 2564, 2565, 2566, 2567]
         arg_config_first_fuse = [2632, 2633, 2634, 2635, 2636, 2637, 2638, 2639]
@@ -4709,7 +4709,7 @@ device g20vp8slcc : FAMILY_LOGIC_G20 {
     instance plot9 : plot_fuses_forward_1 { arg_group = 0 arg_a = 0 arg_d = 1 }
     instance plot10 : plot_newline_1 { arg_group = 0 arg_text = " " arg_a = 2 }
     instance plot11 : plot_end_row_1 { arg_group = 0 arg_d = 0 }
-    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [19, 2560, 2632, 2706] }
+    instances plot12 : plot_set_1 { arg_group = [1, 1, 1, 1] arg_a = [2, 4, 5, 6] arg_b = [26, 2560, 2632, 2706] }
     instance plot16 : plot_setup_loop_1 { arg_group = 1 arg_b = 32 arg_c = 0 arg_d = 0 }
     instance plot17 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot18 : plot_print_decrement_1 { arg_group = 1 }
@@ -4734,7 +4734,7 @@ device g20vp8slcc : FAMILY_LOGIC_G20 {
     instance plot32 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 40 }
     instance plot33 : plot_newline_1 { arg_group = 1 arg_text = " " arg_a = 1 }
     instance plot34 : plot_end_row_1 { arg_group = 1 arg_d = 40 }
-    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [13, 2564, 2636] }
+    instances plot35 : plot_set_1 { arg_group = [2, 2, 2] arg_a = [2, 4, 5] arg_b = [20, 2564, 2636] }
     instance plot38 : plot_setup_loop_1 { arg_group = 2 arg_b = 32 arg_c = 6 arg_d = 2710 }
     instance plot39 : plot_loop_1 { arg_group = 2 arg_a = 7 arg_c = 8 arg_d = 13 }
     instance plot40 : plot_print_decrement_1 { arg_group = 2 }
