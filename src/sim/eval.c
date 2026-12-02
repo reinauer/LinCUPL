@@ -885,6 +885,10 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
                 if (pin_type == 0x24) {
                     *state = (uint8_t)toggle((int8_t)g_sig_value[s[0]], (int8_t)*state);
                     *state = (uint8_t)toggle_polarity(sym, (int8_t)*state);
+                } else if (pin_type == 0x22 && !g_vsima) {
+                    /* Hidden D storage precedes a post-register output
+                     * inverter, just like an ordinary D register. */
+                    *state = (uint8_t)register_input(node >= 0 ? node : sym, s[0]);
                 } else if (nc->true_out == 0) {
                     *state = (uint8_t)invert((int8_t)g_sig_value[s[0]]);
                 } else {
