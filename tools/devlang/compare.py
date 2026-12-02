@@ -210,7 +210,7 @@ def compare_libraries(generated, reference):
     dip = {'v750', 'v750b', 'v750c', 'v750cext', 'v750cppk', 'v750cextppk'}
     families = {name: 'atf750c' for name in dip | {name + 'lcc' for name in dip}}
     families.update({name: 'pal_simple' for name in
-                     ('p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2')})
+                     ('p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2', 'p10p8', 'p12p6', 'p14p4', 'p16p2')})
     families.update({f'p{size}{mode}{suffix}': 'pal_fixed'
                      for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
                      for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))})

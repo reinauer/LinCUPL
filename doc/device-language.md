@@ -183,7 +183,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_fixed`, `pal24`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -242,6 +242,24 @@ and mnemonic. `pin_columns` and product rows use packed JEDEC coordinates;
 the unpopulated positions in the larger PAL logic-diagram grid take no fuse
 space. The compiler checks complete, disjoint input columns, output rows
 and package pins, and derives table IDs and workspace counts from them.
+
+`pal_polarity` adds a single output-polarity fuse to each of the same sums
+for PAL10P8, PAL12P6, PAL14P4 and PAL16P2. It requires
+`output_polarity = selectable`, uses `polarity = polarity` in the output
+block, and declares the selector in the macrocell template:
+
+```text
+setting polarity {
+    fuses = [polarity_fuse]
+    active_low = 0
+    active_high = 1
+}
+```
+
+These fuses follow the array in product-row order. The backend checks their
+ownership, generates both output choices and includes the selector bits in
+the fuse plot. This profile has sixteen rows; the separate V interfaces
+retain their catalog descriptions.
 
 Settings associate named choices with fuse positions and bit encodings.
 Routing muxes associate choices with signals or products. Registers name

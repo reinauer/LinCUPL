@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 140 explicit hardware replacements |
-| `devices/families/*.dev` | 140 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 144 explicit hardware replacements |
+| `devices/families/*.dev` | 144 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 140 entries in place. The other 520 interfaces retain their
+models replace 144 entries in place. The other 516 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,8 +24,9 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 140 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 144 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
+four programmable-polarity combinational PALs,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
@@ -95,7 +96,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 283 PAL, IFL and special logic
+Native interface families cover the remaining 279 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -357,6 +358,7 @@ are reported.
 | Simple PAL, all eight L/H interfaces | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate line IDs in package order and initialize the expandable term workspace with 16 entries instead of 40. Fuse columns, output polarity and product allocations are unchanged. |
 | PAL16L2/H2 | Remove the unused line-ID gap; input slots become 19 instead of 20, including the sentinel and both power pins. |
 | PAL14H4 | Set the array polarity annotation to positive, matching its output record. Only the output record controls the physical polarity. |
+| Programmable-polarity PAL, four ordinary P interfaces | Use revision 1 and sixteen term-workspace entries, assign input IDs in package order and omit empty fitter arguments. PAL16P2 uses nineteen input slots including the sentinel and power pins. Generate both polarity choices from one selector per output and print every array and polarity fuse. All other normalized records match the catalogs. |
 | Simple PAL plots | Generate one group per output sum, labeling its first JEDEC row and printing each populated fuse exactly once. |
 | Standard V8, all | Use revision 1, clear inactive PROM operands and configuration addresses, and omit empty fitter-argument records. Fixed-mode initialization ranges and plot instructions match the catalogs. |
 | PALCE16V8HD, all | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate all six power pins, the latch aliases, eight output-buffer arrays, D/T controls and complete connection groups from one family. Preserve compatibility fields and all archival descriptions. |
@@ -503,7 +505,11 @@ share these pin maps and product allocations. The
 [MMI LSI Databook](https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1985_MMI_LSI_Databook_6ed.pdf),
 printed pages 15-9 and 15-10, describes their independent output-polarity
 selection and absence of feedback. The retained catalog encoding appends
-one bit per output, with one selecting positive polarity. The `v` views
+one bit per output, with one selecting positive polarity. The hardware
+models declare this selector explicitly. `devpal_polarity` checks every
+remaining record against the catalogs, all fuse ownership, 208 independently
+predicted compiled maps, ABS/JEDEC vectors, all printed fuse bits, full-capacity
+sums and overflow rejection. The `v` views
 have 32 product rows and three bits per output: fixed mode bits `1,0`, then
 the polarity selector. Only that catalog mode is decoded; undocumented
 mode encodings are rejected. Data-plane initialization remains writable.
@@ -609,9 +615,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 140 replacements against
+native merger. `devdefault` independently checks all 144 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 520 fallback images byte for byte. It checks that a family-source
+and all 516 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
