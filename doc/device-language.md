@@ -201,6 +201,9 @@ pins are written. A derived package supplies `pin_map` with `physical`,
 physical package pin must occur exactly once. The `power` block names the
 reference ground and supply pins. Package variants inherit the silicon.
 
+An always-driven cell uses `sum = rows(logic, first_row, terms)` with
+`enable = always`. No output-enable resource is allocated. Product counts
+may differ between outputs; the rows must still cover the complete array.
 A combinational cell assigns `sum = rows(logic, first_row + 1, 7)` and
 `output_enable = product(logic, first_row)`. Its output uses `source = sum`
 and `enable = output_enable`. Feedback is either `source = none` or

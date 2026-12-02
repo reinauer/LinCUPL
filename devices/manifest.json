@@ -33,7 +33,16 @@
         "p20r8",
         "p20r8lcc",
         "p20r8mlcc",
-        "p16h8"
+        "p16h8",
+        "p18l4",
+        "p18l4lcc",
+        "p18l4mlcc",
+        "p20l2",
+        "p20l2lcc",
+        "p20l2mlcc",
+        "p20l10",
+        "p20l10lcc",
+        "p20l10mlcc"
       ]
     },
     {

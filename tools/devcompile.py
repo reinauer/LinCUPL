@@ -74,7 +74,7 @@ def hardware_entries(source, definitions, entries, selected):
             index = positions[entry['name']]
             original = entries[index]
             try:
-                image = catalog.preserve_compatibility(entry['image'], original['image'])
+                image = catalog.preserve_compatibility(entry['image'], original['image'], entry['name'])
             except Error as exc:
                 raise Error(f'{entry["name"]}: {exc}') from exc
             entries[index] = dict(original, image=image)

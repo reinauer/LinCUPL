@@ -32,8 +32,7 @@ from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 from devvp8 import descriptions as vp8_descriptions
-from devpal_fixed import NAMES as FIXED_PAL, description as fixed_description
-from csim_fixed_pal import geometry as fixed_geometry
+from devpal_fixed import NAMES as FIXED_PAL
 
 
 FAMILIES = {
@@ -62,7 +61,7 @@ def identity(row):
     return array, 0 if function == 14 else pin, function
 
 
-def check_metadata(actual, model, original):
+def check_metadata(actual, model, original, name=None):
     a, b, old = map(catalog.records, (actual, model, original))
     # Compare every hardware byte; only the five compatibility fields may
     # differ from the standalone model, and each must equal its catalog value.
@@ -75,6 +74,8 @@ def check_metadata(actual, model, original):
         if old[3][0][2:4] == bytes([14, 28]) and b[3][0][2:4] == bytes([21, 7]):
             array, pin, function = key
             key = array, (pin + 6) % 28 + 1 if pin else 0, function
+        if name == 'p20l2mlcc' and key == (2, 21, 0):
+            key = (2, 22, 0)
         assert key not in widths or widths[key] == row[26]
         widths[key] = row[26]
     for row, modeled in zip(a[7], b[7]):
@@ -99,19 +100,19 @@ def main():
         (ROOT / 'devices/families/plc_v8.dev').read_text()))})
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/plc18.dev').read_text()))})
+    fixed_models = {h["mnemonic"]: h for h in model.models(syntax.parse(
+        (ROOT / "devices/families/pal_fixed.dev").read_text()))}
     models = {}
     for family, names in FAMILIES.items():
         path = ROOT / 'devices/families' / (family + '.dev')
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 121
+    assert len(models) == 130
     for entry in actual:
         name = entry['name']
         if name in models:
-            check_metadata(entry['image'], models[name], expected[name]['image'])
-        elif name == 'p20l10mlcc':
-            check_pal20l10_ground_records(entry['image'], expected[name]['image'])
+            check_metadata(entry['image'], models[name], expected[name]['image'], name)
         elif name == 'v5000':
             check_atv5000_records(entry['image'], expected[name]['image'])
         elif name in ('p20rsp8', 'p20rsp8lcc'):
@@ -171,6 +172,15 @@ def main():
         except (Error, OSError):
             return
         raise AssertionError('accepted invalid hardware replacement')
+
+    # One reviewed endpoint correction retains its exact original byte.
+    alias_source = catalog.records(expected['p20l2mlcc']['image'])
+    alias_row = next(r for r in alias_source[7] if identity(r) == (2, 21, 0))
+    alias_row[26] = 173
+    alias_image = binary.image(alias_source)
+    alias_target = catalog.preserve_compatibility(models['p20l2mlcc'], alias_image, 'p20l2mlcc')
+    check_metadata(alias_target, models['p20l2mlcc'], alias_image, 'p20l2mlcc')
+    rejected(lambda: catalog.preserve_compatibility(models['p20l2mlcc'], alias_image))
 
     conflict = copy.deepcopy(source)
     duplicate = bytearray(conflict[7][0])
@@ -286,11 +296,13 @@ def main():
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FIXED_PAL:
-                    columns, outputs, clock, enable, pins, registered = fixed_geometry(*fixed_description(device))
-                    cell = min(registered) if registered else 0
-                    body = f'Name test; Device {device}; pin {columns[0]}=a; pin {outputs[cell]}=q; '
+                    h = fixed_models[device]
+                    physical = h['package'].number
+                    registered = [c for c in h['cells'] if c['registered']]
+                    cell = (registered or h['cells'])[0]
+                    body = f'Name test; Device {device}; pin {physical(h["inputs"][0])}=a; pin {physical(cell["pin"])}=q; '
                     if registered:
-                        body += f'pin {clock}=clk; pin {enable}=oe; q.d=a;'
+                        body += f'pin {physical(h["clock"].source)}=clk; pin {physical(h["enable"])}=oe; q.d=a;'
                         vectors = 'ORDER:clk,a,oe,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                     else:
                         body += 'q=a;'

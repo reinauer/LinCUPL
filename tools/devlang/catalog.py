@@ -197,7 +197,7 @@ def pack_library(items):
     return bytes(result)
 
 
-def preserve_compatibility(generated, reference):
+def preserve_compatibility(generated, reference, name=None):
     """Attach catalog metadata without replacing modeled hardware records.
 
     Node identity is its array, pin and function, not its record position.
@@ -236,6 +236,10 @@ def preserve_compatibility(generated, reference):
         widths[key] = width
     for row in target[7]:
         key = identity(row)
+        # The reviewed MLCC output correction moves only this endpoint;
+        # its archival compatibility byte still belongs to the same sum.
+        if name == 'p20l2mlcc' and key == (2, 22, binary.NONE) and key not in widths:
+            key = (2, 21, binary.NONE)
         require(key in widths, f'no catalog legacy width for node {key}')
         row[fields['legacy_width'].offset] = widths[key]
     return binary.image(target)

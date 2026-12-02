@@ -215,6 +215,8 @@ def compare_libraries(generated, reference):
                      for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
                      for suffix in (('', 'alcc') if size == 16 else ('', 'lcc', 'mlcc'))})
     families['p16h8'] = 'pal_fixed'
+    families.update({name + suffix: 'pal_fixed' for name in ('p18l4', 'p20l2', 'p20l10')
+                     for suffix in ('', 'lcc', 'mlcc')})
     families.update({name: 'gal22v10' for name in
                      ('g22v10', 'g22v10lcc', 'g22v10i', 'p22v10', 'p22v10lcc')})
     families.update({name: 'gal16v8' for name in (

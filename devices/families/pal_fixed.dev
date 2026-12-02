@@ -443,3 +443,225 @@ device PAL20R8_MLCC : PAL20R8 {
 }
 
 device PAL16H8 : PAL16L8 { mnemonic = p16h8 output_polarity = active_high }
+
+family WIDE_FIXED_PAL : FIXED_PAL {
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    power { ground = 12 supply = 24 }
+
+    macrocell_template fixed_sum {
+        parameters = [pin, first_row, terms]
+        product_terms { sum = rows(logic, first_row, terms) }
+        output { pin = pin source = sum polarity = device.output_polarity enable = always }
+        feedback { source = none }
+    }
+    macrocell_template short_sum {
+        parameters = [pin, first_row, feedback_column]
+        product_terms {
+            sum = rows(logic, first_row + 1, 3)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template short_output {
+        parameters = [pin, first_row]
+        product_terms {
+            sum = rows(logic, first_row + 1, 3)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback { source = none }
+    }
+}
+
+device PAL18L4 : WIDE_FIXED_PAL {
+    mnemonic = p18l4
+    fuses = 720
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 21, 22, 23]
+    outputs = [17, 18, 19, 20]
+    array logic {
+        rows = 20
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 18 low = 19 }
+        pin 8 { high = 20 low = 21 }
+        pin 9 { high = 24 low = 25 }
+        pin 10 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+        pin 13 { high = 34 low = 35 }
+        pin 14 { high = 30 low = 31 }
+        pin 15 { high = 26 low = 27 }
+        pin 16 { high = 22 low = 23 }
+        pin 21 { high = 14 low = 15 }
+        pin 22 { high = 10 low = 11 }
+        pin 23 { high = 6 low = 7 }
+    }
+    macrocell output20 : fixed_sum { pin = 20 first_row = 0 terms = 6 }
+    macrocell output19 : fixed_sum { pin = 19 first_row = 6 terms = 4 }
+    macrocell output18 : fixed_sum { pin = 18 first_row = 10 terms = 4 }
+    macrocell output17 : fixed_sum { pin = 17 first_row = 14 terms = 6 }
+}
+
+device PAL18L4_LCC : PAL18L4 {
+    mnemonic = p18l4lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL18L4_MLCC : PAL18L4 {
+    mnemonic = p18l4mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20L2 : WIDE_FIXED_PAL {
+    mnemonic = p20l2
+    fuses = 640
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 20, 21, 22, 23]
+    outputs = [18, 19]
+    array logic {
+        rows = 16
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 38 low = 39 }
+        pin 14 { high = 34 low = 35 }
+        pin 15 { high = 30 low = 31 }
+        pin 16 { high = 26 low = 27 }
+        pin 17 { high = 22 low = 23 }
+        pin 20 { high = 18 low = 19 }
+        pin 21 { high = 14 low = 15 }
+        pin 22 { high = 10 low = 11 }
+        pin 23 { high = 6 low = 7 }
+    }
+    macrocell output19 : fixed_sum { pin = 19 first_row = 0 terms = 8 }
+    macrocell output18 : fixed_sum { pin = 18 first_row = 8 terms = 8 }
+}
+
+device PAL20L2_LCC : PAL20L2 {
+    mnemonic = p20l2lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20L2_MLCC : PAL20L2 {
+    mnemonic = p20l2mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20L10 : WIDE_FIXED_PAL {
+    mnemonic = p20l10
+    fuses = 1600
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+    array logic {
+        rows = 40
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 38 low = 39 }
+    }
+    macrocell output23 : short_output { pin = 23 first_row = 0 }
+    macrocell output22 : short_sum { pin = 22 first_row = 4 feedback_column = 6 }
+    macrocell output21 : short_sum { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : short_sum { pin = 20 first_row = 12 feedback_column = 14 }
+    macrocell output19 : short_sum { pin = 19 first_row = 16 feedback_column = 18 }
+    macrocell output18 : short_sum { pin = 18 first_row = 20 feedback_column = 22 }
+    macrocell output17 : short_sum { pin = 17 first_row = 24 feedback_column = 26 }
+    macrocell output16 : short_sum { pin = 16 first_row = 28 feedback_column = 30 }
+    macrocell output15 : short_sum { pin = 15 first_row = 32 feedback_column = 34 }
+    macrocell output14 : short_output { pin = 14 first_row = 36 }
+}
+
+device PAL20L10_LCC : PAL20L10 {
+    mnemonic = p20l10lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20L10_MLCC : PAL20L10 {
+    mnemonic = p20l10mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
