@@ -125,6 +125,9 @@ static const struct {
     { 1671, 0, "g20xv10", 0 },
     { 1631, 0, "g20xv10", 0 },
     { 7848, 0, "p26v12", 0 },
+    { 2202, 0, "g16vp8", 2128 },
+    { 2714, 28, "g20vp8lcc", 2640 },
+    { 2714, 0, "g20vp8", 2640 },
     { 2226, 28, "g16v8hlcc", 2128 },
     { 2226, 0, "g16v8h", 2128 },
     { 2707, 28, "g20v8cplcc", 2640 },
@@ -222,6 +225,7 @@ static struct {
     int ra10;                  /* asynchronous RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
+    unsigned vp;               /* GAL VP8 AND-plane size, zero for other parts */
     int pal26;                 /* independent output/feedback and clock muxes */
     int pal22rx8;               /* one product XOR eight products per cell */
     int fixed_pal;             /* fixed output cells, without mode fuses */
@@ -1102,6 +1106,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
+    g_jed.vp = fuses == 2202 ? 2048 : fuses == 2714 ? 2560 : 0;
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
@@ -1121,9 +1126,17 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
-    if ((g_jed.m16 || polarity_pal) && !mode_fuses_match()) {
+    if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
         snprintf(text, text_size, "%s", device);
+        return 0;
+    }
+    /* The documented simple-mode center outputs use AC1=0. The
+     * behavior of their AC1=1 encodings has not been established. */
+    if (g_jed.vp && fuse(g_jed.vp + 144) && !fuse(g_jed.vp + 145) &&
+        (fuse(g_jed.vp + 75) || fuse(g_jed.vp + 76))) {
+        *code = ERR_JEDEC_DEVICE;
+        snprintf(text, text_size, "VP8 simple-mode center AC1=1 is not supported");
         return 0;
     }
     g_jed.ptd_fuse = 0;
@@ -1150,7 +1163,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = fuses == 1671 || g_jed.palg;
             break;
         case NT_BUFFER:
-            ok = fuses == 2226;
+            ok = fuses == 2226 || g_jed.vp;
             break;
         case NT_CLOCK: case NT_CLOCK_ENABLE: case NT_CLOCK_SELECT:
             ok = atf_family() != 0 ||
@@ -1523,7 +1536,8 @@ static void scan_arrays(void)
             fatal_error(ERR_JEDEC_DEVICE, "invalid PAL steering geometry");
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
-        if ((g_jed.atf || g_jed.hd || g_jed.gal20x || g_jed.pal26) && width == 1)  /* clock or buffer selector */
+        /* Clock and output-buffer selectors have no AND-plane columns. */
+        if ((g_jed.atf || g_jed.hd || g_jed.vp || g_jed.gal20x || g_jed.pal26) && width == 1)
             continue;
         if (!g_jed.atf && !g_jed.v5000 && width != 2 * g_jed.ncolumns) {
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
@@ -1662,7 +1676,11 @@ static void configure_macrocells(void)
         if (n[NODE_ROW_WIDTH] != 0 && actual != (selection & 255)) {
             continue;
         }
-        if (n[NODE_CFG_BITS] != 0 && fuse_bits(rd32(n + NODE_CFG_FUSE), n[NODE_CFG_BITS]) != n[NODE_CFG_VALUE]) {
+        /* VP8 complex mode uses AC0 alone; its per-cell AC1 bits do
+         * not change the output or feedback configuration. */
+        int vp_complex = g_jed.vp && fuse(g_jed.vp + 144) && fuse(g_jed.vp + 145);
+        if (!vp_complex && n[NODE_CFG_BITS] != 0 &&
+            fuse_bits(rd32(n + NODE_CFG_FUSE), n[NODE_CFG_BITS]) != n[NODE_CFG_VALUE]) {
             continue;
         }
         pin->node = (int16_t)i;
@@ -2264,7 +2282,7 @@ static void build_symbols(void)
             }
             continue;
         }
-        if (g_jed.hd) {
+        if (g_jed.hd || g_jed.vp) {
             for (int j = 0; j < node_count(); j++) {
                 if (dev_node(j)[NODE_TYPE] == NT_BUFFER && (int)rd16(dev_node(j) + NODE_NUMBER) == p) {
                     pin->buffer = (int16_t)j;
@@ -2453,7 +2471,7 @@ static frame_t *build_frame(int array)
     uint32_t first = rd32(a + NODE_ROW_FUSE);
     int width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH];
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
-    int buffer_select = g_jed.hd && width == 1;
+    int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
     int split = g_jed.gal20x || g_jed.pal22rx8 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16) && a[NODE_OR_WIDTH];

@@ -143,6 +143,13 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including high impedance. A cleared option bit leaves that pin available
   for ordinary logic. Wake-up timing and electrical pin keepers are not
   simulated.
+- GAL16VP8 and GAL20VP8 maps have 2202 and 2714 fuses. All three V8
+  modes, product-disable bits and per-output buffer controls are decoded.
+  Simple mode currently requires both center AC1 bits to be zero; maps
+  with unused center outputs may therefore be unsupported.
+  QP28 selects GAL20VP8 PLCC numbering. An open-drain high is `Z`; supply
+  `0` or `1` in a vector to drive a released combinational feedback pad.
+  Register feedback remains available while its output is disabled.
 - PALCE16V8HD (`g16v8h*`) maps have 2226 fuses. QP28 selects PLCC;
   otherwise the default is DIP24. The decoder reads the simple, complex
   and registered modes, D/T selection, input and feedback latches,
