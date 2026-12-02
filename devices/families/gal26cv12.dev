@@ -1,0 +1,127 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+device GAL26CV12 {
+    architecture = gal26cv12
+    mnemonic = g26cv12
+    package = PLCC28
+    pins = 28
+    fuses = 6432
+    default_fuse = 0
+    inputs = [1..6, 8..14, 28]
+    outputs = [15..20, 22..27]
+    global_clock = pin(1)
+    asynchronous_reset = product(logic, 0)
+    synchronous_preset = product(logic, 121)
+
+    power { ground = 21 supply = 7 }
+
+    array logic {
+        rows = 122
+        columns = 52
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 4 low = 5 }
+        pin 3 { high = 8 low = 9 }
+        pin 4 { high = 12 low = 13 }
+        pin 5 { high = 16 low = 17 }
+        pin 6 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 12 { high = 40 low = 41 }
+        pin 13 { high = 44 low = 45 }
+        pin 14 { high = 48 low = 49 }
+        pin 28 { high = 2 low = 3 }
+    }
+
+    signature {
+        first_fuse = 6368
+        bits = 64
+        byte_order = text_order
+        bit_order = most_significant_first
+        default_bit = 0
+    }
+
+    macrocell_template configurable {
+        parameters = [pin, enable_row, terms, mode_fuse, feedback_column]
+        product_terms {
+            sum = rows(logic, enable_row + 1, terms)
+            output_enable = product(logic, enable_row)
+        }
+        setting mode {
+            fuses = [mode_fuse, mode_fuse + 1]
+            registered_inverted = 0
+            registered_normal = 1
+            combinational_inverted = 2
+            combinational_normal = 3
+        }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            asynchronous_reset = device.asynchronous_reset
+            synchronous_preset = device.synchronous_preset
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = mode
+            registered = state.q
+            combinational = sum
+            enable = output_enable
+        }
+        feedback {
+            source = mode
+            registered = inverted(state.q)
+            combinational = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+
+    macrocell output27 : configurable {
+        pin = 27 enable_row = 1 terms = 8 mode_fuse = 6344 feedback_column = 6
+    }
+    macrocell output26 : configurable {
+        pin = 26 enable_row = 10 terms = 8 mode_fuse = 6346 feedback_column = 10
+    }
+    macrocell output25 : configurable {
+        pin = 25 enable_row = 19 terms = 8 mode_fuse = 6348 feedback_column = 14
+    }
+    macrocell output24 : configurable {
+        pin = 24 enable_row = 28 terms = 8 mode_fuse = 6350 feedback_column = 18
+    }
+    macrocell output23 : configurable {
+        pin = 23 enable_row = 37 terms = 10 mode_fuse = 6352 feedback_column = 22
+    }
+    macrocell output22 : configurable {
+        pin = 22 enable_row = 48 terms = 12 mode_fuse = 6354 feedback_column = 26
+    }
+    macrocell output20 : configurable {
+        pin = 20 enable_row = 61 terms = 12 mode_fuse = 6356 feedback_column = 30
+    }
+    macrocell output19 : configurable {
+        pin = 19 enable_row = 74 terms = 10 mode_fuse = 6358 feedback_column = 34
+    }
+    macrocell output18 : configurable {
+        pin = 18 enable_row = 85 terms = 8 mode_fuse = 6360 feedback_column = 38
+    }
+    macrocell output17 : configurable {
+        pin = 17 enable_row = 94 terms = 8 mode_fuse = 6362 feedback_column = 42
+    }
+    macrocell output16 : configurable {
+        pin = 16 enable_row = 103 terms = 8 mode_fuse = 6364 feedback_column = 46
+    }
+    macrocell output15 : configurable {
+        pin = 15 enable_row = 112 terms = 8 mode_fuse = 6366 feedback_column = 50
+    }
+}

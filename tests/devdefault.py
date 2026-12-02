@@ -40,6 +40,7 @@ from devpal20rp import NAMES as PAL20RP
 
 
 FAMILIES = {
+    'gal26cv12': {'g26cv12'},
     'atv5000': {'v5000'},
     'gal24': {'g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s'},
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
@@ -143,7 +144,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 222
+    assert len(models) == 223
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -346,6 +347,8 @@ def main():
                 body = (f'Name test; Device {device}; pin {clock}=clk; pin {data_pin}=a; '
                         f'pin {output_pin}=q; q.d=a;\n' + ('q.ck=clk;\n' if device.startswith('v') else ''))
                 vectors = 'ORDER:clk,a,q;\nVECTORS:\nC0L\nC1H\n00H\nC0L\n'
+                if device == 'g26cv12':
+                    body = 'Name test;Device g26cv12;pin 1=clk;pin 2=a;pin 27=q;q.d=a;'
                 if device == 'v5000':
                     body = 'Name test;Device v5000;pin 2=clk;pin 1=a;pin 4=q;q.d=a;'
                 if device in FAMILIES['pal22rx8']:

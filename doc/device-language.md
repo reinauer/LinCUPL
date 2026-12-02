@@ -658,3 +658,19 @@ choices, and register, output, bus and latch blocks describe their data
 paths. The model generates legacy resources and links from these shared
 structures. Explicit `initialization` cell lists preserve the default
 fuse pattern independently of the hardware encodings.
+
+## GAL26CV12 arrays and output modes
+
+The `gal26cv12` architecture uses a row-major `logic` array, explicit input
+column pairs and a repeated configurable macrocell. Its `product_terms`
+block names a data sum and an output-enable product; device-level products
+supply asynchronous reset and synchronous preset. The `mode` selector names
+all four combinations of register selection and output polarity. Its two
+fuses are adjacent for each cell.
+
+The `register state` declaration records the D input, shared rising-edge
+clock and low raw-Q startup. The output mux applies the selected polarity
+after register selection. A separate feedback mux chooses inverted register
+Q or the physical pad independently of output polarity. The `signature`
+block states its coordinates and text bit order. Lowering derives resource
+IDs, connection groups, capacities and full fuse plots from these objects.
