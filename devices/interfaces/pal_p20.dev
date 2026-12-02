@@ -7926,6 +7926,8 @@ device p20l10lcc : BASE_P20L10LCC {
 }
 
 device p20l10mlcc : BASE_P20L10LCC {
+    power { ground = 15 supply = 28 }
+    instance input21 : input_ground_1 { arg_pin = 15 }
     compiler {
         revision = 7
         product_rows = 40
