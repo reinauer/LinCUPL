@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 222 explicit hardware replacements |
-| `devices/families/*.dev` | 222 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 223 explicit hardware replacements |
+| `devices/families/*.dev` | 223 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 222 entries in place. The other 438 interfaces retain their
+models replace 223 entries in place. The other 437 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 222 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 223 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
@@ -40,7 +40,8 @@ interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
 package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
 views, four PEEL CV/CG profiles, six GAL20XV10 routing/package views and
 four GAL24V10 compiler-map views.
-The ATV5000 adds one PLCC68 quadrant-based model.
+The ATV5000 adds one PLCC68 quadrant-based model, and GAL26CV12 adds
+one PLCC28 configurable-register model.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -184,7 +185,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 201 PAL, IFL and special logic
+Native interface families cover the remaining 200 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -733,9 +734,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 222 replacements against
+native merger. `devdefault` independently checks all 223 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 438 fallback images byte for byte. It checks that a family-source
+and all 437 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1243,3 +1244,28 @@ all cell coordinates, malformed descriptions, native maps and both
 simulator paths. The existing ATV5000 suites independently cover all
 physical and internal cells, shared product capacities, regional scope,
 input latches, arbitrary preload and sequential equivalence.
+
+## GAL26CV12 hardware model
+
+`devices/families/gal26cv12.dev` supplies `g26cv12`. Its 122 by 52 array
+contains the shared asynchronous-reset and synchronous-preset rows, twelve
+output-enable products and variable eight-, ten- or twelve-term data sums.
+Each macrocell selects registered or combinational operation and output
+polarity independently. Registered feedback observes Q-bar; combinational
+feedback observes the physical pad. A 64-bit signature follows the 24
+configuration bits. The PLCC28 pin map retains ground 21 and supply 7.
+
+The generated image uses revision 1, includes both control rows in the
+physical row count and initial product capacity (122 instead of 120), and
+counts all 36 generated control symbols instead of 30. Complete fuse plots
+replace the catalog plot program. All other active records and compatibility
+metadata retain their catalog values; archival sources remain unchanged.
+
+`devgal26cv12` checks these exact record differences, all 6,432 fuse owners,
+metadata matching after record reordering, malformed models and native-reader
+idempotence. It checks 156 compiled designs across default, standalone and
+catalog libraries against independently specified fuse coordinates, runs
+both ABS and JEDEC simulation, executes complete fuse plots and tests all
+24 registered/combinational capacity boundaries. `csim_gal26` independently
+exercises hand-built maps, register controls and feedback. These checks do
+not establish physical programming results.
