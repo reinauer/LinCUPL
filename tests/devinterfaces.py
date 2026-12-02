@@ -20,9 +20,9 @@ from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
 from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
 from csim_pal20rp8_input import check_pal20rp8_input_records
-from csim_pal20l2_package import check_pal20l2_records
 from devpal24_power import check_pal24_power_records, PAL24_POWER
 from gal20vp8_pins import check_vp8_pins, VP8_PLCC
+from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 
 
@@ -63,14 +63,14 @@ def main():
                 check_g10_clock_records(entry['image'], originals[name]['image'], name)
             elif name in PAL19_LCC:
                 check_pal19_records(entry['image'], originals[name]['image'], name)
+            elif name in MLCC_GROUND:
+                check_mlcc_ground_records(entry['image'], originals[name]['image'], name)
             elif name in VP8_PLCC:
                 check_vp8_pins(entry['image'], originals[name]['image'], name)
             elif name in PAL_RA10:
                 check_ra10_startup(entry['image'], originals[name]['image'], name)
             elif name in PAL20RP_REPAIRED:
                 check_pal20rp_records(entry['image'], originals[name]['image'], name)
-            elif name == 'p20l2mlcc':
-                check_pal20l2_records(entry['image'], originals[name]['image'])
             elif name in PAL24_POWER:
                 check_pal24_power_records(entry['image'], originals[name]['image'])
             elif name in PLC_REPAIRED:

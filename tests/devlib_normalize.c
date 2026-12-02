@@ -95,6 +95,37 @@ static int check_pal20rp_startup(void)
     return 0;
 }
 
+static int check_mlcc_ground(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 2, 16, 412);
+    input[262] = 14; input[263] = 28;
+    wr16(input + 268, 28); wr32(input + 281, 720);
+    wr16(input + 414, 15); input[417] = 2;
+    wr16(input + 430, 28); input[433] = 3;
+    memcpy(expected, input, sizeof(input)); expected[262] = 15;
+    CHECK(read_image(input, sizeof(input), "p18l4mlcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P18L4MLCC", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p18l4mlcc", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p18l4lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 443, "p18l4mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 443) == 0);
+    for (unsigned i = 443; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    input[417] = 0;
+    CHECK(read_image(input, sizeof(input), "p18l4mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[417] = 2; wr32(input + 281, 719);
+    CHECK(read_image(input, sizeof(input), "p18l4mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal20l2_mlcc_output(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -906,6 +937,7 @@ int main(void)
     CHECK(check_pal18_feedback() == 0);
     CHECK(check_pal20g10_clock_connections() == 0);
     CHECK(check_pal19_input_connection() == 0);
+    CHECK(check_mlcc_ground() == 0);
     CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_pal20rp_startup() == 0);
     CHECK(check_pal20rp_lcc_feedback() == 0);
