@@ -259,6 +259,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Their encoding remains unverified; the compiler does not emit a
   signature and the simulator excludes them from logic. Programming and timing
   are not simulated.
+- PAL18G8 (`p18g8`) maps use 2624 fuses. All 16 combinations of output
+  polarity, register bypass, output-enable source and independent
+  feedback selection are decoded. Feedback can use the physical pin or
+  Q-bar even while the output is combinational. Registers start with raw
+  Q low; sequential comparison includes hidden registers and preloads.
 - PAL20G10 (`p20g10`, `p20g10lcc`, `p20g10slcc`, `p20g10mlcc`)
   maps use 3990 fuses. Specify the device name to select its package.
   All eight combinations of output polarity, register bypass and
