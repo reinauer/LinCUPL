@@ -119,6 +119,9 @@ def sections(model, options):
     if model['architecture'] == 'pal_steering':
         from .pal_steering import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'plc18':
+        from .plc18 import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'pal_simple':
         from .pal_simple import sections as lower
         return lower(model, options)

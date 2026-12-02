@@ -36,6 +36,7 @@ from devvp8 import descriptions as vp8_descriptions
 
 FAMILIES = {
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
+    'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
@@ -93,13 +94,15 @@ def main():
         (ROOT / 'devices/families/palce16v8hd.dev').read_text()))})
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/plc_v8.dev').read_text()))})
+    v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/plc18.dev').read_text()))})
     models = {}
     for family, names in FAMILIES.items():
         path = ROOT / 'devices/families' / (family + '.dev')
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 97
+    assert len(models) == 100
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -330,7 +333,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 97 default hardware interfaces and all 563 remaining interfaces, '
+    print('PASS: 100 default hardware interfaces and all 560 remaining interfaces, '
           'completed ATV5000 internal nodes, metadata and selection checks')
 
 

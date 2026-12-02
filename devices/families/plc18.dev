@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+family PLC18V8Z {
+    architecture = plc18
+    default_fuse = 0
+    global_clock = pin(1)
+
+    macrocell_template configurable {
+        parameters = [pin, first_row, polarity_fuse, mode_fuse]
+        product_terms {
+            output_enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, 8)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            inverted = 0
+            normal = 1
+        }
+        setting cell_mode {
+            fuses = [mode_fuse, mode_fuse + 1]
+            bidirectional = 0
+            output = 1
+            input = 2
+            registered = 3
+        }
+        register state {
+            data = polarity(sum)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+            asynchronous_reset = product(controls, 1)
+            synchronous_preset = product(controls, 0)
+        }
+        output {
+            pin = pin
+            registered = inverted(state.q)
+            combinational = inverted(polarity(sum))
+            registered_enable = device.global_enable
+            bidirectional_enable = output_enable
+            input_enable = never
+            output_enable = always
+        }
+        feedback {
+            registered = state.q
+            bidirectional = pin_level(pin)
+            input = pin_level(pin)
+            output = 0
+        }
+    }
+}
+
+family PLC18V8Z_DIP20 : PLC18V8Z {
+    package = DIP20
+    pins = 20
+    fuses = 2689
+    inputs = [2..9]
+    outputs = [12..19]
+    global_enable = inverted(pin(11))
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 72
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    array controls {
+        rows = 2
+        columns = 36
+        first_fuse = 2617
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    # True/complement column pairs in array order. Registered cells feed
+    # back Q before the output enable; bidirectional cells read the pad.
+    pin_columns {
+        sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12, 1, 11]
+    }
+
+    setting control_pins {
+        fuses = [2616]
+        inputs = 0
+        clock_enable = 1
+    }
+
+    macrocell output19 : configurable {
+        pin = 19 first_row = 0
+        polarity_fuse = 2592 mode_fuse = 2600
+    }
+
+    macrocell output18 : configurable {
+        pin = 18 first_row = 9
+        polarity_fuse = 2593 mode_fuse = 2602
+    }
+
+    macrocell output17 : configurable {
+        pin = 17 first_row = 18
+        polarity_fuse = 2594 mode_fuse = 2604
+    }
+
+    macrocell output16 : configurable {
+        pin = 16 first_row = 27
+        polarity_fuse = 2595 mode_fuse = 2606
+    }
+
+    macrocell output15 : configurable {
+        pin = 15 first_row = 36
+        polarity_fuse = 2596 mode_fuse = 2608
+    }
+
+    macrocell output14 : configurable {
+        pin = 14 first_row = 45
+        polarity_fuse = 2597 mode_fuse = 2610
+    }
+
+    macrocell output13 : configurable {
+        pin = 13 first_row = 54
+        polarity_fuse = 2598 mode_fuse = 2612
+    }
+
+    macrocell output12 : configurable {
+        pin = 12 first_row = 63
+        polarity_fuse = 2599 mode_fuse = 2614
+    }
+}
+
+device f18v8z : PLC18V8Z_DIP20 {
+    mnemonic = f18v8z
+    mode = automatic
+    mode_devices { registered = f18v8zd combinational = f18v8zs }
+}
+
+device f18v8zd : PLC18V8Z_DIP20 {
+    mnemonic = f18v8zd
+    mode = registered
+}
+
+device f18v8zs : PLC18V8Z_DIP20 {
+    mnemonic = f18v8zs
+    mode = combinational
+}

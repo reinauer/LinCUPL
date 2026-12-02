@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 97 explicit hardware replacements |
-| `devices/families/*.dev` | 97 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 100 explicit hardware replacements |
+| `devices/families/*.dev` | 100 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 97 entries in place. The other 563 interfaces retain their
+models replace 100 entries in place. The other 560 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,13 +24,13 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 97 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 100 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
-package interfaces, plus six PLC16V8/PLC20V8 compiler views. Other special
-22V10 modes still use their catalog records.
+package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
+views. Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -94,7 +94,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 326 PAL, IFL and special logic
+Native interface families cover the remaining 323 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -547,9 +547,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 97 replacements against
+native merger. `devdefault` independently checks all 100 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 563 fallback images byte for byte. It checks that a family-source
+and all 560 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -830,3 +830,35 @@ plots and checks all row, polarity and mode addresses against emitted JEDEC.
 The existing `csim_plc_v8`, startup, physical-I/O and feedback suites exercise
 all four modes and every macrocell, including disabled outputs and arbitrary
 register preloads. These are software checks, not physical programming tests.
+
+## PLC18V8Z hardware models
+
+`devices/families/plc18.dev` generates `f18v8z`, `f18v8zd` and `f18v8zs`
+from one hardware family. The Signetics
+[1990 PLD Data Handbook](https://bitsavers.trailing-edge.com/components/signetics/_dataBooks/1990_Signetics_PLD_Data_Handbook.pdf),
+printed pages 76–82, describes the array, four cell modes, shared controls,
+raw-Q feedback and register startup. Fuse coordinates follow the established
+compiler and independently exercised JEDEC decoder.
+
+The generated views retain automatic selection, fixed-view initialization,
+resource order and compatibility metadata. They emit revision 1, omit the
+inactive PROM width and empty fitter argument, and describe raw-Q reset low
+and the polarity XOR before D in every view. The automatic view's separate
+allocation records retain its complementary logical register convention;
+actual compilation selects the fixed registered or combinational view.
+
+All OE records emit the native reader's existing default-enable correction.
+The combinational-only view omits redundant AC1 writes: initialization and
+all selectable combinational functions already leave this bit zero. This
+also removes the unused pin-18 operand that referred to AC2. The registered
+view retains its AC1 writes because its initial cell mode is registered.
+Every remaining record byte is checked explicitly. All 2,689 fuses have
+owners, and generated plots display all 72 logic rows, both control rows,
+eight polarity bits, sixteen mode bits and the shared clock/OE selector.
+
+The archival descriptions remain unchanged. `devplc18` checks reviewed
+record differences, model validation, native compiler maps against archival
+inputs, and every plotted fuse. `csim_plc18` independently exercises all
+macrocells and modes, control pins, preset/reset, raw-Q feedback, preloads,
+negative vectors and equivalence. These are software checks rather than
+physical programming results.
