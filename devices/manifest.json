@@ -3,6 +3,10 @@
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
+      "file": "families/pal26v12.dev",
+      "devices": ["p26v12"]
+    },
+    {
       "file": "families/gal26cv12.dev",
       "devices": ["g26cv12"]
     },
