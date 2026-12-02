@@ -674,3 +674,19 @@ after register selection. A separate feedback mux chooses inverted register
 Q or the physical pad independently of output polarity. The `signature`
 block states its coordinates and text bit order. Lowering derives resource
 IDs, connection groups, capacities and full fuse plots from these objects.
+
+## PAL26V12 clocks and feedback selection
+
+The `pal26v12` architecture declares a 150-row array with explicit package
+input columns and shared reset and preset products. Each macrocell names
+its variable-size data sum and separate output-enable row. The two `mode`
+fuses occupy separate twelve-bit banks, while the `clock` and `feedback`
+selectors each occupy their own bank.
+
+The register clock is a mux between rising-edge pins 1 and 4. Its data sum,
+reset, preset and low raw-Q startup remain explicit even in combinational
+output mode. The output mux selects the register or sum, then applies
+polarity. A nested feedback mux combines output mode with `automatic` or
+`opposite`: the source is either inverted register Q or the physical pad.
+The compiler generates clock resources, control groups, initializer ranges
+and complete fuse plots from these declarations.

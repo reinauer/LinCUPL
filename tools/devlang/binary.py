@@ -113,6 +113,9 @@ def plot_program(model):
 
 
 def sections(model, options):
+    if model['architecture'] == 'pal26v12':
+        from .pal26v12 import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'gal26cv12':
         from .gal26cv12 import sections as lower
         return lower(model, options)

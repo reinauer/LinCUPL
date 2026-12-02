@@ -1,0 +1,135 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+device PAL26V12 {
+    architecture = pal26v12
+    mnemonic = p26v12
+    package = PLCC28
+    pins = 28
+    fuses = 7848
+    default_fuse = 0
+    inputs = [1..6, 8..14, 28]
+    outputs = [15..20, 22..27]
+    clocks = [1, 4]
+    asynchronous_reset = product(logic, 0)
+    synchronous_preset = product(logic, 149)
+
+    power { ground = 21 supply = 7 }
+
+    array logic {
+        rows = 150
+        columns = 52
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 4 low = 5 }
+        pin 3 { high = 8 low = 9 }
+        pin 4 { high = 12 low = 13 }
+        pin 5 { high = 16 low = 17 }
+        pin 6 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 12 { high = 40 low = 41 }
+        pin 13 { high = 44 low = 45 }
+        pin 14 { high = 48 low = 49 }
+        pin 28 { high = 2 low = 3 }
+    }
+
+    macrocell_template configurable {
+        parameters = [pin, enable_row, terms, mode_fuse, feedback_column, clock_fuse, feedback_fuse]
+        product_terms {
+            sum = rows(logic, enable_row + 1, terms)
+            output_enable = product(logic, enable_row)
+        }
+        setting mode {
+            fuses = [mode_fuse, mode_fuse + 12]
+            registered_inverted = 0
+            registered_normal = 1
+            combinational_inverted = 2
+            combinational_normal = 3
+        }
+        setting clock { fuses = [clock_fuse] pin4 = 0 pin1 = 1 }
+        setting feedback { fuses = [feedback_fuse] opposite = 0 automatic = 1 }
+        register state {
+            data = sum
+            clock = clock
+            edge = rising
+            type = d
+            asynchronous_reset = device.asynchronous_reset
+            synchronous_preset = device.synchronous_preset
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = mode
+            registered = state.q
+            combinational = sum
+            enable = output_enable
+        }
+        feedback {
+            source = mode_feedback
+            registered_automatic = inverted(state.q)
+            registered_opposite = pin_level(pin)
+            combinational_automatic = pin_level(pin)
+            combinational_opposite = inverted(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+
+    macrocell output27 : configurable {
+        pin = 27 enable_row = 1 terms = 8 mode_fuse = 7800
+        feedback_column = 6 clock_fuse = 7824 feedback_fuse = 7836
+    }
+    macrocell output26 : configurable {
+        pin = 26 enable_row = 10 terms = 8 mode_fuse = 7801
+        feedback_column = 10 clock_fuse = 7825 feedback_fuse = 7837
+    }
+    macrocell output25 : configurable {
+        pin = 25 enable_row = 19 terms = 10 mode_fuse = 7802
+        feedback_column = 14 clock_fuse = 7826 feedback_fuse = 7838
+    }
+    macrocell output24 : configurable {
+        pin = 24 enable_row = 30 terms = 12 mode_fuse = 7803
+        feedback_column = 18 clock_fuse = 7827 feedback_fuse = 7839
+    }
+    macrocell output23 : configurable {
+        pin = 23 enable_row = 43 terms = 14 mode_fuse = 7804
+        feedback_column = 22 clock_fuse = 7828 feedback_fuse = 7840
+    }
+    macrocell output22 : configurable {
+        pin = 22 enable_row = 58 terms = 16 mode_fuse = 7805
+        feedback_column = 26 clock_fuse = 7829 feedback_fuse = 7841
+    }
+    macrocell output20 : configurable {
+        pin = 20 enable_row = 75 terms = 16 mode_fuse = 7806
+        feedback_column = 30 clock_fuse = 7830 feedback_fuse = 7842
+    }
+    macrocell output19 : configurable {
+        pin = 19 enable_row = 92 terms = 14 mode_fuse = 7807
+        feedback_column = 34 clock_fuse = 7831 feedback_fuse = 7843
+    }
+    macrocell output18 : configurable {
+        pin = 18 enable_row = 107 terms = 12 mode_fuse = 7808
+        feedback_column = 38 clock_fuse = 7832 feedback_fuse = 7844
+    }
+    macrocell output17 : configurable {
+        pin = 17 enable_row = 120 terms = 10 mode_fuse = 7809
+        feedback_column = 42 clock_fuse = 7833 feedback_fuse = 7845
+    }
+    macrocell output16 : configurable {
+        pin = 16 enable_row = 131 terms = 8 mode_fuse = 7810
+        feedback_column = 46 clock_fuse = 7834 feedback_fuse = 7846
+    }
+    macrocell output15 : configurable {
+        pin = 15 enable_row = 140 terms = 8 mode_fuse = 7811
+        feedback_column = 50 clock_fuse = 7835 feedback_fuse = 7847
+    }
+}
