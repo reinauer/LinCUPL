@@ -149,6 +149,9 @@ def sections(model, options):
     if model['architecture'] == 'gal20x':
         from .gal20x import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'gal24':
+        from .gal24 import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'gal22v10':
         from .gal22v10 import sections as lower
         return lower(model, options)

@@ -636,3 +636,12 @@ The cell feedback mux retains separate registered and pad sources. The
 global routing mux either uses that cell feedback or replaces the outer
 paths with named clock/disable inputs. Automatic compiler views select a
 fixed routing view, and package maps translate the shared logical pins.
+
+## Qualified multi-mode compiler maps
+
+The `gal24` profile uses shared arrays, product terms, registers, selectors
+and nested feedback muxes for registered, complex and simple layouts.
+`pin_columns` names the sources in each mode. One macrocell template supplies
+all outputs, and automatic compiler views name their fixed alternatives in
+`mode_devices`. Compatibility operands remain in the backend; the source
+file describes the qualified geometry and signal paths.

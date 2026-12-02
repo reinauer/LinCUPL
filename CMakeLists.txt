@@ -389,6 +389,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdefault.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdefault PROPERTIES TIMEOUT 120)
+    add_test(NAME devgal24
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devgal24.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devgal24 PROPERTIES TIMEOUT 180)
     add_test(NAME devplcv8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devplcv8.py"
                 "$<TARGET_FILE_DIR:cupl>")

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Qualified compiler-map profile; see doc/device-implementation.md.
+format = 1
+family GAL24V10 {
+    architecture = gal24
+    package = PLCC28 pins = 28 fuses = 3942 default_fuse = 0
+    global_clock = pin(1)
+    global_enable = inverted(pin(15))
+    power { ground = 21 supply = 7 }
+    array logic {
+        rows = 80 columns = 48 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        registered = [2, 28, 3, 27, 4, 26, 5, 25, 6, 24, 8, 23, 9, 22, 10, 20, 11, 19, 12, 18, 13, 17, 14, 16]
+        complex = [2, 28, 3, 27, 4, 1, 5, 25, 6, 24, 8, 23, 9, 22, 10, 20, 11, 19, 12, 18, 13, 17, 14, 15]
+        simple = [2, 28, 3, 27, 4, 1, 5, 25, 6, 24, 8, 23, 9, 22, 10, 20, 11, 19, 12, 18, 13, 17, 14, 15]
+    }
+    setting mode { fuses = [3860, 3861] registered = 2 complex = 3 simple = 1 }
+    signature { first_fuse = 3862 bits = 80 }
+    macrocell_template configurable {
+        parameters = [pin, row, index]
+        product_terms {
+            registered = rows(logic, row, 8)
+            simple = rows(logic, row, 8)
+            combinational = rows(logic, row + 1, 7)
+            output_enable = product(logic, row)
+        }
+        setting polarity { fuses = [3840 + index] inverted = 0 normal = 1 }
+        setting cell_mode {
+            fuses = [3850 + index]
+            registered = 0 combinational = 1 simple_output = 0 simple_input = 1
+        }
+        register state {
+            data = xor(registered, polarity) clock = device.global_clock
+            edge = rising type = d power_up = low
+        }
+        output {
+            pin = pin
+            registered = inverted(state.q)
+            combinational = inverted(xor(sum, polarity))
+            registered_enable = device.global_enable
+            combinational_enable = output_enable
+            simple_enable = always
+        }
+        feedback { registered = inverted(state.q) combinational = pin_level(pin) }
+    }
+    macrocell output26 : configurable { pin = 26 row = 0 index = 0 }
+    macrocell output25 : configurable { pin = 25 row = 8 index = 1 }
+    macrocell output24 : configurable { pin = 24 row = 16 index = 2 }
+    macrocell output23 : configurable { pin = 23 row = 24 index = 3 }
+    macrocell output22 : configurable { pin = 22 row = 32 index = 4 }
+    macrocell output20 : configurable { pin = 20 row = 40 index = 5 }
+    macrocell output19 : configurable { pin = 19 row = 48 index = 6 }
+    macrocell output18 : configurable { pin = 18 row = 56 index = 7 }
+    macrocell output17 : configurable { pin = 17 row = 64 index = 8 }
+    macrocell output16 : configurable { pin = 16 row = 72 index = 9 }
+}
+
+device g24v10 : GAL24V10 {
+    mnemonic = g24v10 mode = automatic
+    mode_devices { registered = g24v10ms complex = g24v10ma simple = g24v10s }
+}
+device g24v10ms : GAL24V10 { mnemonic = g24v10ms mode = registered }
+device g24v10ma : GAL24V10 { mnemonic = g24v10ma mode = complex }
+device g24v10s : GAL24V10 { mnemonic = g24v10s mode = simple }

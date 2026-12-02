@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 217 explicit hardware replacements |
-| `devices/families/*.dev` | 217 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 221 explicit hardware replacements |
+| `devices/families/*.dev` | 221 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 217 entries in place. The other 443 interfaces retain their
+models replace 221 entries in place. The other 439 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 217 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 221 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
@@ -38,7 +38,8 @@ DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
 package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
-views, four PEEL CV/CG profiles and six GAL20XV10 routing/package views.
+views, four PEEL CV/CG profiles, six GAL20XV10 routing/package views and
+four GAL24V10 compiler-map views.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -182,7 +183,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 206 PAL, IFL and special logic
+Native interface families cover the remaining 202 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -731,9 +732,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 217 replacements against
+native merger. `devdefault` independently checks all 221 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 443 fallback images byte for byte. It checks that a family-source
+and all 439 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1170,3 +1171,40 @@ all plot values. The existing raw-map and power-up suites independently
 exercise both package maps, all cell modes, outer routing, empty XOR halves,
 preloads and equivalence counterexamples. This is software validation;
 physical programming and readback are separate checks.
+
+## GAL24V10 compiler-map profile
+
+`devices/families/gal24.dev` generates the automatic, registered, complex
+and simple views of the existing GAL24V10 compiler map. One template names
+ten eight-product cells, the combinational OE/data split, pre-register XOR,
+fixed output inverter and mode-dependent feedback. SYN/AC0 control the
+three layouts; AC1 selects register/combinational or simple output/input
+behavior. The outer feedback columns become clock and enable inputs in the
+two combinational layouts. The profile retains the 80-bit signature.
+
+This is a qualified compiler-map description. Its geometry, selector
+encodings and routing are covered by independent JEDEC maps and existing
+compiler tests; a manufacturer physical programming specification has not
+been established. The description preserves the tested 3,942-fuse layout
+without extending its supported settings or package claims.
+
+Lowering emits the existing native-reader repairs directly: pin 19's
+combinational data starts at 2352, its OE has one term, the last four
+combinational outputs have seven terms, the registered pin-26 enable
+connection names array 3, and the misplaced 2640–2703 initializer is removed.
+The automatic view now reports 3942 rather than 3492 fuses. Revision 2 becomes
+1, inactive PROM width and the empty fitter argument are omitted, and plots
+show all matrix, XOR, AC1, SYN/AC0 and signature bits.
+
+All remaining records are retained, including the automatic view's inactive
+power-pin annotations and term capacities, simple-mode input/XOR operands,
+the first simple negative-output operand, repeated SYN initializers and the
+empty complex-mode connection terminator. These compiler details are kept
+out of the hardware declarations. Archival sources and compatibility bytes
+remain unchanged.
+
+`devgal24` checks exact reviewed differences, every fuse owner, nested
+feedback sources, invalid descriptions, 24 all-output native maps and every
+plotted fuse. Existing raw-map, term-capacity and OE regressions exercise
+the generated default library. These establish software behavior and do not
+constitute physical device programming or readback.
