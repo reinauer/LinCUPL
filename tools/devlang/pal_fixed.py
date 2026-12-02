@@ -8,7 +8,7 @@ from .model import atom, call, expect, integer, require, shape
 from .syntax import Block, expanded, symbol
 
 
-PIN_CLOCK, PIN_ENABLE, REGISTER_FEEDBACK, NOT_CONNECTED = 5, 9, 11, 19
+PIN_CLOCK, PIN_ENABLE, DEDICATED_FEEDBACK, NOT_CONNECTED = 5, 9, 11, 19
 
 
 def compile_model(device):
@@ -156,7 +156,10 @@ def sections(model, options):
     # Allocate compiler line IDs from package pins, independently of columns.
     pin_values = {}
     for pin, (high, low) in columns.items():
-        kind = REGISTER_FEEDBACK if any(c['pin'] == pin for c in registered) else dl.FEEDBACK if pin in model['outputs'] else 0
+        # Always-driven output feedback cannot become a primary input,
+        # just like register feedback. The node still describes its sum.
+        cell = next((c for c in cells if c['pin'] == pin), None)
+        kind = (DEDICATED_FEEDBACK if cell['enable'] is None else dl.FEEDBACK) if cell else 0
         pin_values[physical(pin)] = dict(high=high, low=low, kind=kind)
     for pin, kind in [(model['ground'], dl.GROUND), (model['supply'], dl.SUPPLY)]:
         pin_values[physical(pin)] = dict(kind=kind)
