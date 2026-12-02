@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 224 explicit hardware replacements |
-| `devices/families/*.dev` | 224 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 225 explicit hardware replacements |
+| `devices/families/*.dev` | 225 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 224 entries in place. The other 436 interfaces retain their
+models replace 225 entries in place. The other 435 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 224 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+The 225 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 36 fixed PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
@@ -41,7 +41,7 @@ package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
 views, four PEEL CV/CG profiles, six GAL20XV10 routing/package views and
 four GAL24V10 compiler-map views.
 The ATV5000 adds one PLCC68 quadrant-based model. GAL26CV12 and PAL26V12
-add two PLCC28 configurable-register models.
+add two PLCC28 configurable-register models. PAL18V8 adds a DIP20 model.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -185,7 +185,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 199 PAL, IFL and special logic
+Native interface families cover the remaining 198 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -229,14 +229,15 @@ special case for input-only macrocells. The archival images are retained.
 
 TI specifies a 72-bit electronic signature word for the TICPAL18V8 in
 [data sheet D3087, page 2-269](https://datasheet.datasheetarchive.com/originals/scans/Scans-001/Scans-0022965.pdf).
-The catalog's 36-by-74 array and sixteen selector bits occupy addresses
-0 through 2679; its 2752-bit map leaves 72 trailing bits. This supports
-identifying their purpose as signature storage, but does not establish
-the JEDEC address or character/bit ordering independently. Both source
-descriptions retain zero signature length, so compilation does not write
-text into that range. The decoder excludes it from logic; inspection
-still compares every bit. Signature emission awaits verified encoding
-information.
+The catalog's 36-by-74 array and sixteen selector bits occupy addresses 0
+through 2679; its 2752-bit map leaves 72 trailing bits. This supports
+identifying their purpose as signature storage, but does not establish the
+JEDEC address or character/bit ordering independently. The archival and
+generated native interfaces retain zero signature length, so compilation
+does not write text into that range. The hardware model explicitly owns the
+remaining 72 raw bits with unresolved encoding. The decoder excludes it from
+logic; inspection still compares every bit. Signature emission awaits
+verified encoding information.
 
 ## ATV5000 internal nodes
 
@@ -734,9 +735,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 224 replacements against
+native merger. `devdefault` independently checks all 225 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 436 fallback images byte for byte. It checks that a family-source
+and all 435 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1296,3 +1297,31 @@ runs both ABS and JEDEC simulation, executes complete plots and tests all
 24 registered/combinational capacity boundaries. `csim_pal26` independently
 exercises hand-built maps, hidden register state, both clocks and physical
 pad feedback. These checks do not establish physical programming results.
+
+## PAL18V8 hardware model
+
+`devices/families/pal18v8.dev` supplies `p18v8` from one configurable-cell
+model. The 74 by 36 array contains eight eight-term data sums, eight OE
+products and shared asynchronous-reset and synchronous-preset products.
+Each cell selects registered or combinational output and either polarity.
+Registered feedback observes Q-bar independently of output polarity;
+combinational feedback observes the pad, including externally driven input
+levels when the output is disabled. Registers retain their data and control
+paths even when the output selects its sum.
+
+The generated image emits the existing eight pad-feedback selector repairs,
+reduces initial term capacity from 120 to the 74 physical rows, clears the
+inactive PROM width and omits the empty fitter argument. Every other stored
+record byte is retained after attaching the original compatibility metadata,
+except for the generated complete fuse plot. Archival descriptions are
+unchanged. The trailing 72 bits are owned and plotted as opaque signature
+storage; character encoding remains unresolved and text emission is disabled.
+
+`devpal18v8` checks every record byte outside those exact changes, all fuse
+owners, metadata sentinels and reordering, rejected descriptions, native
+reader idempotence, independent compiled maps and all 16 output capacity
+boundaries. Default, standalone and archival libraries produce matching maps
+and pass ABS and JEDEC simulation. `csim_pal18` independently checks hand-built
+maps, all macrocell modes, physical feedback, reset/preset, preload and
+sequential equivalence. These establish software behavior; physical
+programming and signature character encoding remain separate checks.

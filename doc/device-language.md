@@ -690,3 +690,19 @@ polarity. A nested feedback mux combines output mode with `automatic` or
 `opposite`: the source is either inverted register Q or the physical pad.
 The compiler generates clock resources, control groups, initializer ranges
 and complete fuse plots from these declarations.
+
+## PAL18V8 modes and opaque signature storage
+
+The `pal18v8` architecture declares its logic array, input column pairs,
+shared register controls and repeated configurable macrocell. Each cell owns
+eight sum products and one enable product. The two-bit `mode` selector drives
+separate output and feedback muxes: output polarity does not change the
+registered Q-bar feedback source. Pin 1 supplies the shared rising-edge
+clock and also remains an array input.
+
+The `signature` block declares `first_fuse`, `bits` and
+`encoding = unresolved`. This owns and plots raw storage without assigning
+text or bit ordering. Native signature text emission stays disabled. An
+unverified encoding name is rejected rather than enabling a guessed encoder.
+The compiler derives resource IDs, connection groups and workspace sizes
+from the array and macrocell objects.
