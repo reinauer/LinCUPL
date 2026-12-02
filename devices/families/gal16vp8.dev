@@ -1,0 +1,149 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+family GAL16VP8 {
+    architecture = gal16vp8
+    package = DIP20
+    pins = 20
+    fuses = 2202
+    default_fuse = 0
+    inputs = [2, 3, 4, 6, 7, 8, 9, 20]
+    outputs = [11, 12, 13, 14, 16, 17, 18, 19]
+    global_clock = pin(1)
+    global_enable = inverted(pin(10))
+
+    power { ground = 15 supply = 5 }
+
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    # Each listed source occupies a true/complement column pair, in order.
+    # Registered feedback reads the register; other modes read the pad.
+    pin_columns {
+        registered = [20, 19, 2, 18, 3, 17, 4, 16, 6, 14, 7, 13, 8, 12, 9, 11]
+        complex = [20, 1, 2, 18, 3, 17, 4, 16, 6, 14, 7, 13, 8, 12, 9, 10]
+        simple = [20, 1, 2, 19, 3, 18, 4, 17, 6, 13, 7, 12, 8, 11, 9, 10]
+    }
+
+    setting mode {
+        fuses = [2192, 2193] # SYN, AC0, least significant bit first
+        registered = 2
+        complex = 3
+        simple = 1
+    }
+
+    signature {
+        first_fuse = 2056
+        bits = 64
+        byte_order = text_order
+        bit_order = most_significant_first
+        default_bit = 0
+    }
+
+    product_disable {
+        first_fuse = 2128
+        bits = 64
+        enabled = 1
+        disabled = 0
+    }
+
+    macrocell_template configurable {
+        parameters = [pin, first_row, polarity_fuse, cell_mode_fuse, buffer_fuse]
+        product_terms {
+            registered = rows(logic, first_row, 8)
+            simple = rows(logic, first_row, 8)
+            combinational = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            inverted = 0
+            normal = 1
+        }
+        setting cell_mode {
+            fuses = [cell_mode_fuse] # AC1 has different meanings by mode.
+            registered = 0
+            combinational = 1
+            simple_output = 0
+            # The input setting is documented for the six outer cells.
+            # Center-cell AC1=1 remains unverified and is not simulated.
+            simple_input = 1
+        }
+        setting buffer {
+            fuses = [buffer_fuse]
+            totem_pole = 1
+            open_drain = 0
+        }
+        register state {
+            data = polarity(sum)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output {
+            pin = pin
+            registered = inverted(state.q)
+            combinational = inverted(polarity(sum))
+            registered_enable = device.global_enable
+            combinational_enable = output_enable
+            simple_enable = always
+            buffer = buffer
+        }
+        feedback {
+            registered = inverted(state.q)
+            combinational = pin_level(pin)
+        }
+    }
+
+    macrocell output19 : configurable {
+        pin = 19 first_row = 0 polarity_fuse = 2048 cell_mode_fuse = 2120
+        buffer_fuse = 2194
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 8 polarity_fuse = 2049 cell_mode_fuse = 2121
+        buffer_fuse = 2195
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 16 polarity_fuse = 2050 cell_mode_fuse = 2122
+        buffer_fuse = 2196
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 24 polarity_fuse = 2051 cell_mode_fuse = 2123
+        buffer_fuse = 2197
+    }
+    macrocell output14 : configurable {
+        pin = 14 first_row = 32 polarity_fuse = 2052 cell_mode_fuse = 2124
+        buffer_fuse = 2198
+    }
+    macrocell output13 : configurable {
+        pin = 13 first_row = 40 polarity_fuse = 2053 cell_mode_fuse = 2125
+        buffer_fuse = 2199
+    }
+    macrocell output12 : configurable {
+        pin = 12 first_row = 48 polarity_fuse = 2054 cell_mode_fuse = 2126
+        buffer_fuse = 2200
+    }
+    macrocell output11 : configurable {
+        pin = 11 first_row = 56 polarity_fuse = 2055 cell_mode_fuse = 2127
+        buffer_fuse = 2201
+    }
+}
+
+device G16VP8 : GAL16VP8 {
+    mnemonic = g16vp8
+    mode = automatic
+    mode_devices {
+        registered = g16vp8ms complex = g16vp8ma simple = g16vp8s
+        combinational_feedback = simple
+    }
+}
+device G16VP8MS : GAL16VP8 { mnemonic = g16vp8ms mode = registered }
+device G16VP8MA : GAL16VP8 { mnemonic = g16vp8ma mode = complex }
+device G16VP8S : GAL16VP8 { mnemonic = g16vp8s mode = simple }

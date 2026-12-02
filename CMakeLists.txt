@@ -496,6 +496,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devv8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devv8 PROPERTIES TIMEOUT 180)
+    add_test(NAME devvp8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devvp8.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devvp8 PROPERTIES TIMEOUT 180)
     add_test(NAME devpalce16v8hd
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpalce16v8hd.py"
             "$<TARGET_FILE_DIR:csim>")

@@ -210,19 +210,27 @@ def preserve_compatibility(generated, reference):
         start, stop = field.offset, field.offset + field.width
         target[3][0][start:stop] = source[3][0][start:stop]
     fields = {field.name: field for field in FIELDS[7]}
+    # Match the reviewed package rotation used by the native VP8 reader.
+    # Only identity matching changes; preserve the original metadata byte.
+    old_header, new_header = source[3][0], target[3][0]
+    rotate_vp8 = (old_header[8] == new_header[8] == 28 and
+                  old_header[21:25] == new_header[21:25] == (2714).to_bytes(4, 'little') and
+                  old_header[2:4] == bytes([14, 28]) and new_header[2:4] == bytes([21, 7]))
 
     def value(row, name):
         field = fields[name]
         return int.from_bytes(row[field.offset:field.offset + field.width], 'little')
 
-    def identity(row):
+    def identity(row, original=False):
         function = value(row, 'function')
         pin = 0 if function == binary.ARRAY else value(row, 'pin')
+        if original and rotate_vp8 and 1 <= pin <= 28:
+            pin = (pin + 6) % 28 + 1
         return value(row, 'array'), pin, function
 
     widths = {}
     for row in source[7]:
-        key, width = identity(row), value(row, 'legacy_width')
+        key, width = identity(row, original=True), value(row, 'legacy_width')
         require(key not in widths or widths[key] == width,
                 f'ambiguous legacy width for node {key}')
         widths[key] = width

@@ -6,15 +6,15 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 77 explicit hardware replacements |
-| `devices/families/*.dev` | 77 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 89 explicit hardware replacements |
+| `devices/families/*.dev` | 89 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 77 entries in place. Of the other 583 interfaces, 574 retain
-identical images; eight have the reviewed connection, feedback or startup repairs
-below, and ATV5000 adds the missing internal-node records. Lookup order and
+models replace 89 entries in place. The other 571 interfaces retain their
+catalog images except for the reviewed connection, feedback, startup and
+package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
 in `devices/interfaces` select the reusable interface sources. The build
 needs no binary device library or target executable, including
@@ -24,8 +24,8 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 77 modeled interfaces cover eight simple combinational PALs,
-14 standard GAL16V8 interfaces, 20 GAL20V8
+The 89 modeled interfaces cover eight simple combinational PALs,
+12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
@@ -33,6 +33,35 @@ package interfaces. Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
+
+## GAL16VP8 and GAL20VP8 hardware families
+
+The twelve VP8 interfaces share the V8 array, register and mode model, with
+explicit power pins, feedback routes, AC2 buffer selectors and a PLCC28 map.
+The lowering generates resource IDs, control links and complete fuse plots.
+All 144 per-output compile checks produce the same fuses as their catalog
+counterparts and pass ABS and JEDEC simulation. Independent hand-built maps
+exercise all rows, input literals, buffer choices and feedback paths.
+
+Deliberate image differences are checked record by record in `devvp8`:
+
+- The GAL16VP8 automatic entry locates its signature after the eight XOR
+  bits and links its four resources per cell using generated VP8 IDs.
+- The registered GAL16VP8 enable link uses pin 10, matching the existing
+  native-reader correction. GAL20VP8 registered connection groups are
+  numbered from zero without changing group membership.
+- GAL20VP8 automatic entries contain the complete registered resource model
+  instead of zero-address selection placeholders. Mode selection is retained.
+- PLCC28 endpoints retain the reviewed package rotation. Archival metadata
+  is matched using that same rotation; no legacy-width byte is inferred.
+- Generated plots cover all 64 rows and label every cell using its package
+  pin, including the gap occupied by ground. Reviewed original plot programs
+  are frozen in the regression; every emitted row and control is checked by
+  running the native plot interpreter.
+
+Unused-cell AC1 defaults are retained. In simple mode, center-cell AC1=1
+is still unverified and the JEDEC decoder rejects it. The family conversion
+does not establish additional silicon encodings or change the archival files.
 
 ## Reusable compiler interfaces
 
@@ -43,7 +72,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 346 PAL, IFL and special logic
+Native interface families cover the remaining 334 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -494,9 +523,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 77 replacements against
+native merger. `devdefault` independently checks all 89 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 583 fallback images byte for byte. It checks that a family-source
+and all 571 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

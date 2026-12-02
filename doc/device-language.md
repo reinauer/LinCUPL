@@ -249,6 +249,14 @@ the AC1 encodings for both registered and simple modes; `product_disable`
 describes the per-row disable bits. Each family supplies its modes and
 option variants through inheritance. GAL20V8 also supplies a PLCC28 map.
 
+`gal16vp8` and `gal20vp8` use the same mode, product and register model,
+with their own power pins and mode-dependent input routes. Each cell adds a
+`buffer` selector (`totem_pole = 1`, `open_drain = 0`) and the output refers
+to it with `buffer = buffer`. GAL20VP8 supplies a PLCC28 pin map. The
+simple-mode input selector is documented only for the outer six cells;
+center-cell AC1=1 remains unverified. The compiler retains unused-cell
+catalog defaults, while the JEDEC decoder rejects that unverified setting.
+
 `palce16v8hd` shares this V8 geometry and mode lowering. Its `power` block
 lists all ground and supply pins in DIP24 coordinates; a PLCC28 `pin_map`
 maps those pins along with the logic pins. Each macrocell adds a
