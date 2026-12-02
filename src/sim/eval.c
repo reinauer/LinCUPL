@@ -271,7 +271,8 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
         /* The register has no separate array feedback. A disabled pad
          * reads its external drive, or unknown when it is undriven. */
         feedback = pin_level == LV_HIGHZ ? vector_level_of_pin(sym, c->number) : pin_level;
-    } else if (!g_vsima && rd32(dev_header() + 0x15) == 2226 && !registered && pin_level == LV_HIGHZ) {
+    } else if (!g_vsima && !registered && pin_level == LV_HIGHZ &&
+        (c->buffer_control >= 0 || rd32(dev_header() + 0x15) == 2226)) {
         /* Restore the external drive explicitly: an earlier settling
          * pass may have overwritten this pin's input plane. */
         feedback = vector_level_of_pin(sym, c->number);
