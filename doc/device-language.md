@@ -612,3 +612,15 @@ independent selector, while G10 uses `source = output_mode`. Register feedback
 is complemented Q before output polarity. Physical packages use `pin_map`
 and `unconnected` lists, with power pins stated in physical package numbering.
 See `devices/families/pal_g.dev` for the two templates and package mappings.
+### PAL22RX8 product XOR and register bypass
+
+The `pal22rx8` architecture describes one `xor_term` product and an
+eight-product `sum` per macrocell. `register state` captures
+`xor(xor_term, sum)` on the global rising clock. Shared `controls`
+identify the preset and reset products and their priority. The output
+mode selector chooses registered data or combinational XOR, followed
+by fixed inversion. Its feedback block names inverted register Q and
+the physical pad separately. The model validates every selector, row
+range and feedback column before deriving legacy resources and links.
+Package inheritance changes physical pin numbers without duplicating
+array geometry. See `devices/families/pal22rx8.dev`.

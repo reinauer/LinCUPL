@@ -92,7 +92,7 @@ def compatibility_differences(left, right):
 
 
 def canonical(image, repairs=True, family='atf750c', compatibility=True):
-    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18', 'pal_fixed', 'peel', 'pal_shared', 'pal_g', 'ra10'),
+    require(family in ('atf750c', 'gal22v10', 'gal16v8', 'gal20v8', 'atf2500', 'pal_simple', 'gal16vp8', 'gal20vp8', 'plc_v8', 'pal_steering', 'plc18', 'pal_fixed', 'peel', 'pal_shared', 'pal_g', 'ra10', 'pal22rx8'),
             'unsupported hardware comparison family')
     result = records(image)
     changes = Counter()
@@ -213,6 +213,7 @@ def compare_libraries(generated, reference):
     families.update({name: 'pal_shared' for name in MNEMONICS})
     from .ra10 import MNEMONICS as RA10
     families.update({name: 'ra10' for name in RA10})
+    families.update({name: 'pal22rx8' for name in ('p22rx8', 'p22rx8lcc')})
     families.update({name: 'pal_simple' for name in
                      ('p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2', 'p10p8', 'p12p6', 'p14p4', 'p16p2')})
     families.update({f'p{size}{mode}{suffix}': 'pal_fixed'
