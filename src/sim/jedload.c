@@ -223,7 +223,7 @@ static struct {
     int pal22rx8;               /* one product XOR eight products per cell */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int pal19;                 /* selectable input registers or latches */
-    int steering;              /* 1: exclusive RS routing, 2: SP/RSP sharing */
+    int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
@@ -936,6 +936,9 @@ static uint32_t fixed_pal_fuses(const char *device)
 /* Names select the fixed register allocation and package pin map. */
 static uint32_t steering_pal_fuses(const char *device)
 {
+    if (strcasecmp(device, "p1020p8") == 0 ||
+        strcasecmp(device, "p1020p8lcc") == 0)
+        return 1352;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p20s10", 3322 }, { "p20rs4", 3330 },
         { "p20rs8", 3338 }, { "p20rs10", 3338 }
@@ -3283,7 +3286,8 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.m16) prepare_m16();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
-    if (g_jed.steering == 1) ((uint8_t *)dev_header())[0x31] = 1;
+    if (g_jed.steering == 1 && g_jed.nfuses != 1352)
+        ((uint8_t *)dev_header())[0x31] = 1;
     if (!atf150x) configure_power_down();
     collect_pins();
     if (atf150x) {

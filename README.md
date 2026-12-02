@@ -181,6 +181,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including register reset, clock, enables and feedback. Specify the
   device name in the heading or on the command line. `jedcompare` supports
   combinational and sequential analysis of these maps.
+- ECL PAL10H20P8 maps (`p1020p8`, `p1020p8lcc`) support DIP24 and
+  PLCC28 numbering. Each pair shares eight terms through mutually
+  exclusive routing. Polarity and physical output feedback are decoded;
+  outputs are always driven. Specify the device name in the heading or
+  with `-d`; an unnamed 1352-fuse map is not inferred.
 - The `p16sp8`, `p16rsp4/6/8`, `p20sp8` and `p20rsp4/6/8` catalog
   interfaces support shared terms feeding either or both outputs. The
   PAL20 names also support `lcc`. Registers start unknown; use explicit
