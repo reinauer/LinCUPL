@@ -87,6 +87,32 @@ silicon resources. Every product row and fuse must have one owner; duplicate
 outputs, overlapping ranges and unsupported control paths are rejected.
 An `unused` trailing range explicitly retains otherwise unassigned catalog
 fuses with their default value, without assigning them a hardware function.
+## RA10 asynchronous cells
+
+`devices/families/ra10.dev` uses `architecture = ra10` for PAL20RA10 and
+GAL20RA10 package variants. Each cell declares four data products and
+individual OE, clock, asynchronous reset and preset products. The polarity
+XOR feeds D; output and physical-pad feedback are distinct paths.
+
+```text
+bypass {
+    when = all(reset, preset)
+    source = xor(sum, polarity)
+    state_after = unknown
+}
+output {
+    pin = pin
+    source = not(mux(bypass.when, bypass.source, state.q))
+    enable = all(enable, low(13))
+    setting polarity { fuses = [polarity_fuse] normal = 1 inverted = 0 }
+}
+```
+
+Simultaneous reset and preset bypass the register; releasing that condition
+leaves unknown state until reset, preset or a clock resolves it. The shared
+preload declaration names its active-low pin, required global output-disable
+level, and inverted-pad transfer to raw Q. GAL variants add a 64-bit signature.
+Package descriptions remap reference pins without repeating cell topology.
 
 ## Library representation
 

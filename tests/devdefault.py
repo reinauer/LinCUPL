@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog
 from devlang.pal_shared import MNEMONICS as SHARED_PAL
+from devlang.ra10 import MNEMONICS as RA10
 from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
@@ -43,6 +44,7 @@ FAMILIES = {
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
     'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
     'pal_shared': set(SHARED_PAL),
+    'ra10': set(RA10),
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
@@ -130,7 +132,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 203
+    assert len(models) == 209
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -345,6 +347,12 @@ def main():
                     p = h['package'].number
                     body = (f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; '
                             f'pin {p(h["enable_pin"])}=disable; pin {p(h["cells"][0]["pin"])}=q; q.d=a;')
+                    vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
+                if device in FAMILIES['ra10']:
+                    from csim_ra10_bypass import PACKAGES
+                    p = lambda number: PACKAGES[device][number]
+                    body = (f'Name test; Device {device}; pin {p(2)}=a; pin {p(3)}=clk; '
+                            f'pin {p(13)}=disable; pin {p(23)}=q; q.d=a; q.ck=clk;')
                     vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                 if device in v8_models:
                     h = v8_models[device]

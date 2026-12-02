@@ -46,6 +46,8 @@ def main():
     env.pop('LIBCUPL', None)
     models = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_text(
         (ROOT / 'devices/families/pal_shared.dev').read_text()))}
+    ra10_models = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_text(
+        (ROOT / 'devices/families/ra10.dev').read_text()))}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='mlcc-ground-') as tmp:
         work = Path(tmp)
@@ -102,6 +104,10 @@ def main():
                 original = next(e['image'] for e in entries if e['name'] == name)
                 check_mlcc_ground_records(loaded[0], original, name)
                 assert loaded[1] == catalog.preserve_compatibility(models[name], original), name
+            elif name in ra10_models:
+                original = next(e['image'] for e in entries if e['name'] == name)
+                check_mlcc_ground_records(loaded[0], original, name)
+                assert loaded[1] == catalog.preserve_compatibility(ra10_models[name], original), name
             else:
                 assert loaded[0] == loaded[1], name
             assert programming[0] == programming[1], name

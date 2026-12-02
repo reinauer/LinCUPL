@@ -30,6 +30,8 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    models = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_text(
+        (ROOT / 'devices/families/ra10.dev').read_text()))}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='ra10-startup-') as temp:
         work = Path(temp)
@@ -92,7 +94,13 @@ def main():
                     wrong[0] = wrong[0][:-1] + 'LH'[low[-1]]
                     si.write_text(header + '\n'.join(wrong) + '\n')
                     assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
-            assert images[0] == images[1], name
+            original = next(e['image'] for e in entries if e['name'] == name)
+            repaired = catalog.records(original)
+            repaired[3][0][49] = 1
+            if name == 'p20ra10slcc':
+                repaired[3][0][2] = 15
+            assert images[0] == binary.image(repaired), name
+            assert images[1] == catalog.preserve_compatibility(models[name], original), name
     print(f'PASS: {checks} PAL20RA10 startup checks')
 
 
