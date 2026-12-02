@@ -478,6 +478,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal20l2_package.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(csim_pal20l2_package PROPERTIES TIMEOUT 120)
+    add_test(NAME devpal12l10_lcc
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal12l10_lcc.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devpal12l10_lcc PROPERTIES TIMEOUT 120)
     add_test(NAME devpal20l10_ground
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal20l10_ground.py"
                 "${CMAKE_BINARY_DIR}/bin")

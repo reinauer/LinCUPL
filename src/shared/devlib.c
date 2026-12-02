@@ -671,6 +671,46 @@ static void correct_pal20rp8_input_pin(uint8_t *image, size_t size)
     }
 }
 
+/* PAL12L10 LCC array 9 drives pin 18; pin 16 is a dedicated input. */
+static void correct_pal12l10_lcc_output(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[17] != 0 ||
+        h[2] != 14 || h[3] != 28 || rd32(h + 21) != 480)
+        return;
+    const uint8_t *pins = image_records(image, size, 6, 16, &count);
+    unsigned inputs = 0;
+    for (unsigned i = 0; i < count; i++) {
+        const uint8_t *p = pins + 16 * i;
+        if (rd16(p + 2) == 16 && p[4] == 0 && p[5] == 0 &&
+            p[7] == 22 && p[8] == 23)
+            inputs++;
+    }
+    if (inputs != 1) return;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    uint8_t *array = NULL, *output = NULL;
+    unsigned arrays = 0, outputs = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        if (rd16(n + 2) == 18) return;
+        if (rd16(n) != 9 || rd16(n + 2) != 16) continue;
+        if (n[4] == 14 && rd32(n + 10) == 384 && n[27] == 24 &&
+            rd16(n + 31) == 2) {
+            array = n;
+            arrays++;
+        }
+        if (n[4] == 0 && n[5] == 1 && n[27] == 0) {
+            output = n;
+            outputs++;
+        }
+    }
+    if (arrays == 1 && outputs == 1) {
+        wr16(array + 2, 18);
+        wr16(output + 2, 18);
+    }
+}
+
 /* The MMI LCC package has adjacent outputs 23/22; pin 21 is an input. */
 static void correct_pal20l2_mlcc_output(uint8_t *image, size_t size)
 {
@@ -788,6 +828,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
     correct_mlcc_ground(image, got, name);
+    if (strcasecmp(name, "p12l10lcc") == 0)
+        correct_pal12l10_lcc_output(image, got);
     if (strcasecmp(name, "p20l10mlcc") == 0)
         correct_pal20l10_mlcc_ground(image, got);
     if (strcasecmp(name, "p20l2mlcc") == 0)
