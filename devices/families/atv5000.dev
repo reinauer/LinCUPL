@@ -1,0 +1,148 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family ATV5000_CORE {
+    architecture = atv5000
+    package = PLCC68
+    pins = 68
+    fuses = 163164
+    default_fuse = 0
+    power { ground = [33, 67] supply = [3, 37] }
+    unconnected = [16, 20, 50, 54]
+    array universal_io { first_fuse = 0 rows = 520 columns = 184 }
+    array regional_io { first_fuse = 95680 rows = 520 columns = 80 }
+    array universal_buried { first_fuse = 137280 rows = 96 columns = 184 }
+    array regional_buried { first_fuse = 154944 rows = 96 columns = 80 }
+    crosspoint { connected = 0 disconnected = 1 address_order = row_major }
+    inputs { pins = [2, 1, 68, 66, 32, 34, 35, 36] first_column = 64 }
+    regional_feedback {
+        scope = quadrant
+        buried_first_column = 0
+        primary_first_column = 12
+        secondary_first_column = 14
+        pair_stride = 4
+        register_source = raw_q
+    }
+    universal_feedback {
+        first_column = 80
+        sources = [17, 18, 15, 19, 14, 21, 13, 22, 12, 23, 11, 24, 10, 25,
+                   9, 26, 8, 27, 7, 28, 6, 29, 5, 30, 4, 31,
+                   38, 65, 39, 64, 40, 63, 41, 62, 42, 61, 43, 60, 44, 59,
+                   45, 58, 46, 57, 47, 56, 48, 55, 49, 53, 51, 52]
+        source = mux(input_latch, latch.q, bus)
+    }
+    quadrant q0 {
+        outputs = [4..15, 17]
+        clock_pin = 2
+        latch_clock_pin = 1
+        primary_nodes = [157, 156, 155, 154, 153, 152, 151, 150, 149, 148, 147, 146, 145]
+        secondary_nodes = [105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93]
+        buried_nodes = [74, 73, 72, 71, 70, 69]
+        bus_nodes = [209, 208, 207, 206, 205, 204, 203, 202, 201, 200, 199, 198, 197]
+    }
+    quadrant q1 {
+        outputs = [18, 19, 21..31]
+        clock_pin = 32
+        latch_clock_pin = 34
+        primary_nodes = [158..170]
+        secondary_nodes = [106..118]
+        buried_nodes = [75..80]
+        bus_nodes = [210..222]
+    }
+    quadrant q2 {
+        outputs = [38..49, 51]
+        clock_pin = 36
+        latch_clock_pin = 35
+        primary_nodes = [183, 182, 181, 180, 179, 178, 177, 176, 175, 174, 173, 172, 171]
+        secondary_nodes = [131, 130, 129, 128, 127, 126, 125, 124, 123, 122, 121, 120, 119]
+        buried_nodes = [86, 85, 84, 83, 82, 81]
+        bus_nodes = [235, 234, 233, 232, 231, 230, 229, 228, 227, 226, 225, 224, 223]
+    }
+    quadrant q3 {
+        outputs = [52, 53, 55..65]
+        clock_pin = 66
+        latch_clock_pin = 68
+        primary_nodes = [184..196]
+        secondary_nodes = [132..144]
+        buried_nodes = [87..92]
+        bus_nodes = [236..248]
+    }
+    io_cell {
+        universal_rows_per_cell = 10
+        regional_rows_per_cell = 10
+        configuration_first_fuse = 162624
+        configuration_stride = 9
+        products a { universal_rows = [3] regional_rows = [0..2] }
+        products b { universal_rows = [4, 5] regional_rows = [3..5] }
+        products c { universal_rows = [6] regional_rows = [6..8] }
+        products enable { universal_rows = [7] regional_rows = [] }
+        products primary_clock { universal_rows = [0] regional_rows = [] }
+        products primary_reset { universal_rows = [1] regional_rows = [] }
+        products primary_preset { universal_rows = [2] regional_rows = [] }
+        products secondary_clock { universal_rows = [9] regional_rows = [] }
+        products secondary_reset { universal_rows = [8] regional_rows = [] }
+        products secondary_preset { universal_rows = [] regional_rows = [9] }
+        setting share_ab { offset = 0 shared = 0 separate = 1 }
+        setting primary_type { offset = 1 t = 0 d = 1 }
+        setting primary_clock { offset = 2 product = 0 regional_enable = 1 }
+        setting share_c { offset = 3 secondary = 0 shared = 1 }
+        setting secondary_type { offset = 4 t = 0 d = 1 }
+        setting secondary_clock { offset = 5 product = 0 regional_enable = 1 }
+        setting output_mode { offset = 6 registered = 0 combinational = 1 }
+        setting output_polarity { offset = 7 inverted = 0 normal = 1 }
+        setting input_latch { offset = 8 latched = 0 direct = 1 }
+        register primary {
+            data = mux(share_ab, a, any(a, b, mux(share_c, c, false)))
+            type = primary_type
+            clock = primary_clock
+            reset = primary_reset
+            preset = primary_preset
+            power_up = low
+        }
+        register secondary {
+            data = c
+            type = secondary_type
+            clock = secondary_clock
+            reset = secondary_reset
+            preset = secondary_preset
+            power_up = low
+        }
+        output {
+            combinational = any(b, mux(share_ab, false, a), mux(share_c, c, false))
+            registered = primary.q
+            polarity = output_polarity
+            enable = enable
+        }
+        bus {
+            source = mux(all(registered, separate_ab), any(b, mux(share_c, c, false)), output)
+            disabled_source = pin_level(output.pin)
+        }
+        latch { source = bus clock = quadrant.latch_clock_pin transparent = low power_up = unknown }
+        clock_modes { product = rising(product) regional_enable = gated_rising(quadrant.clock_pin, product) }
+        asynchronous_priority = reset
+    }
+    buried_cell {
+        universal_rows_per_cell = 4
+        regional_rows_per_cell = 4
+        configuration_first_fuse = 163092
+        configuration_stride = 3
+        products data { universal_rows = [3] regional_rows = [0..3] }
+        products clock { universal_rows = [0] regional_rows = [] }
+        products reset { universal_rows = [1] regional_rows = [] }
+        products preset { universal_rows = [2] regional_rows = [] }
+        setting type { offset = 0 t = 0 d = 1 }
+        setting clock { offset = 1 product = 0 regional_enable = 1 }
+        setting mode { offset = 2 registered = 0 combinational = 1 }
+        register state { data = data type = type clock = clock reset = reset preset = preset power_up = low }
+        feedback { source = mux(mode, state.q, data) }
+        clock_modes { product = rising(product) regional_enable = gated_rising(quadrant.clock_pin, product) }
+        asynchronous_priority = reset
+    }
+    initialization {
+        primary_clock_cells = [0..51]
+        secondary_clock_cells = [0..46]
+        combinational_output_cells = [0..25, 27..46]
+    }
+}
+
+device ATV5000 : ATV5000_CORE { mnemonic = v5000 }

@@ -645,3 +645,16 @@ and nested feedback muxes for registered, complex and simple layouts.
 all outputs, and automatic compiler views name their fixed alternatives in
 `mode_devices`. Compatibility operands remain in the backend; the source
 file describes the qualified geometry and signal paths.
+
+### ATV5000 quadrants and shared product banks
+
+The `atv5000` architecture has four physical array regions, named
+`universal_io`, `regional_io`, `universal_buried` and `regional_buried`.
+Each `quadrant` lists its physical outputs, clock pins and internal
+node maps. One `io_cell` describes all dual-register cells; one
+`buried_cell` describes the buried registers. Product blocks name
+regional and universal row offsets; selectors name individual hardware
+choices, and register, output, bus and latch blocks describe their data
+paths. The model generates legacy resources and links from these shared
+structures. Explicit `initialization` cell lists preserve the default
+fuse pattern independently of the hardware encodings.

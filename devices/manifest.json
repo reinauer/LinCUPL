@@ -3,6 +3,10 @@
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
+      "file": "families/atv5000.dev",
+      "devices": ["v5000"]
+    },
+    {
       "file": "families/gal24.dev",
       "devices": ["g24v10", "g24v10ms", "g24v10ma", "g24v10s"]
     },
