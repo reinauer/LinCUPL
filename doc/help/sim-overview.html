@@ -235,6 +235,12 @@ comparison and raw-Q preloads. TI specifies a 72-bit signature word,
 consistent with the trailing 72 bits in the map. Their encoding is not
 verified: the compiler does not emit a signature and the simulator excludes
 them from logic. Programming and timing are not simulated.</li>
+<li><b>PAL20G10.</b> Specify <tt>p20g10</tt>, <tt>p20g10lcc</tt>,
+<tt>p20g10slcc</tt> or <tt>p20g10mlcc</tt> for 3990-fuse maps. All eight
+macrocell modes include output polarity, register bypass and pin or
+product-term enable. Registers start with raw Q low and feed back Q-bar;
+combinational outputs feed back their physical pins. Sequential comparison
+accepts independent raw-Q preloads.</li>
 <li><b>PLC16V8 and PLC20V8.</b> The <tt>f16v8</tt>/<tt>f20v8</tt>
 interfaces and their <tt>d</tt>/<tt>s</tt> compiler views use 2617/3193
 fuses. All four cell modes, polarity, Q-bar feedback and enables are

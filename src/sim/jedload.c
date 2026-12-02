@@ -228,6 +228,7 @@ static struct {
     int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
+    int palg;                  /* Cypress generic macrocell */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
     int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* CP input reserved by the option fuse */
@@ -521,14 +522,14 @@ enum {
     PLC_CELLS = 8, PLC_ROWS = 72,
     PLC18_PRESET = 2617, PLC18_RESET = 2653,
     PLC_GLOBAL_OE_ROLE = 0x11, /* active-low physical enable */
-    PLC_NODE_CAPACITY = 50, PLC_LINK_CAPACITY = 64
+    CELL_NODE_CAPACITY = 50, CELL_LINK_CAPACITY = 64
 };
 
-static uint8_t *plc_node(uint8_t *nodes, int *count, unsigned array,
+static uint8_t *cell_node(uint8_t *nodes, int *count, unsigned array,
                         unsigned pin, unsigned type)
 {
-    if (*count >= PLC_NODE_CAPACITY)
-        fatal_error(ERR_JEDEC_DEVICE, "too many PLC V8 nodes");
+    if (*count >= CELL_NODE_CAPACITY)
+        fatal_error(ERR_JEDEC_DEVICE, "too many macrocell nodes");
     uint8_t *n = nodes + (*count)++ * DEV_NODE_REC_SIZE;
     wr16(n, (uint16_t)array);
     wr16(n + NODE_NUMBER, (uint16_t)pin);
@@ -537,21 +538,21 @@ static uint8_t *plc_node(uint8_t *nodes, int *count, unsigned array,
     return n;
 }
 
-static void plc_array(uint8_t *nodes, int *count, unsigned array,
-                      unsigned pin, unsigned first, unsigned rows)
+static void cell_array(uint8_t *nodes, int *count, unsigned array,
+                      unsigned pin, unsigned first, unsigned rows, unsigned width)
 {
-    uint8_t *n = plc_node(nodes, count, array, pin, NT_ARRAY);
+    uint8_t *n = cell_node(nodes, count, array, pin, NT_ARRAY);
     wr32(n + NODE_ROW_FUSE, first);
-    n[NODE_ROW_WIDTH] = n[26] = g_jed.plc == 20 ? 44 : 36;
+    n[NODE_ROW_WIDTH] = n[26] = (uint8_t)width;
     wr16(n + NODE_MAX_TERMS, (uint16_t)rows);
 }
 
-static void plc_link(uint8_t *links, int *count, unsigned array,
+static void cell_link(uint8_t *links, int *count, unsigned array,
                      unsigned pin, unsigned type, unsigned target,
                      unsigned other, unsigned role, int physical)
 {
-    if (*count + 2 > PLC_LINK_CAPACITY)
-        fatal_error(ERR_JEDEC_DEVICE, "too many PLC V8 connections");
+    if (*count + 2 > CELL_LINK_CAPACITY)
+        fatal_error(ERR_JEDEC_DEVICE, "too many macrocell connections");
     unsigned group = (unsigned)*count / 2 + 1;
     uint8_t *c = links + *count * CONN_SIZE;
     wr16(c, (uint16_t)array); wr16(c + 2, (uint16_t)pin);
@@ -572,12 +573,12 @@ static void prepare_plc(void)
     unsigned polarity = PLC_ROWS * width, mode_base = polarity + PLC_CELLS;
     size_t old_size = device_image_size();
     size_t size = old_size + npins * DEV_PIN_REC_SIZE +
-                  PLC_NODE_CAPACITY * DEV_NODE_REC_SIZE + PLC_LINK_CAPACITY * CONN_SIZE;
+                  CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PLC V8 cell view");
     memcpy(image, g_dev_rec, old_size);
     uint8_t *pins = image + old_size;
     uint8_t *nodes = pins + npins * DEV_PIN_REC_SIZE;
-    uint8_t *links = nodes + PLC_NODE_CAPACITY * DEV_NODE_REC_SIZE;
+    uint8_t *links = nodes + CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE;
     const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
     uint8_t *records[] = {pins, nodes, links};
     for (int i = 0; i < 3; i++)
@@ -608,8 +609,8 @@ static void prepare_plc(void)
         if (mode == 3 && !global)
             fatal_error(ERR_JEDEC_FILE, "PLC V8 registered mode requires the clock/enable configuration");
         unsigned type = mode == 3 ? NT_REGISTER : NT_COMBINATORIAL;
-        plc_array(nodes, &nn, array, pin, (mc * 9 + 1) * width, 8);
-        uint8_t *n = plc_node(nodes, &nn, array, pin, type);
+        cell_array(nodes, &nn, array, pin, (mc * 9 + 1) * width, 8, width);
+        uint8_t *n = cell_node(nodes, &nn, array, pin, type);
         n[5] = fuse(polarity + mc) ? 7 : 6;
         n[6] = mode == 3 && g_jed.plc == 18;
         n[37] = 1;
@@ -617,23 +618,23 @@ static void prepare_plc(void)
         wr32(n + NODE_ROW_FUSE, polarity + mc);
         n[NODE_ROW_WIDTH] = 1;
         if (mode == 0) {
-            plc_array(nodes, &nn, array - 1, pin, mc * 9 * width, 1);
-            plc_node(nodes, &nn, array - 1, pin, NT_ENABLE);
-            plc_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
+            cell_array(nodes, &nn, array - 1, pin, mc * 9 * width, 1, width);
+            cell_node(nodes, &nn, array - 1, pin, NT_ENABLE);
+            cell_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
         } else if (mode == 3) {
             registered = 1;
-            plc_link(links, &nc, array, pin, type, 1, 1, NT_CLOCK, 1);
-            plc_link(links, &nc, array, pin, type, oe_pin, oe_pin, PLC_GLOBAL_OE_ROLE, 1);
+            cell_link(links, &nc, array, pin, type, 1, 1, NT_CLOCK, 1);
+            cell_link(links, &nc, array, pin, type, oe_pin, oe_pin, PLC_GLOBAL_OE_ROLE, 1);
             if (g_jed.plc != 18) continue;
-            plc_node(nodes, &nn, 17, pin, NT_PRESET);
-            plc_node(nodes, &nn, 18, pin, NT_RESET);
-            plc_link(links, &nc, array, pin, type, 17, pin, NT_PRESET, 0);
-            plc_link(links, &nc, array, pin, type, 18, pin, NT_RESET, 0);
+            cell_node(nodes, &nn, 17, pin, NT_PRESET);
+            cell_node(nodes, &nn, 18, pin, NT_RESET);
+            cell_link(links, &nc, array, pin, type, 17, pin, NT_PRESET, 0);
+            cell_link(links, &nc, array, pin, type, 18, pin, NT_RESET, 0);
         }
     }
     if (registered && g_jed.plc == 18) {
-        plc_array(nodes, &nn, 17, 0, PLC18_PRESET, 1);
-        plc_array(nodes, &nn, 18, 0, PLC18_RESET, 1);
+        cell_array(nodes, &nn, 17, 0, PLC18_PRESET, 1, width);
+        cell_array(nodes, &nn, 18, 0, PLC18_RESET, 1, width);
     }
     wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)npins);
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
@@ -659,6 +660,66 @@ static int registered_node(int node)
     return node >= 0 && (dev_node(node)[NODE_TYPE] == NT_REGISTER ||
                          dev_node(node)[NODE_TYPE] == NT_TOGGLE ||
                          dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER);
+}
+
+/* Each G10 cell independently selects polarity, registered/combinational
+ * output and pin/product-term OE. Compiler entries expose only some of
+ * these combinations; construct all eight from the programmed selectors. */
+static void prepare_palg(void)
+{
+    enum { CELLS = 10, WIDTH = 44, ARRAY_FUSES = 3960, STRIDE = 3 };
+    unsigned outputs[CELLS] = {0}, clock = 0, enable = 0;
+    for (int i = 0; i < dev_section_count(DEV_SEC_PINS); i++) {
+        const uint8_t *r = dev_pin(i);
+        unsigned p = rd16(r + PIN_NUMBER);
+        if (r[PIN_EXTENSION] != 0) continue;
+        if (r[PIN_KIND] == 12 && r[PIN_TRUE_COL] == 0) clock = p;
+        if (r[PIN_KIND] == 13 && r[PIN_TRUE_COL] == 42) enable = p;
+        unsigned col = r[PIN_TRUE_COL];
+        if (r[PIN_KIND] == 7 && col >= 2 && col <= 38 && col % 4 == 2)
+            outputs[(col - 2) / 4] = p;
+    }
+    if (!clock || !enable)
+        fatal_error(ERR_JEDEC_DEVICE, "missing PAL20G10 control pin");
+    size_t old_size = device_image_size();
+    size_t size = old_size + CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
+    uint8_t *image = alloc_tracked(size, "PAL G macrocell view");
+    memcpy(image, g_dev_rec, old_size);
+    uint8_t *nodes = image + old_size;
+    uint8_t *links = nodes + CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE;
+    wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(nodes - image));
+    wr32(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(links - image));
+    int nn = 0, nc = 0;
+    for (unsigned mc = 0; mc < CELLS; mc++) {
+        unsigned pin = outputs[mc], array = 2 * mc + 1, cfg = ARRAY_FUSES + STRIDE * mc;
+        if (!pin) fatal_error(ERR_JEDEC_DEVICE, "missing PAL20G10 output pin");
+        int positive = fuse(cfg), registered = !fuse(cfg + 1), pin_enable = fuse(cfg + 2);
+        unsigned type = registered ? NT_REGISTER : NT_COMBINATORIAL;
+        cell_array(nodes, &nn, array, pin, (9 * mc + 1) * WIDTH, 8, WIDTH);
+        uint8_t *n = cell_node(nodes, &nn, array, pin, type);
+        n[NODE_POLARITY] = positive ? 7 : 6;
+        n[6] = (uint8_t)(registered && positive); /* fixed Q-bar feedback */
+        n[37] = 1;
+        wr16(n + NODE_SEL_VALUE, (uint16_t)positive);
+        wr32(n + NODE_ROW_FUSE, cfg);
+        n[NODE_ROW_WIDTH] = 1;
+        if (registered)
+            cell_link(links, &nc, array, pin, type, clock, clock, NT_CLOCK, 1);
+        if (pin_enable) {
+            g_jed.global_enable = (int)enable;
+            cell_link(links, &nc, array, pin, type, enable, enable, PLC_GLOBAL_OE_ROLE, 1);
+        } else {
+            cell_array(nodes, &nn, array - 1, pin, 9 * mc * WIDTH, 1, WIDTH);
+            cell_node(nodes, &nn, array - 1, pin, NT_ENABLE);
+            cell_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
+        }
+    }
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+    wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
+    uint8_t *h = image + (dev_header() - g_dev_rec);
+    wr16(h + HDR_ARRAYS, 2 * CELLS);
+    h[0x2e] = 0; h[0x2f] = 0; h[0x30] = 0; h[0x31] = 1;
+    use_device_image(image, size);
 }
 
 static int row_selected(int array, int row)
@@ -1022,6 +1083,14 @@ static uint32_t ra10_fuses(const char *device)
            strcasecmp(device, "g20ra10lcc") == 0 ? 3274 : 0;
 }
 
+static int palg_family(const char *device)
+{
+    if (strncasecmp(device, "p20g10", 6) != 0) return 0;
+    const char *package = device + 6;
+    return package[0] == '\0' || strcasecmp(package, "lcc") == 0 ||
+           strcasecmp(package, "slcc") == 0 || strcasecmp(package, "mlcc") == 0 ? 20 : 0;
+}
+
 /* Can the loaded library entry be decoded here, and is the fuse map one of
  * this device? A map may leave out a signature at its end. Returns 0 and
  * the error if not. */
@@ -1042,9 +1111,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
                 strcasecmp(device, "m16v8as") == 0 ? 1 :
                 strcasecmp(device, "m16v8ac") == 0 ? 2 :
                 strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
+    g_jed.palg = fuses == 3990 ? palg_family(device) : 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
-                g_jed.steering || polarity_pal || g_jed.ra10;
+                g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
     if ((g_jed.m16 || polarity_pal) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
@@ -1072,7 +1142,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = atf_family() != 0 || fuses == 2226;
             break;
         case NT_ENABLE_SELECT:
-            ok = fuses == 1671;
+            ok = fuses == 1671 || g_jed.palg;
             break;
         case NT_BUFFER:
             ok = fuses == 2226;
@@ -1198,6 +1268,8 @@ static void choose_device(const char *jed_name, int strict)
                          (unsigned long)g_jed.nfuses);
                 fatal_error(ERR_JEDEC_NO_DEVICE, text);
             }
+            if (g_jed.nfuses == 3990)
+                fatal_error(ERR_JEDEC_NO_DEVICE, "PAL20G10 maps require a device name for package routing");
             if (g_jed.nfuses == 2696)
                 fatal_error(ERR_JEDEC_NO_DEVICE,
                             "2696-fuse maps require a device name, or QP20 to select PEEL18CV8");
@@ -3367,6 +3439,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.plc = g_jed.nfuses == 2617 ? 16 : g_jed.nfuses == 2689 ? 18 :
                 g_jed.nfuses == 3193 ? 20 : 0;
     if (g_jed.plc) prepare_plc();
+    if (g_jed.palg) prepare_palg();
     if (g_jed.m16) prepare_m16();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
