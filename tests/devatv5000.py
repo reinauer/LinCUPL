@@ -14,7 +14,7 @@ from devlang import binary, catalog
 from defects import fuses
 
 
-def check_atv5000_records(actual, original):
+def complete_atv5000_records(original):
     """Allow reviewed internal-node additions; preserve all existing bytes."""
     sections = catalog.records(original)
     template = [r for r in sections[7] if 469 <= struct.unpack_from('<H', r)[0] <= 472]
@@ -78,7 +78,11 @@ def check_atv5000_records(actual, original):
             sections[7].append(row)
     assert len(sections[7]) == 2240
     assert sorted(struct.unpack_from('<H', r)[0] for r in sections[7] if r[4] == 14) == list(range(1, 825))
-    assert actual == binary.image(sections), 'unexpected ATV5000 catalog change'
+    return binary.image(sections)
+
+
+def check_atv5000_records(actual, original):
+    assert actual == complete_atv5000_records(original), 'unexpected ATV5000 catalog change'
 
 
 def main():

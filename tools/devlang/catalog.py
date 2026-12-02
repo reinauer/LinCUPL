@@ -244,6 +244,8 @@ def preserve_compatibility(generated, reference, name=None):
         if new not in widths:
             require(old in widths, f'no catalog legacy width for guard {old}')
             widths[new] = widths[old]
+    from .atv5000 import added_compatibility
+    widths.update(added_compatibility(source, target))
     for row in target[7]:
         key = identity(row)
         # The reviewed MLCC output correction moves only this endpoint;

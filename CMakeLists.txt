@@ -375,6 +375,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog.py")
     add_test(NAME devinterface
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devinterface.py")
+    add_test(NAME devatv5000_family
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devatv5000_family.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devatv5000_family PROPERTIES TIMEOUT 300)
     add_test(NAME devatv5000
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devatv5000.py"
                 "$<TARGET_FILE_DIR:cupl>")

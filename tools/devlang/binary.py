@@ -113,6 +113,9 @@ def plot_program(model):
 
 
 def sections(model, options):
+    if model['architecture'] == 'atv5000':
+        from .atv5000 import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'plc_v8':
         from .plc_v8 import sections as lower
         return lower(model, options)

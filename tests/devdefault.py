@@ -19,7 +19,7 @@ from devlang.ra10 import MNEMONICS as RA10
 from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
-from devatv5000 import check_atv5000_records
+from devatv5000 import check_atv5000_records, complete_atv5000_records
 from devpal20l10_ground import check_pal20l10_ground_records
 from csim_rsp8_connections import check_rsp8_records
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
@@ -40,6 +40,7 @@ from devpal20rp import NAMES as PAL20RP
 
 
 FAMILIES = {
+    'atv5000': {'v5000'},
     'gal24': {'g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s'},
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
@@ -76,6 +77,8 @@ def identity(row):
 
 
 def check_metadata(actual, model, original, name=None):
+    if catalog.records(model)[3][0][21:25] == struct.pack('<I', 163164):
+        original = complete_atv5000_records(original)
     a, b, old = map(catalog.records, (actual, model, original))
     # Compare every hardware byte; only the five compatibility fields may
     # differ from the standalone model, and each must equal its catalog value.
@@ -140,7 +143,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 221
+    assert len(models) == 222
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -343,6 +346,8 @@ def main():
                 body = (f'Name test; Device {device}; pin {clock}=clk; pin {data_pin}=a; '
                         f'pin {output_pin}=q; q.d=a;\n' + ('q.ck=clk;\n' if device.startswith('v') else ''))
                 vectors = 'ORDER:clk,a,q;\nVECTORS:\nC0L\nC1H\n00H\nC0L\n'
+                if device == 'v5000':
+                    body = 'Name test;Device v5000;pin 2=clk;pin 1=a;pin 4=q;q.d=a;'
                 if device in FAMILIES['pal22rx8']:
                     from csim_fixed_pal import DIP24_TO_LCC
                     p = lambda pin: DIP24_TO_LCC[pin] if device.endswith('lcc') else pin
