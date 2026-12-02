@@ -624,3 +624,15 @@ the physical pad separately. The model validates every selector, row
 range and feedback column before deriving legacy resources and links.
 Package inheritance changes physical pin numbers without duplicating
 array geometry. See `devices/families/pal22rx8.dev`.
+
+## Split-XOR product and feedback paths
+
+The `gal20x` architecture describes one set of four products in two named
+configurations: a two-plus-two split XOR, or a three-term sum with an OE
+product. `data_path` binds these choices to expressions before the register;
+the output block describes the fixed inverter after Q or combinational data.
+
+The cell feedback mux retains separate registered and pad sources. The
+global routing mux either uses that cell feedback or replaces the outer
+paths with named clock/disable inputs. Automatic compiler views select a
+fixed routing view, and package maps translate the shared logical pins.
