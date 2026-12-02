@@ -321,6 +321,9 @@ def compile_model(device):
     if architecture == 'plc_v8':
         from .plc_v8 import compile_model as lower
         return lower(device)
+    if architecture == 'pal_steering':
+        from .pal_steering import compile_model as lower
+        return lower(device)
     if architecture == 'pal_simple':
         from .pal_simple import compile_model as lower
         return lower(device)

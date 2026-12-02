@@ -37,6 +37,7 @@ from devvp8 import descriptions as vp8_descriptions
 FAMILIES = {
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     **NAMES,
+    'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
        for size in (16, 20)},
@@ -98,7 +99,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 95
+    assert len(models) == 97
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -274,6 +275,10 @@ def main():
                     output_pin = dict(p10=19, p12=18, p14=17, p16=16)[device[:3]]
                     body = f'Name test; Device {device}; pin 2=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in FAMILIES['pal_ecl']:
+                    data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
+                    body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in v8_models:
                     h = v8_models[device]
                     p = h['package'].number
@@ -325,7 +330,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print('PASS: 95 default hardware interfaces and all 565 remaining interfaces, '
+    print('PASS: 97 default hardware interfaces and all 563 remaining interfaces, '
           'completed ATV5000 internal nodes, metadata and selection checks')
 
 

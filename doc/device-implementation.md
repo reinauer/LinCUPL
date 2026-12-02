@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 95 explicit hardware replacements |
-| `devices/families/*.dev` | 95 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 97 explicit hardware replacements |
+| `devices/families/*.dev` | 97 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 95 entries in place. The other 565 interfaces retain their
+models replace 97 entries in place. The other 563 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 95 modeled interfaces cover eight simple combinational PALs,
+The 97 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
@@ -64,6 +64,27 @@ Unused-cell AC1 defaults are retained. In simple mode, center-cell AC1=1
 is still unverified and the JEDEC decoder rejects it. The family conversion
 does not establish additional silicon encodings or change the archival files.
 
+## PAL10H20P8 shared product banks
+
+The DIP24 and PLCC28 interfaces come from one hardware family. Four banks
+share eight products between two always-driven outputs apiece. The model
+spells out the 32-by-40 logic array, 32-by-2 exclusive steering array,
+individual polarity selectors, physical feedback and all ECL supply pins.
+Resource IDs, counts and steering offsets are generated from those banks.
+
+The compiler revision becomes 1 and initial product workspace becomes 32,
+matching the total physical rows. Workspace growth remains dynamic and
+per-bank capacity remains eight; neither change discards hardware resources.
+The generated fuse plot uses the actual package pins and prints all 32
+logic rows, 64 routing bits and eight polarity bits. Apart from those
+reviewed header fields, generated plots, inactive PROM operands and existing
+compatibility rules, every hardware record matches its archival counterpart.
+`devpal_ecl` checks those changes explicitly, retains the reviewed original
+plot hashes, executes every generated plot field and compares compiled maps
+and both simulation paths. Eight-product and overflow cases check exclusive
+allocation across each pair. The independent ECL map regression checks
+routing, output polarity and physical feedback. Archival files are unchanged.
+
 ## Reusable compiler interfaces
 
 The interface profile assigns signal, product and connection identifiers
@@ -73,7 +94,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 328 PAL, IFL and special logic
+Native interface families cover the remaining 326 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -526,9 +547,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 95 replacements against
+native merger. `devdefault` independently checks all 97 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 565 fallback images byte for byte. It checks that a family-source
+and all 563 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

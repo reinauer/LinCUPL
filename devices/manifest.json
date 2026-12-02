@@ -67,6 +67,10 @@
         "g20vp8", "g20vp8ms", "g20vp8ma", "g20vp8s",
         "g20vp8lcc", "g20vp8mslcc", "g20vp8malcc", "g20vp8slcc"
       ]
+    },
+    {
+      "file": "families/pal_ecl.dev",
+      "devices": ["p1020p8", "p1020p8lcc"]
     }
   ],
   "interfaces": "interfaces"
