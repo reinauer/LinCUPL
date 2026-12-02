@@ -117,62 +117,6 @@ family FAMILY_PAL_P10 {
     }
 }
 
-device p10p8 : FAMILY_PAL_P10 {
-    package { pins = 20 }
-    power { ground = 10 supply = 20 }
-    compatibility { attribute_20 = 1 }
-    fuses { count = 328 }
-    signature { }
-    compiler {
-        revision = 7
-        product_rows = 16
-        initial_term_capacity = 40
-        array_slots = auto
-        input_line_slots = auto
-        download = jedec
-    }
-    simulation { }
-    sequence { }
-    prom { data_width = 8 }
-    fitter { }
-    resources {
-        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
-            input10, ground1, supply1]
-        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
-        groups = [reserved]
-    }
-    instances input1 : input_unspecified_1 {
-        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10]
-        arg_pin = [2, 1, 3, 4, 5, 6, 7, 8, 9, 11]
-        arg_high = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
-        arg_low = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19]
-    }
-    input input11 { signal = ground1 pin = 10 role = ground }
-    input input12 { signal = supply1 pin = 20 role = supply }
-    instances cell1 : cell_terms_none_none_1 {
-        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
-        arg_pin = [19, 18, 17, 16, 15, 14, 13, 12]
-        arg_first_fuse = [0, 40, 80, 120, 160, 200, 240, 280]
-        arg_first_row_fuse = [320, 321, 322, 323, 324, 325, 326, 327]
-    }
-    plot_step plot1 { operation = begin_fuses }
-    plot_step plot2 { operation = set group = 1 text = " " a = 2 b = 19 }
-    instance plot3 : plot_setup_loop_1 { arg_b = 16 arg_d = 320 }
-    instance plot4 : plot_loop_1 { arg_c = 2 arg_d = 6 }
-    plot_step plot5 { operation = print_decrement group = 1 text = "Pin #" a = 2 b = 1 }
-    instance plot6 : plot_address_1 { arg_a = 4 }
-    instance plot7 : plot_text_1 { arg_text = " Pol" }
-    instance plot8 : plot_fuses_forward_1 { arg_a = 4 arg_d = 1 }
-    instance plot9 : plot_newline_1 { arg_text = "" }
-    instance plot10 : plot_add_1 { arg_text = "" arg_b = 1 }
-    instance plot11 : plot_address_1 { arg_a = 0 }
-    instance plot12 : plot_fuses_forward_1 { arg_a = 0 arg_d = 20 }
-    instance plot13 : plot_newline_1 { arg_text = " " }
-    plot_step plot14 { operation = end_row group = 1 text = " " d = 20 }
-    plot_step plot15 { operation = end }
-    argument argument1 { }
-}
-
 device p10p8v : FAMILY_PAL_P10 {
     package { pins = 20 }
     power { ground = 10 supply = 20 }

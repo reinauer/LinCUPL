@@ -1,7 +1,6 @@
 {
   "file": "pal_p10.dev",
   "devices": [
-    "p10p8",
     "p10p8v"
   ]
 }

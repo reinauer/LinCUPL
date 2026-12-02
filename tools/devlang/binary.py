@@ -128,7 +128,7 @@ def sections(model, options):
     if model['architecture'] == 'peel':
         from .peel import sections as lower
         return lower(model, options)
-    if model['architecture'] == 'pal_simple':
+    if model['architecture'] in ('pal_simple', 'pal_polarity'):
         from .pal_simple import sections as lower
         return lower(model, options)
     if model['architecture'] in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8'):

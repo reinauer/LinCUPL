@@ -2,7 +2,6 @@
   "file": "pal_p12.dev",
   "devices": [
     "p12l10",
-    "p12p6",
     "p12p6v",
     "p12p10",
     "p12l10lcc",

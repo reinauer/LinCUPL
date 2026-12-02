@@ -45,6 +45,7 @@ FAMILIES = {
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
        for size in (16, 20)},
     "pal_fixed": FIXED_PAL,
+    "pal_polarity": {"p10p8", "p12p6", "p14p4", "p16p2"},
     'pal_simple': {'p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2'},
     'palce16v8hd': {n + s for n in ('g16v8h', 'g16v8hms', 'g16v8hma', 'g16v8hs')
                    for s in ('', 'lcc')},
@@ -111,7 +112,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 140
+    assert len(models) == 144
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -290,7 +291,7 @@ def main():
                 body = (f'Name test; Device {device}; pin {clock}=clk; pin {data_pin}=a; '
                         f'pin {output_pin}=q; q.d=a;\n' + ('q.ck=clk;\n' if device.startswith('v') else ''))
                 vectors = 'ORDER:clk,a,q;\nVECTORS:\nC0L\nC1H\n00H\nC0L\n'
-                if device in FAMILIES['pal_simple']:
+                if device in FAMILIES['pal_simple'] | FAMILIES['pal_polarity']:
                     output_pin = dict(p10=19, p12=18, p14=17, p16=16)[device[:3]]
                     body = f'Name test; Device {device}; pin 2=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
