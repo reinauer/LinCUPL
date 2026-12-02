@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+family PLC_V8 {
+    architecture = plc_v8
+    default_fuse = 0
+    global_clock = pin(1)
+
+    macrocell_template configurable {
+        parameters = [pin, first_row, polarity_fuse, mode_fuse]
+        product_terms {
+            output_enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, 8)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            inverted = 0
+            normal = 1
+        }
+        setting cell_mode {
+            fuses = [mode_fuse, mode_fuse + 1]
+            bidirectional = 0
+            output = 1
+            input = 2
+            registered = 3
+        }
+        register state {
+            data = polarity(sum)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output {
+            pin = pin
+            registered = inverted(state.q)
+            combinational = inverted(polarity(sum))
+            registered_enable = device.global_enable
+            bidirectional_enable = output_enable
+            input_enable = never
+            output_enable = always
+        }
+        feedback {
+            registered = inverted(state.q)
+            bidirectional = pin_level(pin)
+            input = pin_level(pin)
+            output = 0
+        }
+    }
+}
+
+family PLC16V8 : PLC_V8 {
+    package = DIP20
+    pins = 20
+    fuses = 2617
+    inputs = [2..9]
+    outputs = [12..19]
+    global_enable = inverted(pin(11))
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 72
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    # True/complement column pairs in array order. Registered cells feed
+    # back Q-bar before the output enable; bidirectional cells read the pad.
+    pin_columns {
+        sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12, 1, 11]
+    }
+
+    setting control_pins {
+        fuses = [2616]
+        inputs = 0
+        clock_enable = 1
+    }
+
+    macrocell output19 : configurable {
+        pin = 19 first_row = 0
+        polarity_fuse = 2592 mode_fuse = 2600
+    }
+
+    macrocell output18 : configurable {
+        pin = 18 first_row = 9
+        polarity_fuse = 2593 mode_fuse = 2602
+    }
+
+    macrocell output17 : configurable {
+        pin = 17 first_row = 18
+        polarity_fuse = 2594 mode_fuse = 2604
+    }
+
+    macrocell output16 : configurable {
+        pin = 16 first_row = 27
+        polarity_fuse = 2595 mode_fuse = 2606
+    }
+
+    macrocell output15 : configurable {
+        pin = 15 first_row = 36
+        polarity_fuse = 2596 mode_fuse = 2608
+    }
+
+    macrocell output14 : configurable {
+        pin = 14 first_row = 45
+        polarity_fuse = 2597 mode_fuse = 2610
+    }
+
+    macrocell output13 : configurable {
+        pin = 13 first_row = 54
+        polarity_fuse = 2598 mode_fuse = 2612
+    }
+
+    macrocell output12 : configurable {
+        pin = 12 first_row = 63
+        polarity_fuse = 2599 mode_fuse = 2614
+    }
+}
+
+device F16V8 : PLC16V8 {
+    mnemonic = f16v8
+    mode = automatic
+    mode_devices { registered = f16v8d combinational = f16v8s output_enable = registered }
+}
+device F16V8D : PLC16V8 { mnemonic = f16v8d mode = registered }
+device F16V8S : PLC16V8 { mnemonic = f16v8s mode = combinational }
+
+family PLC20V8 : PLC_V8 {
+    package = DIP24
+    pins = 24
+    fuses = 3193
+    inputs = [2..11, 14, 23]
+    outputs = [15..22]
+    global_enable = inverted(pin(13))
+    power { ground = 12 supply = 24 }
+
+    array logic {
+        rows = 72
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    # True/complement column pairs in array order. Registered cells feed
+    # back Q-bar before the output enable; bidirectional cells read the pad.
+    pin_columns {
+        sources = [2, 1, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 13, 14, 23]
+    }
+
+    setting control_pins {
+        fuses = [3192]
+        inputs = 0
+        clock_enable = 1
+    }
+
+    macrocell output22 : configurable {
+        pin = 22 first_row = 0
+        polarity_fuse = 3168 mode_fuse = 3176
+    }
+
+    macrocell output21 : configurable {
+        pin = 21 first_row = 9
+        polarity_fuse = 3169 mode_fuse = 3178
+    }
+
+    macrocell output20 : configurable {
+        pin = 20 first_row = 18
+        polarity_fuse = 3170 mode_fuse = 3180
+    }
+
+    macrocell output19 : configurable {
+        pin = 19 first_row = 27
+        polarity_fuse = 3171 mode_fuse = 3182
+    }
+
+    macrocell output18 : configurable {
+        pin = 18 first_row = 36
+        polarity_fuse = 3172 mode_fuse = 3184
+    }
+
+    macrocell output17 : configurable {
+        pin = 17 first_row = 45
+        polarity_fuse = 3173 mode_fuse = 3186
+    }
+
+    macrocell output16 : configurable {
+        pin = 16 first_row = 54
+        polarity_fuse = 3174 mode_fuse = 3188
+    }
+
+    macrocell output15 : configurable {
+        pin = 15 first_row = 63
+        polarity_fuse = 3175 mode_fuse = 3190
+    }
+}
+
+device F20V8 : PLC20V8 {
+    mnemonic = f20v8
+    mode = automatic
+    mode_devices { registered = f20v8d combinational = f20v8s output_enable = combinational }
+}
+device F20V8D : PLC20V8 { mnemonic = f20v8d mode = registered }
+device F20V8S : PLC20V8 { mnemonic = f20v8s mode = combinational }

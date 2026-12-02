@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 89 explicit hardware replacements |
-| `devices/families/*.dev` | 89 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 95 explicit hardware replacements |
+| `devices/families/*.dev` | 95 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 89 entries in place. The other 571 interfaces retain their
+models replace 95 entries in place. The other 565 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,12 +24,13 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 89 modeled interfaces cover eight simple combinational PALs,
+The 95 modeled interfaces cover eight simple combinational PALs,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
-package interfaces. Other special 22V10 modes still use their catalog records.
+package interfaces, plus six PLC16V8/PLC20V8 compiler views. Other special
+22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
@@ -72,7 +73,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 334 PAL, IFL and special logic
+Native interface families cover the remaining 328 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -319,6 +320,7 @@ are reported.
 | PAL20RA10 startup | Set all four package interfaces to raw-register reset low. The polarity XOR precedes the register, so enabled physical outputs initially read high for either programmed polarity. The reader applies the same startup correction to archival libraries. |
 | Enhanced PAL20RP4/6/8/10 A variants | Model the polarity XOR before D and reset raw Q low, so all registered pins start high. The reader applies the same two simulation attributes to archival libraries; fuse maps are unchanged. |
 | PAL20G10 28-pin packages | Connect the clock group to the ten D arrays, not their adjacent OE arrays. The reader applies the same endpoint correction to archival libraries. |
+| PLC16V8/PLC20V8 hardware descriptions | Generate all six views from one shared family, retaining the automatic mode-selection policies. Emit revision 1, clear inactive PROM width and omit the empty fitter argument. The automatic PLC20V8 body uses the fixed view's AC2 input selector. Generate all 72 rows at width 36/44 and print each polarity, two-bit mode and shared control fuse in the plot. |
 | PLC16V8/PLC20V8 startup | Model the XOR before D and raw-Q reset to zero. All registered outputs start high regardless of their programmed polarity. The reader applies these simulation settings to archival libraries too. |
 | PLC16V8/PLC20V8 | Register feedback uses Q-bar in the physical pad columns. Remove the extra node inversion in `f16v8d` and the reversed register columns in `f16v8`, `f20v8`, `f20v8d` and `f20v8s`. The reader applies the same repairs to archival libraries. |
 | PAL20RP4/RP8 LCC | Map feedback columns 30/31 to output pin 19, replacing pin 16. PAL20RP8 also maps columns 34/35 to output pin 18, replacing pin 15. The reader applies these bounded pin-number corrections to archival libraries. |
@@ -524,9 +526,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 89 replacements against
+native merger. `devdefault` independently checks all 95 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 571 fallback images byte for byte. It checks that a family-source
+and all 565 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -783,3 +785,27 @@ clock and inverted-clock selections through the native JEDEC writer.
 | 12 / 0–19 | `alternatives.device` | `pick_alternative_device()` selects another library mnemonic |
 | 12 / 20 | `alternatives.condition` | D/OE/combinational/OEMUX/unconditional selection condition |
 | 12 / 21 | `alternatives.priority` | Tie/selection priority in directory alternatives |
+
+## PLC V8 hardware models
+
+`devices/families/plc_v8.dev` supplies the six `f16v8*` and `f20v8*`
+interfaces. One macrocell template describes eight data products, a separate
+output-enable product, the polarity XOR before D, raw-Q reset, fixed output
+inversion and Q-bar feedback. Each cell has independent bidirectional,
+fixed-output, input-only and registered selector encodings. Fixed-output
+mode disables feedback; bidirectional feedback observes the physical pad.
+The shared control selector reserves clock and OE or returns both to logic
+input use. Automatic selection preserves each family's existing OE policy.
+
+The Signetics [1989 Programmable Logic Devices Data Manual](https://bitsavers.trailing-edge.com/components/signetics/_dataBooks/1989_Signetics_PLD.pdf), printed pages
+3-4 through 3-9 and 3-45 through 3-50, supplies the array, macrocell,
+configuration and startup diagrams. The model retains the established fuse
+coordinates used by the compiler and JEDEC decoder. The archival sources
+remain unchanged; hardware lowering reads no catalog binary.
+
+`devplcv8` checks full fuse ownership, invalid models and every catalog byte
+outside explicitly reviewed differences. It executes the generated fuse
+plots and checks all row, polarity and mode addresses against emitted JEDEC.
+The existing `csim_plc_v8`, startup, physical-I/O and feedback suites exercise
+all four modes and every macrocell, including disabled outputs and arbitrary
+register preloads. These are software checks, not physical programming tests.

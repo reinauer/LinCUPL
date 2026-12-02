@@ -3,6 +3,10 @@
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
+      "file": "families/plc_v8.dev",
+      "devices": ["f16v8", "f16v8d", "f16v8s", "f20v8", "f20v8d", "f20v8s"]
+    },
+    {
       "file": "families/pal_simple.dev",
       "devices": ["p10l8", "p10h8", "p12l6", "p12h6",
                   "p14l4", "p14h4", "p16l2", "p16h2"]

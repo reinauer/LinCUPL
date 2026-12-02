@@ -1,8 +1,0 @@
-{
-  "file": "logic_f16.dev",
-  "devices": [
-    "f16v8",
-    "f16v8d",
-    "f16v8s"
-  ]
-}
