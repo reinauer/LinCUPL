@@ -489,6 +489,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_ecl.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devpal_ecl PROPERTIES TIMEOUT 180)
+    add_test(NAME devpal19
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal19.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devpal19 PROPERTIES TIMEOUT 300)
     add_test(NAME devpal_fixed
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_fixed.py"
             "$<TARGET_FILE_DIR:csim>")
