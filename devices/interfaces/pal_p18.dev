@@ -3205,7 +3205,7 @@ device p18l4lcc : FAMILY_PAL_P18 {
 
 device p18l4mlcc : FAMILY_PAL_P18 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 15 supply = 28 }
     compatibility { attribute_20 = 1 }
     fuses { count = 720 }
     signature { }

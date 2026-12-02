@@ -718,12 +718,43 @@ static void correct_pal24_power_pins(uint8_t *image, size_t size)
     }
 }
 
+/* The older LCC pinout puts ground on 15; 14 remains an array input. */
+static void correct_mlcc_ground(uint8_t *image, size_t size, const char *name)
+{
+    static const struct { const char *name; uint32_t fuses; unsigned family; } parts[] = {
+        {"p14l8mlcc", 560, 0}, {"p16l6mlcc", 640, 0}, {"p18l4mlcc", 720, 0},
+        {"p20c1mlcc", 640, 0}, {"p20l2mlcc", 640, 0}, {"p20l8mlcc", 2560, 0},
+        {"p20r4mlcc", 2560, 0}, {"p20r6mlcc", 2560, 0}, {"p20r8mlcc", 2560, 0},
+        {"p20ra10slcc", 3210, 0}, {"p20rs10mlcc", 3338, 1}, {"p20rs4mlcc", 3338, 1},
+        {"p20rs8mlcc", 3338, 1}, {"p20s10mlcc", 3322, 1}, {"p20x10mlcc", 1600, 0},
+        {"p20x4mlcc", 1600, 0}, {"p20x8mlcc", 1600, 0}
+    };
+    for (size_t part = 0; part < sizeof(parts) / sizeof(parts[0]); part++) {
+        if (strcasecmp(name, parts[part].name) != 0) continue;
+        unsigned count;
+        uint8_t *h = image_records(image, size, 3, 152, &count);
+        if (count != 1 || h[2] != 14 || h[3] != 28 || rd16(h + 8) != 28 ||
+            h[17] != parts[part].family || rd32(h + 21) != parts[part].fuses)
+            return;
+        const uint8_t *pins = image_records(image, size, 6, 16, &count);
+        int ground = 0, supply = 0;
+        for (unsigned i = 0; i < count; i++) {
+            const uint8_t *p = pins + 16 * i;
+            if (rd16(p + 2) == 15 && p[5] == 2) ground++;
+            if (rd16(p + 2) == 28 && p[5] == 3) supply++;
+        }
+        if (ground == 1 && supply == 1) h[2] = 15;
+        return;
+    }
+}
+
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size)
 {
     size_t got = dl_read_image(fp, image, size);
     char name[DL_ENTRY_NAME_SIZE + 1];
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
+    correct_mlcc_ground(image, got, name);
     if (strcasecmp(name, "p20l2mlcc") == 0)
         correct_pal20l2_mlcc_output(image, got);
     if (strcasecmp(name, "p24l10") == 0 || strcasecmp(name, "p24r10") == 0)

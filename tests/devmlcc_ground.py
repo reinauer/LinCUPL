@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""LCC ground attributes must preserve pin 14 as an exported signal."""
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import devcompile
+from devlang import binary, catalog
+from csim_pal20l2_package import check_pal20l2_records
+from csim_ra10_startup import check_ra10_startup
+
+MLCC_GROUND = (
+    'p14l8mlcc', 'p16l6mlcc', 'p18l4mlcc', 'p20c1mlcc', 'p20l2mlcc',
+    'p20l8mlcc', 'p20r4mlcc', 'p20r6mlcc', 'p20r8mlcc', 'p20ra10slcc',
+    'p20rs10mlcc', 'p20rs4mlcc', 'p20rs8mlcc', 'p20s10mlcc',
+    'p20x10mlcc', 'p20x4mlcc', 'p20x8mlcc',
+)
+
+
+def check_mlcc_ground_records(actual, original, name):
+    rows = catalog.records(actual)
+    old = catalog.records(original)
+    assert old[3][0][2] == 14 and rows[3][0][2] == 15, name
+    rows[3][0][2] = 14
+    restored = binary.image(rows)
+    if name == 'p20l2mlcc':
+        check_pal20l2_records(restored, original)
+    elif name == 'p20ra10slcc':
+        check_ra10_startup(restored, original, name)
+    else:
+        assert restored == original, (name, 'unexpected catalog delta')
+
+
+def main():
+    bindir = Path(sys.argv[1]).resolve()
+    library = bindir.parent / 'share/lincupl/lincupl.dl'
+    env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
+    env.pop('LIBCUPL', None)
+    checks = 0
+    with tempfile.TemporaryDirectory(prefix='mlcc-ground-') as tmp:
+        work = Path(tmp)
+        names = (*MLCC_GROUND, 'p18l4lcc', 'p18l4')
+        entries = []
+        for name in names:
+            entries.extend(catalog.entries(devcompile.compile_text(
+                (ROOT / f'devices/cupl/{name}.dev').read_text())))
+        archive = work / 'archive.dl'
+        archive.write_bytes(catalog.pack_library(entries))
+
+        def run(tool, args):
+            nonlocal checks
+            exe = bindir / (tool + ('.exe' if os.name == 'nt' else ''))
+            p = subprocess.run([str(exe), *map(str, args)], cwd=work, env=env,
+                               capture_output=True, text=True, timeout=30)
+            checks += 1
+            assert p.returncode == 0, (name, tool, args, p.stdout, p.stderr)
+            return p.stdout + p.stderr
+
+        # Published MMI LCC maps place ground on 15 and supply on 28.
+        # DIP and JEDEC LCC maps retain their separate assignments.
+        for name in names:
+            loaded, programming = [], []
+            ground = 15 if name in MLCC_GROUND else 14 if name.endswith('lcc') else 12
+            supply = 24 if name == 'p18l4' else 28
+            input_pin = 14 if name in MLCC_GROUND else 13 if name.endswith('lcc') else 11
+            output_pin = 19 if name == 'p18l4' else 23
+            registered = name.startswith(('p20r', 'p20x'))
+            for source in (archive, library):
+                image = work / (source.stem + '.image')
+                run('devlib_read_test', [source, name, image])
+                loaded.append(image.read_bytes())
+                rows = catalog.records(loaded[-1])
+                assert rows[3][0][2:4] == bytes((ground, supply)), name
+                assert any(struct.unpack_from('<H', p, 2)[0] == ground and p[5] == 2 for p in rows[6]), name
+                text = (f'Name test;Device {name};pin {input_pin}=a;pin {output_pin}=q;'
+                        f'q{".d" if registered else ""}=a;')
+                if registered:
+                    text += f'pin {2 if name == "p20ra10slcc" else 1}=clk;pin 16=oe;'
+                if name == 'p20ra10slcc':
+                    text += "q.ck=clk;q.ar='b'0;q.ap='b'0;q.oe='b'1;"
+                (work / 'test.pld').write_text(text)
+                run('cupl', ['-jaxcm0', '-u', source, 'test.pld'])
+                pds = (work / 'test.pds').read_text()
+                ports = pds.split('CHIP ', 1)[1].split('\n', 1)[1].split('EQUATIONS', 1)[0].split()
+                assert ports[ground - 1] == 'GND' and ports[supply - 1] == 'VCC', (name, ports)
+                assert ports[input_pin - 1] == 'a', (name, ports)
+                programming.append(re.findall(rb'L\d+\s+[01\s]+\*', (work / 'test.jed').read_bytes()))
+            assert loaded[0] == loaded[1], name
+            assert programming[0] == programming[1], name
+    print(f'PASS: {checks} MLCC ground and netlist checks')
+
+
+if __name__ == '__main__':
+    main()

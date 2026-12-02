@@ -4323,7 +4323,7 @@ device p20rs10lcc : FAMILY_LOGIC_MODE1 {
 
 device p20rs10mlcc : FAMILY_LOGIC_MODE1 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 15 supply = 28 }
     compatibility { attribute_20 = 1 }
     fuses { count = 3338 }
     signature { }
@@ -4856,7 +4856,7 @@ device p20rs4lcc : FAMILY_LOGIC_MODE1 {
 
 device p20rs4mlcc : FAMILY_LOGIC_MODE1 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 15 supply = 28 }
     compatibility { attribute_20 = 1 }
     fuses { count = 3338 }
     signature { }
@@ -5391,7 +5391,7 @@ device p20rs8lcc : FAMILY_LOGIC_MODE1 {
 
 device p20rs8mlcc : FAMILY_LOGIC_MODE1 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 15 supply = 28 }
     compatibility { attribute_20 = 1 }
     fuses { count = 3338 }
     signature { }
@@ -5932,7 +5932,7 @@ device p20s10lcc : FAMILY_LOGIC_MODE1 {
 
 device p20s10mlcc : FAMILY_LOGIC_MODE1 {
     package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
+    power { ground = 15 supply = 28 }
     compatibility { attribute_20 = 1 }
     fuses { count = 3322 }
     signature { }
