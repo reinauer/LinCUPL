@@ -1,0 +1,808 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family SHARED_PAL {
+    architecture = pal_shared
+    default_fuse = 0
+    macrocell_template combinational {
+        parameters = [pin, polarity_fuse, enable_row]
+        product_terms { enable = rows(logic, enable_row, 1) }
+        output {
+            pin = pin
+            source = not(xor(sum, polarity))
+            enable = enable
+            setting polarity { fuses = [polarity_fuse] normal = 1 inverted = 0 }
+        }
+        feedback { source = pin_level(pin) }
+    }
+    macrocell_template registered {
+        parameters = [pin, polarity_fuse]
+        register state {
+            data = xor(sum, polarity)
+            clock { source = pin_level(device.clock_pin) edge = rising }
+            power_up = device.power_up
+        }
+        output {
+            pin = pin
+            source = not(state.q)
+            enable = low(device.enable_pin)
+            setting polarity { fuses = [polarity_fuse] normal = 1 inverted = 0 }
+        }
+        feedback { source = not(state.q) }
+    }
+}
+
+device P16SP8 : SHARED_PAL {
+    mnemonic = p16sp8
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 2168
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 11
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 1, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 11] }
+    bank sum0 {
+        products = rows(logic, 1, 14)
+        outputs = [19, 18]
+        routing { first_fuse = 2056 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 17, 14)
+        outputs = [17, 16]
+        routing { first_fuse = 2084 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 33, 14)
+        outputs = [15, 14]
+        routing { first_fuse = 2112 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 49, 14)
+        outputs = [13, 12]
+        routing { first_fuse = 2140 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output19 : combinational { pin = 19 polarity_fuse = 2048 enable_row = 0 }
+    macrocell output18 : combinational { pin = 18 polarity_fuse = 2049 enable_row = 15 }
+    macrocell output17 : combinational { pin = 17 polarity_fuse = 2050 enable_row = 16 }
+    macrocell output16 : combinational { pin = 16 polarity_fuse = 2051 enable_row = 31 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 2052 enable_row = 32 }
+    macrocell output14 : combinational { pin = 14 polarity_fuse = 2053 enable_row = 47 }
+    macrocell output13 : combinational { pin = 13 polarity_fuse = 2054 enable_row = 48 }
+    macrocell output12 : combinational { pin = 12 polarity_fuse = 2055 enable_row = 63 }
+}
+
+device P16RSP4 : SHARED_PAL {
+    mnemonic = p16rsp4
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 2176
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 11
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12] }
+    bank sum0 {
+        products = rows(logic, 1, 14)
+        outputs = [19, 18]
+        routing { first_fuse = 2056 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [17, 16]
+        routing { first_fuse = 2084 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [15, 14]
+        routing { first_fuse = 2116 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 49, 14)
+        outputs = [13, 12]
+        routing { first_fuse = 2148 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output19 : combinational { pin = 19 polarity_fuse = 2048 enable_row = 0 }
+    macrocell output18 : combinational { pin = 18 polarity_fuse = 2049 enable_row = 15 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 polarity_fuse = 2053 }
+    macrocell output13 : combinational { pin = 13 polarity_fuse = 2054 enable_row = 48 }
+    macrocell output12 : combinational { pin = 12 polarity_fuse = 2055 enable_row = 63 }
+}
+
+device P16RSP6 : SHARED_PAL {
+    mnemonic = p16rsp6
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 2180
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 11
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12] }
+    bank sum0 {
+        products = rows(logic, 1, 15)
+        outputs = [19, 18]
+        routing { first_fuse = 2056 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [17, 16]
+        routing { first_fuse = 2086 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [15, 14]
+        routing { first_fuse = 2118 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 48, 15)
+        outputs = [13, 12]
+        routing { first_fuse = 2150 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output19 : combinational { pin = 19 polarity_fuse = 2048 enable_row = 0 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 2049 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 polarity_fuse = 2053 }
+    macrocell output13 : registered { pin = 13 polarity_fuse = 2054 }
+    macrocell output12 : combinational { pin = 12 polarity_fuse = 2055 enable_row = 63 }
+}
+
+device P16RSP8 : SHARED_PAL {
+    mnemonic = p16rsp8
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 2184
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 11
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12] }
+    bank sum0 {
+        products = rows(logic, 0, 16)
+        outputs = [19, 18]
+        routing { first_fuse = 2056 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [17, 16]
+        routing { first_fuse = 2088 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [15, 14]
+        routing { first_fuse = 2120 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 48, 16)
+        outputs = [13, 12]
+        routing { first_fuse = 2152 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 2048 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 2049 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 polarity_fuse = 2053 }
+    macrocell output13 : registered { pin = 13 polarity_fuse = 2054 }
+    macrocell output12 : registered { pin = 12 polarity_fuse = 2055 }
+}
+
+device P20SP8 : SHARED_PAL {
+    mnemonic = p20sp8
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2680
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 23]
+    outputs = [22, 21, 20, 19, 18, 17, 16, 15]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 64
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 1, 3, 23, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 14, 11, 13] }
+    bank sum0 {
+        products = rows(logic, 1, 14)
+        outputs = [22, 21]
+        routing { first_fuse = 2568 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 17, 14)
+        outputs = [20, 19]
+        routing { first_fuse = 2596 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 33, 14)
+        outputs = [18, 17]
+        routing { first_fuse = 2624 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 49, 14)
+        outputs = [16, 15]
+        routing { first_fuse = 2652 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output22 : combinational { pin = 22 polarity_fuse = 2560 enable_row = 0 }
+    macrocell output21 : combinational { pin = 21 polarity_fuse = 2561 enable_row = 15 }
+    macrocell output20 : combinational { pin = 20 polarity_fuse = 2562 enable_row = 16 }
+    macrocell output19 : combinational { pin = 19 polarity_fuse = 2563 enable_row = 31 }
+    macrocell output18 : combinational { pin = 18 polarity_fuse = 2564 enable_row = 32 }
+    macrocell output17 : combinational { pin = 17 polarity_fuse = 2565 enable_row = 47 }
+    macrocell output16 : combinational { pin = 16 polarity_fuse = 2566 enable_row = 48 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 2567 enable_row = 63 }
+}
+
+device P20SP8LCC : P20SP8 {
+    mnemonic = p20sp8lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RSP4 : SHARED_PAL {
+    mnemonic = p20rsp4
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2688
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 23]
+    outputs = [22, 21, 20, 19, 18, 17, 16, 15]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 64
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 1, 14)
+        outputs = [22, 21]
+        routing { first_fuse = 2568 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 2596 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 2628 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 49, 14)
+        outputs = [16, 15]
+        routing { first_fuse = 2660 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output22 : combinational { pin = 22 polarity_fuse = 2560 enable_row = 0 }
+    macrocell output21 : combinational { pin = 21 polarity_fuse = 2561 enable_row = 15 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 2562 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 2563 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 2564 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2565 }
+    macrocell output16 : combinational { pin = 16 polarity_fuse = 2566 enable_row = 48 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 2567 enable_row = 63 }
+}
+
+device P20RSP4LCC : P20RSP4 {
+    mnemonic = p20rsp4lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RSP6 : SHARED_PAL {
+    mnemonic = p20rsp6
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2692
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 23]
+    outputs = [22, 21, 20, 19, 18, 17, 16, 15]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 64
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 1, 15)
+        outputs = [22, 21]
+        routing { first_fuse = 2568 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 2598 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 2630 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 48, 15)
+        outputs = [16, 15]
+        routing { first_fuse = 2662 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output22 : combinational { pin = 22 polarity_fuse = 2560 enable_row = 0 }
+    macrocell output21 : registered { pin = 21 polarity_fuse = 2561 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 2562 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 2563 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 2564 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2565 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 2566 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 2567 enable_row = 63 }
+}
+
+device P20RSP6LCC : P20RSP6 {
+    mnemonic = p20rsp6lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RSP8 : SHARED_PAL {
+    mnemonic = p20rsp8
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2696
+    routing = shared
+    power_up = unknown
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 23]
+    outputs = [22, 21, 20, 19, 18, 17, 16, 15]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 64
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 0, 16)
+        outputs = [22, 21]
+        routing { first_fuse = 2568 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum2 {
+        products = rows(logic, 16, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 2600 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum4 {
+        products = rows(logic, 32, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 2632 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum6 {
+        products = rows(logic, 48, 16)
+        outputs = [16, 15]
+        routing { first_fuse = 2664 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    macrocell output22 : registered { pin = 22 polarity_fuse = 2560 }
+    macrocell output21 : registered { pin = 21 polarity_fuse = 2561 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 2562 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 2563 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 2564 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 2565 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 2566 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 2567 }
+}
+
+device P20RSP8LCC : P20RSP8 {
+    mnemonic = p20rsp8lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20S10 : SHARED_PAL {
+    mnemonic = p20s10
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 3322
+    routing = exclusive
+    power_up = low
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 80
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 1, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 13] }
+    bank sum0 {
+        products = rows(logic, 1, 7)
+        outputs = [23]
+    }
+    bank sum1 {
+        products = rows(logic, 9, 14)
+        outputs = [22, 21]
+        routing { first_fuse = 3210 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum3 {
+        products = rows(logic, 25, 14)
+        outputs = [20, 19]
+        routing { first_fuse = 3238 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum5 {
+        products = rows(logic, 41, 14)
+        outputs = [18, 17]
+        routing { first_fuse = 3266 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum7 {
+        products = rows(logic, 57, 14)
+        outputs = [16, 15]
+        routing { first_fuse = 3294 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum9 {
+        products = rows(logic, 72, 7)
+        outputs = [14]
+    }
+    macrocell output23 : combinational { pin = 23 polarity_fuse = 3200 enable_row = 0 }
+    macrocell output22 : combinational { pin = 22 polarity_fuse = 3201 enable_row = 8 }
+    macrocell output21 : combinational { pin = 21 polarity_fuse = 3202 enable_row = 23 }
+    macrocell output20 : combinational { pin = 20 polarity_fuse = 3203 enable_row = 24 }
+    macrocell output19 : combinational { pin = 19 polarity_fuse = 3204 enable_row = 39 }
+    macrocell output18 : combinational { pin = 18 polarity_fuse = 3205 enable_row = 40 }
+    macrocell output17 : combinational { pin = 17 polarity_fuse = 3206 enable_row = 55 }
+    macrocell output16 : combinational { pin = 16 polarity_fuse = 3207 enable_row = 56 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 3208 enable_row = 71 }
+    macrocell output14 : combinational { pin = 14 polarity_fuse = 3209 enable_row = 79 }
+}
+
+device P20S10LCC : P20S10 {
+    mnemonic = p20s10lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20S10MLCC : P20S10 {
+    mnemonic = p20s10mlcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+    }
+}
+
+device P20RS4 : SHARED_PAL {
+    mnemonic = p20rs4
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 3330
+    routing = exclusive
+    power_up = low
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 80
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 1, 7)
+        outputs = [23]
+    }
+    bank sum1 {
+        products = rows(logic, 9, 14)
+        outputs = [22, 21]
+        routing { first_fuse = 3210 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum3 {
+        products = rows(logic, 24, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 3238 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum5 {
+        products = rows(logic, 40, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 3270 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum7 {
+        products = rows(logic, 57, 14)
+        outputs = [16, 15]
+        routing { first_fuse = 3302 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum9 {
+        products = rows(logic, 72, 7)
+        outputs = [14]
+    }
+    macrocell output23 : combinational { pin = 23 polarity_fuse = 3200 enable_row = 0 }
+    macrocell output22 : combinational { pin = 22 polarity_fuse = 3201 enable_row = 8 }
+    macrocell output21 : combinational { pin = 21 polarity_fuse = 3202 enable_row = 23 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 3203 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 3204 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 3205 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 3206 }
+    macrocell output16 : combinational { pin = 16 polarity_fuse = 3207 enable_row = 56 }
+    macrocell output15 : combinational { pin = 15 polarity_fuse = 3208 enable_row = 71 }
+    macrocell output14 : combinational { pin = 14 polarity_fuse = 3209 enable_row = 79 }
+}
+
+device P20RS4LCC : P20RS4 {
+    mnemonic = p20rs4lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RS4MLCC : P20RS4 {
+    mnemonic = p20rs4mlcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+    }
+    # Preserve the catalog length beyond the 3330 assigned fuse positions.
+    fuses = 3338
+    unused { first_fuse = 3330 count = 8 value = 0 }
+}
+
+device P20RS8 : SHARED_PAL {
+    mnemonic = p20rs8
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 3338
+    routing = exclusive
+    power_up = low
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 80
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 1, 7)
+        outputs = [23]
+    }
+    bank sum1 {
+        products = rows(logic, 8, 16)
+        outputs = [22, 21]
+        routing { first_fuse = 3210 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum3 {
+        products = rows(logic, 24, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 3242 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum5 {
+        products = rows(logic, 40, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 3274 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum7 {
+        products = rows(logic, 56, 16)
+        outputs = [16, 15]
+        routing { first_fuse = 3306 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum9 {
+        products = rows(logic, 72, 7)
+        outputs = [14]
+    }
+    macrocell output23 : combinational { pin = 23 polarity_fuse = 3200 enable_row = 0 }
+    macrocell output22 : registered { pin = 22 polarity_fuse = 3201 }
+    macrocell output21 : registered { pin = 21 polarity_fuse = 3202 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 3203 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 3204 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 3205 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 3206 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 3207 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 3208 }
+    macrocell output14 : combinational { pin = 14 polarity_fuse = 3209 enable_row = 79 }
+}
+
+device P20RS8LCC : P20RS8 {
+    mnemonic = p20rs8lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RS8MLCC : P20RS8 {
+    mnemonic = p20rs8mlcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+    }
+}
+
+device P20RS10 : SHARED_PAL {
+    mnemonic = p20rs10
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 3338
+    routing = exclusive
+    power_up = low
+    clock_pin = 1
+    enable_pin = 13
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 80
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns { sources = [2, 23, 3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15, 11, 14] }
+    bank sum0 {
+        products = rows(logic, 0, 8)
+        outputs = [23]
+    }
+    bank sum1 {
+        products = rows(logic, 8, 16)
+        outputs = [22, 21]
+        routing { first_fuse = 3210 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum3 {
+        products = rows(logic, 24, 16)
+        outputs = [20, 19]
+        routing { first_fuse = 3242 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum5 {
+        products = rows(logic, 40, 16)
+        outputs = [18, 17]
+        routing { first_fuse = 3274 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum7 {
+        products = rows(logic, 56, 16)
+        outputs = [16, 15]
+        routing { first_fuse = 3306 selection = device.routing connected = 0 disconnected = 1 }
+    }
+    bank sum9 {
+        products = rows(logic, 72, 8)
+        outputs = [14]
+    }
+    macrocell output23 : registered { pin = 23 polarity_fuse = 3200 }
+    macrocell output22 : registered { pin = 22 polarity_fuse = 3201 }
+    macrocell output21 : registered { pin = 21 polarity_fuse = 3202 }
+    macrocell output20 : registered { pin = 20 polarity_fuse = 3203 }
+    macrocell output19 : registered { pin = 19 polarity_fuse = 3204 }
+    macrocell output18 : registered { pin = 18 polarity_fuse = 3205 }
+    macrocell output17 : registered { pin = 17 polarity_fuse = 3206 }
+    macrocell output16 : registered { pin = 16 polarity_fuse = 3207 }
+    macrocell output15 : registered { pin = 15 polarity_fuse = 3208 }
+    macrocell output14 : registered { pin = 14 polarity_fuse = 3209 }
+}
+
+device P20RS10LCC : P20RS10 {
+    mnemonic = p20rs10lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device P20RS10MLCC : P20RS10 {
+    mnemonic = p20rs10mlcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+    }
+}

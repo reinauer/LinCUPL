@@ -64,6 +64,17 @@
       "devices": ["p10p8", "p12p6", "p14p4", "p16p2"]
     },
     {
+      "file": "families/pal_shared.dev",
+      "devices": [
+        "p16sp8", "p16rsp4", "p16rsp6", "p16rsp8",
+        "p20sp8", "p20sp8lcc", "p20rsp4", "p20rsp4lcc",
+        "p20rsp6", "p20rsp6lcc", "p20rsp8", "p20rsp8lcc",
+        "p20s10", "p20s10lcc", "p20s10mlcc", "p20rs4",
+        "p20rs4lcc", "p20rs4mlcc", "p20rs8", "p20rs8lcc",
+        "p20rs8mlcc", "p20rs10", "p20rs10lcc", "p20rs10mlcc"
+      ]
+    },
+    {
       "file": "families/pal_simple.dev",
       "devices": ["p10l8", "p10h8", "p12l6", "p12h6",
                   "p14l4", "p14h4", "p16l2", "p16h2"]

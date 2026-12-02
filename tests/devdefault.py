@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog
+from devlang.pal_shared import MNEMONICS as SHARED_PAL
 from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
@@ -41,6 +42,7 @@ FAMILIES = {
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
     'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
+    'pal_shared': set(SHARED_PAL),
     **NAMES,
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
@@ -84,6 +86,9 @@ def check_metadata(actual, model, original, name=None):
             key = (2, 22, 0)
         assert key not in widths or widths[key] == row[26]
         widths[key] = row[26]
+    for before, after in catalog.shared_pal_guard_identities(old, b):
+        if after not in widths:
+            widths[after] = widths[before]
     for row, modeled in zip(a[7], b[7]):
         assert row[26] == widths[identity(row)]
         row[26] = modeled[26]
@@ -98,6 +103,8 @@ def main():
     expected = {entry['name']: entry for entry in old}
     assert len(actual) == len(old) == 660
     assert [(e['name'], e['flags']) for e in actual] == [(e['name'], e['flags']) for e in old]
+    shared_models = {h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/pal_shared.dev').read_text()))}
     v8_models = descriptions()
     v8_models.update(vp8_descriptions())
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
@@ -120,7 +127,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 174
+    assert len(models) == 198
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -316,6 +323,17 @@ def main():
                     if registered:
                         body += f'pin {physical(h["clock"].source)}=clk; pin {physical(h["enable"])}=oe; q.d=a;'
                         vectors = 'ORDER:clk,a,oe,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
+                    else:
+                        body += 'q=a;'
+                        vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in shared_models:
+                    h = shared_models[device]
+                    p = h['package'].number
+                    c = next(iter(h['cells'].values()))
+                    body = f'Name test; Device {device}; pin {p(2)}=a; pin {p(c["pin"])}=q; '
+                    if c['registered']:
+                        body += f'pin {p(h["clock"])}=clk; pin {p(h["enable"])}=disable; q.d=a;'
+                        vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                     else:
                         body += 'q=a;'
                         vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
