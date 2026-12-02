@@ -37,8 +37,16 @@ gates, flip-flops, latches and tristate buffers. <tt>-lib cells.lib</tt>
 adds primitive definitions in the fitter's GATE/PGATE format. Unknown cells,
 unresolved connections and combinational loops are errors.</p>
 <p>The EDIF path produces fitted equations and JEDEC files, without a CUPL
-absolute file. Functional simulation through <tt>csim</tt> still requires
-the compiled CUPL design; ATF150x fuse-map simulation is not available.</p>
+absolute file. Use <tt>csim -f</tt> to simulate an ATF150x AS or BE JEDEC map
+directly. A matching <tt>.si</tt> file supplies the vectors; name physical
+pins with <tt>P</tt> followed by the package pin number when no CUPL source
+is present:</p>
+<pre class="shell">csim -fl design</pre>
+<p>This reads <tt>design.jed</tt> and <tt>design.si</tt>, checks the vectors
+and writes a listing. It does not require <tt>design.abs</tt>.
+<tt>jedcompare</tt> can prove combinational equivalence between supported
+JEDEC maps; use <tt>--sequential</tt> for bounded exploration of registered
+or latched designs. These checks validate logic behavior, not timing.</p>
 
 <h2 id="eqn">Boolean equation input</h2>
 <p>Select <tt>-ifmt EQN</tt> for combinational equations. Declare inputs
