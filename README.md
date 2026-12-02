@@ -259,6 +259,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Their encoding remains unverified; the compiler does not emit a
   signature and the simulator excludes them from logic. Programming and timing
   are not simulated.
+- PAL20G10 (`p20g10`, `p20g10lcc`, `p20g10slcc`, `p20g10mlcc`)
+  maps use 3990 fuses. Specify the device name to select its package.
+  All eight combinations of output polarity, register bypass and
+  pin/product-term output enable are decoded. Registered outputs feed
+  back Q-bar and start with raw Q low; combinational outputs feed back
+  the physical pin. Sequential comparison supports raw-Q preloads.
 - PLC16V8 (`f16v8`, `f16v8d`, `f16v8s`) and PLC20V8 (`f20v8`,
   `f20v8d`, `f20v8s`) maps use 2617 and 3193 fuses. All four cell modes,
   output polarity, Q-bar feedback, term/global enables and power-up reset

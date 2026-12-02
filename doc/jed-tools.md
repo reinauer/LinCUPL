@@ -197,6 +197,13 @@ Current proof scope:
 - Binary external inputs and logical output levels, including high
   impedance. Timing, hazards, programming/security settings and analog
   behavior are outside the comparison.
+- PAL20G10 maps with 3990 fuses through `p20g10`, `p20g10lcc`,
+  `p20g10slcc` and `p20g10mlcc`. Specify the package name explicitly.
+  All eight macrocell modes include selectable polarity, registered or
+  combinational output, and pin or product-term OE. Register feedback
+  uses Q-bar independently of output polarity and OE; combinational
+  feedback observes the physical pin. Power-up clears raw Q, and
+  sequential proofs accept independent raw-Q preloads.
 - PLC16V8 and PLC20V8 maps through the `f16v8`/`f20v8` names and their
   `d`/`s` compiler views. All four macrocell modes are decoded, including
   input-only and fixed-output cells. Registers reset raw Q low and feed
@@ -316,6 +323,16 @@ The compiler retains the catalog's disabled signature metadata.
 equivalence ignore them. This is not validation of a device programming
 algorithm or signature encoding.
 
+PAL20G10 behavior follows the PLDC20G10 macrocell diagrams, configuration
+and package tables in the [Cypress 1994 Programmable Logic Data Book,
+pages 2-39 through 2-45](https://bitsavers.trailing-edge.com/components/cypress/_dataBooks/1994_Cypress_Programmable_Logic_Data_Book.pdf).
+The decoder uses the catalog's 44-column, 90-row array and 30 selector
+fuses. It constructs a private cell view for all eight hardware modes,
+including register/product-term OE and combinational/pin OE combinations
+that the compiler does not normally emit. The DIP, JEDEC PLCC, standard
+PLCC and LCC mappings have independent raw-map tests. Programming,
+security and timing are outside the logical model.
+
 ### Sequential equivalence
 
 ```sh
@@ -324,8 +341,8 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
-PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, M16V8, PAL19, PAL20RP,
-PAL20RA10, GAL20RA10, PAL24,
+PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL20G10, M16V8,
+PAL19, PAL20RP, PAL20RA10, GAL20RA10, PAL24,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
