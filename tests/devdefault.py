@@ -18,6 +18,7 @@ from devlang import model, syntax
 from devlang.syntax import Error
 from defects import fuses
 from devatv5000 import check_atv5000_records
+from devpal20l10_ground import check_pal20l10_ground_records
 from csim_rsp8_connections import check_rsp8_records
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
 from csim_pal20g10_connections import check_g10_clock_records, G10_PACKAGES
@@ -91,6 +92,8 @@ def main():
         name = entry['name']
         if name in models:
             check_metadata(entry['image'], models[name], expected[name]['image'])
+        elif name == 'p20l10mlcc':
+            check_pal20l10_ground_records(entry['image'], expected[name]['image'])
         elif name == 'v5000':
             check_atv5000_records(entry['image'], expected[name]['image'])
         elif name in ('p20rsp8', 'p20rsp8lcc'):

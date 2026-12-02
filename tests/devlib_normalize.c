@@ -126,6 +126,45 @@ static int check_mlcc_ground(void)
     return 0;
 }
 
+static int check_pal20l10_mlcc_ground(void)
+{
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 4, 16, 412);
+    input[262] = 14; input[263] = 28;
+    wr16(input + 268, 28); wr32(input + 281, 1600);
+    wr16(input + 414, 14); input[417] = 2;
+    wr16(input + 430, 28); input[433] = 3;
+    wr16(input + 446, 14); input[451] = 36; input[452] = 37;
+    wr16(input + 462, 16); input[467] = 38; input[468] = 39;
+    memcpy(expected, input, sizeof(input));
+    expected[262] = 15; wr16(expected + 414, 15);
+    CHECK(read_image(input, sizeof(input), "p20l10mlcc", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(expected, sizeof(input), "P20L10MLCC", 0, fixed) == 0);
+    CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20l10mlcc", 1, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    CHECK(read_image(input, sizeof(input), "p20l10lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    memset(fixed, 0xa5, sizeof(fixed));
+    CHECK(read_image(input, 475, "p20l10mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, 475) == 0);
+    for (unsigned i = 475; i < sizeof(fixed); i++) CHECK(fixed[i] == 0xa5);
+    const unsigned offsets[] = {262, 263, 268, 277, 281, 414, 417, 430, 451, 468};
+    for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+        input[offsets[i]] ^= 1;
+        CHECK(read_image(input, sizeof(input), "p20l10mlcc", 0, fixed) == 0);
+        CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+        input[offsets[i]] ^= 1;
+    }
+    section(input, 6, 5, 16, 412);
+    wr16(input + 478, 27); input[481] = 3;
+    CHECK(read_image(input, sizeof(input), "p20l10mlcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_pal20l2_mlcc_output(void)
 {
     uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
@@ -938,6 +977,7 @@ int main(void)
     CHECK(check_pal20g10_clock_connections() == 0);
     CHECK(check_pal19_input_connection() == 0);
     CHECK(check_mlcc_ground() == 0);
+    CHECK(check_pal20l10_mlcc_ground() == 0);
     CHECK(check_pal20ra10_startup() == 0);
     CHECK(check_pal20rp_startup() == 0);
     CHECK(check_pal20rp_lcc_feedback() == 0);

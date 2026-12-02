@@ -718,6 +718,39 @@ static void correct_pal24_power_pins(uint8_t *image, size_t size)
     }
 }
 
+/* PAL20L10 MLCC also duplicates its ground record on array input 14. */
+static void correct_pal20l10_mlcc_ground(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[2] != 14 || h[3] != 28 || rd16(h + 8) != 28 ||
+        h[17] != 0 || rd32(h + 21) != 1600)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &count), *ground = NULL;
+    int grounds = 0, supplies = 0, supply28 = 0, input14 = 0, input16 = 0, pin15 = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (p[5] == 2) {
+            grounds++;
+            if (rd16(p + 2) == 14) ground = p;
+        }
+        if (p[5] == 3) {
+            supplies++;
+            if (rd16(p + 2) == 28) supply28++;
+        }
+        if (rd16(p + 2) == 15) pin15++;
+        if (p[4] == 0 && p[5] == 0) {
+            if (rd16(p + 2) == 14 && p[7] == 36 && p[8] == 37) input14++;
+            if (rd16(p + 2) == 16 && p[7] == 38 && p[8] == 39) input16++;
+        }
+    }
+    if (grounds == 1 && ground && supplies == 1 && supply28 == 1 &&
+        input14 == 1 && input16 == 1 && !pin15) {
+        h[2] = 15;
+        wr16(ground + 2, 15);
+    }
+}
+
 /* The older LCC pinout puts ground on 15; 14 remains an array input. */
 static void correct_mlcc_ground(uint8_t *image, size_t size, const char *name)
 {
@@ -755,6 +788,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
     correct_mlcc_ground(image, got, name);
+    if (strcasecmp(name, "p20l10mlcc") == 0)
+        correct_pal20l10_mlcc_ground(image, got);
     if (strcasecmp(name, "p20l2mlcc") == 0)
         correct_pal20l2_mlcc_output(image, got);
     if (strcasecmp(name, "p24l10") == 0 || strcasecmp(name, "p24r10") == 0)
