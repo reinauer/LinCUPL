@@ -183,7 +183,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_fixed`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_fixed`, `pal24`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -204,6 +204,10 @@ reference ground and supply pins. Package variants inherit the silicon.
 An always-driven cell uses `sum = rows(logic, first_row, terms)` with
 `enable = always`. No output-enable resource is allocated. Product counts
 may differ between outputs; the rows must still cover the complete array.
+The `pal24` profile uses the same syntax with 80 rows, 48 columns and ten
+cells. Its registers declare `power_up = low`; the other fixed PAL profile
+uses `unknown`. The compiler retains each profile's resource conventions
+while sharing physical validation, package mapping and plot generation.
 A combinational cell assigns `sum = rows(logic, first_row + 1, 7)` and
 `output_enable = product(logic, first_row)`. Its output uses `source = sum`
 and `enable = output_enable`. Feedback is either `source = none` or

@@ -665,3 +665,169 @@ device PAL20L10_MLCC : PAL20L10 {
         supply = []
     }
 }
+
+family PAL24_ARRAY : FIXED_PAL {
+    architecture = pal24
+    package = DIP28
+    pins = 28
+    reference_pins = 28
+    fuses = 3840
+    outputs = [16, 17, 18, 19, 20, 22, 23, 24, 25, 26]
+    power { ground = 21 supply = 7 }
+    array logic {
+        rows = 80
+        columns = 48
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, feedback_column]
+        product_terms { sum = rows(logic, first_row, 8) }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output { pin = pin source = state.q polarity = device.output_polarity enable = device.global_enable }
+        feedback {
+            source = inverted(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+}
+
+device PAL24L10 : PAL24_ARRAY {
+    mnemonic = p24l10
+    inputs = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 27, 28]
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 28 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 27 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 1 { high = 10 low = 11 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 8 { high = 20 low = 21 }
+        pin 9 { high = 24 low = 25 }
+        pin 10 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+        pin 12 { high = 36 low = 37 }
+        pin 13 { high = 40 low = 41 }
+        pin 14 { high = 44 low = 45 }
+        pin 15 { high = 46 low = 47 }
+    }
+    macrocell output26 : dedicated_output { pin = 26 first_row = 0 }
+    macrocell output25 : combinational { pin = 25 first_row = 8 feedback_column = 14 }
+    macrocell output24 : combinational { pin = 24 first_row = 16 feedback_column = 18 }
+    macrocell output23 : combinational { pin = 23 first_row = 24 feedback_column = 22 }
+    macrocell output22 : combinational { pin = 22 first_row = 32 feedback_column = 26 }
+    macrocell output20 : combinational { pin = 20 first_row = 40 feedback_column = 30 }
+    macrocell output19 : combinational { pin = 19 first_row = 48 feedback_column = 34 }
+    macrocell output18 : combinational { pin = 18 first_row = 56 feedback_column = 38 }
+    macrocell output17 : combinational { pin = 17 first_row = 64 feedback_column = 42 }
+    macrocell output16 : dedicated_output { pin = 16 first_row = 72 }
+}
+
+device PAL24R4 : PAL24_ARRAY {
+    mnemonic = p24r4
+    inputs = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 27, 28]
+    global_clock = pin(1)
+    global_enable = inverted(pin(15))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 28 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 27 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 8 { high = 20 low = 21 }
+        pin 9 { high = 24 low = 25 }
+        pin 10 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+        pin 12 { high = 36 low = 37 }
+        pin 13 { high = 40 low = 41 }
+        pin 14 { high = 44 low = 45 }
+    }
+    macrocell output26 : combinational { pin = 26 first_row = 0 feedback_column = 10 }
+    macrocell output25 : combinational { pin = 25 first_row = 8 feedback_column = 14 }
+    macrocell output24 : combinational { pin = 24 first_row = 16 feedback_column = 18 }
+    macrocell output23 : registered { pin = 23 first_row = 24 feedback_column = 22 }
+    macrocell output22 : registered { pin = 22 first_row = 32 feedback_column = 26 }
+    macrocell output20 : registered { pin = 20 first_row = 40 feedback_column = 30 }
+    macrocell output19 : registered { pin = 19 first_row = 48 feedback_column = 34 }
+    macrocell output18 : combinational { pin = 18 first_row = 56 feedback_column = 38 }
+    macrocell output17 : combinational { pin = 17 first_row = 64 feedback_column = 42 }
+    macrocell output16 : combinational { pin = 16 first_row = 72 feedback_column = 46 }
+}
+
+device PAL24R8 : PAL24_ARRAY {
+    mnemonic = p24r8
+    inputs = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 27, 28]
+    global_clock = pin(1)
+    global_enable = inverted(pin(15))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 28 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 27 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 8 { high = 20 low = 21 }
+        pin 9 { high = 24 low = 25 }
+        pin 10 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+        pin 12 { high = 36 low = 37 }
+        pin 13 { high = 40 low = 41 }
+        pin 14 { high = 44 low = 45 }
+    }
+    macrocell output26 : combinational { pin = 26 first_row = 0 feedback_column = 10 }
+    macrocell output25 : registered { pin = 25 first_row = 8 feedback_column = 14 }
+    macrocell output24 : registered { pin = 24 first_row = 16 feedback_column = 18 }
+    macrocell output23 : registered { pin = 23 first_row = 24 feedback_column = 22 }
+    macrocell output22 : registered { pin = 22 first_row = 32 feedback_column = 26 }
+    macrocell output20 : registered { pin = 20 first_row = 40 feedback_column = 30 }
+    macrocell output19 : registered { pin = 19 first_row = 48 feedback_column = 34 }
+    macrocell output18 : registered { pin = 18 first_row = 56 feedback_column = 38 }
+    macrocell output17 : registered { pin = 17 first_row = 64 feedback_column = 42 }
+    macrocell output16 : combinational { pin = 16 first_row = 72 feedback_column = 46 }
+}
+
+device PAL24R10 : PAL24_ARRAY {
+    mnemonic = p24r10
+    inputs = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 27, 28]
+    global_clock = pin(1)
+    global_enable = inverted(pin(15))
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 28 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 27 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 8 { high = 20 low = 21 }
+        pin 9 { high = 24 low = 25 }
+        pin 10 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+        pin 12 { high = 36 low = 37 }
+        pin 13 { high = 40 low = 41 }
+        pin 14 { high = 44 low = 45 }
+    }
+    macrocell output26 : registered { pin = 26 first_row = 0 feedback_column = 10 }
+    macrocell output25 : registered { pin = 25 first_row = 8 feedback_column = 14 }
+    macrocell output24 : registered { pin = 24 first_row = 16 feedback_column = 18 }
+    macrocell output23 : registered { pin = 23 first_row = 24 feedback_column = 22 }
+    macrocell output22 : registered { pin = 22 first_row = 32 feedback_column = 26 }
+    macrocell output20 : registered { pin = 20 first_row = 40 feedback_column = 30 }
+    macrocell output19 : registered { pin = 19 first_row = 48 feedback_column = 34 }
+    macrocell output18 : registered { pin = 18 first_row = 56 feedback_column = 38 }
+    macrocell output17 : registered { pin = 17 first_row = 64 feedback_column = 42 }
+    macrocell output16 : registered { pin = 16 first_row = 72 feedback_column = 46 }
+}

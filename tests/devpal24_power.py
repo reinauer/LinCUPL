@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog
+from devpal_fixed import audit as audit_fixed_pal
 
 PAL24_POWER = ('p24l10', 'p24r10')
 
@@ -86,7 +87,8 @@ def main():
                 vectors[-1] = vectors[-1][:-1] + 'H'
                 (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
                 assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
-            assert loaded[0] == loaded[1], name
+            original = next(e['image'] for e in entries if e['name'] == name)
+            audit_fixed_pal(loaded[1], original, name)
             # Compare only programming data; timestamps/header names vary.
             assert re.findall(rb'L\d+\s+[01\s]+\*', maps[0]) == re.findall(rb'L\d+\s+[01\s]+\*', maps[1])
     print(f'PASS: {checks} PAL24 power-pin checks')
