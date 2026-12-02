@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog
 from defects import fuses
+from devpal_fixed import audit as audit_fixed_pal
 
 
 def check_pal20l10_ground_records(actual, original):
@@ -37,7 +38,7 @@ def main():
         archive.write_bytes(devcompile.compile_directory(ROOT / 'devices', ['p20l10mlcc'], hardware=False))
         original = catalog.entries(archive.read_bytes())[0]['image']
         expected = next(e['image'] for e in catalog.entries(library.read_bytes()) if e['name'] == 'p20l10mlcc')
-        check_pal20l10_ground_records(expected, original)
+        audit_fixed_pal(expected, original, 'p20l10mlcc')
 
         def run(tool, args, expected_status=0):
             nonlocal checks
@@ -54,7 +55,10 @@ def main():
         for source in (archive, library):
             loaded = work / 'loaded.image'
             run('devlib_read_test', [source, 'p20l10mlcc', loaded])
-            assert loaded.read_bytes() == expected
+            if source == archive:
+                check_pal20l10_ground_records(loaded.read_bytes(), original)
+            else:
+                assert loaded.read_bytes() == expected
             for inverse in (0, 1):
                 body = 'Name test;Device p20l10mlcc;pin 14=a;\n' + ''.join(
                     f'pin {pin}=!q{i};q{i}={"!" if inverse else ""}a;\n' for i, pin in enumerate(outputs))

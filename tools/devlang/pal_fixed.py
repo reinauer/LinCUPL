@@ -20,7 +20,9 @@ def compile_model(device):
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'reference_pins',
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
               'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map'))
-    expect(d, dict(architecture='pal_fixed', default_fuse=0))
+    architecture = atom(d.fields['architecture'])
+    require(architecture in ('pal_fixed', 'pal24'), 'unsupported fixed PAL architecture')
+    expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
     npins = integer(d.fields['reference_pins'], 1, 255, 'reference package pins')
@@ -101,7 +103,7 @@ def compile_model(device):
             state = cell.one('register', 'state')
             shape(state, ('data', 'clock', 'edge', 'type', 'power_up'))
             expect(state, dict(data='sum', clock='device.global_clock', edge='rising',
-                               type='d', power_up='unknown'))
+                               type='d', power_up='low' if architecture == 'pal24' else 'unknown'))
             expect(output, dict(source='state.q', enable='device.global_enable'))
             oe = None
         elif always:
@@ -135,10 +137,10 @@ def compile_model(device):
     require(bool(clock) == any(c['registered'] for c in cells), 'unused register controls')
     owners.complete()
     cells.sort(key=lambda c: c['products'].first_row)
-    return dict(name=device.name, architecture='pal_fixed', mnemonic=mnemonic, variants={mnemonic: ()},
+    return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
-                polarity=polarity, fuse_owners=owners.owners)
+                polarity=polarity, power_up=int(architecture == 'pal24'), fuse_owners=owners.owners)
 
 
 def sections(model, options):
@@ -170,7 +172,10 @@ def sections(model, options):
         result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
     polarity = dl.NEGATIVE if model['polarity'] == 'active_low' else dl.POSITIVE
     arrays = {}
-    next_array = 1
+    pal24 = model['architecture'] == 'pal24'
+    # PAL24L10 uses array zero; retain the resource identities so archival
+    # compatibility fields transfer without renumbering or inference.
+    next_array = 0 if pal24 and not registered else 1
     def product(pin, terms, kind):
         nonlocal next_array
         number = next_array
@@ -183,9 +188,10 @@ def sections(model, options):
         pin, terms = c['pin'], c['products']
         if c['registered']:
             number = product(pin, terms, polarity)
-            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
+            if not pal24:
+                result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
-                             extension=dl.D, kind=polarity, active=1)))
+                             extension=dl.D, kind=polarity, has_default=int(pal24), active=1)))
             arrays[pin] = (number,)
         elif c['enable'] is None:
             number = product(pin, terms, polarity)
@@ -203,20 +209,26 @@ def sections(model, options):
     def link(pin, line, group, extension=0, **values):
         result[10].append(dl.record(13, dl.LINK_FIELDS, dict(pin=physical(pin), line=line,
                           group=group, extension=extension, **values)))
-    first_group = 0 if registered else 1
+    def register_links(first_group):
+        for group, pin, extension in [(first_group, model['clock'].source, dl.CK),
+                                      (first_group + 1, model['enable'], dl.OE_TERM)]:
+            link(pin, lines[physical(pin)], group, extension, member=1, source_pin=1,
+                 compiler_link=int(pal24))
+            for c in registered:
+                link(c['pin'], arrays[c['pin']][0], group, dl.D, compiler_link=int(pal24))
+    if pal24 and registered:
+        register_links(1)
+    first_group = (3 if pal24 else 0) if registered else 1
     for group, c in enumerate(combinational, first_group):
         number, oe = arrays[c['pin']]
-        if registered:
+        enable_first = bool(registered) != pal24
+        if enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
         link(c['pin'], number, group, compiler_link=1)
-        if not registered:
+        if not enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
-    if registered:
-        for group, pin, extension in [(len(combinational), model['clock'].source, dl.CK),
-                                      (len(combinational) + 1, model['enable'], dl.OE_TERM)]:
-            link(pin, lines[physical(pin)], group, extension, member=1, source_pin=1)
-            for c in registered:
-                link(c['pin'], arrays[c['pin']][0], group, dl.D)
+    if registered and not pal24:
+        register_links(len(combinational))
     attr = bytearray(152)
     for offset, code, value in [(0, 'H', 1), (2, 'B', physical(model['ground'])),
                                (3, 'B', physical(model['supply'])), (8, 'B', package.pins),
@@ -224,14 +236,17 @@ def sections(model, options):
                                (25, 'H', len(registered)), (27, 'B', len(registered)),
                                (29, 'H', array.rows), (37, 'H', array.rows),
                                (39, 'H', next_array), (41, 'H', len(lines) + 1),
-                               (43, 'B', 1), (44, 'H', len(combinational))]:
+                               (43, 'B', 1), (44, 'H', len(combinational)),
+                               (49, 'B', model['power_up'])]:
         struct.pack_into('<' + code, attr, offset, value)
     if registered:
         for offset in (51, 53, 54, 56):
             attr[offset] = dl.D
     result[3] = [bytes(attr)]
-    result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in
-                 ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])]
+    extensions = ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])
+    if pal24:
+        extensions.reverse()
+    result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in extensions]
     plotted = dict(model, cells=[dict(pin=physical(c['pin']), products=array.product(
         c['enable'].first_row if c['enable'] else c['products'].first_row,
         c['products'].count + (1 if c['enable'] else 0))) for c in cells])

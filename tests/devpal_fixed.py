@@ -16,6 +16,7 @@ from devlang import binary, catalog, model, syntax
 from devlang.compare import canonical, u16
 from csim_fixed_pal import geometry, DIP24_TO_LCC, DIP24_TO_MLCC
 from csim_pal_wide import PARTS as WIDE_PARTS
+from csim_pal24 import geometry as pal24_geometry
 from defects import fuses
 
 FIXED_NAMES = {f'p{size}{mode}{suffix}' for size in (16, 20) for mode in ('l8', 'r4', 'r6', 'r8')
@@ -23,10 +24,15 @@ FIXED_NAMES = {f'p{size}{mode}{suffix}' for size in (16, 20) for mode in ('l8', 
 
 
 WIDE_NAMES = {part + suffix for part in WIDE_PARTS for suffix in ('', 'lcc', 'mlcc')}
-NAMES = FIXED_NAMES | WIDE_NAMES
+PAL24_NAMES = {'p24l10', 'p24r4', 'p24r8', 'p24r10'}
+NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES
 
 
 def hardware_geometry(name):
+    if name in PAL24_NAMES:
+        registers = int(name[4:]) if name.startswith('p24r') else 0
+        columns, outputs, clock, enable, pins, registered = pal24_geometry(registers)
+        return columns, outputs, clock, enable, pins, registered, [8] * 10, set(range(10)) - registered
     if name in WIDE_NAMES:
         base = next(part for part in WIDE_PARTS if name.startswith(part))
         suffix = name[len(base):]
@@ -117,7 +123,43 @@ def audit_wide(actual, original, name):
     assert a == b, (name, 'unreviewed wide PAL record difference')
 
 
+def audit_pal24(actual, original, name):
+    a, _ = canonical(actual, repairs=False, family='pal_fixed')
+    b, _ = canonical(original, repairs=False, family='pal_fixed')
+    assert u16(b[3][0], 0) == (2 if name in ('p24l10', 'p24r10') else 1)
+    struct.pack_into('<H', b[3][0], 0, 1)
+    assert u16(b[3][0], 37) == 70
+    struct.pack_into('<H', b[3][0], 37, 80)
+    if name in ('p24l10', 'p24r10'):
+        assert b[3][0][2:4] == bytes((7, 21))
+        b[3][0][2:4] = bytes((21, 7))
+        for kind, old_pin, pin in ((binary.GROUND, 7, 21), (binary.SUPPLY, 21, 7)):
+            records = [r for r in b[6] if r[5] == kind]
+            assert len(records) == 1 and u16(records[0], 2) == old_pin
+            struct.pack_into('<H', records[0], 2, pin)
+    if name in ('p24r4', 'p24r8'):
+        # The two capacities were interchanged in these interface records.
+        slots = 17 if name == 'p24r4' else 13
+        assert (u16(b[3][0], 39), u16(b[3][0], 41)) == (29, slots)
+        struct.pack_into('<HH', b[3][0], 39, slots, 29)
+    b[6].sort(key=lambda r: u16(r, 2))
+    for line, row in enumerate(b[6], 1):
+        struct.pack_into('<H', row, 0, line)
+    lines = {u16(r, 2): u16(r, 0) for r in b[6]}
+    for row in b[10]:
+        if row[10]:
+            assert row[9] == row[11] == 1 and u16(row, 5) in (binary.CK, binary.OE_TERM)
+            struct.pack_into('<H', row, 0, lines[u16(row, 2)])
+    if name == 'p24r8':
+        assert len(b[10]) == 23 and b[10][-1] == bytes(13)
+        b[10].pop()  # No endpoints or group are attached to this spare slot.
+    a[8] = b[8] = []
+    assert a == b, (name, 'unreviewed PAL24 record difference')
+
+
 def audit(actual, original, name):
+    if name in PAL24_NAMES:
+        return audit_pal24(actual, original, name)
     return audit_wide(actual, original, name) if name in WIDE_NAMES else audit_fixed(actual, original, name)
 
 
