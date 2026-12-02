@@ -27,6 +27,7 @@ from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBA
 from csim_pal20rp8_input import check_pal20rp8_input_records
 from csim_pal20l2_package import check_pal20l2_records
 from devpal24_power import check_pal24_power_records, PAL24_POWER
+from gal20vp8_pins import check_vp8_pins, VP8_PLCC
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from devv8 import NAMES, descriptions
 
@@ -102,6 +103,8 @@ def main():
             check_g10_clock_records(entry['image'], expected[name]['image'], name)
         elif name in PAL19_LCC:
             check_pal19_records(entry['image'], expected[name]['image'], name)
+        elif name in VP8_PLCC:
+            check_vp8_pins(entry['image'], expected[name]['image'], name)
         elif name in PAL_RA10:
             check_ra10_startup(entry['image'], expected[name]['image'], name)
         elif name in PAL20RP_REPAIRED:

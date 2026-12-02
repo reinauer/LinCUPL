@@ -595,6 +595,40 @@ static void correct_pal19_input_connection(uint8_t *image, size_t size)
     }
 }
 
+/* The archived VP8 PLCC numbering starts one side before the package
+ * mark. Correct every physical endpoint by seven pin positions. */
+static unsigned vp8_plcc_pin(unsigned pin)
+{
+    return pin >= 1 && pin <= 28 ? (pin + 6) % 28 + 1 : pin;
+}
+
+static void correct_vp8_plcc_pins(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[8] != 28 || h[17] != 0 || rd32(h + 21) != 2714 ||
+        h[2] != 14 || h[3] != 28)
+        return;
+    h[2] = 21;
+    h[3] = 7;
+    const unsigned sections[] = { 6, 7, 10 };
+    const unsigned widths[] = { 16, 39, 13 };
+    for (unsigned section = 0; section < 3; section++) {
+        uint8_t *rows = image_records(image, size, sections[section], widths[section], &count);
+        for (unsigned i = 0; i < count; i++) {
+            uint8_t *r = rows + widths[section] * i;
+            wr16(r + 2, (uint16_t)vp8_plcc_pin(rd16(r + 2)));
+        }
+    }
+    uint8_t *rows = image_records(image, size, 8, 27, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 27 * i;
+        /* SET of the pin-label counter; fuse addresses are unchanged. */
+        if (r[9] == 14 && rd32(r + 11) == 2)
+            wr32(r + 15, vp8_plcc_pin(rd32(r + 15)));
+    }
+}
+
 static void correct_pal20ra10_startup(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -738,6 +772,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_atf750_feedback(image, got);
         correct_atf750_alias_columns(image, got);
     }
+    if (strcasecmp(name, "g20vp8lcc") == 0 || strcasecmp(name, "g20vp8malcc") == 0 ||
+        strcasecmp(name, "g20vp8mslcc") == 0 || strcasecmp(name, "g20vp8slcc") == 0)
+        correct_vp8_plcc_pins(image, got);
     if (strcasecmp(name, "g16vp8ms") == 0) {
         correct_vp8_enable_pin(image, got);
     }

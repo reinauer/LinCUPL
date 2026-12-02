@@ -294,6 +294,7 @@ are reported.
 | PLC16V8/PLC20V8 | Register feedback uses Q-bar in the physical pad columns. Remove the extra node inversion in `f16v8d` and the reversed register columns in `f16v8`, `f20v8`, `f20v8d` and `f20v8s`. The reader applies the same repairs to archival libraries. |
 | PAL20RP4/RP8 LCC | Map feedback columns 30/31 to output pin 19, replacing pin 16. PAL20RP8 also maps columns 34/35 to output pin 18, replacing pin 15. The reader applies these bounded pin-number corrections to archival libraries. |
 | Enhanced PAL20RP8 LCC | Map dedicated input columns 20/21 to pin 9 instead of the unconnected pin 8. The reader applies the same bounded pin-number correction to archival libraries. |
+| GAL20VP8 PLCC | Rotate all physical pin endpoints by seven positions to match the package mark: clock 2, output enable 14, ground 21 and supply 7. Correct pin records, nodes, connection endpoints and fuse-plot labels in all four views. The reader applies the same repair to archival entries identified by their old power pins. Fuse coordinates and compatibility bytes are retained. |
 | PAL19 R/T LCC | Connect the first input register or latch to pin 3 instead of pin 2. The reader applies the same single-endpoint correction to archival libraries. |
 | PAL20L2 MLCC | Move the second output and its product array from pin 21 to pin 22; pin 21 remains an input. The reader applies the same bounded correction to archival libraries. |
 | PAL24L10 and PAL24R10 | Correct the swapped power pins: VCC is pin 7 and ground is pin 21. Update both attributes and pin-function records; the reader applies the same correction to archival libraries. |
@@ -342,6 +343,15 @@ The variant tests check that only their option bits differ for equivalent
 designs. The ATF2500C user row retains its initialized-one behavior; it is
 not exposed as the compiler's part-number signature. Undocumented compatibility
 fuses keep explicit defaults without an inferred circuit function.
+
+The GAL20VP8 PLCC package mapping follows the manufacturer's
+[GAL20VP8 data sheet](https://www.latticesemi.com/api/document/download?id=116),
+pages 1, 5, 7 and 9. `gal20vp8_pins` compares every generated record with
+its reviewed archival transformation, checks reader idempotence, and
+compares DIP/PLCC fuse maps for every dedicated input and output across
+all three modes and automatic selection. ABS vectors and incorrect
+expectations check both the installed and archival libraries; fuse plots
+must identify the physical PLCC output pins.
 
 The simple PAL models follow the input and sum connections in the
 [MMI PAL Handbook](https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1981_MMI_PAL_Handbook_2ed.pdf),
