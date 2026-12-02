@@ -514,6 +514,10 @@ if(Python3_EXECUTABLE)
                 "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
     set_tests_properties(devpal_g PROPERTIES TIMEOUT 300)
 
+    add_test(NAME devra10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devra10.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devra10 PROPERTIES TIMEOUT 300)
     add_test(NAME devpal_simple
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_simple.py"
             "$<TARGET_FILE_DIR:csim>")
