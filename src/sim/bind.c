@@ -1968,9 +1968,11 @@ void bind_cells(void)
         }
     }
     g_pin_and_node_resets = (has_node_5_or_7 && has_pin_kind_e);
+    uint32_t buffer_fuses = rd32(dev_header() + 0x15);
+    int has_buffer_control = buffer_fuses == 2226 || buffer_fuses == 2202 ||
+                             buffer_fuses == 2714;
     for (int i = 0; i < g_nsyms; i++) {
-        g_cells[i].buffer_control = rd32(dev_header() + 0x15) == 2226 ?
-                                    find_node_of_type(i, 0x2d) : -1;
+        g_cells[i].buffer_control = has_buffer_control ? find_node_of_type(i, 0x2d) : -1;
     }
     init_all_cells(0);
     init_all_cells(1);

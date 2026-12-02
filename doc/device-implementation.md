@@ -354,6 +354,16 @@ all three modes and automatic selection. ABS vectors and incorrect
 expectations check both the installed and archival libraries; fuse plots
 must identify the physical PLCC output pins.
 
+GAL16VP8 and GAL20VP8 output buffers follow AC2 as specified in the
+[Lattice GAL16VP8](https://www.latticesemi.com/api/document/download?id=109)
+and [GAL20VP8](https://www.latticesemi.com/api/document/download?id=116)
+data sheets, pages 4, 6 and 8. In ABS simulation, `q.tec='b'0` releases a
+high output and `q.tec='b'1` drives it. A released combinational pad reads
+an explicitly supplied external level; register feedback remains available
+with its output disabled. `csim_vp8_buffers` covers both buffer settings,
+both declared pin polarities, every output, all modes and automatic mode
+selection, including compiler fuse values and incorrect-vector rejection.
+
 The simple PAL models follow the input and sum connections in the
 [MMI PAL Handbook](https://bitsavers.trailing-edge.com/components/mmi/_dataBooks/1981_MMI_PAL_Handbook_2ed.pdf),
 logic diagrams on printed pages 2-8 through 2-11. Their sixteen populated
