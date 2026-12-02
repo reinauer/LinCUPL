@@ -52,6 +52,7 @@ FAMILIES = {
     "pal_polarity": {"p10p8", "p12p6", "p14p4", "p16p2"},
     "pal19": PAL19,
     "pal20rp": PAL20RP,
+    'pal_g': {'p18g8', 'p20g10', 'p20g10lcc', 'p20g10slcc', 'p20g10mlcc'},
     'pal_simple': {'p10l8', 'p10h8', 'p12l6', 'p12h6', 'p14l4', 'p14h4', 'p16l2', 'p16h2'},
     'palce16v8hd': {n + s for n in ('g16v8h', 'g16v8hms', 'g16v8hma', 'g16v8hs')
                    for s in ('', 'lcc')},
@@ -121,13 +122,15 @@ def main():
         (ROOT / 'devices/families/pal19.dev').read_text()))})
     fixed_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/pal20rp.dev').read_text()))})
+    g_models = {h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/pal_g.dev').read_text()))}
     models = {}
     for family, names in FAMILIES.items():
         path = ROOT / 'devices/families' / (family + '.dev')
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 198
+    assert len(models) == 203
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -337,6 +340,12 @@ def main():
                     else:
                         body += 'q=a;'
                         vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in g_models:
+                    h = g_models[device]
+                    p = h['package'].number
+                    body = (f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; '
+                            f'pin {p(h["enable_pin"])}=disable; pin {p(h["cells"][0]["pin"])}=q; q.d=a;')
+                    vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                 if device in v8_models:
                     h = v8_models[device]
                     p = h['package'].number

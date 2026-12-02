@@ -574,3 +574,15 @@ pins after hardware resources have been allocated.
 The CV10Z profile also names its automatic-standby selector and 24-bit user
 row. The `cv10_compat` profile preserves the catalog PLCC feedback extension;
 its evidence boundary is documented in `device-implementation.md`.
+### G-series registered product arrays
+
+The `pal_g` architecture supports `generation = g8` and `generation = g10`.
+An `array logic` supplies each macrocell's `enable = rows(...)` and
+`sum = rows(...)` products. Registers declare `type = d`, `data = sum`,
+`clock_pin = 1`, `edge = rising`, `power_up = low` and `update = always`.
+Output declarations name polarity, source and enable fuse positions and each
+choice's bit value; the global enable pin is active low. G8 feedback has an
+independent selector, while G10 uses `source = output_mode`. Register feedback
+is complemented Q before output polarity. Physical packages use `pin_map`
+and `unconnected` lists, with power pins stated in physical package numbering.
+See `devices/families/pal_g.dev` for the two templates and package mappings.

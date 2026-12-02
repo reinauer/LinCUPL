@@ -1,0 +1,227 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family PAL18G8_CORE {
+    architecture = pal_g
+    generation = g8
+    package = DIP20
+    pins = 20
+    pin_map = [1..20]
+    unconnected = []
+    fuses = 2624
+    default_fuse = 0
+    inputs = [1..9, 11]
+    outputs = [12..19]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 72
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 4 low = 5 }
+        pin 3 { high = 8 low = 9 }
+        pin 4 { high = 12 low = 13 }
+        pin 5 { high = 16 low = 17 }
+        pin 6 { high = 20 low = 21 }
+        pin 7 { high = 24 low = 25 }
+        pin 8 { high = 28 low = 29 }
+        pin 9 { high = 32 low = 33 }
+        pin 11 { high = 34 low = 35 }
+    }
+    macrocell_template registered_sum {
+        parameters = [pin, first_row, control_fuse, feedback_column]
+        product_terms {
+            enable = rows(logic, first_row, 1)
+            sum = rows(logic, first_row + 1, 8)
+        }
+        register {
+            type = d
+            data = sum
+            clock_pin = 1
+            edge = rising
+            power_up = low
+            update = always
+        }
+        output {
+            pin = pin
+            polarity_fuse = control_fuse
+            normal = 1
+            inverted = 0
+            source_fuse = control_fuse + 1
+            registered = 0
+            combinational = 1
+            enable_fuse = control_fuse + 2
+            global = 0
+            product = 1
+            global_enable_pin = 11
+            global_enable_level = 0
+        }
+        feedback {
+            high = feedback_column
+            low = feedback_column + 1
+            source = independent
+            select_fuse = control_fuse + 3
+            registered = 0
+            pad = 1
+        }
+    }
+    macrocell output19 : registered_sum {
+        pin = 19 first_row = 0 control_fuse = 2592 feedback_column = 2
+    }
+    macrocell output18 : registered_sum {
+        pin = 18 first_row = 9 control_fuse = 2596 feedback_column = 6
+    }
+    macrocell output17 : registered_sum {
+        pin = 17 first_row = 18 control_fuse = 2600 feedback_column = 10
+    }
+    macrocell output16 : registered_sum {
+        pin = 16 first_row = 27 control_fuse = 2604 feedback_column = 14
+    }
+    macrocell output15 : registered_sum {
+        pin = 15 first_row = 36 control_fuse = 2608 feedback_column = 18
+    }
+    macrocell output14 : registered_sum {
+        pin = 14 first_row = 45 control_fuse = 2612 feedback_column = 22
+    }
+    macrocell output13 : registered_sum {
+        pin = 13 first_row = 54 control_fuse = 2616 feedback_column = 26
+    }
+    macrocell output12 : registered_sum {
+        pin = 12 first_row = 63 control_fuse = 2620 feedback_column = 30
+    }
+}
+
+device PAL18G8 : PAL18G8_CORE { mnemonic = p18g8 }
+
+family PAL20G10_CORE {
+    architecture = pal_g
+    generation = g10
+    package = DIP24
+    pins = 24
+    pin_map = [1..24]
+    unconnected = []
+    fuses = 3990
+    default_fuse = 0
+    inputs = [1..11, 13]
+    outputs = [14..23]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 90
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 4 low = 5 }
+        pin 3 { high = 8 low = 9 }
+        pin 4 { high = 12 low = 13 }
+        pin 5 { high = 16 low = 17 }
+        pin 6 { high = 20 low = 21 }
+        pin 7 { high = 24 low = 25 }
+        pin 8 { high = 28 low = 29 }
+        pin 9 { high = 32 low = 33 }
+        pin 10 { high = 36 low = 37 }
+        pin 11 { high = 40 low = 41 }
+        pin 13 { high = 42 low = 43 }
+    }
+    macrocell_template registered_sum {
+        parameters = [pin, first_row, control_fuse, feedback_column]
+        product_terms {
+            enable = rows(logic, first_row, 1)
+            sum = rows(logic, first_row + 1, 8)
+        }
+        register {
+            type = d
+            data = sum
+            clock_pin = 1
+            edge = rising
+            power_up = low
+            update = always
+        }
+        output {
+            pin = pin
+            polarity_fuse = control_fuse
+            normal = 1
+            inverted = 0
+            source_fuse = control_fuse + 1
+            registered = 0
+            combinational = 1
+            enable_fuse = control_fuse + 2
+            global = 1
+            product = 0
+            global_enable_pin = 13
+            global_enable_level = 0
+        }
+        feedback {
+            high = feedback_column
+            low = feedback_column + 1
+            source = output_mode
+        }
+    }
+    macrocell output23 : registered_sum {
+        pin = 23 first_row = 0 control_fuse = 3960 feedback_column = 2
+    }
+    macrocell output22 : registered_sum {
+        pin = 22 first_row = 9 control_fuse = 3963 feedback_column = 6
+    }
+    macrocell output21 : registered_sum {
+        pin = 21 first_row = 18 control_fuse = 3966 feedback_column = 10
+    }
+    macrocell output20 : registered_sum {
+        pin = 20 first_row = 27 control_fuse = 3969 feedback_column = 14
+    }
+    macrocell output19 : registered_sum {
+        pin = 19 first_row = 36 control_fuse = 3972 feedback_column = 18
+    }
+    macrocell output18 : registered_sum {
+        pin = 18 first_row = 45 control_fuse = 3975 feedback_column = 22
+    }
+    macrocell output17 : registered_sum {
+        pin = 17 first_row = 54 control_fuse = 3978 feedback_column = 26
+    }
+    macrocell output16 : registered_sum {
+        pin = 16 first_row = 63 control_fuse = 3981 feedback_column = 30
+    }
+    macrocell output15 : registered_sum {
+        pin = 15 first_row = 72 control_fuse = 3984 feedback_column = 34
+    }
+    macrocell output14 : registered_sum {
+        pin = 14 first_row = 81 control_fuse = 3987 feedback_column = 38
+    }
+}
+
+device PAL20G10 : PAL20G10_CORE { mnemonic = p20g10 }
+
+device PAL20G10_LCC : PAL20G10_CORE {
+    mnemonic = p20g10lcc
+    package = LCC28
+    pins = 28
+    pin_map = [2..7, 9..14, 16..21, 23..28]
+    unconnected = [1, 8, 15, 22]
+    power { ground = 14 supply = 28 }
+}
+
+device PAL20G10_SLCC : PAL20G10_CORE {
+    mnemonic = p20g10slcc
+    package = SLCC28
+    pins = 28
+    pin_map = [1..4, 6, 7, 9, 10, 12..18, 20..28]
+    unconnected = [5, 8, 11, 19]
+    power { ground = 15 supply = 28 }
+}
+
+device PAL20G10_MLCC : PAL20G10_CORE {
+    mnemonic = p20g10mlcc
+    package = MLCC28
+    pins = 28
+    pin_map = [1..3, 5..10, 12..17, 19..24, 26..28]
+    unconnected = [4, 11, 18, 25]
+    power { ground = 14 supply = 28 }
+}
