@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog
+from devpal_fixed import audit as audit_fixed_pal
 
 
 def check_pal20l2_records(actual, original):
@@ -83,7 +84,8 @@ def main():
                         values = [int(c) for c in data if c in '01']
                         bits[int(start):int(start) + len(values)] = values
                     assert any(bits[:320]) and any(bits[320:]), name
-            assert loaded[0] == loaded[1], name
+            original = next(e['image'] for e in entries if e['name'] == name)
+            audit_fixed_pal(loaded[1], original, name)
     print(f'PASS: {checks} PAL20L2 package checks')
 
 

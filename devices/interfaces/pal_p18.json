@@ -2,15 +2,12 @@
   "file": "pal_p18.dev",
   "devices": [
     "p18cv8",
-    "p18l4",
     "p18g8",
     "p18n8",
     "p18p4",
     "p18p8",
     "p18u8",
     "p18v8",
-    "p18l4lcc",
-    "p18l4mlcc",
     "p18p4lcc"
   ]
 }

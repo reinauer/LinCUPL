@@ -88,8 +88,9 @@ def compile_model(device):
         expect(output, dict(polarity='device.output_polarity'))
         pin = integer(output.fields['pin'], 1, npins, 'output pin')
         registered = bool(cell.all('register'))
+        always = output.fields['enable'] == symbol('always')
         products = cell.one('product_terms')
-        shape(products, ('sum',) if registered else ('sum', 'output_enable'))
+        shape(products, ('sum',) if registered or always else ('sum', 'output_enable'))
         args = call(products.fields['sum'], 'rows', 3)
         require(args[0] == symbol('logic'), 'products must use the logic array')
         terms = array.product(*args[1:])
@@ -102,6 +103,9 @@ def compile_model(device):
             expect(state, dict(data='sum', clock='device.global_clock', edge='rising',
                                type='d', power_up='unknown'))
             expect(output, dict(source='state.q', enable='device.global_enable'))
+            oe = None
+        elif always:
+            expect(output, dict(source='sum', enable='always'))
             oe = None
         else:
             expect(output, dict(source='sum', enable='output_enable'))
@@ -146,7 +150,7 @@ def sections(model, options):
     package = model['package']
     physical = package.number
     registered = [c for c in cells if c['registered']]
-    combinational = [c for c in cells if not c['registered']]
+    combinational = [c for c in cells if c['enable'] is not None]
     # Allocate compiler line IDs from package pins, independently of columns.
     pin_values = {}
     for pin, (high, low) in columns.items():
@@ -182,6 +186,11 @@ def sections(model, options):
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
                              extension=dl.D, kind=polarity, active=1)))
+            arrays[pin] = (number,)
+        elif c['enable'] is None:
+            number = product(pin, terms, polarity)
+            result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin),
+                             kind=polarity, active=1)))
             arrays[pin] = (number,)
         else:
             oe = product(pin, c['enable'], dl.CONTROL)
