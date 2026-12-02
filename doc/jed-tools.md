@@ -455,7 +455,10 @@ Equivalence is reported only when every reachable pair and outgoing input
 assignment has been checked. A difference includes a shortest input trace
 starting at the selected initial state, with physical pin numbers and
 levels. A preload counterexample identifies its initial symbolic assignment.
-Indeterminate outputs or nonsettling controls return inconclusive.
+Indeterminate outputs or nonsettling controls return inconclusive, with
+the shortest input trace and any preload assignment that reached the
+problem. This trace explains the inconclusive result; it is not a proof
+that the two designs differ.
 Identical unknown values are never accepted as proof.
 
 The defaults are 10,000 state pairs and 1,000,000 transitions. The maximum
