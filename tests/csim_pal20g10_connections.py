@@ -38,6 +38,7 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    from devpal_g import compare_records
     checks = 0
     with tempfile.TemporaryDirectory(prefix='pal20g10-clocks-') as tmp:
         work = Path(tmp)
@@ -62,7 +63,9 @@ def main():
                 image = work / (source.stem + '.image')
                 run('devlib_read_test', [source, name, image])
                 loaded.append(image.read_bytes())
-            assert loaded[0] == loaded[1], name
+            original = next(e['image'] for e in entries if e['name'] == name)
+            check_g10_clock_records(loaded[0], original, name)
+            compare_records(loaded[1], original, name)
             for phase, inverse, source in itertools.product((0, 1), (0, 1), (archive, library)):
                 text = f'Name test;Device {name};pin {clock_pin}=clk;pin {input_pin}=a;pin {oe_pin}=disable;'
                 for cell, pin in enumerate(outputs):
