@@ -266,7 +266,12 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     if (g_feedback_sym[sym] == 0) {
         return pin_level;
     }
-    if (!g_vsima && rd32(dev_header() + 0x15) == 2226 && !registered && pin_level == LV_HIGHZ) {
+    if (!g_vsima && c->node_type == 0x15 &&
+        (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274)) {
+        /* The register has no separate array feedback. A disabled pad
+         * reads its external drive, or unknown when it is undriven. */
+        feedback = pin_level == LV_HIGHZ ? vector_level_of_pin(sym, c->number) : pin_level;
+    } else if (!g_vsima && rd32(dev_header() + 0x15) == 2226 && !registered && pin_level == LV_HIGHZ) {
         /* Restore the external drive explicitly: an earlier settling
          * pass may have overwritten this pin's input plane. */
         feedback = vector_level_of_pin(sym, c->number);
@@ -813,6 +818,12 @@ int eval_io(int sym, int pass)
     check_pin_type(sym, 0x25, 0x408, VTEXT("", "pin feedback evaluation"));
     if (node != -1 && g_cells[node].node_type != 0) {
         value = (int8_t)(g_vsima ? g_sig_out[s[0]] : g_reg_state[s[0]]);
+        if (!g_vsima && g_cells[node].node_type == 0x15 &&
+            (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274)) {
+            /* Both asynchronous controls select the RA10 bypass mux.
+             * Its output remains defined even when retained Q is not. */
+            value = (int8_t)g_node_level[node];
+        }
         if (true_out == 0) {
             if (polarity == 0 || polarity == 2) {
                 value = invert(value);

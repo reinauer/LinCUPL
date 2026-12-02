@@ -1933,6 +1933,13 @@ void bind_cells(void)
             c->node_type = (int16_t)t;
             c->number = (uint16_t)rd16(node + 2);
             c->term = (uint16_t)rd16(node);
+            if (t == 0x15 && (rd32(dev_header() + 0x15) == 3210 ||
+                              rd32(dev_header() + 0x15) == 3274)) {
+                /* RA10 feedback always taps the pad, even when the ABS
+                 * equation uses the ordinary name rather than .io. */
+                c->kind = 3;
+                c->fed_back = 1;
+            }
             if (g_args[7][0] == '1') {
                 /* mode selected by the 8th phase argument ("1": virtual device) */
                 if (((s->flags & 0x20) && !(s->flags & 0x10)) || (!(s->flags & 0x20) && (s->flags & 0x10))) {
