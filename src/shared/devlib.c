@@ -498,6 +498,21 @@ static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
         header[0x2f] = 2;
 }
 
+static void correct_gal16z8_startup(uint8_t *image, size_t size,
+                                  unsigned package_pins, unsigned polarity)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count == 1 && rd16(h + 8) == package_pins &&
+        h[2] == (package_pins == 28 ? 14 : 12) && h[3] == package_pins &&
+        rd32(h + 21) == 2195 && rd16(h + 25) == 8 && h[27] == 8 &&
+        rd16(h + 29) == 64 && h[47] == polarity && h[49] == 0) {
+        /* Power-on reset clears raw Q. The fixed register output
+         * inverter makes enabled pads high, independent of the XOR. */
+        h[49] = 1;
+    }
+}
+
 static void correct_pal18_feedback(uint8_t *image, size_t size)
 {
     unsigned count, pin_count, node_count;
@@ -1114,6 +1129,11 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "g20xv10i") == 0 || strcasecmp(name, "g20xv10f") == 0 ||
         strcasecmp(name, "g20xv10ilcc") == 0 || strcasecmp(name, "g20xv10flcc") == 0)
         correct_gal20x_register_polarity(image, got);
+    if (strcasecmp(name, "g16z8") == 0 || strcasecmp(name, "g16z8ms") == 0 ||
+        strcasecmp(name, "g16z8lcc") == 0 || strcasecmp(name, "g16z8mslcc") == 0)
+        correct_gal16z8_startup(image, got,
+            strcasecmp(name, "g16z8lcc") == 0 || strcasecmp(name, "g16z8mslcc") == 0 ? 28 : 24,
+            strcasecmp(name, "g16z8ms") == 0 || strcasecmp(name, "g16z8mslcc") == 0 ? 2 : 0);
     if (strcasecmp(name, "v2500b") == 0 || strcasecmp(name, "v2500blcc") == 0 ||
         strcasecmp(name, "v2500c") == 0 || strcasecmp(name, "v2500clcc") == 0) {
         correct_2500_buried_functions(image, got);

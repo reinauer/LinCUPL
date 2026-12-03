@@ -31,6 +31,7 @@ from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from gal16z8_simple_feedback import check_gal16z8_feedback, NAMES as GAL16Z8_SIMPLE
 
 from gal16z8_simple_input import check_gal16z8_simple_input_records
+from gal16z8_startup import check_gal16z8_startup_records, GAL16Z8_STARTUP
 
 
 def category(image):
@@ -62,6 +63,8 @@ def main():
                 check_pal20l10_ground_records(entry['image'], originals[name]['image'])
             elif name == 'g16z8slcc':
                 check_gal16z8_simple_input_records(entry['image'], originals[name]['image'], feedback=True)
+            elif name in GAL16Z8_STARTUP:
+                check_gal16z8_startup_records(entry['image'], originals[name]['image'], name)
             elif name == 'v5000':
                 check_atv5000_records(entry['image'], originals[name]['image'])
             elif name in PAL20XRP4:

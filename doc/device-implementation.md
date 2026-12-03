@@ -1448,3 +1448,18 @@ follows the package and logic diagrams on pages 97/99 of the Lattice
 1990 data book. `gal16z8_simple_input` checks exact image deltas, guarded
 loading, all ten dedicated inputs, all eight outputs, both polarities and
 both simulation paths using the default and archival libraries.
+
+## ispGAL16Z8 registered startup
+
+The automatic and registered DIP24/PLCC28 views (`g16z8`, `g16z8ms`,
+`g16z8lcc`, `g16z8mslcc`) declare low raw register state at power-up.
+The native reader repairs the same field only when it is unknown and the
+named package, fuse count, register resources, rows and polarity convention
+match. The fixed register-output inverter makes enabled physical pads high
+at startup regardless of the data XOR. The original archival byte remains
+available, and all other record bytes are unchanged.
+
+`gal16z8_startup` checks both simulation paths before the first clock,
+output disable, capture and hold with both polarities on every output.
+It also verifies raw-state enumeration, explicit preload overrides, exact
+record deltas, repeated loading and malformed-header guards.
