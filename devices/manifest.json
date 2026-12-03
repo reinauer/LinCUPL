@@ -23,6 +23,10 @@
       "devices": ["p20xrp10", "p20xrp10lcc", "p20xrp4", "p20xrp4lcc", "p20xrp6", "p20xrp6lcc", "p20xrp8", "p20xrp8lcc"]
     },
     {
+      "file": "families/pal_large_p.dev",
+      "devices": ["p14p8", "p14p8lcc", "p16p6", "p16p6lcc", "p18p4", "p18p4lcc", "p20p2", "p20p2lcc"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

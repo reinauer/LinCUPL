@@ -1,8 +1,6 @@
 {
   "file": "pal_p14.dev",
   "devices": [
-    "p14p8",
-    "p14p4v",
-    "p14p8lcc"
+    "p14p4v"
   ]
 }
