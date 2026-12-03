@@ -1,9 +1,7 @@
 {
   "file": "pal_p20.dev",
   "devices": [
-    "p20p2",
     "p20p8",
-    "p20p2lcc",
     "p20p8lcc"
   ]
 }

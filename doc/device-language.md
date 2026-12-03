@@ -392,7 +392,8 @@ space. The compiler checks complete, disjoint input columns, output rows
 and package pins, and derives table IDs and workspace counts from them.
 
 `pal_polarity` adds a single output-polarity fuse to each of the same sums
-for PAL10P8, PAL12P6, PAL14P4 and PAL16P2. It requires
+for PAL10P8, PAL12P6, PAL14P4 and PAL16P2, and the larger PAL14P8,
+PAL16P6, PAL18P4 and PAL20P2. It requires
 `output_polarity = selectable`, uses `polarity = polarity` in the output
 block, and declares the selector in the macrocell template:
 
@@ -406,7 +407,11 @@ setting polarity {
 
 These fuses follow the array in product-row order. The backend checks their
 ownership, generates both output choices and includes the selector bits in
-the fuse plot. This profile has sixteen rows; the separate V interfaces
+the fuse plot. The DIP20 models have sixteen rows. The larger families
+use `reference_pins = 24`, with twenty rows for PAL14P8/PAL16P6/PAL18P4
+and sixteen for PAL20P2. Their DIP24 descriptions share geometry with
+LCC28 variants through `pin_map`; the map covers physical, unconnected
+and power pins exactly once. The separate V and PAL12P10 interfaces
 retain their catalog descriptions.
 
 Settings associate named choices with fuse positions and bit encodings.

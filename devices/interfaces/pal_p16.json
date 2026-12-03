@@ -3,7 +3,6 @@
   "devices": [
     "p16p2v",
     "p16p4c",
-    "p16p6",
     "p16p8",
     "p16p8h",
     "p16p8c",
@@ -16,7 +15,6 @@
     "p16rp8v",
     "p16ra8",
     "p16p4clcc",
-    "p16p6lcc",
     "p16p8clcc"
   ]
 }

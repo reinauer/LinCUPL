@@ -52,6 +52,7 @@ FAMILIES = {
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
     'pal18pu': {'p18p8', 'p18u8'},
     'pal18n8': {'p18n8'},
+    "pal_large_p": {f"p{n}p{22-n}{pkg}" for n in (14, 16, 18, 20) for pkg in ("", "lcc")},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -166,7 +167,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 261
+    assert len(models) == 269
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -426,6 +427,11 @@ def main():
                     body = (f'Name test; Device {device}; pin {columns[0]}=a; '
                             f'pin {positive}=q; pin {negative}=!n; q=a; n=a;')
                     vectors = 'ORDER:a,q,n;\nVECTORS:\n0LL\n1HH\n0LL\n'
+                if device in FAMILIES['pal_large_p']:
+                    from devpal_large_p import geometry
+                    inputs, cells = geometry(device)
+                    body = f'Name test;Device {device};pin {inputs[0]}=a;pin {cells[0][0]}=q;q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FAMILIES['pal_ecl']:
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'

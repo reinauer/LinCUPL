@@ -558,6 +558,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_polarity.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devpal_polarity PROPERTIES TIMEOUT 300)
+    add_test(NAME devpal_large_p
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_large_p.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devpal_large_p PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_pal_large_p
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal_large_p.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(csim_pal_large_p PROPERTIES TIMEOUT 600)
     add_test(NAME devpal_shared
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_shared.py"
             "$<TARGET_FILE_DIR:csim>")
