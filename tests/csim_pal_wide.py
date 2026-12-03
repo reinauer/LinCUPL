@@ -38,8 +38,6 @@ PARTS = {
 
 PACKAGES = {part: ('',) if part in ('p6l16', 'p8l14') else ('', 'lcc', 'mlcc')
             for part in PARTS}
-# PAL12L10 LCC retains its compiler-only interface.
-PACKAGES['p12l10'] = ('', 'mlcc')
 
 
 def main():

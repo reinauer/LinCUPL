@@ -63,7 +63,7 @@
         "p20r8mlcc",
         "p16h8",
         "p6l16", "p8l14",
-        "p12l10", "p12l10mlcc",
+        "p12l10", "p12l10lcc", "p12l10mlcc",
         "p14l8", "p14l8lcc", "p14l8mlcc",
         "p16l6", "p16l6lcc", "p16l6mlcc",
         "p18l4",

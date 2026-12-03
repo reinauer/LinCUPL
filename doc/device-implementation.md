@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 235 explicit hardware replacements |
-| `devices/families/*.dev` | 235 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 236 explicit hardware replacements |
+| `devices/families/*.dev` | 236 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 235 entries in place. The other 425 interfaces retain their
+models replace 236 entries in place. The other 424 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,8 +24,8 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 235 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
-46 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
+The 236 modeled interfaces cover two PAL10H20P8 packages, eight simple combinational PALs,
+47 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
 14 PAL20RP ordinary/enhanced package interfaces,
@@ -185,7 +185,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 188 PAL, IFL and special logic
+Native interface families cover the remaining 187 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -560,10 +560,10 @@ JEDEC heading or explicit device name is required because L/H polarity
 is not stored in the fuse map. The decoder shares the existing simulation
 and equivalence engines; no physical programming claim is made.
 
-The fixed PAL family adds 46 interfaces: PAL16L8/R4/R6/R8 in DIP20 and
+The fixed PAL family adds 47 interfaces: PAL16L8/R4/R6/R8 in DIP20 and
 ALCC28, PAL16H8/HD8/LD8 in DIP20, and PAL18L4/PAL20L2/PAL20L10/PAL20L8/R4/R6/R8
 in DIP24, LCC28 and MLCC28, plus PAL24L10/R4/R8/R10 in DIP28.
-PAL6L16/PAL8L14 add DIP24 decoders, PAL12L10 adds DIP24 and MLCC28,
+PAL6L16/PAL8L14 add DIP24 decoders, PAL12L10 adds DIP24, LCC28 and MLCC28,
 and PAL14L8/PAL16L6 add DIP24, LCC28 and MLCC28 packages.
 The L8/R4/R6/R8 devices have 64 product rows. Combinational cells assign one row to OE
 and seven to data; registered cells assign eight to data and use the common
@@ -597,14 +597,17 @@ output order. Dense fuse addresses omit unused columns and rows.
 PAL8L14's generated product-row count is 14 instead of the archival 16.
 This field sizes JEDEC row tracking and supplies the displayed term count;
 all 14 physical rows are retained. PAL12L10 MLCC already names ground 15,
-so its power attributes do not change. These ten interfaces have no
+so its power attributes do not change. These eleven interfaces have no
 registers, enables, feedback paths or configuration fuses. Their raw-record
 audit permits only revision 1, exact row allocations, the existing MLCC
 ground correction, sorted input IDs, zero inactive PROM width, removal of
 the empty fitter record, and regenerated plots. Compatibility bytes remain
 attached by node identity. PAL14L8 LCC/MLCC formerly reused line 18 for
-two unconnected pins; generated physical-order IDs are unique. The PAL12L10
-LCC interface retains its existing compiler description.
+two unconnected pins; generated physical-order IDs are unique. PAL12L10
+LCC uses output 18 for its ninth sum and keeps pin 16 as an input. A
+metadata identity alias applies only to that named package and exact
+480-fuse, 24-column, two-term endpoint. Its archival compatibility byte
+is retained; mismatched geometry or input wiring is rejected.
 
 Wide fixed sums use 20 rows for PAL18L4 (six, four, four and six terms),
 16 for PAL20L2 (eight terms each), and 40 for PAL20L10 (one OE and three
@@ -613,7 +616,7 @@ counts follow these rows; PAL18L4 LCC input capacity includes its four
 unconnected pins. PAL20L10 MLCC ground is pin 15 in both its header and
 pin table, replacing the conflicting pin-14 ground records. Pin 14 remains
 a dedicated input. Package and row maps are independently checked by the
-5,966 `csim_pal_wide` simulation/equivalence cases.
+6,304 `csim_pal_wide` simulation/equivalence cases.
 
 PAL24 uses the same row, feedback and package validation with 80 rows of
 48 columns and ten cells. Its D registers reset raw Q low; output inversion
@@ -635,7 +638,7 @@ polarities share one family, and `csim_dedicated_pal` independently checks
 every data row, input literal, output feedback path and declared polarity.
 
 `devpal_fixed` audits every remaining record byte, reads every installed
-entry through the native reader, and checks 1,168 independently predicted
+entry through the native reader, and checks 1,192 independently predicted
 compiled fuse maps against archival compilation. Its plot checks cover every
 physical row address, fuse bit and cell label. Full-capacity designs and one-term
 overflows test the generated allocation counts. The existing 7,900 fixed-PAL checks
@@ -760,9 +763,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 235 replacements against
+native merger. `devdefault` independently checks all 236 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 425 fallback images byte for byte. It checks that a family-source
+and all 424 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

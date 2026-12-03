@@ -252,6 +252,10 @@ def preserve_compatibility(generated, reference, name=None):
         # its archival compatibility byte still belongs to the same sum.
         if name == 'p20l2mlcc' and key == (2, 22, binary.NONE) and key not in widths:
             key = (2, 21, binary.NONE)
+        if name == 'p12l10lcc' and key == (9, 18, binary.NONE) and key not in widths:
+            require(pal12l10_lcc_endpoint(source, target),
+                    'unreviewed PAL12L10 LCC metadata endpoint')
+            key = (9, 16, binary.NONE)
         require(key in widths, f'no catalog legacy width for node {key}')
         classes = widths[key]
         values = set(classes.values())
@@ -265,6 +269,28 @@ def preserve_compatibility(generated, reference, name=None):
             width = classes[polarity]
         row[fields['legacy_width'].offset] = width
     return binary.image(target)
+
+
+def pal12l10_lcc_endpoint(source, target):
+    """Match only the reviewed ninth sum's pin-16 to pin-18 correction."""
+    for records, output in ((source, 16), (target, 18)):
+        header = records[3][0]
+        if not (header[2:4] == bytes((14, 28)) and header[8:10] == bytes((28, 0)) and
+                header[17] == 0 and header[21:25] == (480).to_bytes(4, 'little')):
+            return False
+        inputs = [r for r in records[6] if r[2:4] == (16).to_bytes(2, 'little')]
+        if len(inputs) != 1 or inputs[0][4:9] != bytes((0, 0, 0, 22, 23)):
+            return False
+        nodes = [r for r in records[7] if r[:2] == (9).to_bytes(2, 'little')]
+        if len(nodes) != 2 or any(r[2:4] != output.to_bytes(2, 'little') for r in nodes):
+            return False
+        arrays = [r for r in nodes if r[4] == binary.ARRAY]
+        sums = [r for r in nodes if r[4] == binary.NONE]
+        if not (len(arrays) == len(sums) == 1 and arrays[0][10:14] == (384).to_bytes(4, 'little') and
+                arrays[0][27] == 24 and arrays[0][31:33] == (2).to_bytes(2, 'little') and
+                sums[0][5] == binary.NEGATIVE and sums[0][27] == 0):
+            return False
+    return True
 
 
 def shared_pal_guard_identities(source, target):

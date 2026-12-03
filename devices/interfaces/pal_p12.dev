@@ -374,64 +374,6 @@ device p12p10 : FAMILY_PAL_P12 {
     argument argument1 { }
 }
 
-device p12l10lcc : FAMILY_PAL_P12 {
-    package { pins = 28 drawing_style = 4 }
-    power { ground = 14 supply = 28 }
-    compatibility { attribute_20 = 1 }
-    fuses { count = 480 }
-    signature { }
-    compiler {
-        revision = 7
-        product_rows = 20
-        initial_term_capacity = 40
-        array_slots = auto
-        input_line_slots = auto
-        download = jedec
-    }
-    simulation { }
-    sequence { }
-    prom { data_width = 10 }
-    fitter { }
-    resources {
-        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
-            input10, input11, input12, ground1, supply1, not_connected1, not_connected2, not_connected3,
-            not_connected4]
-        products = [reserved, logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
-        groups = [reserved]
-    }
-    instances input1 : input_unspecified_1 {
-        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
-            input11, input12]
-        arg_pin = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 16]
-        arg_high = [2, 0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
-        arg_low = [3, 1, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]
-    }
-    instance input13 : input_ground_1 { arg_pin = 14 }
-    instance input14 : input_supply_1 { arg_pin = 28 }
-    instances input15 : input_not_connected_1 {
-        arg_signal = [not_connected1, not_connected2, not_connected3, not_connected4]
-        arg_pin = [1, 8, 15, 22]
-    }
-    instances cell1 : cell_terms_none_1 {
-        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8, logic9, logic10]
-        arg_pin = [27, 26, 25, 24, 23, 21, 20, 19, 16, 17]
-        arg_first_fuse = [0, 48, 96, 144, 192, 240, 288, 336, 384, 432]
-    }
-    plot_step plot1 { operation = begin_fuses }
-    instance plot2 : plot_set_1 { arg_group = 1 arg_b = 27 }
-    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 20 arg_c = 0 arg_d = 0 }
-    instance plot4 : plot_if_equal_1 { arg_c = 2 }
-    instance plot5 : plot_set_1 { arg_group = 1 arg_b = 21 }
-    instance plot6 : plot_loop_1 { arg_group = 1 arg_a = 3 arg_c = 2 arg_d = 1 }
-    instance plot7 : plot_print_decrement_1 { arg_group = 1 arg_c = 1 }
-    instance plot8 : plot_address_1 { arg_group = 1 arg_a = 0 }
-    instance plot9 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 24 }
-    instance plot10 : plot_newline_1 { arg_group = 1 arg_text = " " }
-    instance plot11 : plot_end_row_1 { arg_group = 1 }
-    plot_step plot12 { operation = end }
-    argument argument1 { }
-}
-
 device p12p10lcc : FAMILY_PAL_P12 {
     package { pins = 28 drawing_style = 4 }
     power { ground = 14 supply = 28 }
