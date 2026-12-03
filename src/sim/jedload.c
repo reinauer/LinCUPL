@@ -1086,6 +1086,8 @@ static uint32_t fixed_pal_fuses(const char *device)
              strcasecmp(device + len, "mlcc") == 0))
             return wide[i].fuses;
     }
+    if (strcasecmp(device, "p1016c4") == 0)
+        return 2056;
     if (strcasecmp(device, "p6l16") == 0)
         return 192;
     if (strcasecmp(device, "p8l14") == 0)

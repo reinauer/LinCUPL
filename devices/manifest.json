@@ -43,6 +43,10 @@
       "devices": ["p22p10a", "p22p10alcc"]
     },
     {
+      "file": "families/pal_ecl_complementary.dev",
+      "devices": ["p1016c4"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
