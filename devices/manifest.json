@@ -31,6 +31,10 @@
       "devices": ["p22vp10", "p22vp10lcc"]
     },
     {
+      "file": "families/pal16rp.dev",
+      "devices": ["p16p8", "p16rp4", "p16rp6", "p16rp8"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

@@ -550,6 +550,14 @@ if(Python3_EXECUTABLE)
                 "${CMAKE_CURRENT_BINARY_DIR}/bin")
     set_tests_properties(csim_pal16n8 PROPERTIES TIMEOUT 180)
 
+    add_test(NAME devpal16rp
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal16rp.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal16rp PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_pal16rp
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal16rp.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal16rp PROPERTIES TIMEOUT 300)
     add_test(NAME devpal_fixed
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_fixed.py"
             "$<TARGET_FILE_DIR:csim>")

@@ -819,3 +819,13 @@ from these objects. All 5838 fuses belong to the array or explicit selectors;
 there is no signature region in this profile. Pin 1 provides the shared
 rising-edge clock and remains a logic-array input. A PLCC28 package reuses
 the DIP24 reference geometry through its physical pin map.
+
+## PAL16P8/RP product arrays
+
+The `pal16rp` architecture reuses product rows, polarity selectors, output
+enables and register declarations from the fixed-PAL backend. Its
+registered template places `xor(sum, polarity)` before D and explicitly
+feeds back `inverted(state.q)`. Combinational cells use physical-pad
+feedback; the two outer PAL16P8 outputs have no feedback. The backend
+checks the 20-pin package and complete 64-by-32 array plus eight selectors,
+then generates compiler resource IDs, controls and full fuse plots.
