@@ -206,6 +206,9 @@ def sections(model, options):
     if model['architecture'] == 'atf2500':
         from .atf2500 import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'prom':
+        from .prom import sections as lower
+        return lower(model, options)
     sections = [[] for _ in range(SECTION_COUNT)]
     cells, columns, logic = model['cells'], model['columns'], model['array']
     enhanced = model['enhanced']

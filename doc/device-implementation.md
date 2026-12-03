@@ -6,13 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 308 explicit hardware replacements |
-| `devices/families/*.dev` | 308 interfaces | Default hardware models with the deliberate differences below |
-| `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 322 explicit hardware replacements |
+| `devices/families/*.dev` | 322 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 308 entries in place. The other 352 interfaces retain their
+models replace 322 entries in place. The other 338 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +23,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 308 modeled interfaces cover four complementary-output PALs,
+The 322 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -74,6 +73,41 @@ drive; a low enable dominates an unknown one. Undeclared enables retain
 the compiler interface's always-enabled convention. This changes no memory
 words or device records. `csim_prom_enables` covers the 13 targets with enable
 connections, input phases, omitted pins, unknown levels and reordered links.
+
+## Generic PROM memory targets
+
+`families/prom.dev` supplies all fourteen 4-bit, 8-bit and 16-bit targets,
+from 32 to 8192 words. The sources give address and data buses in bit-zero-first
+order, power pins and active-high compiler enable inputs. These are generic
+compiler interfaces, not named vendor devices or programmer algorithms.
+Their enable convention must not be mistaken for a manufacturer's chip-select
+polarity. The backend derives address widths, word counts, data-bit operands,
+input line IDs and enable connections; the inactive configuration-fuse marker
+stays in the binary backend.
+
+Eleven compiled images retain every catalog record byte, including plots,
+empty fitter arguments and inactive metadata. `ra13p8` changes only its
+input-line slot count from 16 to 17, matching its sixteen pin records plus
+the reserved line. The native reader allocates an additional slot, so the
+old count did not lose a pin. Initial equation capacity remains unchanged. The two 16-bit targets use
+revision 4 and generated pin IDs in physical order. All archival sources
+remain unchanged.
+
+`devprom` checks the complete emitted images, rejects overlapping or incomplete
+pin maps, and compares every HEX word and plot word with independent Boolean
+truth tables. It exercises every address/data bit, signal polarity and
+all three library paths, with ABS simulation as an additional check.
+PROM output uses `cupl -h` ASCII hex; these targets do not add a JEDEC decoder.
+`ra5p16` removes a connection destination for pin 6, which has no output
+node; pin 6 remains its enable input. `ra6p16` uses all six address pins and
+sixteen data outputs, with no enable input. Its duplicate pin-6 enable
+record has no connection and loses lookup precedence to address bit 5;
+the generated image omits it and reduces input slots from 10 to 9. Its
+array count becomes 64 instead of 32, matching the header's word count.
+The PROM writer uses that header count, and PROM capacity checks do not
+consume the array's term limit. Independent 63-term compilation confirms
+that the correction preserves the complete 64-word image. The exact audit
+retains every remaining record byte, including inactive operands.
 
 ## PLS161 and PLS173 shared arrays
 
@@ -360,10 +394,10 @@ preserve the archival images, including discrepancies between pin annotations,
 workspace capacities and physical counts, except for the reviewed
 repairs and ATV5000 additions below.
 
-PROM descriptions cover all fourteen address/data-width combinations. Their
-address inputs, data outputs, enable connections, programmer options and
-inactive operands are retained exactly. The fixed value 131072 in inactive
-fuse-address fields is retained rather than treated as a physical fuse.
+PROM hardware descriptions cover all fourteen address/data-width combinations,
+with the reviewed generic-memory differences above. The fixed value 131072
+in inactive fuse-address fields remains a binary-interface marker, not a
+physical memory address.
 
 Every interface source compiles independently. `devinterfaces` checks all
 members of each converted group, every retained image byte, reviewed additions,
@@ -968,9 +1002,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 308 replacements against
+native merger. `devdefault` independently checks all 322 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 352 fallback images byte for byte. It checks that a family-source
+and all 338 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

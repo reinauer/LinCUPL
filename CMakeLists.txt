@@ -583,6 +583,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_prom_enables.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_prom_enables PROPERTIES TIMEOUT 180)
+    add_test(NAME devprom
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devprom.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devprom PROPERTIES TIMEOUT 300)
     add_test(NAME devecl16rd8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devecl16rd8.py"
                 "${CMAKE_BINARY_DIR}/bin")

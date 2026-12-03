@@ -54,6 +54,8 @@ from devecl16p import NAMES as ECL16P
 
 
 FAMILIES = {
+    'prom': {'ra5p8', 'ra5p16', 'ra6p16', 'ra8p4', 'ra8p8', 'ra9p4', 'ra9p8', 'ra10p4', 'ra10p8',
+             'ra11p4', 'ra11p8', 'ra12p4', 'ra12p8', 'ra13p8'},
     'pal32vx10': {'p32vx10', 'p32vx10lcc'},
     'pls151': {'f151'},
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
@@ -200,7 +202,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 308
+    assert len(models) == 322
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -432,6 +434,8 @@ def main():
                 loaded = root / (device + '.image')
                 run('devlib_read_test', [installed, device, loaded], root)
                 assert loaded.read_bytes() == entry['image'], device
+                if device in FAMILIES['prom']:
+                    continue  # devprom checks HEX words and ABS on all library paths.
                 pins = catalog.records(entry['image'])[3][0][8]
                 is_2500 = device.startswith('v2500')
                 clock, data_pin, output_pin = ((1, 2, 5 if pins == 44 else 4) if is_2500 else

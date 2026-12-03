@@ -144,6 +144,31 @@ preload declaration names its active-low pin, required global output-disable
 level, and inverted-pad transfer to raw Q. GAL variants add a 64-bit signature.
 Package descriptions remap reference pins without repeating cell topology.
 
+## Generic PROM memory descriptions
+
+`architecture = prom` describes the existing 4-bit, 8-bit or 16-bit memory-image
+compiler targets. `memory.address_pins` and `memory.data_pins` list package
+pins from the least significant bit upward. The backend derives depth from
+address width and validates that address, data, enable and power roles cover
+the package exactly once. `default_word = 0` is the compiler's unspecified
+memory-bit value, not a claim about a physical part's erased state.
+
+```text
+memory {
+    address_pins = [10, 11, 12, 13, 14]
+    data_pins = [1, 2, 3, 4, 5, 6, 7, 9]
+    bit_order = least_significant_first
+    default_word = 0
+}
+output_enable { pins = [15] combine = all active = high }
+```
+
+An empty enable list means the memory always drives its outputs. Enable
+levels follow the generic compiler interface. A target's package pin
+map alone does not establish a particular manufacturer's chip-select polarity
+or programming algorithm. These descriptions generate ASCII-hex memory images
+and support ABS simulation.
+
 ## Library representation
 
 `device mnemonic { representation = library ... }` describes the compiler's
