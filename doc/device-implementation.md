@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 297 explicit hardware replacements |
-| `devices/families/*.dev` | 297 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 300 explicit hardware replacements |
+| `devices/families/*.dev` | 300 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 297 entries in place. The other 363 interfaces retain their
+models replace 300 entries in place. The other 360 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 297 modeled interfaces cover four complementary-output PALs,
+The 300 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -53,10 +53,44 @@ PAL18N8 adds a DIP20 NAND decoder.
 PAL22VP10 adds a shared configurable-cell model for DIP24 and PLCC28.
 
 Eight ispGAL16Z8 package/mode views use the V8 hardware model.
+
+PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
+
+## PLS161 and PLS173 shared arrays
+
+`pla24.dev` describes PLS161's 48 shared products, twelve dedicated inputs,
+eight programmable sums, output-polarity bits and active-low chip enable.
+PLS173 has 32 shared products, twelve dedicated inputs, ten physical-pad
+feedback paths, ten independent output-enable products and ten programmable
+sums. The PLCC28 description reuses the DIP24 architecture through an
+explicit pin map, including all four unconnected pins.
+
+Each logic row interleaves its AND literals and OR links. Connected links
+encode zero; polarity zero selects the active-high output. The PLS161
+stride is 32 fuses and its polarity bits start at 1536. PLS173 uses a
+54-fuse stride, 440 enable fuses starting at 1728 and polarity bits starting
+at 2168. The Signetics 1989 Programmable Logic Devices data book, pages
+4-46/4-47 and 4-64/4-65, specifies the logic and package wiring. The complete
+address pattern agrees with the manufacturer's documented standard-table
+conversion in both directions.
+
+The lowering generates table IDs, connections and full H/L and fuse plots.
+Raw-record audits retain every compatibility and hardware byte except
+revision 14 to 1 for PLS161, generated initial capacities of 48/42 terms,
+unused PROM width, empty fitter records and the regenerated plot program.
+The archival files remain intact. The regressions freeze each old plot
+program and check every generated plotted bit and physical address.
+
+`devpla24` checks compiled maps against independently calculated literals,
+polarity and enables, all three libraries, ABS and JEDEC simulation, shared
+product capacity and overflow. `csim_pla24` exercises every input literal
+in every shared row, OR links, empty sums, physical feedback, global and
+per-output enables, physical fault addresses and equivalence counterexamples.
+These are software checks, not physical-device validation.
 
 ## PAL20RA10 and GAL20RA10 hardware
 
@@ -241,7 +275,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 126 PAL, IFL and special logic
+Native interface families cover the remaining 123 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -846,9 +880,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 297 replacements against
+native merger. `devdefault` independently checks all 300 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 363 fallback images byte for byte. It checks that a family-source
+and all 360 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

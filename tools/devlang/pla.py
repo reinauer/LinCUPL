@@ -14,18 +14,28 @@ def compile_model(device):
                        children=[c for c in device.children
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pls100', 'pls153'), 'unsupported PLA architecture')
-    io = architecture == 'pls153'
-    npins, rows, width, outputs = ((20, 32, 36, [19, 18, 17, 16, 15, 14, 13, 12, 11, 9])
-                                  if io else (28, 48, 32, [18, 17, 16, 15, 13, 12, 11, 10]))
-    inputs = list(range(1, 9)) if io else list(range(9, 1, -1)) + list(range(27, 19, -1))
+    require(architecture in ('pls100', 'pls153', 'pls161', 'pls173'),
+            'unsupported PLA architecture')
+    io = architecture in ('pls153', 'pls173')
+    large = architecture in ('pls161', 'pls173')
+    npins = 24 if large else 20 if io else 28
+    rows = 32 if io else 48
+    width = (44 if large else 36) if io else (24 if large else 32)
+    outputs = (list(range(23, 13, -1)) if large else
+               [19, 18, 17, 16, 15, 14, 13, 12, 11, 9]) if io else (
+               [16, 15, 14, 13, 11, 10, 9, 8] if large else
+               [18, 17, 16, 15, 13, 12, 11, 10])
+    inputs = (list(range(1, 12)) + [13] if large else list(range(1, 9))) if io else (
+              list(range(7, 1, -1)) + list(range(23, 17, -1)) if large else
+              list(range(9, 1, -1)) + list(range(27, 19, -1)))
+    enable_pin = None if io else 17 if large else 19
     shape(Block(d.kind, d.name, fields=d.fields,
                 children=[c for c in d.children if c.kind != 'array']),
           ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs', 'global_enable'),
-          ('power', 'pin_columns') + (() if io else ('programming',)))
-    expect(d, dict(package=f'DIP{npins}', pins=npins, default_fuse=0,
-                   global_enable='none' if io else 'inverted(pin(19))'))
+          ('power', 'pin_columns', 'pin_map') + (() if io else ('programming',)))
+    expect(d, dict(default_fuse=0,
+                   global_enable='none' if io else f'inverted(pin({enable_pin}))'))
     require(d.fields['inputs'] == inputs and d.fields['outputs'] == outputs,
             'invalid PLA pin allocation')
     mnemonic = atom(d.fields['mnemonic'])
@@ -35,7 +45,20 @@ def compile_model(device):
     if not io:
         programming = d.one('programming'); shape(programming, ('enable',))
         expect(programming, dict(enable='pin(1)'))
-    package = Package(f'DIP{npins}', npins, tuple(range(1, npins + 1)))
+    mapping = d.all('pin_map')
+    if mapping:
+        require(architecture == 'pls173', 'unsupported PLA package map')
+        expect(d, dict(package='PLCC28', pins=28))
+        shape(mapping[0], ('physical', 'unconnected'))
+        expect(mapping[0], dict(
+            physical=[1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14,
+                      15, 16, 17, 18, 20, 21, 22, 23, 24, 26, 27, 28],
+            unconnected=[5, 11, 19, 25]))
+        package = Package('PLCC28', 28, tuple(mapping[0].fields['physical']),
+                          tuple(mapping[0].fields['unconnected']), drawing=4)
+    else:
+        expect(d, dict(package=f'DIP{npins}', pins=npins))
+        package = Package(f'DIP{npins}', npins, tuple(range(1, npins + 1)))
     require(len(d.all('array')) == (2 if io else 1), 'unexpected PLA arrays')
     logic = d.one('array', 'logic')
     shape(logic, ('rows', 'first_fuse', 'address_order'), ('and_plane', 'or_plane', 'crosspoint'))
@@ -109,7 +132,8 @@ def compile_model(device):
                 variants={mnemonic: ()}, package=package,
                 fuses=d.fields['fuses'], default_fuse=0, inputs=inputs, outputs=outputs,
                 columns=columns, input_width=width, array=array, enables=enables, cells=cells,
-                global_enable=None if io else 19, programming_enable=None if io else 1,
+                global_enable=enable_pin, programming_enable=None if io else 1,
+                ground=npins // 2, supply=npins,
                 fuse_owners=owners.owners)
 
 
@@ -137,10 +161,10 @@ def plot_program(model):
     for row in range(array.rows):
         begin(array.product(row).first_fuse)
         emit(4, text=f'*P {row:02d}*I')
-        emit(6, c=2, d=16 if io else width, text='0HL-')
+        emit(6, c=2, d=len(model['inputs']) * 2 if io else width, text='0HL-')
         if io:
             emit(4, text='*BI')
-            emit(6, b=16, c=2, d=20, text='0HL-')
+            emit(6, b=len(model['inputs']) * 2, c=2, d=outputs * 2, text='0HL-')
         emit(4, text='*BO' if io else '*F')
         emit(5 if io else 6, b=width, c=1, d=outputs, text='A.')
         end()
@@ -148,9 +172,9 @@ def plot_program(model):
         for row in reversed(range(outputs)):
             begin(model['enables'].product(row).first_fuse)
             emit(4, text=f'*P D{row}*I')
-            emit(6, c=2, d=16, text='0HL-')
+            emit(6, c=2, d=len(model['inputs']) * 2, text='0HL-')
             emit(4, text='*BI')
-            emit(6, b=16, c=2, d=20, text='0HL-')
+            emit(6, b=len(model['inputs']) * 2, c=2, d=outputs * 2, text='0HL-')
             end()
     group += 1
     emit(2)
@@ -177,23 +201,36 @@ def sections(model, options):
     cells, array, enables = model['cells'], model['array'], model['enables']
     width, count, npins = model['input_width'], len(cells), model['package'].pins
     io = enables is not None
+    package = model['package']
+    physical = package.number
     attr = bytearray(152)
-    for offset, code, value in [(0,'H',1), (2,'B',npins//2), (3,'B',npins), (8,'H',npins),
+    for offset, code, value in [(0,'H',1), (2,'B',physical(model['ground'])), (3,'B',physical(model['supply'])),
+            (8,'H',npins), (11,'B',package.drawing),
             (17,'B',3), (21,'I',model['fuses']), (29,'H',array.rows + (count if io else 0)),
             (37,'H',array.rows + (count if io else 0)), (39,'H',count + 2 if io else 2),
-            (41,'H',len(model['columns']) + (3 if io else 4)), (43,'B',5), (44,'H',count if io else 0)]:
+            (41,'H',len(model['columns']) + (3 if io else 4) + len(package.unconnected)), (43,'B',5), (44,'H',count if io else 0)]:
         struct.pack_into('<'+code, attr, offset, value)
     result[3] = [bytes(attr)]
     if io: result[4] = [dl.text_field('oe',20) + bytes([dl.OE])]
-    def pin(**values): result[6].append(dl.record(16,dl.PIN_FIELDS,values))
-    def node(**values): result[7].append(dl.record(39,dl.NODE_FIELDS,values))
-    def link(**values): result[10].append(dl.record(13,dl.LINK_FIELDS,values))
+    def pin(**values):
+        values['pin'] = physical(values['pin'])
+        result[6].append(dl.record(16, dl.PIN_FIELDS, values))
+    def node(**values):
+        if 'pin' in values:
+            values['pin'] = physical(values['pin'])
+        result[7].append(dl.record(39, dl.NODE_FIELDS, values))
+    def link(**values):
+        values['pin'] = physical(values['pin'])
+        result[10].append(dl.record(13, dl.LINK_FIELDS, values))
     for number, (high,low) in model['columns'].items():
         pin(line=len(result[6])+1,pin=number,kind=dl.FEEDBACK if number in model['outputs'] else 0,
             high=high,low=low)
     if not io: pin(line=len(result[6])+1,pin=model['global_enable'],kind=9)
-    pin(line=len(result[6])+1,pin=npins//2,kind=dl.GROUND)
-    pin(line=len(result[6])+1,pin=npins,kind=dl.SUPPLY)
+    pin(line=len(result[6])+1,pin=model['ground'],kind=dl.GROUND)
+    pin(line=len(result[6])+1,pin=model['supply'],kind=dl.SUPPLY)
+    for number in package.unconnected:
+        result[6].append(dl.record(16, dl.PIN_FIELDS,
+                                  dict(line=len(result[6]) + 1, pin=number, kind=19)))
     shared = count + 1 if io else 1
     if io:
         for index, cell in enumerate(reversed(cells),1):
