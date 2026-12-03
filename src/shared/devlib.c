@@ -528,6 +528,19 @@ static void correct_ecl_storage_selectors(uint8_t *image, size_t size,
     }
 }
 
+static void correct_ecl_storage_state_polarity(uint8_t *image, size_t size,
+                                            unsigned pins, unsigned registers)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count == 1 && h[2] == pins / 2 && h[3] == pins && h[8] == pins &&
+        rd32(h + 21) == 2056 && rd16(h + 25) == registers &&
+        h[27] == registers && rd16(h + 29) == 64 && h[47] == 0) {
+        /* Polarity precedes D, so reset clears the physical output Q. */
+        h[47] = 1;
+    }
+}
+
 static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1319,6 +1332,19 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_ecl_storage_selectors(image, got, 28, 8, 1);
     } else if (strcasecmp(name, "p1016rd4lcc") == 0) {
         correct_ecl_storage_selectors(image, got, 28, 4, 1);
+    }
+    if (strcasecmp(name, "p1016ld8") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 24, 8);
+    } else if (strcasecmp(name, "p1016ld8lcc") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 28, 8);
+    } else if (strcasecmp(name, "p1016ld4lcc") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 28, 4);
+    } else if (strcasecmp(name, "p1016rd4") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 24, 4);
+    } else if (strcasecmp(name, "p1016rd8lcc") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 28, 8);
+    } else if (strcasecmp(name, "p1016rd4lcc") == 0) {
+        correct_ecl_storage_state_polarity(image, got, 28, 4);
     }
     return got;
 }
