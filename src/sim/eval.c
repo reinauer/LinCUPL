@@ -238,7 +238,18 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
             if (level != LV_HIGH) enable = LV_UNKNOWN;
         }
     }
-    if (!g_vsima && strcasecmp(g_device_name, "p1016rd8") == 0) {
+    int ecl_mask = strcasecmp(g_device_name, "p1016rd8") == 0;
+    if (rd32(dev_header() + 0x15) == 2056) {
+        if (dev_header()[8] == 24 &&
+            (strcasecmp(g_device_name, "p1016rd4") == 0 ||
+             strcasecmp(g_device_name, "p1016ld8") == 0)) ecl_mask = 1;
+        if (dev_header()[8] == 28 &&
+            (strcasecmp(g_device_name, "p1016rd4lcc") == 0 ||
+             strcasecmp(g_device_name, "p1016rd8lcc") == 0 ||
+             strcasecmp(g_device_name, "p1016ld4lcc") == 0 ||
+             strcasecmp(g_device_name, "p1016ld8lcc") == 0)) ecl_mask = 1;
+    }
+    if (!g_vsima && ecl_mask) {
         /* These ECL outputs use Q AND enable, not a tristate buffer.
          * A low operand dominates even when the other is unknown. */
         if (enable == LV_LOW || value == LV_LOW) return LV_LOW;
