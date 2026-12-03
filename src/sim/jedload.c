@@ -242,7 +242,7 @@ static struct {
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int palg;                  /* Cypress generic macrocell */
     int pal18u8;               /* split mode banks and pin/product OE */
-    int pla;                   /* PLS100/153 shared AND/OR planes */
+    int pla;                   /* Shared PLA AND/OR planes */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
     int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* CP input reserved by the option fuse */
@@ -1224,8 +1224,12 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
     g_jed.pla = hdr[HDR_TYPE] == 3 &&
         ((strcasecmp(device, "f100") == 0 && fuses == 1928 && hdr[HDR_PINS] == 28) ||
-         (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20));
+         (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20) ||
+         (strcasecmp(device, "f161") == 0 && fuses == 1544 && hdr[HDR_PINS] == 24) ||
+         ((strcasecmp(device, "f173") == 0 && hdr[HDR_PINS] == 24) && fuses == 2178) ||
+         ((strcasecmp(device, "f173lcc") == 0 && hdr[HDR_PINS] == 28) && fuses == 2178));
     if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
+    if (g_jed.pla && fuses == 1544) g_jed.global_enable = 17;
     int known = g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
@@ -1519,15 +1523,20 @@ static void prepare_pla(void)
         int width = a[NODE_ROW_WIDTH];
         int terms = (int)rd16(a + NODE_MAX_TERMS);
         unsigned stride = (unsigned)width + a[NODE_OR_WIDTH];
-        unsigned expected_width = g_jed.nfuses == 1928 ? 32 : 36;
-        unsigned expected_or = g_jed.nfuses == 1928 ? 8 : 10;
-        unsigned expected_rows = g_jed.nfuses == 1928 ? 48 : 32;
+        int io = g_jed.nfuses == 1842 || g_jed.nfuses == 2178;
+        unsigned expected_width = g_jed.nfuses == 1544 ? 24 :
+                                  g_jed.nfuses == 1928 ? 32 :
+                                  g_jed.nfuses == 1842 ? 36 : 44;
+        unsigned expected_or = io ? 10 : 8;
+        unsigned expected_rows = io ? 32 : 48;
+        unsigned enable_first = expected_rows * (expected_width + expected_or);
+        unsigned polarity_first = enable_first + (io ? expected_or * expected_width : 0);
         uint32_t first = rd32(a + NODE_ROW_FUSE);
         if (width != (int)expected_width || !terms ||
             (a[NODE_OR_WIDTH] ? (a[NODE_OR_WIDTH] != expected_or ||
              terms != (int)expected_rows || first != 0) :
-             (g_jed.nfuses != 1842 || terms != 1 || first < 1472 ||
-              first >= 1832 || (first - 1472) % 36)) ||
+             (!io || terms != 1 || first < enable_first ||
+              first >= polarity_first || (first - enable_first) % expected_width)) ||
             first > g_jed.nfuses || (unsigned)terms > (g_jed.nfuses - first) / stride)
             fatal_error(ERR_JEDEC_DEVICE, "invalid PLA array geometry");
         a[NODE_ROW_WIDTH] = (uint8_t)stride;

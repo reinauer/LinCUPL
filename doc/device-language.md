@@ -60,6 +60,31 @@ supports parentheses, unary minus, `+`, `-`, `*` and `/`; division must produce
 an integer. `[1..4, 8]` expands to `[1, 2, 3, 4, 8]`. Expressions are interpreted
 by the parser and cannot execute Python code.
 
+## Interleaved programmable AND/OR arrays
+
+`architecture = pls161` and `pls173` in `devices/families/pla24.dev` use a
+shared product array with separate AND and OR widths in each physical row:
+
+```text
+array logic {
+    rows = 32
+    first_fuse = 0
+    address_order = row_major
+    and_plane { columns = 44 }
+    or_plane { columns = 10 }
+    crosspoint { connected = 0 disconnected = 1 }
+}
+```
+
+A macrocell's `sum = routed(logic, column)` names its OR column. Several
+sums may share a product. Output polarity is a one-bit selector, and an
+`output_enable = product(enables, row)` gives a bidirectional pad its own
+control product. `feedback { source = pin_level(pin) }` reads the physical
+pad, including external drive while disabled. PLS161 instead uses its
+active-low global enable and has no output feedback. Package variants
+inherit the same arrays and cells and replace only the physical pin map.
+All product, routing and selector fuses must be owned exactly once.
+
 ## Shared and steered PAL banks
 
 `architecture = pal_shared` describes SP/RSP and S/RS devices in

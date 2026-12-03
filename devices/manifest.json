@@ -59,6 +59,10 @@
       "devices": ["p1016pe8"]
     },
     {
+      "file": "families/pla24.dev",
+      "devices": ["f161", "f173", "f173lcc"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
