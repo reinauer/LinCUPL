@@ -922,6 +922,11 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal20x.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devpal20x PROPERTIES TIMEOUT 300)
+    add_test(NAME pal32vx10lcc_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pal32vx10lcc_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(pal32vx10lcc_feedback PROPERTIES TIMEOUT 180)
+
     add_test(NAME csim_pal22rx8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22rx8.py"
                 "$<TARGET_FILE_DIR:csim>")

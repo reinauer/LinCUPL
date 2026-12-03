@@ -24,6 +24,7 @@ from csim_pal20x_startup import check_pal20x_startup, PAL20X as PAL20X_STARTUP
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
 from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
 from csim_pal20rp8_input import check_pal20rp8_input_records
+from pal32vx10lcc_feedback import check_pal32vx10lcc_feedback
 from devpal24_power import check_pal24_power_records, PAL24_POWER
 from gal20vp8_pins import check_vp8_pins, VP8_PLCC
 from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
@@ -71,6 +72,8 @@ def main():
                 check_xrp4_connections(entry['image'], originals[name]['image'], name)
             elif name in ('p20rsp8', 'p20rsp8lcc'):
                 check_rsp8_records(entry['image'], originals[name]['image'], name)
+            elif name == 'p32vx10lcc':
+                check_pal32vx10lcc_feedback(entry['image'], originals[name]['image'], name)
             elif name in PAL20RP_FEEDBACK:
                 check_pal20rp_feedback_records(entry['image'], originals[name]['image'], name)
             elif name == 'p20rp8alcc':
