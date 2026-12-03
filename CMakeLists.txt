@@ -428,6 +428,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gal20vp8_pins.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(gal20vp8_pins PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_ra8_startup
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra8_startup.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(csim_ra8_startup PROPERTIES TIMEOUT 120)
     add_test(NAME csim_ra10_startup
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_startup.py"
                 "$<TARGET_FILE_DIR:cupl>")

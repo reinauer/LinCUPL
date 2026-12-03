@@ -565,6 +565,7 @@ bytes to check strict mismatch reports and the existing reference lookup.
 
 | Family / interface | Deliberate difference |
 | --- | --- |
+| PAL16RA8 startup | Reset raw Q low before the fixed output inverter, so enabled physical outputs initially read high for either programmed polarity. Apply the same bounded correction in the archival reader; fuse maps and other image bytes are unchanged. |
 | PAL20RA10 startup | Set all four package interfaces to raw-register reset low. The polarity XOR precedes the register, so enabled physical outputs initially read high for either programmed polarity. The reader applies the same startup correction to archival libraries. |
 | PAL20RP hardware models | Use revision 1 and derive term-workspace capacity from populated rows, with physical-order pin IDs and complete generated plots. Order registered polarity choices consistently before the inactive combinational alias. Remove unused `io` names from DIP RP4A/RP6A and unused `oe` names from RP10A packages; neither has matching function resources. Their equations are rejected through both library paths. Preserve every other normalized record, including the reviewed startup and pin corrections. |
 | Enhanced PAL20RP4/6/8/10 A variants | Model the polarity XOR before D and reset raw Q low, so all registered pins start high. The reader applies the same two simulation attributes to archival libraries; fuse maps are unchanged. |
