@@ -2174,3 +2174,11 @@ individual direction bits, every distinct physical-feedback pair,
 fault addresses and equivalence counterexamples. Strict comparison
 requires the exact DIP20 name, package and fuse count. Physical programming
 and readback remain separate validation.
+
+PAL16RA8's simultaneous asynchronous reset and preset bypasses the
+register. The output follows the selected data sum while both controls
+assert, but the retained register state is unspecified when they release.
+`csim_ra8_bypass` checks this behavior, recovery by a clock or either
+individual asynchronous control, and both output polarities. The source
+is the National 1990 Programmable Logic Devices Data Book, pages 2-112
+and 2-113.
