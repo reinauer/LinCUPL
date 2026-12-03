@@ -385,7 +385,7 @@ device g16z8 : FAMILY_LOGIC_G16 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
@@ -637,7 +637,7 @@ device g16z8ms : FAMILY_LOGIC_G16 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
@@ -893,7 +893,7 @@ device g16z8lcc : FAMILY_LOGIC_G16 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
@@ -1187,7 +1187,7 @@ device g16z8mslcc : FAMILY_LOGIC_G16 {
         extra_symbols = 8
         download = jedec
     }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 8 }
     fitter { }
