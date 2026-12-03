@@ -336,7 +336,7 @@ def compile_model(device):
     if architecture == 'gal22v10':
         from .gal22v10 import compile_model as lower
         return lower(device)
-    if architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8'):
+    if architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8', 'gal16z8'):
         from .galv8 import compile_model as lower
         return lower(device)
     if architecture == 'atf2500':

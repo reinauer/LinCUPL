@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# ispGAL16Z8 logic, programming controls and package maps.
+format = 1
+
+family GAL16Z8 {
+    architecture = gal16z8
+    package = DIP24
+    pins = 24
+    fuses = 2195
+    default_fuse = 0
+    inputs = [3..10]
+    outputs = [15..22]
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+
+    power { ground = 12 supply = 24 }
+
+    programming {
+        clock = pin(2)
+        data_in = pin(11)
+        data_out = pin(14)
+        mode = pin(23)
+        output_control {
+            fuse = 2194
+            release = 0
+            hold = 1
+            selection = release
+        }
+    }
+
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    # Each listed source occupies a true/complement column pair, in order.
+    # Registered feedback reads the register; other modes read the pad.
+    pin_columns {
+        registered = [3, 22, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 15]
+        complex = [3, 1, 4, 21, 5, 20, 6, 19, 7, 18, 8, 17, 9, 16, 10, 13]
+        simple = [3, 1, 4, 22, 5, 21, 6, 20, 7, 17, 8, 16, 9, 15, 10, 13]
+    }
+
+    setting mode {
+        fuses = [2192, 2193] # SYN, AC0, least significant bit first
+        registered = 2
+        complex = 3
+        simple = 1
+    }
+
+    signature {
+        first_fuse = 2056
+        bits = 64
+        byte_order = text_order
+        bit_order = most_significant_first
+        default_bit = 0
+    }
+
+    product_disable {
+        first_fuse = 2128
+        bits = 64
+        enabled = 1
+        disabled = 0
+    }
+
+    macrocell_template configurable {
+        parameters = [pin, first_row, polarity_fuse, cell_mode_fuse]
+        product_terms {
+            registered = rows(logic, first_row, 8)
+            simple = rows(logic, first_row, 8)
+            combinational = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            inverted = 0
+            normal = 1
+        }
+        setting cell_mode {
+            fuses = [cell_mode_fuse] # AC1 has different meanings by mode.
+            registered = 0
+            combinational = 1
+            simple_output = 0
+            simple_input = 1
+        }
+        register state {
+            data = polarity(sum)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output {
+            pin = pin
+            registered = inverted(state.q)
+            combinational = inverted(polarity(sum))
+            registered_enable = device.global_enable
+            combinational_enable = output_enable
+            simple_enable = always
+        }
+        feedback {
+            registered = inverted(state.q)
+            combinational = pin_level(pin)
+        }
+    }
+
+    macrocell output22 : configurable {
+        pin = 22 first_row = 0 polarity_fuse = 2048 cell_mode_fuse = 2120
+    }
+    macrocell output21 : configurable {
+        pin = 21 first_row = 8 polarity_fuse = 2049 cell_mode_fuse = 2121
+    }
+    macrocell output20 : configurable {
+        pin = 20 first_row = 16 polarity_fuse = 2050 cell_mode_fuse = 2122
+    }
+    macrocell output19 : configurable {
+        pin = 19 first_row = 24 polarity_fuse = 2051 cell_mode_fuse = 2123
+    }
+    macrocell output18 : configurable {
+        pin = 18 first_row = 32 polarity_fuse = 2052 cell_mode_fuse = 2124
+    }
+    macrocell output17 : configurable {
+        pin = 17 first_row = 40 polarity_fuse = 2053 cell_mode_fuse = 2125
+    }
+    macrocell output16 : configurable {
+        pin = 16 first_row = 48 polarity_fuse = 2054 cell_mode_fuse = 2126
+    }
+    macrocell output15 : configurable {
+        pin = 15 first_row = 56 polarity_fuse = 2055 cell_mode_fuse = 2127
+    }
+}
+
+family GAL16Z8_PLCC : GAL16Z8 {
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2..7, 9..14, 16..21, 23..28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device GAL16Z8_AUTO : GAL16Z8 {
+    mnemonic = g16z8
+    mode = automatic
+    mode_devices { registered = g16z8ms complex = g16z8ma simple = g16z8s }
+}
+device GAL16Z8_REGISTERED : GAL16Z8 { mnemonic = g16z8ms mode = registered }
+device GAL16Z8_COMPLEX : GAL16Z8 { mnemonic = g16z8ma mode = complex }
+device GAL16Z8_SIMPLE : GAL16Z8 { mnemonic = g16z8s mode = simple }
+
+device GAL16Z8_AUTOLCC : GAL16Z8_PLCC {
+    mnemonic = g16z8lcc
+    mode = automatic
+    mode_devices { registered = g16z8mslcc complex = g16z8malcc simple = g16z8slcc }
+}
+device GAL16Z8_REGISTEREDLCC : GAL16Z8_PLCC { mnemonic = g16z8mslcc mode = registered }
+device GAL16Z8_COMPLEXLCC : GAL16Z8_PLCC { mnemonic = g16z8malcc mode = complex }
+device GAL16Z8_SIMPLELCC : GAL16Z8_PLCC { mnemonic = g16z8slcc mode = simple }

@@ -483,6 +483,31 @@ paths without assigning a latch to the wrong physical output. Both banks
 generate `.lq` aliases; feedback-capable outputs also get `.iol`. The
 backend derives their connection lines from the selected pin routes.
 
+The `gal16z8` profile adds ispGAL16Z8 DIP24 and PLCC28 pin maps. It keeps
+serial programming pins separate from the power and ordinary input lists:
+
+```text
+programming {
+    clock = pin(2)
+    data_in = pin(11)
+    data_out = pin(14)
+    mode = pin(23)
+    output_control {
+        fuse = 2194
+        release = 0
+        hold = 1
+        selection = release
+    }
+}
+```
+
+These are reference-package pins; `pin_map` supplies physical PLCC pins.
+`selection` initializes the TC fuse to `release` or `hold`. TC controls
+output behavior during programming and diagnostics, while normal logic
+uses the ordinary V8 mode and cell selectors. This profile does not accept
+`power_down`. Programming pins lower to reserved legacy pin records;
+the model retains their individual roles.
+
 The optional V8 and 22V10 `power_down` block reserves `control = pin(4)` in reference
 package coordinates. It declares the extra `fuse`, its `disabled = 0` and
 `pin_controlled = 1` encodings, and `selection = pin_controlled`. Package

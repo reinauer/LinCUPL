@@ -35,6 +35,10 @@
       "devices": ["p16p8", "p16rp4", "p16rp6", "p16rp8"]
     },
     {
+      "file": "families/gal16z8.dev",
+      "devices": ["g16z8", "g16z8ms", "g16z8ma", "g16z8s", "g16z8lcc", "g16z8mslcc", "g16z8malcc", "g16z8slcc"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

@@ -67,6 +67,7 @@ FAMILIES = {
     'ra10': set(RA10),
     'gal20x': {f'g20xv10{mode}{pkg}' for mode in ('', 'i', 'f') for pkg in ('', 'lcc')},
     **NAMES,
+    'gal16z8': {f'g16z8{mode}{suffix}' for mode in ('', 'ms', 'ma', 's') for suffix in ('', 'lcc')},
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     'pal22rx8': {'p22rx8', 'p22rx8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
@@ -147,6 +148,8 @@ def main():
     v8_models = descriptions()
     v8_models.update(vp8_descriptions())
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/gal16z8.dev').read_text()))})
+    v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/palce16v8hd.dev').read_text()))})
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/plc_v8.dev').read_text()))})
@@ -176,7 +179,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 275
+    assert len(models) == 283
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -483,7 +486,8 @@ def main():
                 if device in v8_models:
                     h = v8_models[device]
                     p = h['package'].number
-                    body = f'Name test; Device {device}; pin {p(2)}=a; pin {p(h["cells"][0]["pin"])}=q; '
+                    input_pin = 3 if h['architecture'] == 'gal16z8' else 2
+                    body = f'Name test; Device {device}; pin {p(input_pin)}=a; pin {p(h["cells"][0]["pin"])}=q; '
                     if h['mode'] in ('automatic', 'registered'):
                         body += f'pin {p(1)}=clk; pin {p(h["enable_pin"])}=disable; q.d=a;'
                         vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'

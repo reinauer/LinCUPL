@@ -14,20 +14,37 @@ def compile_model(device):
                        children=[c for c in device.children
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     hd = atom(d.fields['architecture']) == 'palce16v8hd'
+    isp = atom(d.fields['architecture']) == 'gal16z8'
     vp = atom(d.fields['architecture']) in ('gal16vp8', 'gal20vp8')
     buffered = hd or vp
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs', 'global_clock', 'global_enable', 'mode'),
           ('power', 'array', 'pin_columns', 'setting', 'signature', 'product_disable',
-           'mode_devices', 'pin_map', 'power_down') + (('latch_bank',) if hd else ()))
+           'mode_devices', 'pin_map', 'power_down') + (('latch_bank',) if hd else ()) +
+          (('programming',) if isp else ()))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8'), 'unsupported V8 architecture')
+    require(architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8', 'gal16z8'), 'unsupported V8 architecture')
     wide = architecture in ('gal20v8', 'gal20vp8')
     npins, width, first_output = (24, 40, 15) if wide else (20, 32, 12)
     ground, enable_pin = npins // 2, npins // 2 + 1
     outputs = list(range(first_output, first_output + 8))
     inputs = list(range(2, ground)) + ([14, 23] if wide else [])
     grounds, supplies = [ground], [npins]
+    programming = None
+    if isp:
+        npins, ground, enable_pin = 24, 12, 13
+        inputs, outputs = list(range(3, 11)), list(range(15, 23))
+        grounds, supplies = [12], [24]
+        control = d.one('programming')
+        shape(control, ('clock', 'data_in', 'data_out', 'mode'), ('output_control',))
+        expect(control, dict(clock='pin(2)', data_in='pin(11)', data_out='pin(14)', mode='pin(23)'))
+        tc = control.one('output_control')
+        shape(tc, ('fuse', 'release', 'hold', 'selection'))
+        expect(tc, dict(fuse=2194, release=0, hold=1))
+        selection = atom(tc.fields['selection'])
+        require(selection in ('release', 'hold'), 'invalid programming output state')
+        programming = dict(pins=[2, 11, 14, 23], fuse=tc.fields['fuse'],
+                           value=tc.fields[selection])
     if hd:
         npins, ground, enable_pin = 24, 12, 10
         inputs, outputs = list(range(2, 10)), [13, 14, 15, 16, 19, 20, 22, 23]
@@ -45,7 +62,7 @@ def compile_model(device):
         require(d.fields['pins'] == npins and not d.all('pin_map'), 'invalid DIP package')
         package = Package(package_name, npins, tuple(range(1, npins + 1)))
     else:
-        require((wide or hd) and package_name == 'PLCC28' and d.fields['pins'] == 28, 'unsupported V8 package')
+        require((wide or hd or isp) and package_name == 'PLCC28' and d.fields['pins'] == 28, 'unsupported V8 package')
         mapping = d.one('pin_map')
         shape(mapping, ('physical', 'unconnected'))
         require(isinstance(mapping.fields['physical'], list) and len(mapping.fields['physical']) == npins
@@ -72,7 +89,7 @@ def compile_model(device):
     owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
     power_down = None
     if d.all('power_down'):
-        require(not buffered, 'buffer-selectable V8 devices have no power-down selector')
+        require(not buffered and not isp, 'this V8 architecture has no power-down selector')
         pd = d.one('power_down')
         shape(pd, ('control', 'fuse', 'disabled', 'pin_controlled', 'selection'))
         pd_pin = 4
@@ -80,7 +97,9 @@ def compile_model(device):
                         disabled=0, pin_controlled=1, selection='pin_controlled'))
         power_down = dict(pin=pd_pin, fuse=pd.fields['fuse'], value=pd.fields['pin_controlled'])
         owners.claim([power_down['fuse']], 'power-down option')
-    require(d.fields['fuses'] == base_fuses + (32 if hd else 8 if vp else bool(power_down)), 'invalid V8 fuse count')
+    if programming:
+        owners.claim([programming['fuse']], 'programming output control')
+    require(d.fields['fuses'] == base_fuses + (32 if hd else 8 if vp else bool(power_down or programming)), 'invalid V8 fuse count')
     setting = d.one('setting', 'mode')
     shape(setting, ('fuses', 'registered', 'complex', 'simple'))
     expect(setting, dict(fuses=[base_fuses - 2, base_fuses - 1], registered=2, complex=3, simple=1))
@@ -235,7 +254,7 @@ def compile_model(device):
     owners.complete()
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, fuses=d.fields['fuses'],
                 variants={mnemonic: ()}, package=package, reference_pins=npins, enable_pin=enable_pin,
-                power_down=power_down, prefer_complex_feedback=prefer_complex_feedback,
+                power_down=power_down, programming=programming, prefer_complex_feedback=prefer_complex_feedback,
                 grounds=grounds, supplies=supplies, latches=latches,
                 array=array, cells=cells, columns=routes, mode=mode, mode_selector=selector,
                 alternatives=alternatives, signature=signature.fields, disable=disable.fields,
@@ -258,6 +277,12 @@ def plot_program(model):
         emit(7)
         emit(5, 0, 0, 0, 1, 1, 'x-')
     emit(10, 0, 2)
+    if model['programming']:
+        emit(14, 0, 0, model['programming']['fuse'])
+        emit(4, text='TC ')
+        emit(7)
+        emit(5, 0, 0, 0, 1, 1, 'x-')
+        emit(10, 0, 2)
     if hd:
         emit(14, 0, 0, next(iter(model['latches']['inputs'].values())).positions[0])
         emit(4, text='SL2 ')
@@ -303,6 +328,15 @@ def plot_program(model):
     emit(5, 1, 0, 0, 1, model['array'].columns, 'x-')
     emit(10, 1, 1)
     emit(8, 1, d=model['array'].columns)
+    if model['programming']:
+        for group, start, label in [(2, model['signature']['first_fuse'], 'UES '),
+                                    (3, model['disable']['first_fuse'], 'PTD ')]:
+            emit(3, group, 1, 1, 0, start)
+            emit(7, group)
+            emit(4, group, text=label)
+            emit(5, group, 0, 0, 1, 64, 'x-')
+            emit(10, group, 1)
+            emit(8, group, d=64)
     emit(2, text='')
     return result
 
@@ -381,6 +415,12 @@ def sections(model, options):
                            kind=dl.COMBINATIONAL if registered else dl.FEEDBACK))
             pin(**dict(values, extension=dl.LQ, value=latch.encode('latched'), kind=0))
             latch_pins.append(p)
+    if model['programming']:
+        # The native compiler reserves ISP pins using its power-pin kind.
+        # Their physical roles live in the programming block, not power.
+        for p in model['programming']['pins']:
+            pin(line=len(pin_lines) + 1, pin=p, kind=dl.SUPPLY)
+            pin_lines[p] = len(pin_lines) + 1
     for i, cell in enumerate(cells):
         p, first = cell['pin'], per_cell * i + 1
         def rows(number, products, kind):
@@ -454,6 +494,8 @@ def sections(model, options):
         init(fuse, 1, (selected >> i) & 1)
     if power_down:
         init(power_down['fuse'], 1, power_down['value'])
+    if model['programming']:
+        init(model['programming']['fuse'], 1, model['programming']['value'])
     if hd or vp:
         init(cells[0]['buffer'].positions[0], len(cells), cells[0]['buffer'].encode('totem_pole'))
     result[8] = plot_program(model)
