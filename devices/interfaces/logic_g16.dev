@@ -781,52 +781,46 @@ device g16z8s : FAMILY_LOGIC_G16 {
         arg_high = [0, 2, 4]
         arg_low = [1, 3, 5]
     }
-    instance input4 : input_unspecified_2 {
+    instance input4 : input_feedback_1 {
         arg_signal = input4
         arg_pin = 22
         arg_high = 6
         arg_low = 7
-        arg_config_first_fuse = 2120
     }
     instance input5 : input_unspecified_1 { arg_signal = input5 arg_pin = 5 arg_high = 8 arg_low = 9 }
-    instance input6 : input_unspecified_2 {
+    instance input6 : input_feedback_1 {
         arg_signal = input6
         arg_pin = 21
         arg_high = 10
         arg_low = 11
-        arg_config_first_fuse = 2121
     }
     instance input7 : input_unspecified_1 { arg_signal = input7 arg_pin = 6 arg_high = 12 arg_low = 13 }
-    instance input8 : input_unspecified_2 {
+    instance input8 : input_feedback_1 {
         arg_signal = input8
         arg_pin = 20
         arg_high = 14
         arg_low = 15
-        arg_config_first_fuse = 2122
     }
     instance input9 : input_unspecified_1 { arg_signal = input9 arg_pin = 7 arg_high = 16 arg_low = 17 }
-    instance input10 : input_unspecified_2 {
+    instance input10 : input_feedback_1 {
         arg_signal = input10
         arg_pin = 17
         arg_high = 18
         arg_low = 19
-        arg_config_first_fuse = 2125
     }
     instance input11 : input_unspecified_1 { arg_signal = input11 arg_pin = 8 arg_high = 20 arg_low = 21 }
-    instance input12 : input_unspecified_2 {
+    instance input12 : input_feedback_1 {
         arg_signal = input12
         arg_pin = 16
         arg_high = 22
         arg_low = 23
-        arg_config_first_fuse = 2126
     }
     instance input13 : input_unspecified_1 { arg_signal = input13 arg_pin = 9 arg_high = 24 arg_low = 25 }
-    instance input14 : input_unspecified_2 {
+    instance input14 : input_feedback_1 {
         arg_signal = input14
         arg_pin = 15
         arg_high = 26
         arg_low = 27
-        arg_config_first_fuse = 2127
     }
     instances input15 : input_unspecified_1 {
         arg_signal = [input15, input16]
@@ -1358,52 +1352,46 @@ device g16z8slcc : FAMILY_LOGIC_G16 {
         arg_high = [0, 2, 4]
         arg_low = [1, 3, 5]
     }
-    instance input4 : input_unspecified_2 {
+    instance input4 : input_feedback_1 {
         arg_signal = input4
         arg_pin = 26
         arg_high = 6
         arg_low = 7
-        arg_config_first_fuse = 2120
     }
     instance input5 : input_unspecified_1 { arg_signal = input5 arg_pin = 6 arg_high = 8 arg_low = 9 }
-    instance input6 : input_unspecified_2 {
+    instance input6 : input_feedback_1 {
         arg_signal = input6
         arg_pin = 25
         arg_high = 10
         arg_low = 11
-        arg_config_first_fuse = 2121
     }
     instance input7 : input_unspecified_1 { arg_signal = input7 arg_pin = 7 arg_high = 12 arg_low = 13 }
-    instance input8 : input_unspecified_2 {
+    instance input8 : input_feedback_1 {
         arg_signal = input8
         arg_pin = 24
         arg_high = 14
         arg_low = 15
-        arg_config_first_fuse = 2122
     }
     instance input9 : input_unspecified_1 { arg_signal = input9 arg_pin = 9 arg_high = 16 arg_low = 17 }
-    instance input10 : input_unspecified_2 {
+    instance input10 : input_feedback_1 {
         arg_signal = input10
         arg_pin = 20
         arg_high = 18
         arg_low = 19
-        arg_config_first_fuse = 2125
     }
     instance input11 : input_unspecified_1 { arg_signal = input11 arg_pin = 8 arg_high = 20 arg_low = 21 }
-    instance input12 : input_unspecified_2 {
+    instance input12 : input_feedback_1 {
         arg_signal = input12
         arg_pin = 19
         arg_high = 22
         arg_low = 23
-        arg_config_first_fuse = 2126
     }
     instance input13 : input_unspecified_1 { arg_signal = input13 arg_pin = 11 arg_high = 24 arg_low = 25 }
-    instance input14 : input_unspecified_2 {
+    instance input14 : input_feedback_1 {
         arg_signal = input14
         arg_pin = 18
         arg_high = 26
         arg_low = 27
-        arg_config_first_fuse = 2127
     }
     instances input15 : input_unspecified_1 {
         arg_signal = [input15, input16]

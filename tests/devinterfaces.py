@@ -28,6 +28,7 @@ from devpal24_power import check_pal24_power_records, PAL24_POWER
 from gal20vp8_pins import check_vp8_pins, VP8_PLCC
 from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
+from gal16z8_simple_feedback import check_gal16z8_feedback, NAMES as GAL16Z8_SIMPLE
 
 
 def category(image):
@@ -85,6 +86,8 @@ def main():
                 check_pal20rp_records(entry['image'], originals[name]['image'], name)
             elif name in PAL24_POWER:
                 check_pal24_power_records(entry['image'], originals[name]['image'])
+            elif name in GAL16Z8_SIMPLE:
+                check_gal16z8_feedback(entry['image'], originals[name]['image'], name)
             elif name in PLC_REPAIRED:
                 check_plc_records(entry['image'], originals[name]['image'], name)
             else:
