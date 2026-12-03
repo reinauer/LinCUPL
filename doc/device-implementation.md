@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 306 explicit hardware replacements |
-| `devices/families/*.dev` | 306 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 307 explicit hardware replacements |
+| `devices/families/*.dev` | 307 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 306 entries in place. The other 354 interfaces retain their
+models replace 307 entries in place. The other 353 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 306 modeled interfaces cover four complementary-output PALs,
+The 307 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -59,6 +59,8 @@ PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 The DIP24 PAL1016RD8 adds one split-clock ECL register model.
 
 PLS103, PLS162 and PLS163 add three single-product gate models.
+
+PAL32VX10 adds two packages; PLS151 adds one bidirectional gate model.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -308,7 +310,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 117 PAL, IFL and special logic
+Native interface families cover the remaining 116 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -913,9 +915,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 306 replacements against
+native merger. `devdefault` independently checks all 307 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 354 fallback images byte for byte. It checks that a family-source
+and all 353 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2085,3 +2087,37 @@ Decoder admission requires an exact device name and matching library
 package. Since the registers physically remain present under bypass,
 equivalence uses `--sequential` even for a design that always bypasses
 its registers; no state-elimination optimization is implied.
+
+
+## PLS151 bidirectional gates
+
+`pls151.dev` describes the DIP20 PLS151: six dedicated inputs, twelve
+bidirectional pads, twelve single-product data gates and three shared
+control gates. The [Signetics 1989 Programmable Logic Devices Data Manual](https://bitsavers.trailing-edge.com/components/signetics/_dataBooks/1989_Signetics_PLD.pdf),
+pages 4-3 and 4-4, supplies the package and gate diagram. All 564 fuse
+coordinates agree with the manufacturer's standard-table conversion.
+
+Data rows 0 through 11 drive pads 7, 8, 9, 11 through 19. Control rows
+14, 13 and 12 govern consecutive groups of four pads. Each NAND control
+feeds an active-low buffer enable, so a true product enables the group.
+Direction bits 552 through 563 independently disconnect each buffer when
+set. Polarity bits 540 through 551 select NAND at zero and AND at one.
+Feedback comes from the physical pad, including externally driven inputs.
+
+Revision becomes 1, initial term workspace becomes 15 instead of 70,
+inactive PROM width becomes zero, and the empty argument is omitted.
+All other pin, node, extension, control-link and compatibility bytes match
+the archive. Complete fuse plots show every bit. Generated H/L uses the
+manufacturer's `*T` and `*BI` fields; its three control records are labeled
+`D2`, `D1`, `D0` for physical rows 14, 13, 12. The earlier catalog's `*P`,
+`*D` and `*B` form is retained only in the archival source. Generated H/L
+round-trips through the manufacturer converter without changing a fuse.
+
+`devpls151` audits those exact byte differences, reordered metadata,
+native-reader idempotence, malformed models, complete compiler maps,
+plots and H/L fields across default, standalone and archival libraries.
+`csim_pls151` independently checks all input and control literals,
+individual direction bits, every distinct physical-feedback pair,
+fault addresses and equivalence counterexamples. Strict comparison
+requires the exact DIP20 name, package and fuse count. Physical programming
+and readback remain separate validation.

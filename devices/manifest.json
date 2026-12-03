@@ -7,6 +7,10 @@
       "devices": ["p32vx10", "p32vx10lcc"]
     },
     {
+      "file": "families/pls151.dev",
+      "devices": ["f151"]
+    },
+    {
       "file": "families/pal_complementary.dev",
       "devices": ["p16c1", "p20c1", "p20c1lcc", "p20c1mlcc"]
     },

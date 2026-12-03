@@ -1041,6 +1041,8 @@ static uint32_t polarity_pal_fuses(const char *device)
     if (strcasecmp(device, "f103") == 0) return 297;
     if (strcasecmp(device, "f162") == 0) return 165;
     if (strcasecmp(device, "f163") == 0) return 225;
+    if (strcasecmp(device, "f151") == 0 && dev_header()[HDR_PINS] == 20)
+        return 564;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p10p8", 328 }, { "p12p6", 390 },
         { "p14p4", 452 }, { "p16p2", 514 },
@@ -1856,6 +1858,11 @@ static void configure_macrocells(void)
         }
         unsigned selection = rd16(n + NODE_SEL_VALUE);
         uint32_t first = rd32(n + NODE_ROW_FUSE);
+        if (strcasecmp(g_device_name, "f151") == 0) {
+            if (first < 540 || first >= 552)
+                fatal_error(ERR_JEDEC_DEVICE, "invalid PLS151 polarity selector");
+            if (fuse(first + 12)) continue;
+        }
         unsigned select_width = g_jed.peel ? 2 : n[NODE_ROW_WIDTH];
         if (g_jed.peel) selection &= 3;
         unsigned actual = selection >> 8 ?
