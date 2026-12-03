@@ -59,6 +59,7 @@ FAMILIES = {
     'pal22vp10': {'p22vp10', 'p22vp10lcc'},
     'pal_ecl_complementary': {'p1016c4'},
     'pla': {'f100', 'f153'},
+    'pal22xp10': {'p22xp10', 'p22xp10lcc'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -178,6 +179,8 @@ def main():
         (ROOT / 'devices/families/pal16rp.dev').read_text()))})
     fixed_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/pal20p8.dev').read_text()))})
+    fixed_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
+        (ROOT / 'devices/families/pal22xp10.dev').read_text()))})
     g_models = {h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/pal_g.dev').read_text()))}
     v8_models.update({h['mnemonic']: h for h in model.models(syntax.parse(
@@ -188,7 +191,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 294
+    assert len(models) == 296
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -472,7 +475,7 @@ def main():
                 if device in ECL16P:
                     body = f'Name test; Device {device}; pin 1=a; pin 20=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
-                if device in FIXED_PAL | PAL19 | PAL20RP | PAL20X | PAL20XRP | PAL16RP | PAL20P8:
+                if device in FIXED_PAL | PAL19 | PAL20RP | PAL20X | PAL20XRP | PAL16RP | PAL20P8 | FAMILIES['pal22xp10']:
                     h = fixed_models[device]
                     physical = h['package'].number
                     registered = [c for c in h['cells'] if c['registered']]

@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 294 explicit hardware replacements |
-| `devices/families/*.dev` | 294 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 296 explicit hardware replacements |
+| `devices/families/*.dev` | 296 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 294 entries in place. The other 366 interfaces retain their
+models replace 296 entries in place. The other 364 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 294 modeled interfaces cover four complementary-output PALs,
+The 296 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -220,7 +220,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 129 PAL, IFL and special logic
+Native interface families cover the remaining 127 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -825,9 +825,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 294 replacements against
+native merger. `devdefault` independently checks all 296 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 366 fallback images byte for byte. It checks that a family-source
+and all 364 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1882,3 +1882,35 @@ shared rows and literal columns, every OR connection, polarity, enables,
 physical feedback, empty sums, fault addresses and equivalence. Strict
 comparison requires matching QP; interactive simulation permits an explicit
 device-name override. These are software checks; programming and readback on physical parts remain untested.
+
+## PAL22XP10 combinational XOR cells
+
+`pal22xp10.dev` describes both DIP24 and LCC28 packages from one family.
+Each output has two product terms in its first OR bank and six in its
+second, followed by XOR, selectable polarity and a separate OE term. The
+44-column array receives twelve dedicated inputs and the ten physical
+I/O pads. Disabling a driver therefore leaves its external pad available
+as an input; feedback from a driven pad includes the XOR and polarity.
+
+The shared PAL lowering emits the two-bank split, native connections and
+package pins directly from those resources. Native JEDEC loading admits
+these two named 3,970-fuse interfaces and evaluates each OR bank before
+XOR. It does not infer the architecture from fuse count alone or invent
+register state for these combinational devices.
+
+The generated image retains revision 2 and the existing drawing selector.
+Its initial product workspace holds all 90 rows instead of 70; inactive
+PROM width changes from ten to zero, and the empty fitter argument is
+omitted. The generated plot includes every array and polarity bit exactly
+once. Every other record byte, including retained compatibility metadata,
+is checked against the archival descriptions without sorting records.
+
+`csim_pal22xp10` independently checks every row/input literal, both output
+polarities, every two-by-six cross-bank pair, physical pad feedback,
+equivalence and exact compiler maps. `devpal22xp10` checks both generated
+packages, native reader idempotence, metadata sentinels, full fuse plots,
+separate two-term and six-term capacities, OE overflow and malformed
+models. Compiled designs run through both ABS and JEDEC simulation. The
+geometry and pin maps follow the AMD Programmable Logic Handbook/Data
+Book (1988), pages 5-271, 5-275 and 5-279; these checks do not substitute
+for programming physical hardware.

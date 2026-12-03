@@ -434,6 +434,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal32vx10_bypass.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_pal32vx10_bypass PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_pal22xp10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22xp10.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal22xp10 PROPERTIES TIMEOUT 300)
+    add_test(NAME devpal22xp10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal22xp10.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal22xp10 PROPERTIES TIMEOUT 300)
     add_test(NAME csim_pal20rp
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal20rp.py"
                 "$<TARGET_FILE_DIR:cupl>")
