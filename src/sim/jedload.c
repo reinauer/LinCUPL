@@ -228,6 +228,7 @@ static struct {
     unsigned vp;               /* GAL VP8 AND-plane size, zero for other parts */
     int pal26;                 /* independent output/feedback and clock muxes */
     int pal22rx8;               /* one product XOR eight products per cell */
+    int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int pal19;                 /* selectable input registers or latches */
     int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
@@ -1412,6 +1413,9 @@ static void collect_pins(void)
     }
     g_jed.pal26 = g_jed.nfuses == 7848;
     g_jed.pal22rx8 = g_jed.nfuses == 3616;
+    g_jed.pal22vp10 = g_jed.nfuses == 5838 &&
+        (strcasecmp(g_device_name, "p22vp10") == 0 ||
+         strcasecmp(g_device_name, "p22vp10lcc") == 0);
     unsigned count_fuses = rd32(dev_header() + HDR_FUSES);
     g_jed.peel = g_jed.steering ? 0 : count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
                  count_fuses == 4088 || count_fuses == 5873 ? 22 : 0;
@@ -1601,6 +1605,9 @@ static int peel_feedback(int node)
     uint32_t first = rd32(dev_node(node) + NODE_ROW_FUSE);
     if (g_jed.peel == 21) {
         unsigned mc = (first - 5808) / 2;
+        /* VP10's S2 is a don't-care when S1 bypasses the register.
+         * The same-sized PEEL catalog view has a different feedback mux. */
+        if (g_jed.pal22vp10 && !registered_node(node)) return PEEL_PAD;
         return (fuse(5828 + mc) == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
     }
     unsigned select = fuse_bits(first + 2, 2);
