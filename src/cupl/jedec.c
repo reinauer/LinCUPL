@@ -643,6 +643,10 @@ static void set_input_pin_fuses(void)
         }
         unsigned value = pin8(s->pin_index, PIN_CFG_VALUE);
         unsigned fuses = attr32(ATTR_NFUSES);
+        if (strcmp(g.device_name, "f151") == 0 && (s->flags & SYMF_40)) {
+            /* Reading back an output does not make it input-only. */
+            continue;
+        }
         if ((fuses == 2617 || fuses == 3193) &&
             (s->flags & SYMF_40) && s->node_index >= 0 &&
             node8(s->node_index, NODE_EXT) == 0) {
