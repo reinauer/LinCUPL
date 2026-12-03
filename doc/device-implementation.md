@@ -1423,3 +1423,16 @@ enable and data row, with its physical output label.
 literal, full product capacity and plot output. `csim_pal16n8` independently
 constructs maps for all columns, data and enable terms, pad feedback,
 externally driven inputs, constants and combinational equivalence.
+
+## ispGAL16Z8 simple-mode feedback
+
+The six simple-mode feedback pins use the compiler's pad-feedback role.
+Reading a driven output no longer writes AC1=1 and disables that output.
+The existing AC1 initializer still selects an input when no output equation
+is present. The DIP and LCC interface records and a guarded native reader
+apply this change; the archived descriptions are unchanged.
+
+`gal16z8_simple_feedback` predicts complete fuse maps for every feedback
+pin with both output polarities, complemented references and input-only
+uses. It checks ABS and JEDEC behavior, deliberate counterexamples, exact
+archival byte changes and rejected mismatched record geometries.

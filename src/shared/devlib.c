@@ -99,6 +99,47 @@ static void correct_vp8_enable_pin(uint8_t *image, size_t size)
     }
 }
 
+/* A simple-mode output reference reads the pad without selecting input
+ * mode. The default AC1 initializer still enables input-only uses. */
+static void correct_gal16z8_simple_feedback(uint8_t *image, size_t size, int lcc)
+{
+    unsigned count, pin_count, node_count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != (lcc ? 28 : 24) ||
+        h[2] != (lcc ? 14 : 12) || h[3] != (lcc ? 28 : 24) ||
+        h[17] != 0 || rd32(h + 21) != 2195 || rd16(h + 25) != 0)
+        return;
+    static const unsigned cells[] = {0, 1, 2, 5, 6, 7};
+    static const unsigned pins[2][6] = {{22, 21, 20, 17, 16, 15}, {26, 25, 24, 20, 19, 18}};
+    uint8_t *rows = image_records(image, size, 6, 16, &pin_count);
+    const uint8_t *nodes = image_records(image, size, 7, 39, &node_count);
+    uint8_t *feedback[6] = {0};
+    for (unsigned cell = 0; cell < 6; cell++) {
+        unsigned array_matches = 0;
+        for (unsigned i = 0; i < pin_count; i++) {
+            uint8_t *p = rows + 16 * i;
+            if (rd16(p + 2) != pins[lcc][cell] || p[4] || p[5] || p[6] ||
+                p[7] != 6 + 4 * cell || p[8] != 7 + 4 * cell ||
+                p[10] != 1 || p[11] != 1 || rd32(p + 12) != 2120 + cells[cell])
+                continue;
+            if (feedback[cell]) return;
+            feedback[cell] = p;
+        }
+        for (unsigned i = 0; i < node_count; i++) {
+            const uint8_t *n = nodes + 39 * i;
+            if (rd16(n) == cells[cell] + 1 && rd16(n + 2) == pins[lcc][cell] &&
+                n[4] == 14 && n[5] == 1 && rd32(n + 10) == 256 * cells[cell] &&
+                n[27] == 32 && rd16(n + 31) == 8 && n[33] == 0)
+                array_matches++;
+        }
+        if (!feedback[cell] || array_matches != 1) return;
+    }
+    for (unsigned cell = 0; cell < 6; cell++) {
+        feedback[cell][5] = 7;
+        memset(feedback[cell] + 10, 0, 6);
+    }
+}
+
 static void correct_v8h_complex_mode(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1036,6 +1077,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_pal20ra10_startup(image, got);
     if (strcasecmp(name, "p18v8") == 0)
         correct_pal18_feedback(image, got);
+    if (strcasecmp(name, "g16z8s") == 0 || strcasecmp(name, "g16z8slcc") == 0)
+        correct_gal16z8_simple_feedback(image, got, strcasecmp(name, "g16z8slcc") == 0);
     if (strcasecmp(name, "p18cv8") == 0)
         correct_peel18_register_feedback(image, got);
     if (strcasecmp(name, "p22vp10") == 0 || strcasecmp(name, "p22vp10lcc") == 0)
