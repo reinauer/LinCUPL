@@ -609,6 +609,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl16rm4.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_ecl16rm4 PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_ecl_latch_reset
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl_latch_reset.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_ecl_latch_reset PROPERTIES TIMEOUT 60)
     add_test(NAME devpls151
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpls151.py"
                 "${CMAKE_BINARY_DIR}/bin")
