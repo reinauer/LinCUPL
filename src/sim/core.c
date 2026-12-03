@@ -1060,6 +1060,10 @@ static long term_first_fuse(int term, long *step)
         const uint8_t *node = dev_node(i);
         if ((int)rd16(node) == term && node[4] == 0x0e) {
             *step = node[0x1b];
+            /* Compiled IFL rows interleave AND and OR fuses. JEDEC
+             * decoders already store the complete physical stride. */
+            if (!(g_options & OPT_FUSEMAP) && dev_header()[0x11] == 3)
+                *step += node[0x1c];
             return (long)(int32_t)rd32(node + 10);
         }
     }
