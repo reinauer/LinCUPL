@@ -488,6 +488,46 @@ static void correct_ecl_reset_polarity(uint8_t *image, size_t size)
     }
 }
 
+static void correct_ecl_storage_selectors(uint8_t *image, size_t size,
+                                        unsigned pins, unsigned registers, unsigned function)
+{
+    static const unsigned dip[] = { 21, 4, 20, 5, 18, 7, 17, 8 };
+    static const unsigned lcc[] = { 25, 5, 24, 6, 21, 9, 20, 10 };
+    const unsigned *outputs = pins == 24 ? dip : lcc;
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[2] != pins / 2 || h[3] != pins || h[8] != pins ||
+        rd32(h + 21) != 2056 || rd16(h + 25) != registers ||
+        h[27] != registers || rd16(h + 29) != 64) return;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    if (count != 24 + registers) return;
+    unsigned arrays = 0, selectors = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned array = rd16(n), pin = rd16(n + 2);
+        if (array < 1 || array > 8 || pin != outputs[array - 1]) return;
+        if (n[4] == 14) {
+            unsigned bit = 1u << (array - 1);
+            if ((arrays & bit) || n[5] != 1 || rd32(n + 10) != 256 * (array - 1) ||
+                n[27] != 32 || rd16(n + 31) != 8) return;
+            arrays |= bit;
+        } else if (n[5] == 6 || n[5] == 7) {
+            unsigned node_function = registers == 4 && (array <= 2 || array >= 7) ? 0 : function;
+            unsigned bit = 1u << (2 * (array - 1) + (n[5] == 7));
+            if ((selectors & bit) || n[4] != node_function || n[6] != 0 ||
+                rd16(n + 7) != (unsigned)(n[5] == 7) ||
+                rd32(n + 10) != 2047 + array || n[27] != 1 || n[37] != 1) return;
+            selectors |= bit;
+        }
+    }
+    if (arrays != 0xff || selectors != 0xffff) return;
+    /* Intact polarity fuses produce true outputs; programmed fuses invert. */
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        if (n[5] == 6 || n[5] == 7) wr16(n + 7, n[5] == 6);
+    }
+}
+
 static void correct_gal20x_register_polarity(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1268,6 +1308,17 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
             h[27] == registers && rd16(h + 29) == 64) {
             correct_ecl_reset_polarity(image, got);
         }
+    }
+    if (strcasecmp(name, "p1016ld8") == 0) {
+        correct_ecl_storage_selectors(image, got, 24, 8, 28);
+    } else if (strcasecmp(name, "p1016ld8lcc") == 0) {
+        correct_ecl_storage_selectors(image, got, 28, 8, 28);
+    } else if (strcasecmp(name, "p1016ld4lcc") == 0) {
+        correct_ecl_storage_selectors(image, got, 28, 4, 28);
+    } else if (strcasecmp(name, "p1016rd8lcc") == 0) {
+        correct_ecl_storage_selectors(image, got, 28, 8, 1);
+    } else if (strcasecmp(name, "p1016rd4lcc") == 0) {
+        correct_ecl_storage_selectors(image, got, 28, 4, 1);
     }
     return got;
 }
