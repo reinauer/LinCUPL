@@ -190,6 +190,33 @@ static void correct_v8h_simple_input(uint8_t *image, size_t size)
     }
 }
 
+static void correct_gal16z8_simple_input(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || rd32(h + 21) != 2195 ||
+        h[2] != 14 || h[3] != 28 || rd16(h + 25) != 0 || h[27] != 0)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (rd16(p) != 11 || rd16(p + 2) != 8 || p[4] != 0 ||
+            p[5] != 0 || p[6] != 0 || p[7] != 20 || p[8] != 21 ||
+            p[10] != 0 || p[11] != 0 || rd32(p + 12) != 0)
+            continue;
+        for (unsigned j = 0; j < count; j++) {
+            const uint8_t *nc = pins + 16 * j;
+            /* DIP input 8 is PLCC pin 10. Pin 8 is a no-connect;
+             * retain its distinct package record. */
+            if (rd16(nc) == 24 && rd16(nc + 2) == 8 &&
+                nc[4] == 0 && nc[5] == 19) {
+                wr16(p + 2, 10);
+                break;
+            }
+        }
+    }
+}
+
 static void correct_atf750_output_feedback(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1110,6 +1137,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "g16v8hslcc") == 0) {
         correct_v8h_simple_input(image, got);
     }
+    if (strcasecmp(name, "g16z8slcc") == 0)
+        correct_gal16z8_simple_input(image, got);
     if (strcasecmp(name, "g16v8hma") == 0 || strcasecmp(name, "g16v8hmalcc") == 0) {
         correct_v8h_complex_mode(image, got);
     }

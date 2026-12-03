@@ -37,11 +37,14 @@ def check_gal16z8_feedback(actual, original, name):
 
 
 def main():
+    from gal16z8_simple_input import corrected_input
     bindir = Path(sys.argv[1]).resolve(); library = bindir.parent/'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent)); env.pop('LIBCUPL', None)
     archive_data = devcompile.compile_directory(ROOT/'devices', sorted(NAMES), hardware=False)
     entries = catalog.entries(archive_data)
     original = {e['name']: e['image'] for e in entries}
+    pin_fixed = {name: binary.image(corrected_input(catalog.records(image))) if name.endswith('lcc') else image
+                 for name,image in original.items()}
     installed = {e['name']: e['image'] for e in catalog.entries(library.read_bytes())}
     checks = designs = 0
     with tempfile.TemporaryDirectory(prefix='gal16z8-feedback-') as temp:
@@ -58,7 +61,7 @@ def main():
             pin = lambda p: DIP_TO_LCC[p] if name.endswith('lcc') else p
             loaded = root/'loaded.image'
             run('devlib_read_test', [archive,name,loaded])
-            check_gal16z8_feedback(loaded.read_bytes(),original[name],name)
+            check_gal16z8_feedback(loaded.read_bytes(),pin_fixed[name],name)
             run('devlib_read_test', [library,name,loaded]); assert loaded.read_bytes() == installed[name]
             # Lattice GAL Data Book1990, pp.108/109: six simple-mode pad
             # feedback paths; the two center outputs have no feedback.
@@ -94,7 +97,7 @@ def main():
                 (root/'test.si').write_text(header+'\n'.join(wrong)+'\n')
                 assert 'user expected' in run('csim',['-fl','-u',lib,'test'],1)
                 designs += 1
-            source = catalog.records(original[name])
+            source = catalog.records(pin_fixed[name])
             def check_mutation(rows, label, repair=False, entry_name=name):
                 raw = binary.image(rows)
                 (root/'mutant.dl').write_bytes(catalog.pack_library([dict(name=entry_name,image=raw)]))

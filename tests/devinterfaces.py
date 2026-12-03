@@ -30,6 +30,8 @@ from devmlcc_ground import check_mlcc_ground_records, MLCC_GROUND
 from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from gal16z8_simple_feedback import check_gal16z8_feedback, NAMES as GAL16Z8_SIMPLE
 
+from gal16z8_simple_input import check_gal16z8_simple_input_records
+
 
 def category(image):
     family = catalog.records(image)[3][0][17]
@@ -58,6 +60,8 @@ def main():
             assert name not in found and name not in hardware, name
             if name == 'p20l10mlcc':
                 check_pal20l10_ground_records(entry['image'], originals[name]['image'])
+            elif name == 'g16z8slcc':
+                check_gal16z8_simple_input_records(entry['image'], originals[name]['image'], feedback=True)
             elif name == 'v5000':
                 check_atv5000_records(entry['image'], originals[name]['image'])
             elif name in PAL20XRP4:

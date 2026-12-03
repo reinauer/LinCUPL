@@ -1379,7 +1379,7 @@ device g16z8slcc : FAMILY_LOGIC_G16 {
         arg_high = 18
         arg_low = 19
     }
-    instance input11 : input_unspecified_1 { arg_signal = input11 arg_pin = 8 arg_high = 20 arg_low = 21 }
+    instance input11 : input_unspecified_1 { arg_signal = input11 arg_pin = 10 arg_high = 20 arg_low = 21 }
     instance input12 : input_feedback_1 {
         arg_signal = input12
         arg_pin = 19
