@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 240 explicit hardware replacements |
-| `devices/families/*.dev` | 240 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 241 explicit hardware replacements |
+| `devices/families/*.dev` | 241 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 240 entries in place. The other 420 interfaces retain their
+models replace 241 entries in place. The other 419 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,9 +24,9 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 240 modeled interfaces cover four complementary-output PALs,
+The 241 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, eight simple combinational PALs,
-47 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
+48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
 16 PAL19 input-register/latch and output-register package interfaces,
 14 PAL20RP ordinary/enhanced package interfaces,
@@ -186,7 +186,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 183 PAL, IFL and special logic
+Native interface families cover the remaining 182 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -766,9 +766,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 240 replacements against
+native merger. `devdefault` independently checks all 241 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 420 fallback images byte for byte. It checks that a family-source
+and all 419 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1401,3 +1401,24 @@ the established MLCC ground correction remains separate.
 polarities, clocks while disabled, held-state behavior and rejected wrong
 expectations. Modified geometry and unrelated names do not activate the
 repair. The two archival source catalogs are unchanged.
+
+## PAL16N8 address decoder
+
+The PAL16N8 description reuses the fixed PAL array and package model.
+TI's Programmable Logic Data Book (1988), pages 2-27 through 2-29, shows
+ten dedicated inputs, six pad-feedback paths and eight inverting outputs.
+Each output owns one data product and one independent enable product in
+a 16-row, 32-column array. The end outputs have no feedback connection.
+There are no registers or configuration fuses.
+
+The generated image retains all node, extension and connection records
+exactly. The initial term capacity becomes 16 instead of 70, inactive
+PROM width is cleared, pin IDs follow physical order, and the empty
+fitter argument is omitted. Every other record byte is checked after
+preserving archival compatibility metadata. The new plot covers each
+enable and data row, with its physical output label.
+
+`devpal_fixed` checks both source-library paths, every dedicated input
+literal, full product capacity and plot output. `csim_pal16n8` independently
+constructs maps for all columns, data and enable terms, pad feedback,
+externally driven inputs, constants and combinational equivalence.

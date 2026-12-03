@@ -1136,3 +1136,44 @@ family PAL16_DEDICATED : PAL16_ARRAY {
 
 device PAL16LD8 : PAL16_DEDICATED { mnemonic = p16ld8 }
 device PAL16HD8 : PAL16_DEDICATED { mnemonic = p16hd8 output_polarity = active_high }
+
+
+# A single data product and a separate enable product for each output.
+device PAL16N8 : PAL16L8 {
+    mnemonic = p16n8
+    fuses = 512
+    array logic {
+        rows = 16 columns = 32 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell_template dedicated_output {
+        parameters = [pin, first_row]
+        product_terms {
+            sum = rows(logic, first_row + 1, 1)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback { source = none }
+    }
+    macrocell_template combinational {
+        parameters = [pin, first_row, feedback_column]
+        product_terms {
+            sum = rows(logic, first_row + 1, 1)
+            output_enable = product(logic, first_row)
+        }
+        output { pin = pin source = sum polarity = device.output_polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell output19 : dedicated_output { pin = 19 first_row = 0 }
+    macrocell output18 : combinational { pin = 18 first_row = 2 feedback_column = 6 }
+    macrocell output17 : combinational { pin = 17 first_row = 4 feedback_column = 10 }
+    macrocell output16 : combinational { pin = 16 first_row = 6 feedback_column = 14 }
+    macrocell output15 : combinational { pin = 15 first_row = 8 feedback_column = 18 }
+    macrocell output14 : combinational { pin = 14 first_row = 10 feedback_column = 22 }
+    macrocell output13 : combinational { pin = 13 first_row = 12 feedback_column = 26 }
+    macrocell output12 : dedicated_output { pin = 12 first_row = 14 }
+}
