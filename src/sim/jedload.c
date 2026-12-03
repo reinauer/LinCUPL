@@ -1018,7 +1018,8 @@ static int simple_pal_fuses(uint32_t fuses)
 }
 
 /* The P catalog interfaces add independent output-polarity fuses.
- * The V views have twice as many products and fixed per-output mode bits. */
+ * The small V views have twice as many products and fixed mode bits.
+ * PAL22P10A has ten eight-term sums, each with its own enable row. */
 static uint32_t polarity_pal_fuses(const char *device)
 {
     static const struct { const char *name; uint32_t fuses; } parts[] = {
@@ -1029,7 +1030,8 @@ static uint32_t polarity_pal_fuses(const char *device)
         { "p18p4", 724 }, { "p18p4lcc", 724 },
         { "p20p2", 642 }, { "p20p2lcc", 642 },
         { "p10p8v", 664 }, { "p12p6v", 786 },
-        { "p14p4v", 908 }, { "p16p2v", 1030 }
+        { "p14p4v", 908 }, { "p16p2v", 1030 },
+        { "p22p10a", 3970 }, { "p22p10alcc", 3970 }
     };
     for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
         if (strcasecmp(device, parts[i].name) == 0) return parts[i].fuses;

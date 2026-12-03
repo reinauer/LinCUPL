@@ -1,10 +1,8 @@
 {
   "file": "pal_p22.dev",
   "devices": [
-    "p22p10a",
     "p22xp10",
     "p22v10s",
-    "p22p10alcc",
     "p22v10slcc",
     "p22v10tlcc",
     "p22xp10lcc"

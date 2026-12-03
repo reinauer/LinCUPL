@@ -67,9 +67,8 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 59 GAL16V8, GAL20V8, PALCE16V8HD, ATF750C, GAL22V10 and ATF2500C
-interfaces; catalog descriptions supply the other 601 mnemonics from `Atmel.dl` and
-`cupl.dl`. `cmake --install` installs it under `<prefix>/share/lincupl`; no library download is required.
+models supply 238 interfaces; catalog descriptions supply the other 422
+mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under `<prefix>/share/lincupl`; no library download is required.
 
 The complete catalog sources remain in `devices/Atmel/` and `devices/cupl/`,
 with hardware models in `devices/families/`. `devices/manifest.json` selects
@@ -136,6 +135,9 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
 - GAL26CV12 maps have 6432 fuses, or 6368 without the signature. The
   decoder includes all 12 macrocells, polarity, output enables, register
   feedback and the shared reset/preset terms.
+- PAL22P10A maps use 3970 fuses and require the `p22p10a` or
+  `p22p10alcc` device name. Simulation and equivalence include all ten
+  output polarities, enable terms and physical pin feedback paths.
 - V8 CP maps have 2195 or 2707 fuses; 22V10 CP maps have 5893.
   With the extra option bit set,
   power-down is active high on DIP pin 4 or PLCC pin 5. Drive `P4` or `P5`

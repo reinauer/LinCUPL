@@ -533,6 +533,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal_polarity.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_pal_polarity PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_pal22p10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22p10.py"
+                "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_pal22p10 PROPERTIES TIMEOUT 600)
+    add_test(NAME devpal22p10
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal22p10.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal22p10 PROPERTIES TIMEOUT 180)
     add_test(NAME devpal_ecl
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_ecl.py"
                 "${CMAKE_BINARY_DIR}/bin")
