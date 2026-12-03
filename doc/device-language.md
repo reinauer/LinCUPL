@@ -237,7 +237,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal20x`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -310,6 +310,30 @@ outputs have one additional enable row. The ordinary profile divides eight
 rows between data and enable, leaving seven data terms for combinational
 outputs. Selectors follow the complete array in product-row order. The
 compiler generates both polarity choices, register controls and fuse plots.
+
+`pal20x` uses the fixed-PAL package and feedback model with two named
+product sums per registered cell:
+
+```text
+product_terms {
+    left = rows(logic, first_row, 2)
+    right = rows(logic, first_row + 2, 2)
+}
+register state {
+    data = xor(left, right)
+    clock = device.global_clock
+    edge = rising
+    type = d
+    power_up = low
+}
+```
+
+The two sums must be adjacent two-row groups. Combinational cells reserve
+one enable row followed by three data rows. All forty rows belong to
+exactly one resource. The lowering generates the split marker, register
+links and package-specific feedback columns from these declarations.
+See `devices/families/pal20x.dev` for the three register allocations and
+DIP24, LCC28 and MLCC28 pin maps.
 
 `pal19` adds eleven optional input registers or latches to the fixed-PAL
 macrocells. Each input has a one-bit bypass selector after the 64 by 38
