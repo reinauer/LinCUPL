@@ -55,6 +55,10 @@
       "devices": ["p22xp10", "p22xp10lcc"]
     },
     {
+      "file": "families/pal_ecl_expanded.dev",
+      "devices": ["p1016pe8"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

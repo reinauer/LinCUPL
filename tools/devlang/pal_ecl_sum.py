@@ -17,18 +17,24 @@ def compile_model(device):
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
               'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'unused'))
-    expect(d, dict(architecture='pal_ecl_sum', package='DIP24', pins=24,
-                   fuses=2056, default_fuse=0))
+    expect(d, dict(architecture='pal_ecl_sum', fuses=2056, default_fuse=0))
+    package_name = atom(d.fields['package'])
+    npins = integer(d.fields['pins'], 1, 255, 'package pins')
+    require((package_name, npins) in (('DIP24', 24), ('PLCC28', 28)),
+            'ECL sums require DIP24 or PLCC28')
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
     power = d.one('power')
     shape(power, ('negative_supply', 'supply'))
-    expect(power, dict(negative_supply=12, supply=[6, 19, 24]))
+    supplies = [6, 19, 24] if npins == 24 else [7, 23, 28]
+    negative_supply = npins // 2
+    expect(power, dict(negative_supply=negative_supply, supply=supplies))
     inputs, outputs = d.fields['inputs'], d.fields['outputs']
     require(isinstance(inputs, list) and isinstance(outputs, list) and
-            all(type(p) is int for p in inputs + outputs) and len(outputs) in (4, 8) and
-            sorted(inputs + outputs + [12, 6, 19, 24]) == list(range(1, 25)),
-            'ECL logic and power pins must cover DIP24 exactly once')
+            all(type(p) is int for p in inputs + outputs) and
+            len(outputs) in ((4, 8) if npins == 24 else (8,)) and
+            sorted(inputs + outputs + [negative_supply, *supplies]) == list(range(1, npins + 1)),
+            'ECL logic and power pins must cover the package exactly once')
     a = d.one('array', 'logic')
     shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
     expect(a, dict(rows=8 * len(outputs), columns=32,
@@ -75,7 +81,7 @@ def compile_model(device):
         output = cell.one('output')
         shape(output, ('pin', 'source', 'polarity', 'enable'))
         expect(output, dict(source='sum', polarity='polarity', enable='always'))
-        pin = integer(output.fields['pin'], 1, 24, 'output pin')
+        pin = integer(output.fields['pin'], 1, npins, 'output pin')
         setting = cell.one('setting', 'polarity')
         shape(setting, ('fuses', 'active_high', 'active_low'))
         expect(setting, dict(active_high=0, active_low=1))
@@ -110,7 +116,8 @@ def compile_model(device):
         owners.claim(unused, 'unused compatible map positions')
     owners.complete()
     return dict(name=device.name, architecture='pal_ecl_sum', mnemonic=mnemonic,
-                variants={mnemonic: ()}, package=Package('DIP24', 24, tuple(range(1, 25))),
+                variants={mnemonic: ()},
+                package=Package(package_name, npins, tuple(range(1, npins + 1))),
                 fuses=d.fields['fuses'], array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, power=power.fields, unused=unused,
                 fuse_owners=owners.owners)
@@ -142,21 +149,23 @@ def sections(model, options):
     require(not options, 'ECL sum variants use device inheritance')
     result = [[] for _ in range(dl.SECTION_COUNT)]
     cells, array, columns = model['cells'], model['array'], model['columns']
+    negative_supply, supplies = model['power']['negative_supply'], model['power']['supply']
     attr = bytearray(152)
-    for offset, code, value in [(0, 'H', 1), (2, 'B', 12), (3, 'B', 24), (8, 'B', 24),
+    for offset, code, value in [(0, 'H', 1), (2, 'B', negative_supply),
+                                (3, 'B', supplies[-1]), (8, 'B', model['package'].pins),
                                 (21, 'I', model['fuses']), (29, 'H', array.rows),
                                 (37, 'H', array.rows), (39, 'H', len(cells) + 1),
                                 (41, 'H', len(columns) + 5), (43, 'B', 1)]:
         struct.pack_into('<' + code, attr, offset, value)
     result[3] = [bytes(attr)]
     sources = sorted(columns, key=lambda p: columns[p][0])
-    for line, pin in enumerate(sources + [12, 6, 19, 24], 1):
+    for line, pin in enumerate(sources + [negative_supply, *supplies], 1):
         values = dict(line=line, pin=pin)
         if pin in columns:
             values.update(high=columns[pin][0], low=columns[pin][1],
                           kind=dl.FEEDBACK if pin in model['outputs'] else 0)
         else:
-            values['kind'] = 4 if pin == 12 else dl.SUPPLY
+            values['kind'] = 4 if pin == negative_supply else dl.SUPPLY
         result[6].append(dl.record(16, dl.PIN_FIELDS, values))
     for number, cell in enumerate(cells, 1):
         terms, selector = cell['products'], cell['polarity']
