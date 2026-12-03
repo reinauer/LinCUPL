@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-"""Lower split-clock ECL registers with polarity before D and Q feedback."""
+"""Lower ECL registers with split or combined clocks and polarity before D."""
 import re
 import struct
 
@@ -15,7 +15,7 @@ def compile_model(device):
                        children=[c for c in device.children
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
-              'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'controls'))
+              'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'controls', 'unused'))
     expect(d, dict(architecture='pal_ecl_register', package='DIP24', pins=24,
                    fuses=2056, default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
@@ -24,22 +24,28 @@ def compile_model(device):
     shape(power, ('negative_supply', 'supply'))
     expect(power, dict(negative_supply=12, supply=[6, 19, 24]))
     controls = d.one('controls')
-    shape(controls, ('reset', 'disable', 'clocks'))
-    expect(controls, dict(reset=1, disable=13, clocks=[9, 16]))
+    combined = 'common_clock' in controls.fields
+    shape(controls, ('reset', 'clocks', 'common_clock' if combined else 'disable'))
+    expect(controls, dict(reset=1, clocks=[9, 16],
+                         **({'common_clock': 13} if combined else {'disable': 13})))
+    require(('disable' in controls.fields) != combined,
+            'ECL registers need either a common clock or an output mask')
     inputs, outputs = d.fields['inputs'], d.fields['outputs']
     require(isinstance(inputs, list) and isinstance(outputs, list) and
-            all(type(p) is int for p in inputs + outputs) and len(inputs) == len(outputs) == 8 and
+            all(type(p) is int for p in inputs + outputs) and
+            len(outputs) == (4 if combined else 8) and len(inputs) + len(outputs) == 16 and
             sorted(inputs + outputs + [1, 9, 16, 13, 12, 6, 19, 24]) == list(range(1, 25)),
             'ECL logic, control and power pins must cover DIP24 exactly once')
     a = d.one('array', 'logic')
     shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
-    expect(a, dict(rows=64, columns=32, first_fuse=0, address_order='row_major'))
+    expect(a, dict(rows=8 * len(outputs), columns=32,
+                   first_fuse=512 if combined else 0, address_order='row_major'))
     crosspoint = a.one('crosspoint')
     shape(crosspoint, ('connected', 'disconnected'))
     expect(crosspoint, dict(connected=0, disconnected=1))
-    array = Array(a.name, 64, 32, **crosspoint.fields)
+    array = Array(a.name, a.fields['rows'], 32, a.fields['first_fuse'], **crosspoint.fields)
     owners = FuseMap(d.fields['fuses'])
-    owners.claim_range(0, array.fuse_count, 'logic array')
+    owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
     columns = d.one('pin_columns')
     shape(columns, children=('pin',))
     pin_columns = {}
@@ -74,53 +80,76 @@ def compile_model(device):
         setting = cell.one('setting', 'polarity')
         shape(setting, ('fuses', 'active_high', 'active_low'))
         expect(setting, dict(active_high=0, active_low=1))
-        require(setting.fields['fuses'] == [2048 + terms.first_row // 8],
+        require(setting.fields['fuses'] == [2048 + terms.first_fuse // 256],
                 'ECL polarity fuse must follow its numbered row group')
         selector = Selector(tuple(setting.fields['fuses']), dict(active_high=0, active_low=1))
         owners.claim(selector.positions, f'sum {terms.first_row // 8} polarity')
         output = cell.one('output')
-        shape(output, ('pin', 'source', 'polarity', 'enable', 'disabled'))
+        shape(output, ('pin', 'source', 'polarity', 'enable') if combined else
+              ('pin', 'source', 'polarity', 'enable', 'disabled'))
         expect(output, dict(source='register_state', polarity='active_high',
-                            enable='pin_low(13)', disabled='low'))
+                            **({'enable': 'always'} if combined else
+                               {'enable': 'pin_low(13)', 'disabled': 'low'})))
+        require(not combined or 'disabled' not in output.fields,
+                'an always-driven ECL output has no disabled state')
         pin = integer(output.fields['pin'], 1, 24, 'output pin')
         state = cell.one('register')
         shape(state, ('type', 'data', 'clock', 'edge', 'asynchronous_reset', 'power_up'))
         expect(state, dict(type='d', data='polarity(sum)', edge='rising',
                            asynchronous_reset='pin_level(1)', power_up='unknown'))
-        clock_pin, = call(state.fields['clock'], 'pin_level', 1)
+        clock = state.fields['clock']
+        if combined:
+            local, common = call(clock, 'any', 2)
+            common_pin, = call(common, 'pin_level', 1)
+            require(common_pin == controls.fields['common_clock'], 'invalid common clock')
+        else:
+            local = clock
+        clock_pin, = call(local, 'pin_level', 1)
         require(clock_pin in controls.fields['clocks'], 'invalid ECL clock pin')
         register = Register(str(pin), Mux(selector,
                             dict(active_high=symbol('sum'), active_low=symbol('inverted(sum)'))),
-                            FixedClock(clock_pin), symbol('d'), state.fields['asynchronous_reset'],
-                            symbol('none'), 'unknown')
+                            FixedClock(clock if combined else clock_pin), symbol('d'),
+                            state.fields['asynchronous_reset'], symbol('none'), 'unknown')
         fb = cell.one('feedback')
         shape(fb, ('source', 'high_column', 'low_column'))
         expect(fb, dict(source='register_state'))
         pair = fb.fields['high_column'], fb.fields['low_column']
         require(pin_columns.get(pin) == pair, 'register feedback must match its array columns')
         cells.append(dict(pin=pin, products=terms, polarity=selector, register=register,
+                          clock_pin=clock_pin,
                           feedback=Feedback(fb.fields['source'], *pair, pin),
                           output=output.fields.copy()))
-    require(sorted(c['pin'] for c in cells) == sorted(outputs) and used_rows == set(range(64)),
+    require(sorted(c['pin'] for c in cells) == sorted(outputs) and used_rows == set(range(array.rows)),
             'missing ECL register or product row')
     cells.sort(key=lambda c: c['products'].first_row)
+    unused = []
+    if d.all('unused'):
+        u = d.one('unused')
+        shape(u, ('fuses', 'value'))
+        expect(u, dict(value=0))
+        require(isinstance(u.fields['fuses'], list), 'unused fuse positions must be a list')
+        unused = u.fields['fuses']
+        owners.claim(unused, 'unused compatible map positions')
     owners.complete()
     return dict(name=device.name, architecture='pal_ecl_register', mnemonic=mnemonic,
                 variants={mnemonic: ()}, package=Package('DIP24', 24, tuple(range(1, 25))),
                 fuses=2056, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, controls=controls.fields, power=power.fields,
+                unused=unused,
                 fuse_owners=owners.owners)
 
 
 def sections(model, options):
     from . import binary as dl
-    from .pal_simple import plot_program
+    from .pal_ecl_sum import plot_program
     require(not options, 'ECL register variants use device inheritance')
     result = [[] for _ in range(dl.SECTION_COUNT)]
     cells, array, columns = model['cells'], model['array'], model['columns']
     controls = model['controls']
     sources = sorted(columns, key=lambda p: columns[p][0])
-    order = [controls['reset'], *sources, *controls['clocks'], controls['disable'],
+    combined = 'common_clock' in controls
+    control_pin = controls['common_clock'] if combined else controls['disable']
+    order = [controls['reset'], *sources, *controls['clocks'], control_pin,
              model['power']['negative_supply'], *model['power']['supply']]
     attr = bytearray(152)
     for offset, code, value in [(0, 'H', 1), (2, 'B', 12), (3, 'B', 24), (8, 'B', 24),
@@ -142,8 +171,8 @@ def sections(model, options):
                           kind=11 if pin in model['outputs'] else 0)
         else:
             values['kind'] = (24 if pin == controls['reset'] else
-                              5 if pin in controls['clocks'] else
-                              9 if pin == controls['disable'] else
+                              5 if pin in controls['clocks'] or (combined and pin == control_pin) else
+                              9 if pin == control_pin else
                               4 if pin == model['power']['negative_supply'] else dl.SUPPLY)
         result[6].append(dl.record(16, dl.PIN_FIELDS, values))
     for number, cell in enumerate(cells, 1):
@@ -157,8 +186,8 @@ def sections(model, options):
                      select=selector.encode(name), first=selector.positions[0], width=1, active=1)))
         result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=cell['pin'], sharing=2)))
     groups = [(clock, dl.CK, [i for i, c in enumerate(cells, 1)
-                              if c['register'].clock.source == clock]) for clock in controls['clocks']]
-    groups += [(controls['disable'], dl.OE_TERM, list(range(1, len(cells) + 1))),
+                              if c['clock_pin'] == clock]) for clock in controls['clocks']]
+    groups += [(control_pin, dl.CK if combined else dl.OE_TERM, list(range(1, len(cells) + 1))),
                (controls['reset'], 47, list(range(1, len(cells) + 1)))]
     for group, (pin, function, members) in enumerate(groups):
         result[10].append(dl.record(13, dl.LINK_FIELDS,

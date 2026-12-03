@@ -67,6 +67,7 @@ FAMILIES = {
     'pal_ecl_expanded': {'p1016pe8'},
     'pla24': {'f161', 'f173', 'f173lcc'},
     'pal_ecl_register': {'p1016rd8'},
+    'pal_ecl_multiple_clock': {'p1016rm4'},
     'pls_gates': {'f103', 'f162', 'f163'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
@@ -199,7 +200,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 307
+    assert len(models) == 308
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -451,6 +452,10 @@ def main():
                     body = ('Name test;Device p1016rd8;pin 1=reset;pin 16=clk;'
                             'pin 13=disable;pin 2=a;pin 21=q;q.d=a;')
                     vectors = 'ORDER:reset,clk,disable,a,q;\nVECTORS:\n1000L\n0C01H\n0011L\n0001H\n1001L\n'
+                if device == 'p1016rm4':
+                    body = ('Name test;Device p1016rm4;pin 1=reset;pin 9=lc;'
+                            'pin 16=rc;pin 13=cc;pin 2=a;pin 5=q;q.d=a;')
+                    vectors = 'ORDER:reset,lc,rc,cc,a,q;\nVECTORS:\n10000L\n000C1H\n0C000L\n00C01L\n10000L\n'
                 if device == 'f151':
                     body = 'Name test;Device f151;pin 1=a;pin 2=en;pin 7=q;q=a;q.oe=en;'
                     vectors = 'ORDER:a,en,q;\nVECTORS:\n00Z\n10Z\n01L\n11H\n'

@@ -264,6 +264,10 @@
     {
       "file": "families/pal_ecl.dev",
       "devices": ["p1020p8", "p1020p8lcc"]
+    },
+    {
+      "file": "families/pal_ecl_multiple_clock.dev",
+      "devices": ["p1016rm4"]
     }
   ],
   "interfaces": "interfaces"

@@ -1238,6 +1238,7 @@ static void init_d(int sym)
         s[12] = fixed_polarity(s[10], ROLE_CLOCK, ROLE_CLOCK_INV);
         if (s[11] == 0) {
             s[11] = find_related_second(sym, ROLE_CLOCK);
+            mark_clock(s[11]);
         }
     }
     mark_clock(s[10]);
