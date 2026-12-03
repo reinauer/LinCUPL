@@ -76,7 +76,7 @@ enum {
     NT_RESET = 0x07,            /* asynchronous reset term */
     NT_ARRAY = 0x0e,
     NT_CLOCK = 0x0f,
-    NT_ASYNC_REGISTER = 0x15,   /* RA10: AR + AP bypass the register */
+    NT_ASYNC_REGISTER = 0x15,   /* RA8/RA10: AR + AP bypass the register */
     NT_TOGGLE = 0x1b,
     NT_CLOCK_ENABLE = 0x1f,
     NT_CLOCK_SELECT = 0x2a,
@@ -226,7 +226,7 @@ static struct {
     int nsignals;              /* includes the numbered buried registers */
     int atf;                   /* 750 or 2500, zero for GAL devices */
     int gal20x;                /* GAL20XV10 OR/XOR and enable selection */
-    int ra10;                  /* asynchronous RA10 controls and pad feedback */
+    int ra10;                  /* asynchronous RA8/RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int isp16z8;               /* programming-only tri-state control fuse */
@@ -1179,10 +1179,11 @@ static uint32_t sharing_pal_fuses(const char *device)
     return (device[1] == '1' ? 2168 : 2680) + 2 * (unsigned)registers;
 }
 
-/* Several RA10 packages share QF/QP, so an explicit catalog name selects
+/* RA8 and several RA10 packages share QF/QP with other devices; the name selects
  * the package. GAL parts add a nonfunctional electronic signature. */
 static uint32_t ra10_fuses(const char *device)
 {
+    if (strcasecmp(device, "p16ra8") == 0) return 2056;
     static const char *const pal[] = {
         "p20ra10", "p20ra10lcc", "p20ra10slcc", "p20ra10mlcc"
     };
@@ -1223,6 +1224,12 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
     g_jed.pal20xrp = g_jed.fixed_pal && strncasecmp(device, "p20xrp", 6) == 0;
     g_jed.ra10 = fuses != 0 && fuses == ra10_fuses(device);
+    if (strcasecmp(device, "p16ra8") == 0 &&
+        (fuses != 2056 || hdr[HDR_PINS] != 20)) {
+        *code = ERR_JEDEC_DEVICE;
+        snprintf(text, text_size, "%s", device);
+        return 0;
+    }
     uint32_t steering_fuses = steering_pal_fuses(device);
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
     int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
@@ -1796,17 +1803,17 @@ static int peel_feedback(int node)
     return (select == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
 }
 
-/* Both asynchronous terms tied high bypass the RA10 register permanently.
+/* Both asynchronous terms tied high bypass the asynchronous register permanently.
  * Dynamic control terms retain the register and are evaluated by its cell. */
 static int ra10_bypass(int node)
 {
     const int types[] = { NT_RESET, NT_ASYNC_PRESET };
     for (unsigned i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
         int control = related_node(node, types[i]);
-        if (control < 0) fatal_error(ERR_JEDEC_DEVICE, "missing RA10 control");
+        if (control < 0) fatal_error(ERR_JEDEC_DEVICE, "missing asynchronous PAL control");
         const uint8_t *a = array_record(rd16(dev_node(control) + NODE_ARRAY));
         if (a == NULL || rd16(a + NODE_MAX_TERMS) != 1)
-            fatal_error(ERR_JEDEC_DEVICE, "invalid RA10 control term");
+            fatal_error(ERR_JEDEC_DEVICE, "invalid asynchronous PAL control term");
         uint32_t first = rd32(a + NODE_ROW_FUSE);
         for (unsigned col = 0; col < a[NODE_ROW_WIDTH]; col++)
             if (!fuse(first + col)) return 0;

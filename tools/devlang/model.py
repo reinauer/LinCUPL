@@ -376,7 +376,7 @@ def compile_model(device):
     if architecture == 'pal_g':
         from .pal_g import compile_model as lower
         return lower(device)
-    if architecture == 'ra10':
+    if architecture in ('ra8', 'ra10'):
         from .ra10 import compile_model as lower
         return lower(device)
     if architecture == 'pal22p10':

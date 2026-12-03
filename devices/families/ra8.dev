@@ -1,0 +1,83 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family RA8 {
+    architecture = ra8
+    package = DIP20
+    pins = 20
+    default_fuse = 0
+    inputs = [1..9, 11]
+    outputs = [12..19]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 64
+        columns = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        sources = [2, 19, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 12]
+    }
+    preload {
+        pin = 1
+        active_level = 0
+        output_disable_pin = 11
+        output_disable_level = 1
+        data = not(pin_level(output.pin))
+    }
+    macrocell_template asynchronous_cell {
+        parameters = [pin, first_row, polarity_fuse]
+        product_terms {
+            enable = rows(logic, first_row, 1)
+            clock = rows(logic, first_row + 1, 1)
+            reset = rows(logic, first_row + 2, 1)
+            preset = rows(logic, first_row + 3, 1)
+            sum = rows(logic, first_row + 4, 4)
+        }
+        register state {
+            type = d
+            data = xor(sum, polarity)
+            clock { source = clock edge = rising }
+            asynchronous_reset = reset
+            asynchronous_preset = preset
+            power_up = low
+        }
+        bypass {
+            when = all(reset, preset)
+            source = xor(sum, polarity)
+            state_after = unknown
+        }
+        output {
+            pin = pin
+            source = not(mux(bypass.when, bypass.source, state.q))
+            enable = all(enable, low(11))
+            setting polarity {
+                fuses = [polarity_fuse]
+                normal = 1
+                inverted = 0
+            }
+        }
+        feedback { source = pin_level(pin) }
+    }
+    macrocell output19 : asynchronous_cell { pin = 19 first_row = 0 polarity_fuse = 2048 }
+    macrocell output18 : asynchronous_cell { pin = 18 first_row = 8 polarity_fuse = 2049 }
+    macrocell output17 : asynchronous_cell { pin = 17 first_row = 16 polarity_fuse = 2050 }
+    macrocell output16 : asynchronous_cell { pin = 16 first_row = 24 polarity_fuse = 2051 }
+    macrocell output15 : asynchronous_cell { pin = 15 first_row = 32 polarity_fuse = 2052 }
+    macrocell output14 : asynchronous_cell { pin = 14 first_row = 40 polarity_fuse = 2053 }
+    macrocell output13 : asynchronous_cell { pin = 13 first_row = 48 polarity_fuse = 2054 }
+    macrocell output12 : asynchronous_cell { pin = 12 first_row = 56 polarity_fuse = 2055 }
+}
+
+device PAL16RA8 : RA8 {
+    mnemonic = p16ra8
+    fuses = 2056
+    signature {
+        first_fuse = 0
+        bits = 0
+        byte_order = text_order
+        bit_order = most_significant_first
+        default_bit = 0
+    }
+}

@@ -161,7 +161,7 @@ def sections(model, options):
     if model['architecture'] == 'pal_g':
         from .pal_g import sections as lower
         return lower(model, options)
-    if model['architecture'] == 'ra10':
+    if model['architecture'] in ('ra8', 'ra10'):
         from .ra10 import sections as lower
         return lower(model, options)
     if model['architecture'] == 'pal22p10':
