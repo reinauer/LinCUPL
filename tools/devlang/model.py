@@ -390,6 +390,9 @@ def compile_model(device):
     if architecture == 'pal_ecl_register':
         from .pal_ecl_register import compile_model as lower
         return lower(device)
+    if architecture in ('pls103', 'pls162', 'pls163'):
+        from .pls_gates import compile_model as lower
+        return lower(device)
     if architecture in ('pal_simple', 'pal_polarity'):
         from .pal_simple import compile_model as lower
         return lower(device)

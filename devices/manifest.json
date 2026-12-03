@@ -67,6 +67,10 @@
       "devices": ["p1016rd8"]
     },
     {
+      "file": "families/pls_gates.dev",
+      "devices": ["f103", "f162", "f163"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
