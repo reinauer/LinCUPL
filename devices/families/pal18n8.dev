@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# NAND product cells with independent output and feedback selectors.
+format = 1
+
+family PAL18N8 {
+    architecture = pal18n8
+    package = DIP20
+    pins = 20
+    fuses = 304
+    default_fuse = 0
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 8 columns = 36 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 32 low = 33 }
+    }
+    macrocell_template nand {
+        parameters = [pin, row, feedback_column, feedback_fuse, enable_fuse]
+        product_terms { sum = rows(logic, row, 1) }
+        setting feedback_source { fuses = [feedback_fuse] pad = 0 sum = 1 }
+        setting drive { fuses = [enable_fuse] input = 0 output = 1 }
+        output { pin = pin source = sum polarity = active_low enable = drive.output }
+        feedback {
+            source = feedback_source
+            pad = pin_level(pin)
+            sum = sum
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+}
+
+device PAL18N8_DIP20 : PAL18N8 {
+    mnemonic = p18n8
+    macrocell output19 : nand { pin = 19 row = 0 feedback_column = 6 feedback_fuse = 288 enable_fuse = 296 }
+    macrocell output18 : nand { pin = 18 row = 1 feedback_column = 10 feedback_fuse = 289 enable_fuse = 297 }
+    macrocell output17 : nand { pin = 17 row = 2 feedback_column = 14 feedback_fuse = 290 enable_fuse = 298 }
+    macrocell output16 : nand { pin = 16 row = 3 feedback_column = 18 feedback_fuse = 291 enable_fuse = 299 }
+    macrocell output15 : nand { pin = 15 row = 4 feedback_column = 22 feedback_fuse = 292 enable_fuse = 300 }
+    macrocell output14 : nand { pin = 14 row = 5 feedback_column = 26 feedback_fuse = 293 enable_fuse = 301 }
+    macrocell output13 : nand { pin = 13 row = 6 feedback_column = 30 feedback_fuse = 294 enable_fuse = 302 }
+    macrocell output12 : nand { pin = 12 row = 7 feedback_column = 34 feedback_fuse = 295 enable_fuse = 303 }
+}

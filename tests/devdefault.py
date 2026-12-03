@@ -50,6 +50,7 @@ from csim_pal20x import NAMES as PAL20X
 FAMILIES = {
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
     'pal18pu': {'p18p8', 'p18u8'},
+    'pal18n8': {'p18n8'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -161,7 +162,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 252
+    assert len(models) == 253
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -396,7 +397,7 @@ def main():
                 body = (f'Name test; Device {device}; pin {clock}=clk; pin {data_pin}=a; '
                         f'pin {output_pin}=q; q.d=a;\n' + ('q.ck=clk;\n' if device.startswith('v') else ''))
                 vectors = 'ORDER:clk,a,q;\nVECTORS:\nC0L\nC1H\n00H\nC0L\n'
-                if device in ('p18p8', 'p18u8'):
+                if device in ('p18p8', 'p18u8', 'p18n8'):
                     body = f'Name test;Device {device};pin 2=a;pin 19=q;q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device == 'p18v8':

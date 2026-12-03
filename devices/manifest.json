@@ -15,6 +15,10 @@
       "devices": ["p18p8", "p18u8"]
     },
     {
+      "file": "families/pal18n8.dev",
+      "devices": ["p18n8"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
