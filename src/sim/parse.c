@@ -10,6 +10,7 @@
  * list nodes: kind = token code, u.text = spelling.
  */
 #include "sim.h"
+#include <errno.h>
 
 /* -------------------------------------------------------------------------
  * Tokens
@@ -1655,10 +1656,16 @@ static void act_simon(list_node_t *tok)
 /* STUCKH n / STUCKL n (csima only; vsima ignores them) */
 static void set_stuck(list_node_t *tok, int level)
 {
-    unsigned long id = 0;
-    int row;
-    scan_unsigned(tok_text(tok), &id);
-    row = stuck_fault_row(id);
+    const char *text = tok_text(tok);
+    char *end;
+    unsigned long id;
+    int row = -1;
+
+    errno = 0;
+    id = strtoul(text, &end, 10);
+    if (is_digit(*text) && *end == '\0' && errno != ERANGE &&
+        id <= UINT32_MAX)
+        row = stuck_fault_row(id);
     if (row < 0) {
         report_error(ERR_BAD_FAULT_ID, tok_text(tok));
     } else {
