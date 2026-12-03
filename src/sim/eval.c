@@ -221,6 +221,23 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
         }
         break;
     }
+    if (!g_vsima && g_cells[sym].prom_enable_count > 0) {
+        enable = LV_HIGH;
+        for (int i = 0; i < g_cells[sym].prom_enable_count; i++) {
+            int source = g_cells[sym].prom_enables[i];
+            int level = g_sig_value[source];
+            if (g_syms[source].pin_rec >= 0) {
+                int kind = dev_pin(g_syms[source].pin_rec)[PIN_KIND];
+                if (kind == 2) level = LV_LOW;
+                else if (kind == 3) level = LV_HIGH;
+            }
+            if (level == LV_LOW) {
+                enable = LV_LOW;
+                break;
+            }
+            if (level != LV_HIGH) enable = LV_UNKNOWN;
+        }
+    }
     if (!g_vsima && strcasecmp(g_device_name, "p1016rd8") == 0) {
         /* These ECL outputs use Q AND enable, not a tristate buffer.
          * A low operand dominates even when the other is unknown. */
