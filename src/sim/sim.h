@@ -428,7 +428,6 @@ SIM_EXTERN uint8_t *g_sig_is_clock; /* 1 if the symbol clocks a register */
 SIM_EXTERN uint8_t *g_sig_saved;    /* g_sig_value at the end of the last vector */
 SIM_EXTERN uint8_t *g_reg_before;   /* register state before the evaluation */
 SIM_EXTERN uint8_t *g_node_level;   /* level in front of the output buffer */
-SIM_EXTERN uint8_t *g_bypass_sym;   /* symbol (.byp) that bypasses the register */
 SIM_EXTERN uint8_t *g_power_hold;   /* scratch: g_nsyms values, then g_nsyms outputs */
 SIM_EXTERN uint16_t *g_feedback_sym; /* per symbol, index of the symbol it feeds */
 SIM_EXTERN uint16_t *g_fb_undefined; /* bit set: feedback symbols without a defined value */
@@ -468,6 +467,7 @@ typedef struct cell {
     int16_t true_fb;        /* 1 = fed back without inversion */
     int16_t fed_back;
     int clock_enable;      /* CE equation symbol, or -1 for unconditional clocking */
+    int bypass_control;    /* PAL32VX10 output bypass product, or -1 */
     int buffer_control;    /* output-buffer selector symbol, -1 for totem pole */
     int register_alias;    /* next ABS alias receiving raw Q, or 0 for none */
     cell_state_t *node_state;

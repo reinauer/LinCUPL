@@ -251,7 +251,6 @@ void sim_allocate(void)
     g_sig_is_clock = alloc_tracked(n, what);
     g_sig_saved = alloc_tracked(n, what);
     g_node_level = alloc_tracked(n, what);
-    g_bypass_sym = alloc_tracked(n, what);
     memset(g_sig_saved, LV_LOW, n);
     memset(g_vec_level, LV_UNKNOWN, n);
     /* The three planes of the input vector are one block; a few accesses
