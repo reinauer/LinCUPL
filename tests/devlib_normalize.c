@@ -524,6 +524,62 @@ static int check_peel18_feedback(void)
     return 0;
 }
 
+static int check_pal22vp10_feedback(void)
+{
+    static const uint8_t lcc_outputs[] = {27, 26, 25, 24, 23, 21, 20, 19, 18, 17};
+    uint8_t input[IMAGE_SIZE] = {0}, expected[IMAGE_SIZE], fixed[IMAGE_SIZE];
+    section(input, 3, 1, 152, 260);
+    section(input, 6, 1, 16, 412);
+    section(input, 7, 1, 39, 428);
+    wr32(input + 281, 5838);
+    uint8_t *p = input + 412, *n = input + 428;
+    p[4] = 0x22; p[5] = 11; p[10] = p[11] = 1;
+    n[4] = 1; n[5] = 7; n[27] = 2;
+    for (unsigned package = 0; package < 2; package++) {
+        input[268] = package ? 28 : 24;
+        const char *name = package ? "p22vp10lcc" : "p22vp10";
+        for (unsigned cell = 0; cell < 10; cell++) {
+            unsigned pin = package ? lcc_outputs[cell] : 23 - cell;
+            wr16(p + 2, pin); wr16(n + 2, pin);
+            p[7] = 2 + 4 * cell; p[8] = 3 + 4 * cell;
+            wr32(p + 12, 5828 + cell); wr32(n + 10, 5808 + 2 * cell);
+            memcpy(expected, input, sizeof(input)); expected[422] = 0;
+            CHECK(read_image(input, sizeof(input), name, 0, fixed) == 0);
+            CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+            CHECK(read_image(expected, sizeof(input), name, 0, fixed) == 0);
+            CHECK(memcmp(expected, fixed, sizeof(input)) == 0);
+            CHECK(read_image(input, sizeof(input), name, 1, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            CHECK(read_image(input, sizeof(input), "p22cv10lcc", 0, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            CHECK(read_image(input, sizeof(input), package ? "p22vp10" : "p22vp10lcc", 0, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            input[269] = 1;
+            CHECK(read_image(input, sizeof(input), name, 0, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            input[269] = 0;
+            wr16(p + 2, pin - 1); wr16(n + 2, pin - 1);
+            CHECK(read_image(input, sizeof(input), name, 0, fixed) == 0);
+            CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+            wr16(p + 2, pin); wr16(n + 2, pin);
+        }
+    }
+    /* No matching register geometry supplies an authoritative selector. */
+    n[27] = 1;
+    CHECK(read_image(input, sizeof(input), "p22vp10lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    n[27] = 2; p[4] = 0x25;
+    CHECK(read_image(input, sizeof(input), "p22vp10lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    p[4] = 0x22; input[268] = 20;
+    CHECK(read_image(input, sizeof(input), "p22vp10lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    input[268] = 28; wr32(input + 281, 5839);
+    CHECK(read_image(input, sizeof(input), "p22vp10lcc", 0, fixed) == 0);
+    CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    return 0;
+}
+
 static int check_gal24_enable_capacity(void)
 {
     uint8_t input[IMAGE_SIZE] = { 0 }, fixed[IMAGE_SIZE], again[IMAGE_SIZE];
@@ -970,6 +1026,7 @@ int main(void)
     CHECK(check_vp8_enable_pin() == 0);
     CHECK(check_v8h_simple_input() == 0);
     CHECK(check_pal26_feedback() == 0);
+    CHECK(check_pal22vp10_feedback() == 0);
     CHECK(check_atf750_feedback() == 0);
     CHECK(check_atf750_output_feedback() == 0);
     CHECK(check_atf750_alias_columns() == 0);

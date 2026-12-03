@@ -474,6 +474,42 @@ static void correct_peel18_register_feedback(uint8_t *image, size_t size)
     }
 }
 
+static void correct_pal22vp10_register_feedback(uint8_t *image, size_t size,
+                                                unsigned package_pins)
+{
+    static const uint8_t lcc_outputs[] = {27, 26, 25, 24, 23, 21, 20, 19, 18, 17};
+    unsigned count, pin_count, node_count;
+    const uint8_t *header = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd32(header + 21) != 5838 ||
+        rd16(header + 8) != package_pins)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &pin_count);
+    const uint8_t *nodes = image_records(image, size, 7, 39, &node_count);
+    for (unsigned i = 0; i < pin_count; i++) {
+        uint8_t *p = pins + 16 * i;
+        unsigned fuse = rd32(p + 12);
+        if (p[4] != 0x22 || p[5] != 11 || p[6] != 0 ||
+            p[10] != 1 || p[11] != 1 || fuse < 5828 || fuse >= 5838)
+            continue;
+        unsigned cell = fuse - 5828;
+        unsigned physical = package_pins == 28 ? lcc_outputs[cell] : 23 - cell;
+        if (rd16(p + 2) != physical ||
+            p[7] != 2 + 4 * cell || p[8] != 3 + 4 * cell)
+            continue;
+        for (unsigned j = 0; j < node_count; j++) {
+            const uint8_t *n = nodes + 39 * j;
+            if (rd16(n + 2) == rd16(p + 2) && n[4] == 1 &&
+                (n[5] == 6 || n[5] == 7) && n[27] == 2 &&
+                rd32(n + 10) == 5808 + 2 * cell) {
+                /* S2 clear selects Q-bar in registered mode. Setting
+                 * it selects the physical pin, including output enable. */
+                p[10] = 0;
+                break;
+            }
+        }
+    }
+}
+
 /* PLC16V8/PLC20V8 feed Q-bar into the same columns as the pad.
  * Some compiler views invert that path a second time. */
 static void correct_plc_v8_registers(uint8_t *image, size_t size)
@@ -1002,6 +1038,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_pal18_feedback(image, got);
     if (strcasecmp(name, "p18cv8") == 0)
         correct_peel18_register_feedback(image, got);
+    if (strcasecmp(name, "p22vp10") == 0 || strcasecmp(name, "p22vp10lcc") == 0)
+        correct_pal22vp10_register_feedback(image, got,
+            strcasecmp(name, "p22vp10lcc") == 0 ? 28 : 24);
     if (strcasecmp(name, "g20xv10i") == 0 || strcasecmp(name, "g20xv10f") == 0 ||
         strcasecmp(name, "g20xv10ilcc") == 0 || strcasecmp(name, "g20xv10flcc") == 0)
         correct_gal20x_register_polarity(image, got);

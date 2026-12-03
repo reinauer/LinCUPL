@@ -850,6 +850,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22vp10_feedback.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_pal22vp10_feedback PROPERTIES TIMEOUT 180)
+    add_test(NAME pal22vp10_register_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pal22vp10_register_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(pal22vp10_register_feedback PROPERTIES TIMEOUT 180)
     add_test(NAME csim_pal18
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal18.py"
                 "$<TARGET_FILE_DIR:cupl>")
