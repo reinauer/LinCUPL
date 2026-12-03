@@ -262,10 +262,11 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal20x`, `pal20xrp`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
-
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal22xp10`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
-and `atf2500`;
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`,
+`pal20rp`, `pal20rp_enhanced`, `pal20x`, `pal20xrp`, `pal16rp`,
+`pal22xp10`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`,
+`gal22v10` and `atf2500`; `pal_ecl_register` adds the split-clock
+ECL D-register profile.
 complete examples are in
 [`devices/families/`](../devices/families/).
 
@@ -291,6 +292,15 @@ An array defines its rows, columns, first fuse, address order, and connected
 and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated
 from the array geometry.
+
+`pal_ecl_register` describes eight D registers sharing a 64-by-32 array.
+Each register owns eight product rows and one polarity selector before D.
+The register names its rising-edge clock with `clock = pin_level(pin)`,
+uses `asynchronous_reset = pin_level(1)` and leaves `power_up = unknown`.
+Feedback uses `source = register_state`. The physical output independently
+uses `enable = pin_low(13)` and `disabled = low`: disabling the buffer
+forces a low pin without changing the register or its feedback. The
+`power` block declares `negative_supply` and all positive supply pins.
 
 `pal_fixed` describes fixed combinational and D-register macrocells with
 product-term output enables, global clock/enable pins and fixed polarity.

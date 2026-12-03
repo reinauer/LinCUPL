@@ -1098,7 +1098,8 @@ static uint32_t fixed_pal_fuses(const char *device)
              strcasecmp(device + len, "mlcc") == 0))
             return wide[i].fuses;
     }
-    if (strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0)
+    if (strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0 ||
+        strcasecmp(device, "p1016rd8") == 0)
         return 2056;
     if (strcasecmp(device, "p6l16") == 0)
         return 192;
@@ -1204,6 +1205,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal22xp10 = fuses == 3970 &&
                       (strcasecmp(device, "p22xp10") == 0 ||
                        strcasecmp(device, "p22xp10lcc") == 0);
+    if (strcasecmp(device, "p1016rd8") == 0 && hdr[HDR_PINS] != 24)
+        g_jed.fixed_pal = 0;
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
     g_jed.pal20xrp = g_jed.fixed_pal && strncasecmp(device, "p20xrp", 6) == 0;
@@ -3804,8 +3807,10 @@ void jedec_truth_pins(sim_truth_t *table)
                 continue;
             }
             table->role[p] = SIM_PIN_INPUT;
+            /* The RD8 master reset is dedicated, with no AND-plane column. */
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
                 p == g_jed.global_enable || kind == PIN_KIND_POWER_DOWN ||
+                (p == 1 && strcasecmp(g_device_name, "p1016rd8") == 0) ||
                 (g_jed.input_storage && p == input_control)) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }

@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 300 explicit hardware replacements |
-| `devices/families/*.dev` | 300 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 301 explicit hardware replacements |
+| `devices/families/*.dev` | 301 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 300 entries in place. The other 360 interfaces retain their
+models replace 301 entries in place. The other 359 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 300 modeled interfaces cover four complementary-output PALs,
+The 301 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -55,6 +55,8 @@ PAL22VP10 adds a shared configurable-cell model for DIP24 and PLCC28.
 Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 
 PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
+
+The DIP24 PAL1016RD8 adds one split-clock ECL register model.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -221,6 +223,35 @@ fuse positions, plot output and capacity limits. Independent raw maps test
 every product row, input phase and polarity, with combinational equivalence
 and negative controls. Archival source files remain unchanged.
 
+## PAL1016RD8 split-clock registers
+
+`pal_ecl_register.dev` supplies the DIP24 PAL1016RD8. Eight sums occupy
+the 64-by-32 array; selectors 2048 through 2055 choose polarity before D.
+The left and right register banks use rising edges on pins 9 and 16.
+Pin 1 asynchronously clears Q, and pin 13 forces physical outputs low
+without changing Q or the array feedback. Startup remains unknown.
+The geometry and controls follow the PAL1016RD8 diagram on pages 2-262
+and 2-266 of the [National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf).
+This profile does not qualify the LCC, latch or mixed-output variants.
+
+The compiler revision becomes 1 and initial product workspace becomes 64
+instead of 70. Workspace still grows dynamically; each sum retains eight
+products. Inactive PROM width becomes zero, the empty argument record is
+omitted and generated plots show all 2056 fuses with physical output labels.
+Every pin, node, extension and control-link byte otherwise matches the
+archival image, including attached compatibility metadata. The archival
+source remains unchanged.
+
+`devecl16rd8` audits those exact differences, reordered metadata donors,
+native-reader idempotence, capacity and complete compiled maps against
+independent coordinates. Both ABS and JEDEC paths check split clocks,
+reset, output gating and register feedback while outputs are disabled.
+`csim_ecl16rd8` exercises every row, dedicated input and polarity plus all
+distinct register-feedback pairs. Sequential comparison includes reset
+among the inputs and proves row permutations from explicit register seeds,
+including all 256 symbolic starting assignments. Unspecified startup alone
+remains inconclusive; no physical initialization state is assumed.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20
@@ -275,7 +306,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 123 PAL, IFL and special logic
+Native interface families cover the remaining 122 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -880,9 +911,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 300 replacements against
+native merger. `devdefault` independently checks all 301 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 360 fallback images byte for byte. It checks that a family-source
+and all 359 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
