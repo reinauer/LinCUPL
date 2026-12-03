@@ -5,6 +5,7 @@ import itertools
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,12 @@ def check_pal20xrp_records(actual, original, name):
     rows = catalog.records(original)
     assert rows[3][0][47] == rows[3][0][49] == 0, name
     rows[3][0][47], rows[3][0][49] = 2, 1
+    if name in ('p20xrp4', 'p20xrp4lcc'):
+        links = [r for r in rows[10] if struct.unpack_from('<H', r, 7)[0] == 4]
+        assert [struct.unpack_from('<H', r)[0] for r in links] == [4, 5], name
+        assert [struct.unpack_from('<H', r, 5)[0] for r in links] == [2, 0], name
+        for row, array in zip(links, (5, 6)):
+            struct.pack_into('<H', row, 0, array)
     assert actual == binary.image(rows), (name, 'unexpected catalog change')
 
 
@@ -32,6 +39,7 @@ def main():
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
+    installed = {e['name']: e['image'] for e in catalog.entries(library.read_bytes())}
     checks = 0
     with tempfile.TemporaryDirectory(prefix='pal20xrp-startup-') as temp:
         work = Path(temp)
@@ -98,8 +106,8 @@ def main():
                         si.write_text(header + '\n'.join(wrong) + '\n')
                         assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
             original = next(e['image'] for e in entries if e['name'] == name)
-            for image in loaded:
-                check_pal20xrp_records(image, original, name)
+            check_pal20xrp_records(loaded[0], original, name)
+            assert loaded[1] == installed[name], name
     print(f'PASS: {checks} PAL20XRP startup, polarity and feedback checks')
 
 

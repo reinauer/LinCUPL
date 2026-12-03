@@ -1946,12 +1946,12 @@ device p20xrp4 : FAMILY_PAL_P20 {
         arg_compiler_link = yes
     }
     instance link15 : link_3 {
-        arg_source = product(logic2)
+        arg_source = product(oe3)
         arg_pin = 21
         arg_group = link4
         arg_compiler_link = yes
     }
-    instance link16 : link_4 { arg_source = product(oe3) arg_pin = 21 arg_group = link4 arg_compiler_link = yes }
+    instance link16 : link_4 { arg_source = product(logic3) arg_pin = 21 arg_group = link4 arg_compiler_link = yes }
     instance link17 : link_3 { arg_source = product(oe4) arg_pin = 16 arg_group = link5 arg_compiler_link = yes }
     instance link18 : link_4 {
         arg_source = product(logic8)
@@ -5469,12 +5469,12 @@ device p20xrp4lcc : FAMILY_PAL_P20 {
         arg_compiler_link = yes
     }
     instance link15 : link_3 {
-        arg_source = product(logic2)
+        arg_source = product(oe3)
         arg_pin = 25
         arg_group = link4
         arg_compiler_link = yes
     }
-    instance link16 : link_4 { arg_source = product(oe3) arg_pin = 25 arg_group = link4 arg_compiler_link = yes }
+    instance link16 : link_4 { arg_source = product(logic3) arg_pin = 25 arg_group = link4 arg_compiler_link = yes }
     instance link17 : link_3 { arg_source = product(oe4) arg_pin = 19 arg_group = link5 arg_compiler_link = yes }
     instance link18 : link_4 {
         arg_source = product(logic8)
