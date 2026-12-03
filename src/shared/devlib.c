@@ -510,7 +510,7 @@ static void correct_plc_v8_registers(uint8_t *image, size_t size)
     }
 }
 
-/* Enhanced RP polarity is applied before D; raw-Q reset drives Q-bar high. */
+/* Enhanced RP/XRP polarity precedes D; raw-Q reset drives Q-bar high. */
 static void correct_pal20rp_startup(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -846,7 +846,11 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "p20rp4a") == 0 || strcasecmp(name, "p20rp4alcc") == 0 ||
         strcasecmp(name, "p20rp6a") == 0 || strcasecmp(name, "p20rp6alcc") == 0 ||
         strcasecmp(name, "p20rp8a") == 0 || strcasecmp(name, "p20rp8alcc") == 0 ||
-        strcasecmp(name, "p20rp10a") == 0 || strcasecmp(name, "p20rp10alcc") == 0)
+        strcasecmp(name, "p20rp10a") == 0 || strcasecmp(name, "p20rp10alcc") == 0 ||
+        strcasecmp(name, "p20xrp4") == 0 || strcasecmp(name, "p20xrp4lcc") == 0 ||
+        strcasecmp(name, "p20xrp6") == 0 || strcasecmp(name, "p20xrp6lcc") == 0 ||
+        strcasecmp(name, "p20xrp8") == 0 || strcasecmp(name, "p20xrp8lcc") == 0 ||
+        strcasecmp(name, "p20xrp10") == 0 || strcasecmp(name, "p20xrp10lcc") == 0)
         correct_pal20rp_startup(image, got);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);

@@ -23,6 +23,7 @@ from devatv5000 import check_atv5000_records, complete_atv5000_records
 from devpal20l10_ground import check_pal20l10_ground_records
 from csim_rsp8_connections import check_rsp8_records
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
+from csim_pal20xrp_startup import check_pal20xrp_records, PAL20XRP_REPAIRED
 from csim_pal20g10_connections import check_g10_clock_records, G10_PACKAGES
 from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
@@ -171,6 +172,8 @@ def main():
             check_vp8_pins(entry['image'], expected[name]['image'], name)
         elif name in PAL_RA10:
             check_ra10_startup(entry['image'], expected[name]['image'], name)
+        elif name in PAL20XRP_REPAIRED:
+            check_pal20xrp_records(entry['image'], expected[name]['image'], name)
         elif name in PAL20RP_REPAIRED:
             check_pal20rp_records(entry['image'], expected[name]['image'], name)
         elif name in PAL24_POWER:
