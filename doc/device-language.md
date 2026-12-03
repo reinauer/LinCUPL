@@ -238,6 +238,8 @@ not execute arbitrary code or invoke external fitters.
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
 are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal20x`, `pal20xrp`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal22xp10`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -911,3 +913,13 @@ products live in a separate `array enables`; PLS100 instead declares
 output pin and feedback source. PLS153 uses `pin_level(pin)` feedback;
 PLS100 uses `none` and identifies its programming-enable pin separately.
 The compiler derives legacy array IDs, term counts and connection groups.
+
+### PAL22XP10 split products
+
+`pal22xp10` uses the fixed PAL array and package primitives with a
+combinational two-plus-six OR-XOR cell. Its `product_terms` block names
+`sum_a`, `sum_b` and `output_enable`; `output.source` is
+`xor(sum_a, sum_b)`. Each polarity selector follows the XOR and each
+feedback source is `pin_level(pin)`. The compiler requires all 90 rows,
+44 input columns and ten polarity fuses to have unique owners, and
+validates the separate two-term and six-term bank sizes.

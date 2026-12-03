@@ -234,6 +234,7 @@ static struct {
     int pal22rx8;               /* one product XOR eight products per cell */
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
+    int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
     int pal18n8;               /* NAND cells with pad or raw-product feedback */
     int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
@@ -1200,6 +1201,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.vp = fuses == 2202 ? 2048 : fuses == 2714 ? 2560 : 0;
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
+    g_jed.pal22xp10 = fuses == 3970 &&
+                      (strcasecmp(device, "p22xp10") == 0 ||
+                       strcasecmp(device, "p22xp10lcc") == 0);
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
     g_jed.pal20xrp = g_jed.fixed_pal && strncasecmp(device, "p20xrp", 6) == 0;
@@ -1223,7 +1227,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
          (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20));
     if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
     int known = g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
-                g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8;
+                g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
@@ -2674,7 +2678,7 @@ static frame_t *build_frame(int array)
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
-    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp ? a[NODE_SPLIT_TERMS] : 0;
+    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16 || g_jed.pla) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);

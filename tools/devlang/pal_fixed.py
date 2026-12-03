@@ -3,9 +3,9 @@
 import re
 import struct
 
-from .hardware import Array, FixedClock, FuseMap, Package, Selector
+from .hardware import Array, Feedback, FixedClock, FuseMap, Mux, Package, Selector
 from .model import atom, call, expect, integer, require, shape
-from .syntax import Block, expanded, symbol
+from .syntax import Block, Expr, expanded, symbol
 
 
 PIN_CLOCK, PIN_ENABLE, DEDICATED_FEEDBACK, NOT_CONNECTED = 5, 9, 11, 19
@@ -21,10 +21,11 @@ def compile_model(device):
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
               'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map', 'input_storage', 'input_bypass'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x', 'pal20xrp', 'pal16rp'), 'unsupported fixed PAL architecture')
-    programmable = architecture in ('pal20rp', 'pal20rp_enhanced', 'pal20xrp', 'pal16rp')
+    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x', 'pal20xrp', 'pal16rp', 'pal22xp10'), 'unsupported fixed PAL architecture')
+    programmable = architecture in ('pal20rp', 'pal20rp_enhanced', 'pal20xrp', 'pal16rp', 'pal22xp10')
     pre_register_polarity = architecture in ('pal20rp_enhanced', 'pal20xrp', 'pal16rp')
     xor_registers = architecture in ('pal20x', 'pal20xrp')
+    xor_cells = architecture == 'pal22xp10'
     expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
@@ -137,7 +138,8 @@ def compile_model(device):
             owners.claim(selector.positions, f'pin {pin} polarity')
         always = output.fields['enable'] == symbol('always')
         products = cell.one('product_terms')
-        shape(products, ('left', 'right') if xor_registers and registered else
+        shape(products, ('sum_a', 'sum_b', 'output_enable') if xor_cells else
+              ('left', 'right') if xor_registers and registered else
               ('sum',) if registered or always else ('sum', 'output_enable'))
         split = 0
         if xor_registers and registered:
@@ -145,13 +147,23 @@ def compile_model(device):
             right_terms = 6 if architecture == 'pal20xrp' else 2
             require(left[0] == right[0] == symbol('logic') and left[2] == 2 and
                     right[2] == right_terms and right[1] == left[1] + 2,
-                    'PAL20X requires adjacent XOR operands with the specified capacities')
+                    'XOR registers require adjacent XOR operands with the specified capacities')
             args = (symbol('logic'), left[1], 2 + right_terms)
             split = 2
         else:
-            args = call(products.fields['sum'], 'rows', 3)
+            args = call(products.fields['sum_a' if xor_cells else 'sum'], 'rows', 3)
         require(args[0] == symbol('logic'), 'products must use the logic array')
         terms = array.product(*args[1:])
+        data = terms
+        if xor_cells:
+            require(not registered and not always, 'PAL22XP10 requires combinational cells with product enables')
+            args = call(products.fields['sum_b'], 'rows', 3)
+            require(args[0] == symbol('logic'), 'XOR products must use the logic array')
+            second = array.product(*args[1:])
+            require(terms.count == 2 and second.count == 6 and
+                    second.first_row == terms.first_row+2, 'PAL22XP10 requires adjacent two-plus-six sums')
+            data = Expr('call', (symbol('xor'), terms, second))
+            terms = array.product(terms.first_row, 8)
         owners.claim_range(terms.first_fuse, terms.count * array.columns, f'pin {pin} data')
         if registered:
             require(clock, 'registered cell requires global clock and enable')
@@ -166,7 +178,7 @@ def compile_model(device):
                     data, select = call(data, 'xor', 2)
                     require(select == symbol('polarity'), 'PAL20XRP polarity must precede D')
                 require(call(data, 'xor', 2) == (symbol('left'), symbol('right')),
-                        'PAL20XRP data must XOR both product sums')
+                        'Register data must XOR both product sums')
             elif pre_register_polarity:
                 require(call(state.fields['data'], 'xor', 2) == (symbol('sum'), symbol('polarity')),
                         'enhanced PAL polarity must precede the register')
@@ -178,13 +190,16 @@ def compile_model(device):
             expect(output, dict(source='sum', enable='always'))
             oe = None
         else:
-            expect(output, dict(source='sum', enable='output_enable'))
+            expect(output, dict(source='xor(sum_a, sum_b)' if xor_cells else 'sum', enable='output_enable'))
             args = call(products.fields['output_enable'], 'product', 2)
             require(args[0] == symbol('logic'), 'enable product must use the logic array')
             oe = array.product(args[1])
             require(oe.first_row + 1 == terms.first_row, 'enable must precede its sum')
             owners.claim_range(oe.first_fuse, array.columns, f'pin {pin} enable')
         feedback = cell.one('feedback')
+        if xor_cells:
+            require(feedback.fields.get('source') != symbol('none'),
+                    'PAL22XP10 requires physical-pad feedback')
         if feedback.fields.get('source') == symbol('none'):
             shape(feedback, ('source',))
             require(not registered, 'registered cells require Q-bar feedback')
@@ -203,7 +218,12 @@ def compile_model(device):
             require(pin not in pin_columns, 'duplicate input/feedback pin')
             pin_columns[pin] = tuple(integer(feedback.fields[k], 0, array.columns - 1, 'feedback column')
                                      for k in ('high_column', 'low_column'))
-        cells.append(dict(pin=pin, products=terms, enable=oe, registered=registered, polarity=selector, split=split))
+        lowered = dict(pin=pin, products=terms, enable=oe, registered=registered, polarity=selector, split=split)
+        if xor_cells:
+            lowered.update(split=2, data=data,
+                output=Mux(selector, dict(active_high=data, active_low=Expr('call', (symbol('not'), data)))),
+                feedback=Feedback(f'pin_level({pin})', *pin_columns[pin], pin))
+        cells.append(lowered)
     require(sorted(c['pin'] for c in cells) == sorted(outputs), 'missing or duplicate output cell')
     require(sorted(v for pair in pin_columns.values() for v in pair) == list(range(array.columns)),
             'input and feedback columns overlap or are unassigned')
@@ -222,11 +242,16 @@ def compile_model(device):
             require((npins, array.rows, array.columns, len(cells), nfuses) == (20, 64, 32, 8, 2056),
                     'unsupported PAL16RP geometry')
         else:
-            require(npins == 24 and array.columns == 40 and len(cells) == (10 if pre_register_polarity else 8),
+            require(npins == 24 and array.columns == (44 if xor_cells else 40) and
+                    len(cells) == (10 if pre_register_polarity or xor_cells else 8),
                     'unsupported PAL20RP geometry')
         require([c['polarity'].positions[0] for c in cells] ==
                 list(range(array.fuse_count, nfuses)), 'polarity fuses must follow the array in row order')
     registered_polarity = pre_register_polarity and clock is not None
+    if xor_cells:
+        require((array.rows, nfuses) == (90, 3970) and
+                all(c['pin'] == 23-i and c['enable'].first_row == 9*i for i,c in enumerate(cells)),
+                'invalid PAL22XP10 cell allocation')
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
@@ -275,6 +300,16 @@ def sections(model, options):
                     extension=extension, value=selector.encode(choice), bits=1, fuse=selector.positions[0])))
         else:
             result[6].append(dl.record(16, dl.PIN_FIELDS, dict(line=line, pin=pin, **values)))
+    if model['architecture'] == 'pal22xp10':
+        # Input IDs follow column order, followed by power and NC pins.
+        ordered = [physical(p) for p in sorted(columns, key=columns.get)]
+        ordered += [physical(model['ground']), physical(model['supply'])]
+        ordered += list(package.unconnected)
+        by_pin = {struct.unpack_from('<H', r, 2)[0]: r for r in result[6]}
+        result[6] = []
+        for line,pin in enumerate(ordered, 1):
+            row = bytearray(by_pin[pin]); struct.pack_into('<H', row, 0, line)
+            result[6].append(bytes(row)); lines[pin] = line
     polarity = dl.POSITIVE if model['polarity'] == 'active_high' else dl.NEGATIVE
     arrays = {}
     pal24 = model['architecture'] == 'pal24'
@@ -321,7 +356,7 @@ def sections(model, options):
             oe = product(pin, c['enable'], dl.CONTROL)
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=oe, pin=physical(pin),
                              extension=dl.OE, kind=dl.CONTROL, default=2)))
-            number = product(pin, terms, polarity)
+            number = product(pin, terms, polarity, c.get('split', 0))
             output(c, number, default=1)
             arrays[pin] = (number, oe)
     def link(pin, line, group, extension=0, **values):
@@ -343,7 +378,9 @@ def sections(model, options):
         first_group = 1
     for group, c in enumerate(combinational, first_group):
         number, oe = arrays[c['pin']]
-        enable_first = bool(registered) != pal24 and not storage and model['architecture'] != 'pal20x'
+        enable_first = ((bool(registered) != pal24 and not storage and
+                         model['architecture'] != 'pal20x') or
+                        model['architecture'] == 'pal22xp10')
         if enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
         link(c['pin'], number, group, compiler_link=1)
@@ -372,6 +409,10 @@ def sections(model, options):
         for offset in (51, 53, 54, 56):
             attr[offset] = dl.D
     result[3] = [bytes(attr)]
+    if model['architecture'] == 'pal22xp10':
+        struct.pack_into('<H', attr, 0, 2)
+        attr[11] = 4
+        result[3] = [bytes(attr)]
     extensions = ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])
     if storage:
         extensions = [('oe', dl.OE), ('dq' if storage['type'] == 'register' else 'lq', storage_extension)] + ([('d', dl.D)] if registered else [])

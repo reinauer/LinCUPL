@@ -51,6 +51,10 @@
       "devices": ["f100", "f153"]
     },
     {
+      "file": "families/pal22xp10.dev",
+      "devices": ["p22xp10", "p22xp10lcc"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
