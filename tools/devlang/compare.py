@@ -213,6 +213,7 @@ def compare_libraries(generated, reference):
     families['p18u8'] = 'pal18u8'
     families.update({n: 'pal22vp10' for n in ('p22vp10', 'p22vp10lcc')})
     families['p18v8'] = 'pal18v8'
+    families.update({f'g16z8{mode}{suffix}': 'gal16v8' for mode in ('', 'ms', 'ma', 's') for suffix in ('', 'lcc')})
     families['p26v12'] = 'pal26v12'
     families['g26cv12'] = 'gal26cv12'
     families['v5000'] = 'atv5000'

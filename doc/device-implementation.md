@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 275 explicit hardware replacements |
-| `devices/families/*.dev` | 275 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 283 explicit hardware replacements |
+| `devices/families/*.dev` | 283 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 275 entries in place. The other 385 interfaces retain their
+models replace 283 entries in place. The other 377 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 275 modeled interfaces cover four complementary-output PALs,
+The 283 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four small and eight larger programmable-polarity PAL interfaces,
@@ -50,6 +50,8 @@ PAL18P8 and PAL18U8 add two DIP20 models.
 PAL18N8 adds a DIP20 NAND decoder.
 
 PAL22VP10 adds a shared configurable-cell model for DIP24 and PLCC28.
+
+Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -798,9 +800,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 275 replacements against
+native merger. `devdefault` independently checks all 283 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 385 fallback images byte for byte. It checks that a family-source
+and all 377 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1698,3 +1700,33 @@ plots, product capacities, and default/standalone/archive JEDEC maps.
 `csim_pal16rp` tests independent raw rows, polarity, startup, disabled-pad
 feedback and sequential equivalence. The distinct `p16p8h` map retains its
 archival representation until its reversed polarity convention is verified.
+
+## ispGAL16Z8 hardware
+
+`gal16z8.dev` describes all eight automatic, registered, complex and simple
+DIP24/PLCC28 interfaces. It reuses the V8 array and macrocell backend with
+the ispGAL16Z8 pin routing. The four serial programming pins are explicitly
+named and remain unavailable to ordinary logic. The TC selector at fuse
+2194 controls output release during programming and diagnostics; it does
+not reserve a power-down input or change normal logic operation. The
+library retains its existing `release = 0` initialization. The model also
+accepts `hold = 1`; it does not implement the serial programming protocol.
+
+Generated images use revision 1, remove the inactive PROM width and empty
+argument record, and supply the PLCC28 package drawing. They specify low
+raw-Q startup for registered views, use selector-free simple-mode pad
+feedback, and map the simple LCC input at columns 20/21 to physical pin 10.
+Those three behavioral corrections have separate reader regressions for
+archival libraries. Complete plots cover the array, polarity, AC1, UES,
+product disables, mode and TC bits. Every other record byte is checked
+against the unchanged archival image after compatibility preservation.
+Original plot programs are frozen by hash, and node metadata is retained
+by identity across record reordering.
+
+`devgal16z8` checks complete fuse ownership, programming controls, package
+maps, invalid descriptions and all 2,195 plotted bits. Independent native
+maps exercise every macrocell, available dedicated input, mode and output
+polarity through the default and standalone model libraries, including
+register startup, clocks and output enable in ABS and JEDEC simulation.
+Single-input compilation also matches archival maps except for the LCC
+input repaired above. These are software checks, not device readback.
