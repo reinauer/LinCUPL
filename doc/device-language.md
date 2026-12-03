@@ -1039,3 +1039,22 @@ control signal or a disabled buffer. `disabled = high_z` specifies the
 physical pad state, and `feedback { source = pin_level(pin) }` preserves
 pad feedback independently of the output direction. The backend generates
 legacy resources and links from these gates and banks.
+
+
+### Shared-array JK sequencers
+
+`architecture = pls155` separates a shared logic array from its control
+products. `routed(logic, column)` describes an OR sum over the shared
+products; `product(controls, index)` describes one independent control
+term. Named banks contain preset, reset, load and output-enable choices.
+The `simultaneous` field states which asynchronous control wins.
+
+A complement block names the inverted shared sum, its input column and
+the optional fold-back generation link. Registered cells name their J
+and K sums, load contributions and mode-controlled fold-back. The lowered
+model retains the effective J expression within K, a JK register with
+explicit controls, inverted-Q output and raw-Q feedback. Bidirectional
+cells retain physical-pad feedback. `power_up = unspecified` distinguishes
+unknown hardware startup from the explicit `simulation_startup` convention.
+The backend derives compiler resources, connection groups and initializers
+from these validated objects.
