@@ -1041,6 +1041,11 @@ static uint32_t polarity_pal_fuses(const char *device)
  * maps; their names are never interchangeable even at the same pin count. */
 static uint32_t pal_rp_fuses(const char *device)
 {
+    if (strcasecmp(device, "p16p8") == 0 ||
+        strcasecmp(device, "p16rp4") == 0 ||
+        strcasecmp(device, "p16rp6") == 0 ||
+        strcasecmp(device, "p16rp8") == 0)
+        return 2056;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p20rp4", 2568 }, { "p20rp6", 2568 }, { "p20rp8", 2568 },
         { "p20rp4a", 3450 }, { "p20rp6a", 3370 },

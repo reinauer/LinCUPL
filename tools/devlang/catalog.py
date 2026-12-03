@@ -256,6 +256,10 @@ def preserve_compatibility(generated, reference, name=None):
             require(pal12l10_lcc_endpoint(source, target),
                     'unreviewed PAL12L10 LCC metadata endpoint')
             key = (9, 16, binary.NONE)
+        if name == 'p16rp8' and key == (8, 12, binary.NONE) and key not in widths:
+            require(pal16rp8_guard_identity(source, target),
+                    'unreviewed PAL16RP8 metadata guard')
+            key = (8, 13, binary.NONE)
         require(key in widths, f'no catalog legacy width for node {key}')
         classes = widths[key]
         values = set(classes.values())
@@ -269,6 +273,35 @@ def preserve_compatibility(generated, reference, name=None):
             width = classes[polarity]
         row[fields['legacy_width'].offset] = width
     return binary.image(target)
+
+
+def pal16rp8_guard_identity(source, target):
+    """Match the last register's duplicated, inactive pin-13 guard only."""
+    for records, pin in ((source, 13), (target, 12)):
+        h = records[3][0]
+        if not (h[2:4] == bytes((10, 20)) and h[8:10] == bytes((20, 0)) and
+                h[17] == 0 and h[21:25] == (2056).to_bytes(4, 'little') and
+                h[25:28] == bytes((8, 0, 8))):
+            return False
+        nodes = [r for r in records[7] if r[:2] == (8).to_bytes(2, 'little')]
+        if len(nodes) != 4:
+            return False
+        expected = [binary.record(39, binary.NODE_FIELDS, values) for values in (
+            dict(array=8, pin=12, extension=binary.ARRAY, kind=binary.NEGATIVE,
+                 first=1792, width=32, terms=8),
+            dict(array=8, pin=12, extension=binary.D, kind=binary.NORMAL_OUTPUT,
+                 select=1, first=2055, width=1, active=1),
+            dict(array=8, pin=12, extension=binary.D, kind=binary.INVERTED_OUTPUT,
+                 select=0, first=2055, width=1, active=1),
+            dict(array=8, pin=pin, sharing=2))]
+        normalized = []
+        for row in nodes:
+            row = bytearray(row)
+            row[26] = 0  # Match identity independently of retained metadata.
+            normalized.append(bytes(row))
+        if sorted(normalized) != sorted(expected):
+            return False
+    return True
 
 
 def pal12l10_lcc_endpoint(source, target):

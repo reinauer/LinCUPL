@@ -21,9 +21,9 @@ def compile_model(device):
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
               'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map', 'input_storage', 'input_bypass'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x', 'pal20xrp'), 'unsupported fixed PAL architecture')
-    programmable = architecture in ('pal20rp', 'pal20rp_enhanced', 'pal20xrp')
-    pre_register_polarity = architecture in ('pal20rp_enhanced', 'pal20xrp')
+    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x', 'pal20xrp', 'pal16rp'), 'unsupported fixed PAL architecture')
+    programmable = architecture in ('pal20rp', 'pal20rp_enhanced', 'pal20xrp', 'pal16rp')
+    pre_register_polarity = architecture in ('pal20rp_enhanced', 'pal20xrp', 'pal16rp')
     xor_registers = architecture in ('pal20x', 'pal20xrp')
     expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
@@ -218,15 +218,21 @@ def compile_model(device):
                 'PAL20X requires four physical rows per output')
     cells.sort(key=lambda c: c['products'].first_row)
     if programmable:
-        require(npins == 24 and array.columns == 40 and len(cells) == (10 if pre_register_polarity else 8),
-                'unsupported PAL20RP geometry')
+        if architecture == 'pal16rp':
+            require((npins, array.rows, array.columns, len(cells), nfuses) == (20, 64, 32, 8, 2056),
+                    'unsupported PAL16RP geometry')
+        else:
+            require(npins == 24 and array.columns == 40 and len(cells) == (10 if pre_register_polarity else 8),
+                    'unsupported PAL20RP geometry')
         require([c['polarity'].positions[0] for c in cells] ==
                 list(range(array.fuse_count, nfuses)), 'polarity fuses must follow the array in row order')
+    registered_polarity = pre_register_polarity and clock is not None
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 package=package, fuses=nfuses, array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, clock=clock, enable=enable, ground=ground, supply=supply,
-                polarity=polarity, power_up=int(architecture == 'pal24' or pre_register_polarity or xor_registers), storage=storage,
-                pre_register_polarity=pre_register_polarity, fuse_owners=owners.owners)
+                polarity=polarity, power_up=int(architecture == 'pal24' or registered_polarity or xor_registers),
+                storage=storage, pre_register_polarity=registered_polarity,
+                fuse_owners=owners.owners)
 
 
 def sections(model, options):

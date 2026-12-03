@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# PAL16P8/RP arrays with polarity before the register and Q-bar feedback.
+format = 1
+
+family PAL16RP {
+    architecture = pal16rp
+    default_fuse = 0
+    output_polarity = selectable
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 2056
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12]
+    power { ground = 10 supply = 20 }
+    global_clock = pin(1)
+    global_enable = inverted(pin(11))
+    array logic {
+        rows = 64 columns = 32 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+    }
+    macrocell_template combinational {
+        parameters = [pin, first_row, feedback_column, polarity_fuse]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column low_column = feedback_column + 1
+        }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, feedback_column, polarity_fuse]
+        product_terms { sum = rows(logic, first_row, 8) }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        register state {
+            data = xor(sum, polarity)
+            clock = device.global_clock edge = rising type = d power_up = low
+        }
+        output { pin = pin source = state.q polarity = active_low enable = device.global_enable }
+        feedback {
+            source = inverted(state.q)
+            high_column = feedback_column low_column = feedback_column + 1
+        }
+    }
+}
+
+family PAL16P8 : PAL16RP {
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    global_clock = none
+    global_enable = none
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 30 low = 31 }
+    }
+    macrocell_template dedicated_output {
+        parameters = [pin, first_row, polarity_fuse]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback { source = none }
+    }
+}
+
+device PAL16P8_DIP20 : PAL16P8 {
+    mnemonic = p16p8
+    macrocell output19 : dedicated_output { pin = 19 first_row = 0 polarity_fuse = 2048 }
+    macrocell output18 : combinational { pin = 18 first_row = 8 feedback_column = 6 polarity_fuse = 2049 }
+    macrocell output17 : combinational { pin = 17 first_row = 16 feedback_column = 10 polarity_fuse = 2050 }
+    macrocell output16 : combinational { pin = 16 first_row = 24 feedback_column = 14 polarity_fuse = 2051 }
+    macrocell output15 : combinational { pin = 15 first_row = 32 feedback_column = 18 polarity_fuse = 2052 }
+    macrocell output14 : combinational { pin = 14 first_row = 40 feedback_column = 22 polarity_fuse = 2053 }
+    macrocell output13 : combinational { pin = 13 first_row = 48 feedback_column = 26 polarity_fuse = 2054 }
+    macrocell output12 : dedicated_output { pin = 12 first_row = 56 polarity_fuse = 2055 }
+}
+
+device PAL16RP4_DIP20 : PAL16RP {
+    mnemonic = p16rp4
+    macrocell output19 : combinational { pin = 19 first_row = 0 feedback_column = 2 polarity_fuse = 2048 }
+    macrocell output18 : combinational { pin = 18 first_row = 8 feedback_column = 6 polarity_fuse = 2049 }
+    macrocell output17 : registered { pin = 17 first_row = 16 feedback_column = 10 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 first_row = 24 feedback_column = 14 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 first_row = 32 feedback_column = 18 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 first_row = 40 feedback_column = 22 polarity_fuse = 2053 }
+    macrocell output13 : combinational { pin = 13 first_row = 48 feedback_column = 26 polarity_fuse = 2054 }
+    macrocell output12 : combinational { pin = 12 first_row = 56 feedback_column = 30 polarity_fuse = 2055 }
+}
+
+device PAL16RP6_DIP20 : PAL16RP {
+    mnemonic = p16rp6
+    macrocell output19 : combinational { pin = 19 first_row = 0 feedback_column = 2 polarity_fuse = 2048 }
+    macrocell output18 : registered { pin = 18 first_row = 8 feedback_column = 6 polarity_fuse = 2049 }
+    macrocell output17 : registered { pin = 17 first_row = 16 feedback_column = 10 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 first_row = 24 feedback_column = 14 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 first_row = 32 feedback_column = 18 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 first_row = 40 feedback_column = 22 polarity_fuse = 2053 }
+    macrocell output13 : registered { pin = 13 first_row = 48 feedback_column = 26 polarity_fuse = 2054 }
+    macrocell output12 : combinational { pin = 12 first_row = 56 feedback_column = 30 polarity_fuse = 2055 }
+}
+
+device PAL16RP8_DIP20 : PAL16RP {
+    mnemonic = p16rp8
+    macrocell output19 : registered { pin = 19 first_row = 0 feedback_column = 2 polarity_fuse = 2048 }
+    macrocell output18 : registered { pin = 18 first_row = 8 feedback_column = 6 polarity_fuse = 2049 }
+    macrocell output17 : registered { pin = 17 first_row = 16 feedback_column = 10 polarity_fuse = 2050 }
+    macrocell output16 : registered { pin = 16 first_row = 24 feedback_column = 14 polarity_fuse = 2051 }
+    macrocell output15 : registered { pin = 15 first_row = 32 feedback_column = 18 polarity_fuse = 2052 }
+    macrocell output14 : registered { pin = 14 first_row = 40 feedback_column = 22 polarity_fuse = 2053 }
+    macrocell output13 : registered { pin = 13 first_row = 48 feedback_column = 26 polarity_fuse = 2054 }
+    macrocell output12 : registered { pin = 12 first_row = 56 feedback_column = 30 polarity_fuse = 2055 }
+}
