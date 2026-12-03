@@ -569,6 +569,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pls151_input_direction.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(pls151_input_direction PROPERTIES TIMEOUT 300)
+    add_test(NAME pls151_output_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pls151_output_feedback.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(pls151_output_feedback PROPERTIES TIMEOUT 300)
     add_test(NAME devpal_ecl
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_ecl.py"
                 "${CMAKE_BINARY_DIR}/bin")
