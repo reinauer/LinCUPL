@@ -1555,14 +1555,14 @@ device p32vx10lcc : FAMILY_PAL_P32 {
         arg_pin = 19
         arg_variant = d
         arg_high = 44
-        arg_low = 43
+        arg_low = 45
     }
     instance input45 : input_feedback_2 { arg_signal = feedback8 arg_pin = 19 arg_high = 46 arg_low = 47 }
     instance input46 : input_register_feedback_2 {
         arg_signal = feedback8
         arg_pin = 19
         arg_high = 44
-        arg_low = 43
+        arg_low = 45
     }
     instance input47 : input_feedback_1 { arg_signal = feedback9 arg_pin = 18 arg_high = 52 arg_low = 53 }
     instance input48 : input_register_feedback_1 {

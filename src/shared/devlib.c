@@ -819,6 +819,25 @@ static void correct_vp8_plcc_pins(uint8_t *image, size_t size)
     }
 }
 
+/* PAL32VX10 LCC pin 19 uses the register feedback pair 44/45. */
+static void correct_pal32vx10_lcc_feedback(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != 28 || h[2] != 14 || h[3] != 28 ||
+        h[17] != 0 || rd32(h + 21) != 9738)
+        return;
+    uint8_t *rows = image_records(image, size, 6, 16, &count);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 16 * i;
+        if (rd16(r) == 22 && rd16(r + 2) == 19 && r[5] == 11 &&
+            ((r[4] == 0 && r[6] == 1) || (r[4] == 34 && r[6] == 0)) &&
+            r[7] == 44 && r[8] == 43 && r[10] == 0 && r[11] == 0 &&
+            rd32(r + 12) == 0)
+            r[8] = 45;
+    }
+}
+
 static void correct_pal20ra10_startup(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1062,6 +1081,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
     correct_mlcc_ground(image, got, name);
+    if (strcasecmp(name, "p32vx10lcc") == 0)
+        correct_pal32vx10_lcc_feedback(image, got);
     if (strcasecmp(name, "p20x8") == 0)
         correct_pal20x8_enable(image, got, 24, 12);
     if (strcasecmp(name, "p20x8lcc") == 0)
