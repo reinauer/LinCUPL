@@ -242,6 +242,15 @@ and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
 
+`pal_ecl_complementary` describes PLCC28 ECL sums with paired true and
+complementary outputs. Each named `sum` owns `products = rows(logic, first,
+count)` and two `output` blocks with `source = sum`, fixed `active_high` or
+`active_low` polarity and `enable = always`. The backend requires one output
+of each polarity, disjoint eight-row sums, complete package pin coverage,
+and explicit `unused` map positions. Resource IDs and counts are generated
+from the shared sums. See
+[`pal_ecl_complementary.dev`](../devices/families/pal_ecl_complementary.dev).
+
 An array defines its rows, columns, first fuse, address order, and connected
 and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated

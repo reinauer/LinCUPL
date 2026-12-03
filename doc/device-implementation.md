@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 291 explicit hardware replacements |
-| `devices/families/*.dev` | 291 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 292 explicit hardware replacements |
+| `devices/families/*.dev` | 292 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 291 entries in place. The other 369 interfaces retain their
+models replace 292 entries in place. The other 368 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,9 +24,9 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 291 modeled interfaces cover four complementary-output PALs,
+The 292 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
-eight simple combinational PALs,
+one PAL1016C4, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four small and eight larger programmable-polarity PAL interfaces,
 four PAL16P8/RP interfaces,
@@ -142,6 +142,30 @@ and both simulation paths. Eight-product and overflow cases check exclusive
 allocation across each pair. The independent ECL map regression checks
 routing, output polarity and physical feedback. Archival files are unchanged.
 
+## PAL1016C4 complementary ECL sums
+
+`pal_ecl_complementary.dev` models four eight-product sums, each driving
+one true and one complementary output in the PLCC28 package. The sixteen
+inputs, 32-by-32 array beginning at fuse 512, paired outputs and ECL supply
+pins follow the numbered diagram in the National 1990 Programmable Logic
+Databook, pages 2-257 and 2-261. Each pair has one product owner. There are
+no output polarity selectors, output enables, registers or feedback paths.
+Unused positions in the 2056-bit compatible map are explicit and default
+to zero; they do not create additional hardware resources.
+
+All pin and node records retain their archival values, including the
+compatibility metadata. The initial product workspace changes from 40 to
+the 32 physical rows; the existing dynamically growing workspace and the
+eight-product limit per sum are unchanged. Inactive PROM data width becomes
+zero, an empty fitter argument is omitted, and the generated plot covers
+every map bit while labeling both outputs of each shared sum.
+`devecl16c4` checks every other byte, metadata donor identity, full emitted
+maps, native reader idempotence, plots and capacity boundaries. Independent
+numbered raw maps exercise every product row and input phase against both
+complementary outputs and check combinational equivalence. The archival
+files remain unchanged. The older PAL1012C4 interface is not part of this
+conversion.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20
@@ -196,7 +220,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 132 PAL, IFL and special logic
+Native interface families cover the remaining 131 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -801,9 +825,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 291 replacements against
+native merger. `devdefault` independently checks all 292 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 369 fallback images byte for byte. It checks that a family-source
+and all 368 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
