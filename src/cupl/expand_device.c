@@ -803,6 +803,11 @@ static void add_linked_functions(void)
         if (is_input && !is_output && map_test(g_pin_output, expand_pin_words, sym->pin)) {
             continue;
         }
+        /* PLS151 disconnects an input pad's buffer with its own direction
+         * fuse. Forcing its shared enable off would also disable neighbors. */
+        if (device_is("f151") && is_input && !is_output) {
+            continue;
+        }
         link_iter_t it;
         link_iter_init(&it, sym->node_fn, 1);
         while (link_iter_next_group(&it) >= 0) {
