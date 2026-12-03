@@ -1,0 +1,98 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+family PAL32VX10_CORE {
+    architecture = pal32vx10
+    package = DIP24
+    pins = 24
+    fuses = 9738
+    default_fuse = 0
+    inputs = [1..11, 13]
+    outputs = [14..23]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 152
+        columns = 64
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 6 low = 7 }
+        pin 3 { high = 12 low = 13 }
+        pin 4 { high = 18 low = 19 }
+        pin 5 { high = 24 low = 25 }
+        pin 6 { high = 30 low = 31 }
+        pin 7 { high = 36 low = 37 }
+        pin 8 { high = 42 low = 43 }
+        pin 9 { high = 48 low = 49 }
+        pin 10 { high = 54 low = 55 }
+        pin 11 { high = 60 low = 61 }
+        pin 13 { high = 62 low = 63 }
+    }
+    controls {
+        clock = pin(1)
+        synchronous_reset = product(logic, 0)
+        asynchronous_preset = product(logic, 151)
+    }
+    macrocell_template xor_register {
+        parameters = [pin, alias, first_row, terms, polarity_fuse, feedback_column]
+        product_terms {
+            enable = product(logic, first_row)
+            bypass = product(logic, first_row + 1)
+            xor_term = product(logic, first_row + 2)
+            sum = rows(logic, first_row + 3, terms)
+        }
+        register state {
+            type = d
+            data = xor(xor_term, sum)
+            clock = controls.clock
+            edge = rising
+            synchronous_reset = controls.synchronous_reset
+            asynchronous_preset = controls.asynchronous_preset
+            power_up = high
+        }
+        setting polarity { fuses = [polarity_fuse] q = 0 qbar = 1 }
+        output {
+            pin = pin
+            source = not(mux(bypass, mux(polarity, state.q, not(state.q)), xor(xor_term, sum)))
+            enable = enable
+        }
+        feedback {
+            register {
+                source = not(state.q)
+                high_column = feedback_column
+                low_column = feedback_column + 1
+                alias = alias
+                alias_source = state.q
+            }
+            pad {
+                source = pin_level(pin)
+                high_column = feedback_column + 2
+                low_column = feedback_column + 3
+            }
+        }
+    }
+    macrocell output23 : xor_register { pin = 23 alias = 34 first_row = 1 terms = 8 polarity_fuse = 9728 feedback_column = 2 }
+    macrocell output22 : xor_register { pin = 22 alias = 33 first_row = 12 terms = 10 polarity_fuse = 9729 feedback_column = 8 }
+    macrocell output21 : xor_register { pin = 21 alias = 32 first_row = 25 terms = 12 polarity_fuse = 9730 feedback_column = 14 }
+    macrocell output20 : xor_register { pin = 20 alias = 31 first_row = 40 terms = 14 polarity_fuse = 9731 feedback_column = 20 }
+    macrocell output19 : xor_register { pin = 19 alias = 30 first_row = 57 terms = 16 polarity_fuse = 9732 feedback_column = 26 }
+    macrocell output18 : xor_register { pin = 18 alias = 29 first_row = 76 terms = 16 polarity_fuse = 9733 feedback_column = 32 }
+    macrocell output17 : xor_register { pin = 17 alias = 28 first_row = 95 terms = 14 polarity_fuse = 9734 feedback_column = 38 }
+    macrocell output16 : xor_register { pin = 16 alias = 27 first_row = 112 terms = 12 polarity_fuse = 9735 feedback_column = 44 }
+    macrocell output15 : xor_register { pin = 15 alias = 26 first_row = 127 terms = 10 polarity_fuse = 9736 feedback_column = 50 }
+    macrocell output14 : xor_register { pin = 14 alias = 25 first_row = 140 terms = 8 polarity_fuse = 9737 feedback_column = 56 }
+}
+
+device PAL32VX10 : PAL32VX10_CORE { mnemonic = p32vx10 }
+device PAL32VX10LCC : PAL32VX10_CORE {
+    mnemonic = p32vx10lcc
+    package = PLCC28
+    pins = 28
+    pin_map {
+        physical = [2..7, 9..14, 16..21, 23..28]
+        unconnected = [1, 8, 15, 22]
+    }
+}

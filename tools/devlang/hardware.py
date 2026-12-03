@@ -88,6 +88,14 @@ class Mux:
 
 
 @dataclass(frozen=True)
+class SignalMux:
+    """A live signal selects the low or high data path."""
+    control: object
+    low: object
+    high: object
+
+
+@dataclass(frozen=True)
 class FixedClock:
     source: object
     edge: str = 'rising'
@@ -105,6 +113,8 @@ class Register:
     asynchronous_reset: Products
     synchronous_preset: Products
     power_up: str
+    asynchronous_preset: Products = None
+    synchronous_reset: Products = None
 
 
 @dataclass(frozen=True)

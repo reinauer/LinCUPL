@@ -1,7 +1,0 @@
-{
-  "file": "pal_p32.dev",
-  "devices": [
-    "p32vx10",
-    "p32vx10lcc"
-  ]
-}
