@@ -1436,3 +1436,15 @@ apply this change; the archived descriptions are unchanged.
 pin with both output polarities, complemented references and input-only
 uses. It checks ABS and JEDEC behavior, deliberate counterexamples, exact
 archival byte changes and rejected mismatched record geometries.
+
+## ispGAL16Z8 simple-mode LCC input
+
+The `g16z8slcc` interface assigns logical line 11, columns 20/21, to
+physical input pin 10. Its archival record incorrectly names no-connect
+pin 8. The native reader applies the same one-field repair after checking
+the package, geometry, input record and separate no-connect record.
+All other bytes and the archival source remain unchanged. The mapping
+follows the package and logic diagrams on pages 97/99 of the Lattice
+1990 data book. `gal16z8_simple_input` checks exact image deltas, guarded
+loading, all ten dedicated inputs, all eight outputs, both polarities and
+both simulation paths using the default and archival libraries.

@@ -490,6 +490,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devmlcc_ground.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devmlcc_ground PROPERTIES TIMEOUT 120)
+    add_test(NAME gal16z8_simple_input
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gal16z8_simple_input.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(gal16z8_simple_input PROPERTIES TIMEOUT 180)
     add_test(NAME csim_pal20l2_package
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal20l2_package.py"
                 "${CMAKE_BINARY_DIR}/bin")
