@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+# Generic PROM compiler targets. Bus lists run from bit zero upward.
+# Generic enable pins are active high; signal declarations may invert.
+family PROM {
+    architecture = prom
+    memory { bit_order = least_significant_first default_word = 0 }
+    output_enable { combine = all active = high }
+}
+
+device PROM32X8 : PROM {
+    mnemonic = ra5p8 package = DIP16 pins = 16
+    power { ground = 8 supply = 16 }
+    memory {
+        address_pins = [10, 11, 12, 13, 14]
+        data_pins = [1, 2, 3, 4, 5, 6, 7, 9]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [15] combine = all active = high }
+}
+
+device PROM32X16 : PROM {
+    mnemonic = ra5p16 package = DIP24 pins = 24
+    power { ground = 12 supply = 24 }
+    memory {
+        address_pins = [1, 2, 3, 4, 5]
+        data_pins = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [6] combine = all active = high }
+}
+
+device PROM64X16 : PROM32X16 {
+    mnemonic = ra6p16
+    memory {
+        address_pins = [1, 2, 3, 4, 5, 6]
+        data_pins = [7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [] combine = all active = high }
+}
+
+device PROM256X4 : PROM {
+    mnemonic = ra8p4 package = DIP16 pins = 16
+    power { ground = 8 supply = 16 }
+    memory {
+        address_pins = [5, 6, 7, 4, 3, 2, 1, 15]
+        data_pins = [12, 11, 10, 9]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [13, 14] combine = all active = high }
+}
+
+device PROM256X8 : PROM {
+    mnemonic = ra8p8 package = DIP20 pins = 20
+    power { ground = 10 supply = 20 }
+    memory {
+        address_pins = [1, 2, 3, 4, 5, 17, 18, 19]
+        data_pins = [6, 7, 8, 9, 11, 12, 13, 14]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [15, 16] combine = all active = high }
+}
+
+device PROM512X4 : PROM256X4 {
+    mnemonic = ra9p4
+    memory {
+        address_pins = [5, 6, 7, 4, 3, 2, 1, 15, 14]
+        data_pins = [12, 11, 10, 9]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [13] combine = all active = high }
+}
+
+device PROM512X8 : PROM256X8 {
+    mnemonic = ra9p8
+    memory {
+        address_pins = [1, 2, 3, 4, 5, 16, 17, 18, 19]
+        data_pins = [6, 7, 8, 9, 11, 12, 13, 14]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [15] combine = all active = high }
+}
+
+device PROM1024X4 : PROM {
+    mnemonic = ra10p4 package = DIP18 pins = 18
+    power { ground = 9 supply = 18 }
+    memory {
+        address_pins = [5, 6, 7, 4, 3, 2, 1, 17, 16, 15]
+        data_pins = [14, 13, 12, 11]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [8, 10] combine = all active = high }
+}
+
+device PROM1024X8 : PROM {
+    mnemonic = ra10p8 package = DIP24 pins = 24
+    power { ground = 12 supply = 24 }
+    memory {
+        address_pins = [8, 7, 6, 5, 4, 3, 2, 1, 23, 22]
+        data_pins = [9, 10, 11, 13, 14, 15, 16, 17]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [18, 19, 20, 21] combine = all active = high }
+}
+
+device PROM2048X4 : PROM1024X4 {
+    mnemonic = ra11p4
+    memory {
+        address_pins = [5, 6, 7, 4, 3, 2, 1, 17, 16, 15, 8]
+        data_pins = [14, 13, 12, 11]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [10] combine = all active = high }
+}
+
+device PROM2048X8 : PROM1024X8 {
+    mnemonic = ra11p8
+    memory {
+        address_pins = [8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 21]
+        data_pins = [9, 10, 11, 13, 14, 15, 16, 17]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [18, 19, 20] combine = all active = high }
+}
+
+device PROM4096X4 : PROM {
+    mnemonic = ra12p4 package = DIP20 pins = 20
+    power { ground = 10 supply = 20 }
+    memory {
+        address_pins = [9, 8, 7, 6, 5, 4, 3, 2, 1, 19, 18, 17]
+        data_pins = [14, 13, 12, 11]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [15, 16] combine = all active = high }
+}
+
+device PROM4096X8 : PROM1024X8 {
+    mnemonic = ra12p8
+    memory {
+        address_pins = [8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 21, 19]
+        data_pins = [9, 10, 11, 13, 14, 15, 16, 17]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [18, 20] combine = all active = high }
+}
+
+device PROM8192X8 : PROM1024X8 {
+    mnemonic = ra13p8
+    memory {
+        address_pins = [8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 21, 19, 18]
+        data_pins = [9, 10, 11, 13, 14, 15, 16, 17]
+        bit_order = least_significant_first default_word = 0
+    }
+    output_enable { pins = [20] combine = all active = high }
+}

@@ -403,6 +403,9 @@ def compile_model(device):
     if architecture in ('pal_simple', 'pal_polarity'):
         from .pal_simple import compile_model as lower
         return lower(device)
+    if architecture == 'prom':
+        from .prom import compile_model as lower
+        return lower(device)
     raise Error(f'unsupported architecture {architecture}')
 
 
