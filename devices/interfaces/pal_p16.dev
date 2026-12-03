@@ -875,55 +875,6 @@ family FAMILY_PAL_P16 {
     }
 }
 
-device p16c1 : FAMILY_PAL_P16 {
-    package { pins = 20 }
-    power { ground = 10 supply = 20 }
-    compatibility { attribute_20 = 1 }
-    fuses { count = 512 }
-    signature { }
-    compiler {
-        revision = 7
-        product_rows = 16
-        initial_term_capacity = 40
-        array_slots = auto
-        input_line_slots = auto
-        download = jedec
-    }
-    simulation { }
-    sequence { }
-    prom { data_width = 2 }
-    fitter { }
-    resources {
-        signals = [reserved, input1, input2, input3, input4, input5, input6, input7, input8, input9,
-            input10, input11, input12, input13, input14, input15, input16, ground1, supply1]
-        products = [reserved, logic1]
-        groups = [reserved]
-    }
-    instances input1 : input_unspecified_1 {
-        arg_signal = [input1, input2, input3, input4, input5, input6, input7, input8, input9, input10,
-            input11, input12, input13, input14, input15, input16]
-        arg_pin = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 17, 18, 19]
-        arg_high = [2, 0, 4, 8, 12, 16, 20, 24, 28, 30, 26, 22, 18, 14, 10, 6]
-        arg_low = [3, 1, 5, 9, 13, 17, 21, 25, 29, 31, 27, 23, 19, 15, 11, 7]
-    }
-    instance input17 : input_ground_1 { arg_signal = ground1 arg_pin = 10 }
-    instance input18 : input_supply_1 { arg_signal = supply1 arg_pin = 20 }
-    product cell1 { resource = logic1 legacy_width = 32 columns = 32 count = 16 }
-    output cell2 { products = logic1 pin = 15 polarity = negative sharing_mode = 1 active = yes }
-    output cell3 { products = logic1 pin = 16 polarity = positive sharing_mode = 1 active = yes }
-    plot_step plot1 { operation = begin_fuses }
-    instance plot2 : plot_set_1 { arg_group = 1 arg_a = 2 arg_b = 16 }
-    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 16 arg_c = 0 arg_d = 0 }
-    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_b = 0 arg_c = 16 arg_d = 2 }
-    instances plot5 : plot_print_decrement_1 { arg_group = [1, 1] arg_b = [1, 1] arg_c = [1, 1] }
-    instance plot7 : plot_address_1 { arg_group = 1 arg_a = 0 }
-    instance plot8 : plot_fuses_forward_1 { arg_group = 1 arg_a = 0 arg_d = 32 }
-    instance plot9 : plot_newline_1 { arg_group = 1 arg_text = " " }
-    instance plot10 : plot_end_row_1 { arg_group = 1 }
-    plot_step plot11 { operation = end }
-    argument argument1 { }
-}
-
 family BASE_P16H8 : FAMILY_PAL_P16 {
     package { pins = 20 }
     power { ground = 10 supply = 20 }

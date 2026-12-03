@@ -706,3 +706,26 @@ text or bit ordering. Native signature text emission stays disabled. An
 unverified encoding name is rejected rather than enabling a guessed encoder.
 The compiler derives resource IDs, connection groups and workspace sizes
 from the array and macrocell objects.
+
+
+### Complementary outputs sharing one sum
+
+The `pal_complementary` profile describes one array and one shared sum,
+followed by two output pins with opposite fixed polarities:
+
+```text
+product_terms { sum = rows(logic, 0, 16) }
+outputs {
+    pin 16 { source = sum polarity = active_high enable = always }
+    pin 15 { source = sum polarity = active_low enable = always }
+}
+```
+
+Both pins reference the same products. The array has one fuse owner and
+one compiler resource, so the two outputs must implement complementary
+physical functions. Package pin maps translate the reference pin numbers
+without duplicating the sum or changing its fuse addresses. The profile
+rejects missing or repeated polarities, overlapping input columns,
+incomplete package maps and products that do not cover the shared array.
+See `devices/families/pal_complementary.dev` for both array widths and the
+DIP/LCC/MLCC package descriptions.

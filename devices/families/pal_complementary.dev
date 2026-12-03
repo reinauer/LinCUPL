@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# One sum drives both polarities; outputs do not own separate fuse ranges.
+format = 1
+
+family PAL_COMPLEMENTARY {
+    architecture = pal_complementary
+    default_fuse = 0
+    product_terms { sum = rows(logic, 0, 16) }
+}
+
+family PAL16C1 : PAL_COMPLEMENTARY {
+    package = DIP20
+    pins = 20
+    reference_pins = 20
+    fuses = 512
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 17, 18, 19]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 16 columns = 32 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 30 low = 31 }
+        pin 12 { high = 26 low = 27 }
+        pin 13 { high = 22 low = 23 }
+        pin 14 { high = 18 low = 19 }
+        pin 17 { high = 14 low = 15 }
+        pin 18 { high = 10 low = 11 }
+        pin 19 { high = 6 low = 7 }
+    }
+    outputs {
+        pin 16 { source = sum polarity = active_high enable = always }
+        pin 15 { source = sum polarity = active_low enable = always }
+    }
+}
+
+family PAL20C1 : PAL_COMPLEMENTARY {
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 640
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 20, 21, 22, 23]
+    power { ground = 12 supply = 24 }
+    array logic {
+        rows = 16 columns = 40 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 38 low = 39 }
+        pin 14 { high = 34 low = 35 }
+        pin 15 { high = 30 low = 31 }
+        pin 16 { high = 26 low = 27 }
+        pin 17 { high = 22 low = 23 }
+        pin 20 { high = 18 low = 19 }
+        pin 21 { high = 14 low = 15 }
+        pin 22 { high = 10 low = 11 }
+        pin 23 { high = 6 low = 7 }
+    }
+    outputs {
+        pin 19 { source = sum polarity = active_high enable = always }
+        pin 18 { source = sum polarity = active_low enable = always }
+    }
+}
+
+device PAL16C1_DIP20 : PAL16C1 { mnemonic = p16c1 }
+device PAL20C1_DIP24 : PAL20C1 { mnemonic = p20c1 }
+device PAL20C1_LCC28 : PAL20C1 {
+    mnemonic = p20c1lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
+                    16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = [] supply = []
+    }
+}
+device PAL20C1_MLCC28 : PAL20C1 {
+    mnemonic = p20c1mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15,
+                    16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = [] supply = []
+    }
+}

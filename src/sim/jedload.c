@@ -1004,7 +1004,8 @@ static uint32_t fixed_pal_fuses(const char *device)
 {
     static const struct { const char *name; uint32_t fuses; } wide[] = {
         { "p12l10", 480 }, { "p14l8", 560 }, { "p16l6", 640 },
-        { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 }
+        { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 },
+        { "p20c1", 640 }
     };
     for (size_t i = 0; i < sizeof(wide) / sizeof(wide[0]); i++) {
         size_t len = strlen(wide[i].name);
