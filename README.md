@@ -67,8 +67,9 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 304 interfaces; catalog descriptions supply the other 356
-mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under `<prefix>/share/lincupl`; no library download is required.
+models supply 306 interfaces; catalog descriptions supply the other 354
+mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under
+`<prefix>/share/lincupl`; no library download is required.
 
 The complete catalog sources remain in `devices/Atmel/` and `devices/cupl/`,
 with hardware models in `devices/families/`. `devices/manifest.json` selects
@@ -113,7 +114,7 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, PAL18V8, PAL22VP10, PAL26V12, GAL22V10, GAL26CV12, ATF750,
+PALCE16V8HD, PAL18V8, PAL22VP10, PAL26V12, PAL32VX10, GAL22V10, GAL26CV12, ATF750,
 ATF2500 and ATF1502/1504/1508 maps, including files read back from a part
 or written by another compiler.
 
@@ -231,6 +232,12 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Registers reset raw Q low, so enabled registered outputs start high.
   `jedcompare` supports combinational and sequential analysis, including
   independent known or symbolic register preloads.
+- PAL32VX10 maps (`p32vx10`, `p32vx10lcc`) have 9738 fuses. The decoder
+  covers XOR data, live output bypass, synchronous reset, asynchronous
+  preset and separate register/pad feedback. All ten registers power up
+  raw Q high and remain present during bypass. Use `jedcompare --sequential`
+  even when bypass is constant; known or shared symbolic preloads are
+  supported. These maps require a device name.
 - GAL20XV10 maps have 1671 fuses, or 1631 without the signature. Both
   input and feedback modes, DIP24 and PLCC28, OR/XOR data paths, registers
   and term/global output enables are decoded. These maps work with

@@ -53,6 +53,7 @@ from devecl16p import NAMES as ECL16P
 
 
 FAMILIES = {
+    'pal32vx10': {'p32vx10', 'p32vx10lcc'},
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
     'pal18pu': {'p18p8', 'p18u8'},
     'pal18n8': {'p18n8'},
@@ -196,7 +197,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 304
+    assert len(models) == 306
     for entry in actual:
         name = entry['name']
         if name in models:

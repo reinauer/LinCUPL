@@ -405,7 +405,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
-PAL18U8, PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
+PAL18U8, PAL18V8, PAL22RX8, PAL26V12, PAL32VX10, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
 PAL19, PAL20RP, PAL20RA10, GAL20RA10, PAL24,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
@@ -425,6 +425,16 @@ but unspecified stored Q. Such transitions make a proof inconclusive,
 including release without a clock or a single reset/preset control.
 An undriven disabled pad likewise has unknown feedback; no pull is assumed.
 Permanently bypassed cells have no live register state.
+
+PAL32VX10 maps (`p32vx10`, `p32vx10lcc`) have 9738 fuses and require an
+explicit device name in the file or command line. Their ten registers
+power up raw Q high. The decoder includes XOR data, synchronous reset,
+asynchronous preset, live output bypass and independent Q-bar/pad
+feedback. Bypass selects the data path while clock edges still update
+storage; numbered aliases observe the same raw Q as their physical
+registers. Even constant-bypass maps use `--sequential`, since this
+decoder retains their physical registers. Known and shared symbolic
+preloads apply to those ten `R<pin>` storage elements.
 
 The first input assignment settles the power-up inputs. Subsequent
 assignments use csim's binary-vector transition rules: register updates

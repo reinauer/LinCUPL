@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 304 explicit hardware replacements |
-| `devices/families/*.dev` | 304 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 306 explicit hardware replacements |
+| `devices/families/*.dev` | 306 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 304 entries in place. The other 356 interfaces retain their
+models replace 306 entries in place. The other 354 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 304 modeled interfaces cover four complementary-output PALs,
+The 306 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -308,7 +308,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 119 PAL, IFL and special logic
+Native interface families cover the remaining 117 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -913,9 +913,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 304 replacements against
+native merger. `devdefault` independently checks all 306 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 356 fallback images byte for byte. It checks that a family-source
+and all 354 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2045,3 +2045,43 @@ counterexamples. Admission requires the exact mnemonic, fuse count and
 library package; strict comparison also checks JEDEC QP. These checks
 establish software behavior; physical programming
 and readback remain separate validation.
+
+
+## PAL32VX10 hardware
+
+The DIP24 and PLCC28 descriptions share a 152-row, 64-column array with
+independent register and physical-pad feedback. The AMD Programmable
+Logic Handbook/Data Book (1988), pages 5-71, 5-73 and 5-78, defines the
+XOR data path, bypass, control timing and numbered fuse map. Each cell
+has one XOR product and an OR sum of 8 to 16 products, plus separate
+output-enable and bypass products. The global synchronous-reset product
+is row 0; asynchronous preset is row 151. All ten D registers power up
+high. Ten selector fuses follow the array.
+
+The output polarity selector chooses Q or Q-bar before the live bypass
+mux. Bypass selects the XOR data directly, and both paths pass through
+an inverting pad driver. Bypass never removes storage or prevents a
+clock edge from capturing data. Fixed Q-bar feedback is independent of
+polarity, bypass and output enable; pad feedback observes the physical
+pin, including an externally driven disabled output. Numbered aliases
+refer to the same ten registers. The DIP and LCC interfaces retain their
+paired column/polarity conventions for those aliases.
+
+The generated images retain revision 10 and all register, pin, connection
+and compatibility records. Initial term capacity becomes 152, inactive
+PROM width becomes zero, the empty fitter argument is omitted, and the
+plot covers every one of the 9,738 fuses. PLCC unconnected pins receive
+separate input-line IDs and matching capacity. Pin 19's inverted register
+feedback uses column 45, matching the physical array and the native
+reader correction. Archival descriptions remain unchanged; the regression
+permits only these explicit byte changes.
+
+`devpal32vx10` checks normalized dataflow, metadata identities, malformed
+models, complete plots, compiler maps, capacity boundaries and both ABS
+and JEDEC simulation. `csim_pal32vx10` constructs independent raw maps to
+exercise physical rows and input literals, register and pad feedback,
+bypass, enable, reset, preset and shared arbitrary register preloads.
+Decoder admission requires an exact device name and matching library
+package. Since the registers physically remain present under bypass,
+equivalence uses `--sequential` even for a design that always bypasses
+its registers; no state-elimination optimization is implied.

@@ -3,6 +3,10 @@
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
+      "file": "families/pal32vx10.dev",
+      "devices": ["p32vx10", "p32vx10lcc"]
+    },
+    {
       "file": "families/pal_complementary.dev",
       "devices": ["p16c1", "p20c1", "p20c1lcc", "p20c1mlcc"]
     },

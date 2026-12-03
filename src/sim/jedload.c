@@ -71,6 +71,8 @@ enum {
     NT_ENABLE = 0x02,           /* output enable term */
     NT_PRESET = 0x03,           /* synchronous preset term */
     NT_ASYNC_PRESET = 0x05,
+    NT_SYNC_RESET = 0x06,
+    NT_BYPASS = 0x13,
     NT_RESET = 0x07,            /* asynchronous reset term */
     NT_ARRAY = 0x0e,
     NT_CLOCK = 0x0f,
@@ -188,6 +190,7 @@ typedef struct {
     int16_t enable;             /* node records of the output enable, */
     int16_t reset;              /* reset */
     int16_t preset;             /* and preset term, -1 none */
+    int16_t bypass, bypass_sym; /* live output bypass, independent of stored Q */
     int16_t sym;                /* symbol of the pin */
     int16_t out_sym;            /* symbol the product terms drive */
     int16_t enable_sym;
@@ -232,6 +235,7 @@ static struct {
     int pal20x;                 /* two two-product sums XORed into D */
     int pal20xrp;               /* two-plus-six product sums XORed into D */
     int pal22rx8;               /* one product XOR eight products per cell */
+    int pal32;                  /* XOR data, output bypass and dual feedback */
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
@@ -1229,6 +1233,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
     g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
+    g_jed.pal32 = fuses == 9738 &&
+        ((strcasecmp(device, "p32vx10") == 0 && hdr[HDR_PINS] == 24) ||
+         (strcasecmp(device, "p32vx10lcc") == 0 && hdr[HDR_PINS] == 28));
     if (polarity_pal && (fuses == 297 || fuses == 165 || fuses == 225)) {
         if (hdr[HDR_PINS] != (fuses == 297 ? 28 : 24)) polarity_pal = 0;
         else g_jed.global_enable = fuses == 297 ? 19 : fuses == 165 ? 15 : 17;
@@ -1242,7 +1249,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
          ((strcasecmp(device, "f173lcc") == 0 && hdr[HDR_PINS] == 28) && fuses == 2178));
     if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
     if (g_jed.pla && fuses == 1544) g_jed.global_enable = 17;
-    int known = g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
+    int known = g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
@@ -1273,7 +1280,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = g_jed.ra10;
             break;
         case NT_ASYNC_PRESET:
-            ok = fuses == 3616 || g_jed.ra10;
+            ok = fuses == 3616 || g_jed.ra10 || g_jed.pal32;
+            break;
+        case NT_SYNC_RESET: case NT_BYPASS:
+            ok = g_jed.pal32;
             break;
         case NT_TOGGLE:
             ok = atf_family() != 0 || fuses == 2226;
@@ -1586,6 +1596,7 @@ static void collect_pins(void)
         memset(pin, 0, sizeof(*pin));
         pin->in_rec = pin->reg_rec = pin->column = pin->node = pin->array = pin->off_enable = -1;
         pin->enable = pin->reset = pin->preset = -1;
+        pin->bypass = pin->bypass_sym = -1;
         pin->sym = pin->out_sym = pin->enable_sym = pin->reset_sym = pin->preset_sym = -1;
         pin->clock = pin->clock_sym = pin->clock_select = pin->clock_select_sym = -1;
         pin->io_rec = pin->io_sym = pin->alias = pin->feedback = -1;
@@ -1596,7 +1607,7 @@ static void collect_pins(void)
         const uint8_t *rec = dev_pin(i);
         int number = (int)rd16(rec + PIN_NUMBER);
         jpin_t *pin;
-        if (number < 1 || number > ((g_jed.atf || g_jed.v5000) ? MAX_PINS : g_jed.npins)) {
+        if (number < 1 || number > ((g_jed.pal32 || g_jed.atf || g_jed.v5000) ? MAX_PINS : g_jed.npins)) {
             continue;
         }
         if (number > g_jed.nsignals)
@@ -1617,8 +1628,8 @@ static void collect_pins(void)
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->stored_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
-        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
-        if ((g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] != 0) continue;
+        if ((g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
+        if ((g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -1631,7 +1642,7 @@ static void collect_pins(void)
             pin->in_rec = (int16_t)i;
         }
         if (g_jed.v5000 && number >= 145) continue;
-        if (rec[PIN_TRUE_COL] != rec[PIN_COMP_COL] && (g_jed.atf || g_jed.v5000 || pin->column < 0)) {
+        if (rec[PIN_TRUE_COL] != rec[PIN_COMP_COL] && (g_jed.pal32 || g_jed.atf || g_jed.v5000 || pin->column < 0)) {
             column_t *c;
             int found = -1;
             for (int k = 0; k < g_jed.ncolumns; k++) {
@@ -1651,7 +1662,7 @@ static void collect_pins(void)
                     if (col->true_col == rec[PIN_TRUE_COL] && col->quadrant == quadrant) found = k;
                 }
             }
-            if ((g_jed.atf || g_jed.v5000) && found >= 0) {
+            if ((g_jed.pal32 || g_jed.atf || g_jed.v5000) && found >= 0) {
                 pin->column = (int16_t)found;
                 continue;
             }
@@ -1821,6 +1832,8 @@ static void configure_macrocells(void)
         }
         /* Fixed registered cells also have an inactive combinational
          * compiler record. Only the real cell has a defined polarity. */
+        if (g_jed.pal32 && n[NODE_TYPE] != NT_REGISTER)
+            continue;
         if (g_jed.fixed_pal && n[NODE_POLARITY] == 0)
             continue;
         if (g_jed.gal20x && (n[NODE_CFG_BITS] == 0) != gal20x_xor(number))
@@ -1875,6 +1888,15 @@ static void configure_macrocells(void)
         if (g_jed.fixed_pal && !registered && pin->in_rec < 0)
             pin->in_rec = pin->reg_rec;
         pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
+        if (g_jed.pal32) {
+            /* The compiler's bypass link targets its combinational alias;
+             * physically the product controls the registered pad too. */
+            for (int i = 0; i < node_count(); i++) {
+                const uint8_t *control = dev_node(i);
+                if (control[NODE_TYPE] == NT_BYPASS && rd16(control + NODE_NUMBER) == (unsigned)p)
+                    pin->bypass = (int16_t)i;
+            }
+        }
         int feedback_register = registered && !g_jed.ra10;
         if (g_jed.pal26) {
             unsigned mc = rd32(n + NODE_ROW_FUSE) - 7800;
@@ -1893,7 +1915,7 @@ static void configure_macrocells(void)
                     pin->enable = (int16_t)i;
             }
         }
-        if ((!g_jed.gal20x || !gal20x_xor(p)) &&
+        if (!g_jed.pal32 && (!g_jed.gal20x || !gal20x_xor(p)) &&
             (g_jed.steering || g_jed.m16 || g_jed.pla ? !node_has_terms(pin->node) :
              array_rows((int)rd16(n + NODE_ARRAY)) == 0) && pin->enable >= 0 &&
             array_rows((int)rd16(dev_node(pin->enable) + NODE_ARRAY)) == 0 &&
@@ -1905,7 +1927,7 @@ static void configure_macrocells(void)
         if (registered) {
             /* a reset or preset term that is always false is left out, as
              * in a design that has none */
-            pin->reset = (int16_t)related_node(pin->node, NT_RESET);
+            pin->reset = (int16_t)related_node(pin->node, g_jed.pal32 ? NT_SYNC_RESET : NT_RESET);
             if (pin->reset >= 0 && array_rows((int)rd16(dev_node(pin->reset) + NODE_ARRAY)) == 0) {
                 pin->reset = -1;
             }
@@ -1917,6 +1939,28 @@ static void configure_macrocells(void)
                 pin->preset = -1;
             }
         }
+    }
+}
+
+/* Numbered PAL32VX10 nodes name the same raw Q storage as an output.
+ * Package interfaces encode that view with opposite column/polarity
+ * pairs, so resolve the shared physical register by its column pair. */
+static void configure_pal32_aliases(void)
+{
+    for (int p = g_jed.npins + 1; p <= g_jed.nsignals; p++) {
+        jpin_t *alias = &g_jed.pins[p];
+        if (alias->reg_rec < 0) continue;
+        const uint8_t *a = dev_pin(alias->reg_rec);
+        for (int q = 1; q <= g_jed.npins; q++) {
+            const jpin_t *pin = &g_jed.pins[q];
+            if (pin->reg_rec < 0 || !registered_node(pin->node)) continue;
+            const uint8_t *r = dev_pin(pin->reg_rec);
+            if ((a[PIN_TRUE_COL] == r[PIN_TRUE_COL] && a[PIN_COMP_COL] == r[PIN_COMP_COL]) ||
+                (a[PIN_TRUE_COL] == r[PIN_COMP_COL] && a[PIN_COMP_COL] == r[PIN_TRUE_COL]))
+                alias->alias = (int16_t)q;
+        }
+        if (alias->alias < 0)
+            fatal_error(ERR_JEDEC_DEVICE, "PAL32VX10 alias has no physical register");
     }
 }
 
@@ -2490,7 +2534,7 @@ static void build_symbols(void)
         if (p == g_jed.power_pin || p == g_jed.global_enable) used = SYMF_INPUT;
         if (pin->alias >= 0)
             continue;
-        if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
+        if ((g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
         int latched = (g_jed.hd || g_jed.v5000 || g_jed.pal19) && used && pin->stored_rec >= 0 &&
                       !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE));
@@ -2520,7 +2564,7 @@ static void build_symbols(void)
             pin->out_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -2529,7 +2573,7 @@ static void build_symbols(void)
             pin->out_sym = pin->sym;
         }
         if (pin->reset >= 0) {
-            pin->reset_sym = (int16_t)add_symbol(pin->name, "ar", p, ext_kind, SYMF_OUTPUT, -1, pin->reset);
+            pin->reset_sym = (int16_t)add_symbol(pin->name, g_jed.pal32 ? "sr" : "ar", p, ext_kind, SYMF_OUTPUT, -1, pin->reset);
         }
         if (pin->enable >= 0) {
             pin->enable_sym = (int16_t)add_symbol(pin->name,
@@ -2539,6 +2583,8 @@ static void build_symbols(void)
         if (pin->preset >= 0) {
             pin->preset_sym = (int16_t)add_symbol(pin->name, dev_node(pin->preset)[NODE_TYPE] == NT_ASYNC_PRESET ? "ap" : "sp", p, ext_kind, SYMF_OUTPUT, -1, pin->preset);
         }
+        if (pin->bypass >= 0)
+            pin->bypass_sym = (int16_t)add_symbol(pin->name, "byp", p, ext_kind, SYMF_OUTPUT, -1, pin->bypass);
         if (pin->clock >= 0) {
             pin->clock_sym = (int16_t)add_symbol(pin->name,
                 dev_node(pin->clock)[NODE_TYPE] == NT_CLOCK_ENABLE ? "ce" : "ck",
@@ -2574,10 +2620,11 @@ static void build_symbols(void)
                     if (g_jed.pins[primary].alias >= 0 && pin->node >= 0)
                         col->inverted = dev_node(pin->node)[5] == 6;
                 } else col->sym = pin->sym;
-            } else if (g_jed.atf) {
+            } else if (g_jed.atf || g_jed.pal32) {
                 if (pin->alias >= 0)
                     continue;
                 if (pin->in_rec >= 0 &&
+                    (!g_jed.pal32 || dev_pin(pin->in_rec)[PIN_TRUE_COL] != dev_pin(pin->in_rec)[PIN_COMP_COL]) &&
                     (dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->true_col ||
                      dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->comp_col)) {
                     col->sym = pin->io_sym >= 0 ? pin->io_sym : pin->sym;
@@ -2656,10 +2703,10 @@ static int array_outputs(int array, int row, uint16_t *outputs)
     const uint8_t *a = array_record(array);
     for (int p = 1; p <= g_jed.nsignals; p++) {
         const jpin_t *pin = &g_jed.pins[p];
-        const int16_t node[7] = { pin->node, pin->enable, pin->reset, pin->preset, pin->clock, pin->clock_select, pin->buffer };
-        const int16_t sym[7] = { pin->out_sym, pin->enable_sym, pin->reset_sym, pin->preset_sym,
-                                 pin->clock_sym, pin->clock_select_sym, pin->buffer_sym };
-        for (int k = 0; k < 7; k++) {
+        const int16_t node[8] = { pin->node, pin->enable, pin->reset, pin->preset, pin->clock, pin->clock_select, pin->buffer, pin->bypass };
+        const int16_t sym[8] = { pin->out_sym, pin->enable_sym, pin->reset_sym, pin->preset_sym,
+                                 pin->clock_sym, pin->clock_select_sym, pin->buffer_sym, pin->bypass_sym };
+        for (int k = 0; k < 8; k++) {
             int target = k == 0 && g_jed.atf ? pin->array : (int)rd16(dev_node(node[k]) + NODE_ARRAY);
             if (node[k] >= 0 && sym[k] >= 0 && target == array) {
                 if (row >= 0 && !node_row_connected(a, node[k], row)) continue;
@@ -2699,7 +2746,7 @@ static frame_t *build_frame(int array)
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
-    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 ? a[NODE_SPLIT_TERMS] : 0;
+    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 || g_jed.pal32 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16 || g_jed.pla) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
@@ -3774,6 +3821,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         configure_atf();
     else
         configure_macrocells();
+    if (g_jed.pal32) configure_pal32_aliases();
     if (g_jed.pal26) configure_pal26();
     if (g_jed.peel) configure_peel();
     if (g_jed.pal18n8) configure_pal18n8();
