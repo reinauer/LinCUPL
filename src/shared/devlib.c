@@ -671,6 +671,50 @@ static void correct_pal20rp8_input_pin(uint8_t *image, size_t size)
     }
 }
 
+/* PAL20X8 has one enable row followed by three data rows on its first pad. */
+static void correct_pal20x8_enable(uint8_t *image, size_t size,
+                                  unsigned pins, unsigned ground)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h + 8) != pins || h[2] != ground ||
+        h[3] != pins || h[17] != 0 || rd32(h + 21) != 1600)
+        return;
+    unsigned pin = pins - 1, enables = 0, data_arrays = 0, data_outputs = 0;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    uint8_t *array = NULL;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned id = rd16(n);
+        if (id != 1 && id != 2) continue;
+        if (rd16(n + 2) != pin) return;
+        if (id == 1) {
+            enables++;
+            if (n[4] == 14 && n[5] == 1 && rd32(n + 10) == 0 &&
+                n[27] == 40 && rd16(n + 31) == 3 && n[33] == 0) {
+                if (array) return;
+                array = n;
+            } else if (n[4] != 2 || n[5] != 4 || n[27] != 0) {
+                return;
+            }
+        } else {
+            if (n[4] == 14) {
+                if (n[5] != 1 || rd32(n + 10) != 40 || n[27] != 40 ||
+                    rd16(n + 31) != 3 || n[33] != 0) return;
+                data_arrays++;
+            } else if (n[4] != 0 || n[5] != 1 || n[27] != 0) {
+                return;
+            } else {
+                data_outputs++;
+            }
+        }
+    }
+    if (array && enables == 2 && data_arrays == 1 && data_outputs == 1) {
+        array[5] = 4;
+        wr16(array + 31, 1);
+    }
+}
+
 /* PAL12L10 LCC array 9 drives pin 18; pin 16 is a dedicated input. */
 static void correct_pal12l10_lcc_output(uint8_t *image, size_t size)
 {
@@ -828,6 +872,12 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
     correct_mlcc_ground(image, got, name);
+    if (strcasecmp(name, "p20x8") == 0)
+        correct_pal20x8_enable(image, got, 24, 12);
+    if (strcasecmp(name, "p20x8lcc") == 0)
+        correct_pal20x8_enable(image, got, 28, 14);
+    if (strcasecmp(name, "p20x8mlcc") == 0)
+        correct_pal20x8_enable(image, got, 28, 15);
     if (strcasecmp(name, "p12l10lcc") == 0)
         correct_pal12l10_lcc_output(image, got);
     if (strcasecmp(name, "p20l10mlcc") == 0)
