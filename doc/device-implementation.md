@@ -692,6 +692,7 @@ bytes to check strict mismatch reports and the existing reference lookup.
 | `v750b` | Use column 55 for complemented pin-20 T feedback; the catalog repeats true column 54. |
 | `v750blcc` | Use the shared DIP feedback behavior and the modeled kind for thirty clock-selector arrays. Primary aliases keep their raw-Q column pairs. |
 | `g22v10`, `g22v10cp` | Canonical records match the reference. |
+| `p16ra8` | Pin 1 is active-low register preload: use pin kind 17 and preload link function 25 instead of the alternate preset mapping. |
 | `g22v10cplcc` | Enable power-down at fuse 5892, remove the reserved PD input's logic columns and clear unused NC function extensions. Generate shared reset/preset groups and accurate plot row labels from the base family. |
 | Other modeled 22V10 interfaces | Use a common reset connection group and consistent revision markers. |
 | `g22v10lcc`, `g22v10i` | Generate plot labels at the actual product-row boundaries for the first five outputs. |

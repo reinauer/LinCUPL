@@ -1882,7 +1882,7 @@ device p16ra8 : FAMILY_PAL_P16 {
     extension extension4 { name = "ap" function = ap }
     extension extension5 { name = "ck" function = ck }
     extension extension6 { name = "io" function = io }
-    input input1 { signal = signal1 pin = 1 role = 10 }
+    input input1 { signal = signal1 pin = 1 role = 17 }
     instance input2 : input_input_1 { arg_signal = input1 arg_pin = 2 arg_high = 0 arg_low = 1 }
     instance input3 : input_combinational_1 { arg_signal = combinational1 arg_pin = 19 arg_high = 2 arg_low = 3 }
     instance input4 : input_combinational_2 { arg_signal = combinational1 arg_pin = 19 arg_high = 2 arg_low = 3 }
@@ -2418,7 +2418,7 @@ device p16ra8 : FAMILY_PAL_P16 {
     connection link89 {
         source = product(oe1)
         pin = 1
-        function = ap_alternate
+        function = extension_25
         group = link33
         member = 1
         source_pin = 1

@@ -25,6 +25,7 @@ def check_ra8_startup(actual, original, name):
 
 
 def main():
+    from csim_ra8_preload import correct_ra8_preload_records
     bindir = Path(sys.argv[1]).resolve()
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
@@ -89,9 +90,13 @@ def main():
             original = next(e['image'] for e in entries if e['name'] == name)
             repaired = catalog.records(original)
             repaired[3][0][49] = 1
+            correct_ra8_preload_records(repaired)
             assert images[0] == binary.image(repaired), name
             assert images[1] == installed[name], name
-        original = entries[0]['image']
+        # Isolate startup guards from the separately tested preload repair.
+        rows = catalog.records(entries[0]['image'])
+        correct_ra8_preload_records(rows)
+        original = binary.image(rows)
         for offset, value in ((8, 24), (17, 9), (21, 9), (25, 7), (27, 7),
                               (29, 63), (46, 1), (47, 0), (49, 2)):
             rows = catalog.records(original)
