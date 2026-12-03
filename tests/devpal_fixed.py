@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
 """Audit fixed PAL hardware models against records and independent geometry."""
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -29,10 +30,13 @@ DEDICATED_NAMES = {'p16ld8', 'p16hd8'}
 DECODER_NAMES = {'p6l16', 'p8l14', 'p12l10', 'p12l10lcc', 'p12l10mlcc',
                  'p14l8', 'p14l8lcc', 'p14l8mlcc',
                  'p16l6', 'p16l6lcc', 'p16l6mlcc'}
-NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES | DEDICATED_NAMES
+NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES | DEDICATED_NAMES | {'p16n8'}
 
 
 def hardware_geometry(name):
+    if name == 'p16n8':
+        columns, outputs, clock, enable, pins, registered = geometry(16, 0, '')
+        return columns, outputs, clock, enable, pins, registered, [2] * 8, set(range(8))
     if name in DEDICATED_NAMES:
         return ([2, 1, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 11],
                 list(range(19, 11, -1)), 0, 0, 20, set(), [8] * 8, set())
@@ -224,7 +228,30 @@ def audit_dedicated(actual, original, name):
     assert a == b, (name, 'unreviewed dedicated-output PAL record difference')
 
 
+def audit_n8(actual, original, name):
+    a = catalog.records(catalog.preserve_compatibility(actual, original, name))
+    b = catalog.records(original)
+    assert u16(b[3][0], 0) == u16(a[3][0], 0) == 1
+    assert u16(b[3][0], 37) == 70 and u16(a[3][0], 37) == 16
+    struct.pack_into('<H', b[3][0], 37, 16)
+    assert b[3][0][9:11] == bytes((0, 8)) and a[3][0][9:11] == bytes(2)
+    b[3][0][10] = 0
+    assert [u16(r, 0) for r in b[6]] == list(range(1, 19))
+    b[6].sort(key=lambda r: u16(r, 2))
+    for line, record in enumerate(b[6], 1):
+        struct.pack_into('<H', record, 0, line)
+    assert b[11] == [bytes(24)] and not a[11]
+    b[11] = []
+    assert hashlib.sha256(b''.join(b[8])).hexdigest() == \
+        'f87dfc4cd1866944b93daaaada02111e3d114505ae8ac6fb00f6fa9a9b65bd37'
+    assert a[8]
+    a[8] = b[8] = []
+    assert a == b, (name, 'unreviewed PAL16N8 record difference')
+
+
 def audit(actual, original, name):
+    if name == 'p16n8':
+        return audit_n8(actual, original, name)
     if name in DECODER_NAMES:
         return audit_decoder(actual, original, name)
     if name in DEDICATED_NAMES:

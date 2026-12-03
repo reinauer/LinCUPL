@@ -1003,27 +1003,6 @@ family BASE_P16H8 : FAMILY_PAL_P16 {
     argument argument1 { }
 }
 
-device p16n8 : BASE_P16H8 {
-    fuses { count = 512 }
-    compiler {
-        product_rows = 16
-        initial_term_capacity = 70
-        array_slots = auto
-        input_line_slots = auto
-        extra_symbols = 8
-        download = jedec
-    }
-    instances cell1 : cell_terms_oe_terms_none_3 {
-        arg_resource = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
-        arg_pin = [19, 18, 17, 16, 15, 14, 13, 12]
-        arg_first_fuse = [0, 64, 128, 192, 256, 320, 384, 448]
-        arg_resource3 = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
-        arg_first_fuse3 = [32, 96, 160, 224, 288, 352, 416, 480]
-    }
-    instance plot3 : plot_setup_loop_1 { arg_group = 1 arg_b = 16 arg_c = 0 arg_d = 0 }
-    instance plot4 : plot_loop_1 { arg_group = 1 arg_a = 7 arg_b = 0 arg_c = 2 arg_d = 1 }
-}
-
 device p16p2v : FAMILY_PAL_P16 {
     package { pins = 20 }
     power { ground = 10 supply = 20 }
