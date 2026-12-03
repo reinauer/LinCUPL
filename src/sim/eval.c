@@ -311,7 +311,8 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
          * including when OE disables the physical pad. */
         feedback = registered_output;
     } else if (!g_vsima && c->node_type == 0x15 &&
-        (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274)) {
+        (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274 ||
+         (rd32(dev_header() + 0x15) == 2056 && strcmp(g_device_name, "p16ra8") == 0))) {
         /* The register has no separate array feedback. A disabled pad
          * reads its external drive, or unknown when it is undriven. */
         feedback = pin_level == LV_HIGHZ ? vector_level_of_pin(sym, c->number) : pin_level;
