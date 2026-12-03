@@ -81,6 +81,11 @@ and electrical polarity come from the fuse map and library alone.
 
 Current proof scope:
 
+- Named ispGAL16Z8 DIP and PLCC maps in registered, complex and simple
+  modes. Either TC fuse value permits the same normal logic operation;
+  TC selects held versus released outputs only during programming or
+  diagnostics. These serial programming and diagnostic protocols are
+  outside normal JEDEC logic simulation.
 - ATV5000 maps, including the four regional buses, universal feedback,
   shared sums, all 128 D/T registers, asynchronous controls and input
   latches. Unused storage is excluded from the decoded circuit so pure
