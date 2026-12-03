@@ -237,7 +237,7 @@ not execute arbitrary code or invoke external fitters.
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
 arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal20x`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
+are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`, `pal20rp`, `pal20rp_enhanced`, `pal20x`, `pal20xrp`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`, `gal22v10`
 and `atf2500`;
 complete examples are in
 [`devices/families/`](../devices/families/).
@@ -334,6 +334,16 @@ exactly one resource. The lowering generates the split marker, register
 links and package-specific feedback columns from these declarations.
 See `devices/families/pal20x.dev` for the three register allocations and
 DIP24, LCC28 and MLCC28 pin maps.
+
+`pal20xrp` describes registered cells with named `left` and `right`
+product sums, holding two and six products respectively. Register data
+is `xor(xor(left, right), polarity)`: the programmable selector precedes
+D, while the output inverter and Q-bar feedback remain fixed. Separate
+combinational cells have eight data products, one enable product and
+selectable output polarity. All ten cells own one polarity selector
+immediately following the array. Registers power up with raw Q low.
+See `devices/families/pal20xrp.dev` for the four register allocations and
+their DIP/LCC package maps.
 
 `pal19` adds eleven optional input registers or latches to the fixed-PAL
 macrocells. Each input has a one-bit bypass selector after the 64 by 38

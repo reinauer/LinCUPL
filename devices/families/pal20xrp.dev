@@ -1,0 +1,208 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# PAL20XRP two-plus-six XOR registers and programmable polarity.
+format = 1
+
+family PAL20XRP {
+    architecture = pal20xrp
+    default_fuse = 0
+    output_polarity = selectable
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    power { ground = 12 supply = 24 }
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+    }
+    macrocell_template combinational {
+        parameters = [pin, first_row, feedback_column, polarity_fuse]
+        product_terms {
+            output_enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, 8)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            active_low = 0
+            active_high = 1
+        }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, feedback_column, polarity_fuse]
+        product_terms {
+            left = rows(logic, first_row, 2)
+            right = rows(logic, first_row + 2, 6)
+        }
+        setting polarity {
+            fuses = [polarity_fuse]
+            active_low = 0
+            active_high = 1
+        }
+        register state {
+            data = xor(xor(left, right), polarity)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output { pin = pin source = state.q polarity = active_low enable = device.global_enable }
+        feedback {
+            source = inverted(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+}
+
+device PAL20XRP4 : PAL20XRP {
+    mnemonic = p20xrp4
+    fuses = 3450
+    array logic {
+        rows = 86
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell output23 : combinational { pin = 23 first_row = 0 feedback_column = 2 polarity_fuse = 3440 }
+    macrocell output22 : combinational { pin = 22 first_row = 9 feedback_column = 6 polarity_fuse = 3441 }
+    macrocell output21 : combinational { pin = 21 first_row = 18 feedback_column = 10 polarity_fuse = 3442 }
+    macrocell output20 : registered { pin = 20 first_row = 27 feedback_column = 14 polarity_fuse = 3443 }
+    macrocell output19 : registered { pin = 19 first_row = 35 feedback_column = 18 polarity_fuse = 3444 }
+    macrocell output18 : registered { pin = 18 first_row = 43 feedback_column = 22 polarity_fuse = 3445 }
+    macrocell output17 : registered { pin = 17 first_row = 51 feedback_column = 26 polarity_fuse = 3446 }
+    macrocell output16 : combinational { pin = 16 first_row = 59 feedback_column = 30 polarity_fuse = 3447 }
+    macrocell output15 : combinational { pin = 15 first_row = 68 feedback_column = 34 polarity_fuse = 3448 }
+    macrocell output14 : combinational { pin = 14 first_row = 77 feedback_column = 38 polarity_fuse = 3449 }
+}
+
+device PAL20XRP4_LCC : PAL20XRP4 {
+    mnemonic = p20xrp4lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20XRP6 : PAL20XRP {
+    mnemonic = p20xrp6
+    fuses = 3370
+    array logic {
+        rows = 84
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell output23 : combinational { pin = 23 first_row = 0 feedback_column = 2 polarity_fuse = 3360 }
+    macrocell output22 : combinational { pin = 22 first_row = 9 feedback_column = 6 polarity_fuse = 3361 }
+    macrocell output21 : registered { pin = 21 first_row = 18 feedback_column = 10 polarity_fuse = 3362 }
+    macrocell output20 : registered { pin = 20 first_row = 26 feedback_column = 14 polarity_fuse = 3363 }
+    macrocell output19 : registered { pin = 19 first_row = 34 feedback_column = 18 polarity_fuse = 3364 }
+    macrocell output18 : registered { pin = 18 first_row = 42 feedback_column = 22 polarity_fuse = 3365 }
+    macrocell output17 : registered { pin = 17 first_row = 50 feedback_column = 26 polarity_fuse = 3366 }
+    macrocell output16 : registered { pin = 16 first_row = 58 feedback_column = 30 polarity_fuse = 3367 }
+    macrocell output15 : combinational { pin = 15 first_row = 66 feedback_column = 34 polarity_fuse = 3368 }
+    macrocell output14 : combinational { pin = 14 first_row = 75 feedback_column = 38 polarity_fuse = 3369 }
+}
+
+device PAL20XRP6_LCC : PAL20XRP6 {
+    mnemonic = p20xrp6lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20XRP8 : PAL20XRP {
+    mnemonic = p20xrp8
+    fuses = 3290
+    array logic {
+        rows = 82
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell output23 : combinational { pin = 23 first_row = 0 feedback_column = 2 polarity_fuse = 3280 }
+    macrocell output22 : registered { pin = 22 first_row = 9 feedback_column = 6 polarity_fuse = 3281 }
+    macrocell output21 : registered { pin = 21 first_row = 17 feedback_column = 10 polarity_fuse = 3282 }
+    macrocell output20 : registered { pin = 20 first_row = 25 feedback_column = 14 polarity_fuse = 3283 }
+    macrocell output19 : registered { pin = 19 first_row = 33 feedback_column = 18 polarity_fuse = 3284 }
+    macrocell output18 : registered { pin = 18 first_row = 41 feedback_column = 22 polarity_fuse = 3285 }
+    macrocell output17 : registered { pin = 17 first_row = 49 feedback_column = 26 polarity_fuse = 3286 }
+    macrocell output16 : registered { pin = 16 first_row = 57 feedback_column = 30 polarity_fuse = 3287 }
+    macrocell output15 : registered { pin = 15 first_row = 65 feedback_column = 34 polarity_fuse = 3288 }
+    macrocell output14 : combinational { pin = 14 first_row = 73 feedback_column = 38 polarity_fuse = 3289 }
+}
+
+device PAL20XRP8_LCC : PAL20XRP8 {
+    mnemonic = p20xrp8lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20XRP10 : PAL20XRP {
+    mnemonic = p20xrp10
+    fuses = 3210
+    array logic {
+        rows = 80
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    macrocell output23 : registered { pin = 23 first_row = 0 feedback_column = 2 polarity_fuse = 3200 }
+    macrocell output22 : registered { pin = 22 first_row = 8 feedback_column = 6 polarity_fuse = 3201 }
+    macrocell output21 : registered { pin = 21 first_row = 16 feedback_column = 10 polarity_fuse = 3202 }
+    macrocell output20 : registered { pin = 20 first_row = 24 feedback_column = 14 polarity_fuse = 3203 }
+    macrocell output19 : registered { pin = 19 first_row = 32 feedback_column = 18 polarity_fuse = 3204 }
+    macrocell output18 : registered { pin = 18 first_row = 40 feedback_column = 22 polarity_fuse = 3205 }
+    macrocell output17 : registered { pin = 17 first_row = 48 feedback_column = 26 polarity_fuse = 3206 }
+    macrocell output16 : registered { pin = 16 first_row = 56 feedback_column = 30 polarity_fuse = 3207 }
+    macrocell output15 : registered { pin = 15 first_row = 64 feedback_column = 34 polarity_fuse = 3208 }
+    macrocell output14 : registered { pin = 14 first_row = 72 feedback_column = 38 polarity_fuse = 3209 }
+}
+
+device PAL20XRP10_LCC : PAL20XRP10 {
+    mnemonic = p20xrp10lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}

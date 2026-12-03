@@ -21,10 +21,10 @@ def compile_model(device):
               'fuses', 'default_fuse', 'inputs', 'outputs', 'output_polarity',
               'global_clock', 'global_enable'), ('power', 'array', 'pin_columns', 'pin_map', 'input_storage', 'input_bypass'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x'), 'unsupported fixed PAL architecture')
-    programmable = architecture in ('pal20rp', 'pal20rp_enhanced')
-    pre_register_polarity = architecture == 'pal20rp_enhanced'
-    xor_registers = architecture == 'pal20x'
+    require(architecture in ('pal_fixed', 'pal24', 'pal19', 'pal20rp', 'pal20rp_enhanced', 'pal20x', 'pal20xrp'), 'unsupported fixed PAL architecture')
+    programmable = architecture in ('pal20rp', 'pal20rp_enhanced', 'pal20xrp')
+    pre_register_polarity = architecture in ('pal20rp_enhanced', 'pal20xrp')
+    xor_registers = architecture in ('pal20x', 'pal20xrp')
     expect(d, dict(default_fuse=0))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
@@ -142,10 +142,11 @@ def compile_model(device):
         split = 0
         if xor_registers and registered:
             left, right = [call(products.fields[k], 'rows', 3) for k in ('left', 'right')]
-            require(left[0] == right[0] == symbol('logic') and
-                    left[2] == right[2] == 2 and right[1] == left[1] + 2,
-                    'PAL20X requires two adjacent two-product XOR operands')
-            args = (symbol('logic'), left[1], 4)
+            right_terms = 6 if architecture == 'pal20xrp' else 2
+            require(left[0] == right[0] == symbol('logic') and left[2] == 2 and
+                    right[2] == right_terms and right[1] == left[1] + 2,
+                    'PAL20X requires adjacent XOR operands with the specified capacities')
+            args = (symbol('logic'), left[1], 2 + right_terms)
             split = 2
         else:
             args = call(products.fields['sum'], 'rows', 3)
@@ -160,8 +161,12 @@ def compile_model(device):
             expect(state, dict(clock='device.global_clock', edge='rising', type='d',
                                power_up='low' if architecture == 'pal24' or pre_register_polarity or xor_registers else 'unknown'))
             if xor_registers:
-                require(call(state.fields['data'], 'xor', 2) == (symbol('left'), symbol('right')),
-                        'PAL20X data must XOR both product sums')
+                data = state.fields['data']
+                if pre_register_polarity:
+                    data, select = call(data, 'xor', 2)
+                    require(select == symbol('polarity'), 'PAL20XRP polarity must precede D')
+                require(call(data, 'xor', 2) == (symbol('left'), symbol('right')),
+                        'PAL20XRP data must XOR both product sums')
             elif pre_register_polarity:
                 require(call(state.fields['data'], 'xor', 2) == (symbol('sum'), symbol('polarity')),
                         'enhanced PAL polarity must precede the register')
@@ -204,7 +209,7 @@ def compile_model(device):
             'input and feedback columns overlap or are unassigned')
     require(bool(clock) == any(c['registered'] for c in cells), 'unused register controls')
     owners.complete()
-    if xor_registers:
+    if architecture == 'pal20x':
         require(npins == 24 and (array.rows, array.columns, nfuses) == (40, 40, 1600) and
                 len(cells) == 10 and sum(c['registered'] for c in cells) in (4, 8, 10),
                 'unsupported PAL20X geometry')
@@ -267,6 +272,7 @@ def sections(model, options):
     polarity = dl.POSITIVE if model['polarity'] == 'active_high' else dl.NEGATIVE
     arrays = {}
     pal24 = model['architecture'] == 'pal24'
+    xrp = model['architecture'] == 'pal20xrp'
     # PAL24L10 uses array zero; retain the resource identities so archival
     # compatibility fields transfer without renumbering or inference.
     next_array = 0 if pal24 and not registered else 1
@@ -292,11 +298,13 @@ def sections(model, options):
         pin, terms = c['pin'], c['products']
         if c['registered']:
             number = product(pin, terms, polarity, c['split'])
-            if c['polarity']:
+            if c['polarity'] and not xrp:
                 output(c, number, dl.D)
             if not pal24:
                 result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=physical(pin), sharing=2)))
-            if not c['polarity']:
+            if xrp:
+                output(c, number, dl.D)
+            elif not c['polarity']:
                 output(c, number, dl.D, int(pal24))
             arrays[pin] = (number,)
         elif c['enable'] is None:
@@ -322,7 +330,9 @@ def sections(model, options):
                 link(c['pin'], arrays[c['pin']][0], group, dl.D, compiler_link=int(pal24))
     if pal24 and registered:
         register_links(1)
-    first_group = (3 if pal24 else 1 if storage else 0) if registered else 1
+    if xrp:
+        register_links(0)
+    first_group = (3 if pal24 else 2 if xrp else 1 if storage else 0) if registered else 1
     if model['architecture'] == 'pal20x' and len(registered) == 4:
         first_group = 1
     for group, c in enumerate(combinational, first_group):
@@ -333,7 +343,7 @@ def sections(model, options):
         link(c['pin'], number, group, compiler_link=1)
         if not enable_first:
             link(c['pin'], oe, group, dl.OE, member=1, compiler_link=1)
-    if registered and not pal24:
+    if registered and not pal24 and not xrp:
         register_links(len(combinational) + first_group)
     if storage:
         group = len(combinational) + (3 if registered else 1)
@@ -359,7 +369,7 @@ def sections(model, options):
     extensions = ([('oe', dl.OE)] if combinational else []) + ([('d', dl.D)] if registered else [])
     if storage:
         extensions = [('oe', dl.OE), ('dq' if storage['type'] == 'register' else 'lq', storage_extension)] + ([('d', dl.D)] if registered else [])
-    if pal24:
+    if pal24 or xrp:
         extensions.reverse()
     result[4] = [dl.text_field(name, 20) + bytes([code]) for name, code in extensions]
     plotted = dict(model, cells=[dict(pin=physical(c['pin']), products=array.product(
