@@ -96,6 +96,8 @@ def check_metadata(actual, model, original, name=None):
             key = array, (pin + 6) % 28 + 1 if pin else 0, function
         if name == 'p20l2mlcc' and key == (2, 21, 0):
             key = (2, 22, 0)
+        if name == 'p12l10lcc' and key == (9, 16, 0):
+            key = (9, 18, 0)
         widths.setdefault(key, []).append((row[5], row[26]))
     for before, after in catalog.shared_pal_guard_identities(old, b):
         if after not in widths:
@@ -146,7 +148,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 235
+    assert len(models) == 236
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -230,6 +232,26 @@ def main():
     alias_target = catalog.preserve_compatibility(models['p20l2mlcc'], alias_image, 'p20l2mlcc')
     check_metadata(alias_target, models['p20l2mlcc'], alias_image, 'p20l2mlcc')
     rejected(lambda: catalog.preserve_compatibility(models['p20l2mlcc'], alias_image))
+
+    lcc_source = catalog.records(expected['p12l10lcc']['image'])
+    lcc_sum = next(r for r in lcc_source[7] if identity(r) == (9, 16, 0))
+    lcc_sum[26] = 193
+    lcc_source[7].reverse()
+    lcc_image = binary.image(lcc_source)
+    lcc_target = catalog.preserve_compatibility(models['p12l10lcc'], lcc_image, 'p12l10lcc')
+    check_metadata(lcc_target, models['p12l10lcc'], lcc_image, 'p12l10lcc')
+    rejected(lambda: catalog.preserve_compatibility(models['p12l10lcc'], lcc_image))
+    rejected(lambda: catalog.preserve_compatibility(models['p12l10lcc'], lcc_image, 'p12l10mlcc'))
+    for section, offset in ((3, 2), (3, 21), (6, 7), (7, 10)):
+        changed = copy.deepcopy(lcc_source)
+        row = (changed[3][0] if section == 3 else
+               next(r for r in changed[6] if struct.unpack_from('<H', r, 2)[0] == 16) if section == 6 else
+               next(r for r in changed[7] if identity(r) == (9, 0, 14)))
+        row[offset] ^= 1
+        rejected(lambda: catalog.preserve_compatibility(models['p12l10lcc'], binary.image(changed), 'p12l10lcc'))
+    duplicate = copy.deepcopy(lcc_source)
+    duplicate[7].append(bytearray(next(r for r in duplicate[7] if identity(r) == (9, 16, 0))))
+    rejected(lambda: catalog.preserve_compatibility(models['p12l10lcc'], binary.image(duplicate), 'p12l10lcc'))
 
     unknown_kind = catalog.records(models['g20xv10'])
     target = next(r for r in unknown_kind[7] if r[4] == 0 and r[5] == 6)

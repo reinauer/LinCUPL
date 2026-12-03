@@ -51,11 +51,15 @@ def main():
                 # hardware model may emit different allocation and plot
                 # records, which this reader repair must leave untouched.
                 expected = catalog.records((originals if source == archive else installed)[name])
-                if name == 'p12l10lcc':
+                if name == 'p12l10lcc' and source == archive:
                     changed = [r for r in expected[7] if struct.unpack_from('<HH', r) == (9, 16)]
                     assert sorted(r[4] for r in changed) == [0, 14]
                     for row in changed:
                         struct.pack_into('<H', row, 2, 18)
+                if name == 'p12l10lcc' and source == library:
+                    corrected = [r for r in expected[7] if struct.unpack_from('<HH', r) == (9, 18)]
+                    assert sorted(r[4] for r in corrected) == [0, 14]
+                    assert not any(struct.unpack_from('<HH', r) == (9, 16) for r in expected[7])
                 expected = binary.image(expected)
                 loaded = work / 'loaded.image'
                 run('devlib_read_test', [source, name, loaded])
@@ -73,10 +77,12 @@ def main():
                     header = 'ORDER:a,q;\nVECTORS:\n'
                     vectors = [str(a) + 'LH'[a ^ inverse] for a in (0, 1, 0)]
                     (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
-                    run('csim', ['-l', '-u', source, 'test'])
+                    for flags in ('-l', '-fl'):
+                        run('csim', [flags, '-u', source, 'test'])
                     vectors[-1] = vectors[-1][0] + ('H' if vectors[-1][-1] == 'L' else 'L')
                     (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
-                    assert 'user expected' in run('csim', ['-l', '-u', source, 'test'], 1)
+                    for flags in ('-l', '-fl'):
+                        assert 'user expected' in run('csim', [flags, '-u', source, 'test'], 1)
 
         # A similar image is not enough to enable the bounded repair.
         original = catalog.records(originals['p12l10lcc'])

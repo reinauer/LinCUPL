@@ -594,6 +594,18 @@ device PAL12L10 : WIDE_FIXED_PAL {
     macrocell output14 : fixed_sum { pin = 14 first_row = 18 terms = 2 }
 }
 
+device PAL12L10_LCC : PAL12L10 {
+    mnemonic = p12l10lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
 device PAL12L10_MLCC : PAL12L10 {
     mnemonic = p12l10mlcc
     package = MLCC28

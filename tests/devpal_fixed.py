@@ -26,7 +26,7 @@ FIXED_NAMES = {f'p{size}{mode}{suffix}' for size in (16, 20) for mode in ('l8', 
 WIDE_NAMES = {part + suffix for part in WIDE_PARTS for suffix in WIDE_PACKAGES[part]}
 PAL24_NAMES = {'p24l10', 'p24r4', 'p24r8', 'p24r10'}
 DEDICATED_NAMES = {'p16ld8', 'p16hd8'}
-DECODER_NAMES = {'p6l16', 'p8l14', 'p12l10', 'p12l10mlcc',
+DECODER_NAMES = {'p6l16', 'p8l14', 'p12l10', 'p12l10lcc', 'p12l10mlcc',
                  'p14l8', 'p14l8lcc', 'p14l8mlcc',
                  'p16l6', 'p16l6lcc', 'p16l6mlcc'}
 NAMES = FIXED_NAMES | WIDE_NAMES | PAL24_NAMES | DEDICATED_NAMES
@@ -161,6 +161,11 @@ def audit_decoder(actual, original, name):
     b[6].sort(key=lambda r: u16(r, 2))
     for line, row in enumerate(b[6], 1):
         struct.pack_into('<H', row, 0, line)
+    if name == 'p12l10lcc':
+        changed = [r for r in b[7] if (u16(r, 0), u16(r, 2)) == (9, 16)]
+        assert sorted(r[4] for r in changed) == [binary.NONE, binary.ARRAY]
+        for row in changed:
+            struct.pack_into('<H', row, 2, 18)
     assert b[11] == [bytes(24)] and not a[11]
     b[11] = []  # No external fitter or command exists for these parts.
     # The generated program is validated through every printed row,
