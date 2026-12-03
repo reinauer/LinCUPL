@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family ECL_EXPANDED {
+    architecture = pal_ecl_sum
+    package = PLCC28
+    pins = 28
+    fuses = 2056
+    default_fuse = 0
+    inputs = [1..4, 10..13, 15..20, 26..27]
+    outputs = [25, 5, 24, 6, 22, 8, 21, 9]
+    power { negative_supply = 14 supply = [7, 23, 28] }
+    array logic {
+        rows = 64 columns = 32 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 27 { high = 2 low = 3 }
+        pin 2 { high = 4 low = 5 }
+        pin 26 { high = 6 low = 7 }
+        pin 3 { high = 8 low = 9 }
+        pin 20 { high = 10 low = 11 }
+        pin 4 { high = 12 low = 13 }
+        pin 19 { high = 14 low = 15 }
+        pin 10 { high = 16 low = 17 }
+        pin 18 { high = 18 low = 19 }
+        pin 11 { high = 20 low = 21 }
+        pin 17 { high = 22 low = 23 }
+        pin 12 { high = 24 low = 25 }
+        pin 16 { high = 26 low = 27 }
+        pin 13 { high = 28 low = 29 }
+        pin 15 { high = 30 low = 31 }
+    }
+    macrocell_template sum {
+        parameters = [pin, first_row, polarity_fuse]
+        product_terms { sum = rows(logic, first_row, 8) }
+        setting polarity { fuses = [polarity_fuse] active_high = 0 active_low = 1 }
+        output { pin = pin source = sum polarity = polarity enable = always }
+        feedback { source = none }
+    }
+    macrocell mc0 : sum { pin = 25 first_row = 0 polarity_fuse = 2048 }
+    macrocell mc1 : sum { pin = 5 first_row = 8 polarity_fuse = 2049 }
+    macrocell mc2 : sum { pin = 24 first_row = 16 polarity_fuse = 2050 }
+    macrocell mc3 : sum { pin = 6 first_row = 24 polarity_fuse = 2051 }
+    macrocell mc4 : sum { pin = 22 first_row = 32 polarity_fuse = 2052 }
+    macrocell mc5 : sum { pin = 8 first_row = 40 polarity_fuse = 2053 }
+    macrocell mc6 : sum { pin = 21 first_row = 48 polarity_fuse = 2054 }
+    macrocell mc7 : sum { pin = 9 first_row = 56 polarity_fuse = 2055 }
+}
+
+device PAL1016PE8 : ECL_EXPANDED { mnemonic = p1016pe8 }

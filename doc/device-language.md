@@ -252,6 +252,15 @@ of each polarity, disjoint eight-row sums, complete package pin coverage,
 and explicit `unused` map positions. Resource IDs and counts are generated
 from the shared sums. See
 [`pal_ecl_complementary.dev`](../devices/families/pal_ecl_complementary.dev).
+`pal_ecl_sum` describes ECL product sums with eight rows per output and
+an individual polarity selector. It supports DIP24 and PLCC28 package
+profiles with explicit negative and positive supply pins. Each macrocell
+names its product rows, output pin, selector encodings and feedback source.
+PLCC28 provides sixteen dedicated inputs and eight independent outputs;
+its `feedback { source = none }` declarations distinguish output-only pads
+from bidirectional DIP pads. Fuse ownership must cover the entire compatible
+map, including any explicitly unused positions. See
+[`pal_ecl_expanded.dev`](../devices/families/pal_ecl_expanded.dev).
 
 An array defines its rows, columns, first fuse, address order, and connected
 and disconnected encodings. `rows(logic, first, count)` identifies product
