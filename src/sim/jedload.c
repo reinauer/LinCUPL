@@ -234,6 +234,7 @@ static struct {
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int pal19;                 /* selectable input registers or latches */
+    int pal18n8;               /* NAND cells with pad or raw-product feedback */
     int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
@@ -1184,7 +1185,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
     g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
-    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
+    g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
+    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
@@ -2201,6 +2203,53 @@ static void configure_palg(void)
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
 }
 
+/* PAL18N8 feedback fuse 288+cell selects the raw AND product before
+ * the output inverter. Fuse 296+cell independently enables the pad.
+ * Keep the product observable even when the physical output is disabled.
+ * The numbered map and both choices are in TI D3086, revised August 1988. */
+static void configure_pal18n8(void)
+{
+    int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
+    size_t old_size = device_image_size();
+    size_t size = old_size + (size_t)(np + 8) * DEV_PIN_REC_SIZE +
+                  (size_t)(nn + 8) * DEV_NODE_REC_SIZE;
+    uint8_t *image = alloc_tracked(size, "PAL18N8 internal feedback");
+    memcpy(image, g_dev_rec, old_size);
+    size_t nodes = old_size + (size_t)(np + 8) * DEV_PIN_REC_SIZE;
+    memcpy(image + old_size, dev_section(DEV_SEC_PINS), (size_t)np * DEV_PIN_REC_SIZE);
+    memcpy(image + nodes, dev_section(DEV_SEC_NODES), (size_t)nn * DEV_NODE_REC_SIZE);
+    wr32(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)old_size);
+    wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)nodes);
+    use_device_image(image, size);
+    for (int mc = 0; mc < 8; mc++) {
+        int p = 19 - mc;
+        jpin_t *pin = &g_jed.pins[p];
+        if (!fuse(288 + mc) || pin->column < 0 || !g_jed.columns[pin->column].used)
+            continue;
+        int source = atf_node(p, NT_COMBINATORIAL);
+        if (source < 0 || pin->reg_rec < 0)
+            fatal_error(ERR_JEDEC_DEVICE, "missing PAL18N8 product feedback");
+        int buried = g_jed.npins + 1 + mc;
+        jpin_t *tap = &g_jed.pins[buried];
+        pin->feedback = (int16_t)buried;
+        if (buried > g_jed.nsignals) g_jed.nsignals = buried;
+        uint8_t *pr = (uint8_t *)dev_section(DEV_SEC_PINS) + np * DEV_PIN_REC_SIZE;
+        memcpy(pr, dev_pin(pin->reg_rec), DEV_PIN_REC_SIZE);
+        wr16(pr + PIN_NUMBER, (uint16_t)buried);
+        pr[PIN_EXTENSION] = 0;
+        tap->in_rec = tap->reg_rec = (int16_t)np++;
+        uint8_t *n = (uint8_t *)dev_section(DEV_SEC_NODES) + nn * DEV_NODE_REC_SIZE;
+        memcpy(n, dev_node(source), DEV_NODE_REC_SIZE);
+        wr16(n + NODE_NUMBER, (uint16_t)buried);
+        n[NODE_POLARITY] = 7; /* raw product, before output inversion */
+        n[6] = 0;
+        tap->array = (int16_t)rd16(n + NODE_ARRAY);
+        tap->node = (int16_t)nn++;
+    }
+    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)np);
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+}
+
 /* Internal PEEL feedback bypasses the pad's polarity and enable. Give a
  * sum-term tap or a hidden register its own signal in the private image. */
 static void configure_peel(void)
@@ -2485,6 +2534,10 @@ static void build_symbols(void)
                     } else if (fuse(rd32(dev_node(pin->node) + NODE_ROW_FUSE) + 3) && pin->io_sym >= 0) {
                         col->sym = pin->io_sym;
                     }
+                }
+                if (g_jed.pal18n8 && pin->feedback >= 0) {
+                    col->sym = g_jed.pins[pin->feedback].sym;
+                    col->inverted = 0; /* raw product uses the even column */
                 }
                 if (g_jed.peel && pin->node >= 0) {
                     int path = peel_feedback(pin->node);
@@ -3633,6 +3686,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         configure_macrocells();
     if (g_jed.pal26) configure_pal26();
     if (g_jed.peel) configure_peel();
+    if (g_jed.pal18n8) configure_pal18n8();
     if (g_jed.palg == 18) configure_palg();
     name_pins();
     if (g_jed.v5000) retain_v5000();

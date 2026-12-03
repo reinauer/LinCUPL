@@ -773,3 +773,18 @@ The P8 template contains only combinational logic and pad feedback.
 See `devices/families/pal18pu.dev` for both complete descriptions. Invalid
 pin maps, selector encodings, overlapping product rows, incomplete fuse
 ownership and unsupported control paths fail before emitting a library.
+
+## PAL18N8 NAND cells
+
+The `pal18n8` architecture uses an array and a reusable NAND-cell template.
+Each cell owns one product row, an active-low output and two independent
+selectors. `drive` chooses `input` or `output`; `feedback_source` chooses
+`pad` or `sum`. The feedback mux explicitly retains both the physical pin
+level and the uninverted product. Disabling an output does not disable its
+internal product feedback. Package pins, rows and selector addresses are
+checked, and every fuse must have exactly one owner.
+
+The compiler creates resource IDs, pin records, output-enable records,
+internal-feedback aliases and a complete fuse plot from those declarations.
+The compiler's `.int` alias uses the output's logical sense; its literal
+columns account for the raw-product path being before the output inverter.
