@@ -522,6 +522,29 @@ static void correct_pal20rp_startup(uint8_t *image, size_t size)
     if (h[49] == 0) h[49] = 1;
 }
 
+/* PAL20X power-up reset clears Q behind the fixed output inverter. */
+static void correct_pal20x_startup(uint8_t *image, size_t size, unsigned registers)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[17] != 0 || rd32(h + 21) != 1600 ||
+        (rd16(h + 8) != 24 && rd16(h + 8) != 28) ||
+        rd16(h + 25) != registers || h[27] != registers ||
+        rd16(h + 29) != 40 || h[49] != 0)
+        return;
+    const uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    unsigned data = 0, sums = 0;
+    for (unsigned i = 0; i < count; i++) {
+        const uint8_t *n = nodes + 39 * i;
+        if (n[4] == 1 && n[5] == 1 && n[6] == 0 && n[27] == 0)
+            data++;
+        if (n[4] == 14 && n[5] == 1 && n[27] == 40 &&
+            rd16(n + 31) == 4 && n[33] == 2)
+            sums++;
+    }
+    if (data == registers && sums == registers) h[49] = 1;
+}
+
 /* Older RSP8 entries repeat the penultimate register instead of linking
  * the last one to clock and OE. Repair only those duplicated endpoints. */
 static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
@@ -902,6 +925,15 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         strcasecmp(name, "p20xrp8") == 0 || strcasecmp(name, "p20xrp8lcc") == 0 ||
         strcasecmp(name, "p20xrp10") == 0 || strcasecmp(name, "p20xrp10lcc") == 0)
         correct_pal20rp_startup(image, got);
+    if (strcasecmp(name, "p20x4") == 0 || strcasecmp(name, "p20x4lcc") == 0 ||
+        strcasecmp(name, "p20x4mlcc") == 0)
+        correct_pal20x_startup(image, got, 4);
+    if (strcasecmp(name, "p20x8") == 0 || strcasecmp(name, "p20x8lcc") == 0 ||
+        strcasecmp(name, "p20x8mlcc") == 0)
+        correct_pal20x_startup(image, got, 8);
+    if (strcasecmp(name, "p20x10") == 0 || strcasecmp(name, "p20x10lcc") == 0 ||
+        strcasecmp(name, "p20x10mlcc") == 0)
+        correct_pal20x_startup(image, got, 10);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p20rp4lcc") == 0 || strcasecmp(name, "p20rp8lcc") == 0)

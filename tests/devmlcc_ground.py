@@ -27,6 +27,10 @@ MLCC_GROUND = (
 
 
 def check_mlcc_ground_records(actual, original, name):
+    if name in ("p20x4mlcc", "p20x8mlcc", "p20x10mlcc"):
+        from csim_pal20x_startup import check_pal20x_startup
+        check_pal20x_startup(actual, original, name, reader=True)
+        return
     rows = catalog.records(actual)
     old = catalog.records(original)
     assert old[3][0][2] == 14 and rows[3][0][2] == 15, name

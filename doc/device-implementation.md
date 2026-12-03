@@ -1385,3 +1385,19 @@ constructed maps to exercise every product row, each input polarity,
 constant sums, both physical output polarities and combinational
 equivalence. PAL20C1 JEDEC maps require a matching device name; their
 640-bit size alone does not identify this architecture.
+## PAL20X power-up reset
+
+The PAL20X4, PAL20X8 and PAL20X10 package interfaces initialize raw Q low,
+so their fixed negative output buffers drive high before the first clock.
+This follows the [AMD PAL Device Data Book (1988), p. 5-113](https://bitsavers.org/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
+Previously the simulation attribute was unknown and ABS vectors saw X
+until the first clock edge. The interface sources now declare low startup.
+The reader applies the same correction to the nine named archival entries
+only when their package, fuse count, register counts and split-XOR arrays
+match. Other image bytes, including compatibility metadata, remain intact;
+the established MLCC ground correction remains separate.
+
+`csim_pal20x_startup` checks exact loaded images, both signal declaration
+polarities, clocks while disabled, held-state behavior and rejected wrong
+expectations. Modified geometry and unrelated names do not activate the
+repair. The two archival source catalogs are unchanged.
