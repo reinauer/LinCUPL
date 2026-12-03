@@ -544,7 +544,7 @@ legacy width from the fuse-row width.
 
 The family files generate table IDs, connection groups and plotting programs
 from hardware resources. Their generated images must need no native reader
-repairs. Unlike catalog comparison, hardware comparison applies the documented
+repairs. Reviewed hardware comparison applies the documented
 reader repairs to references, clears inactive PROM operands, and omits empty
 fitter-argument records. The five compatibility fields are reported separately
 as `compatibility_equal` and `compatibility_differences`, with per-field counts
@@ -552,6 +552,16 @@ and examples. They are normalized only for the hardware record comparison;
 `canonical_equal` alone does not claim preservation of that metadata.
 Reserved bytes remain part of both comparisons. All remaining differences
 are reported.
+
+Reports identify that mode as `normalized_hardware`. Mnemonics without a
+reviewed rule use `strict_records`, also used for catalog comparisons.
+That fallback retains compatibility metadata, inactive PROM operands and
+all records in equality, including empty fitter arguments. It excludes
+only section storage metadata and bytes after text terminators; it does
+not infer native reader repairs. The console also names the comparison
+mode. `devcompare` checks self-comparison for every registered hardware
+family and independently changes hardware, reserved and compatibility
+bytes to check strict mismatch reports and the existing reference lookup.
 
 | Family / interface | Deliberate difference |
 | --- | --- |

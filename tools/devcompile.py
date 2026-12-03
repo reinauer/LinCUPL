@@ -251,7 +251,7 @@ def main():
                                 ('match' if result['compatibility_equal'] else 'DIFFER'))
                 print(f'{name}: raw bytes {"identical" if result["raw_equal"] else "differ"}; '
                       f'canonical records {"match" if result["canonical_equal"] else "DIFFER"}'
-                      f'{metadata}')
+                      f'{metadata}; comparison {result["comparison_mode"].replace("_", " ")}')
             if not all(r['canonical_equal'] for r in report.values()):
                 return 1
     except (Error, OSError, UnicodeError, KeyError, TypeError, json.JSONDecodeError) as exc:

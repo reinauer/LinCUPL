@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Compare generated hardware images with catalog library entries.
 
-Report raw identity separately from canonical record equality. The latter
-excludes storage metadata and applies the documented native reader repairs.
-Compatibility metadata is reported separately. Every normalized byte is
-counted by rule; all remaining record bytes, including reserved bytes, match.
+Report raw identity separately from canonical record equality. Reviewed
+hardware rules apply documented reader repairs and report compatibility
+metadata separately. Other mnemonics use strict catalog record comparison.
+Every normalized byte is counted by rule; reserved bytes are compared.
 """
 from collections import Counter
 import hashlib
@@ -191,7 +191,8 @@ def compare_image(generated, reference, family='atf750c'):
                                     examples=[dict(record=i, byte=j, generated=x, reference=y)
                                               for i, (r, s) in enumerate(zip(a, b))
                                               for j, (x, y) in enumerate(zip(r, s)) if x != y][:12]))
-    return dict(raw_equal=generated == reference, generated_bytes=len(generated), reference_bytes=len(reference),
+    return dict(comparison_mode='normalized_hardware',
+                raw_equal=generated == reference, generated_bytes=len(generated), reference_bytes=len(reference),
                 generated_sha256=hashlib.sha256(generated).hexdigest(),
                 reference_sha256=hashlib.sha256(reference).hexdigest(),
                 canonical_equal=left == right, sections=section_results, differences=differences,
@@ -268,6 +269,9 @@ def compare_libraries(generated, reference):
     families.update({f'g20xv10{mode}{pkg}': 'gal20x'
                      for mode in ('', 'i', 'f') for pkg in ('', 'lcc')})
     families.update({name: 'gal24' for name in ('g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s')})
-    require(set(actual) <= set(families), 'unsupported device in hardware comparison')
-    return {name: compare_image(data, original[name], family=families[name])
+    # Catalog comparison imports the record parser from this module. Import
+    # its strict comparator here, after both modules have initialized.
+    from .catalog import compare_image as compare_records
+    return {name: (compare_image(data, original[name], family=families[name])
+                   if name in families else compare_records(data, original[name]))
             for name, data in actual.items()}
