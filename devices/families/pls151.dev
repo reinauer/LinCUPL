@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family PLS151 {
+    architecture = pls151
+    package = DIP20
+    pins = 20
+    fuses = 564
+    default_fuse = 0
+    inputs = [1, 2, 3, 4, 5, 6]
+    outputs = [7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 15 columns = 36 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    control_bank bank0 { product = product(logic, 14) polarity = active_low }
+    control_bank bank1 { product = product(logic, 13) polarity = active_low }
+    control_bank bank2 { product = product(logic, 12) polarity = active_low }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 6 low = 7 }
+        pin 5 { high = 8 low = 9 }
+        pin 6 { high = 10 low = 11 }
+        pin 19 { high = 12 low = 13 }
+        pin 18 { high = 14 low = 15 }
+        pin 17 { high = 16 low = 17 }
+        pin 16 { high = 18 low = 19 }
+        pin 15 { high = 20 low = 21 }
+        pin 14 { high = 22 low = 23 }
+        pin 13 { high = 24 low = 25 }
+        pin 12 { high = 26 low = 27 }
+        pin 11 { high = 28 low = 29 }
+        pin 9 { high = 30 low = 31 }
+        pin 8 { high = 32 low = 33 }
+        pin 7 { high = 34 low = 35 }
+    }
+    macrocell_template gate {
+        parameters = [pin, index, bank, feedback_column]
+        product_terms { sum = product(logic, index) }
+        setting polarity { fuses = [540 + index] active_low = 0 active_high = 1 }
+        setting direction { fuses = [552 + index] output = 0 input = 1 }
+        output {
+            pin = pin source = sum polarity = polarity
+            enable = direction(inverted(control(bank))) disabled = high_z
+        }
+        feedback { source = pin_level(pin) high_column = feedback_column low_column = feedback_column + 1 }
+    }
+    macrocell b0 : gate { pin = 7 index = 0 bank = 0 feedback_column = 34 }
+    macrocell b1 : gate { pin = 8 index = 1 bank = 0 feedback_column = 32 }
+    macrocell b2 : gate { pin = 9 index = 2 bank = 0 feedback_column = 30 }
+    macrocell b3 : gate { pin = 11 index = 3 bank = 0 feedback_column = 28 }
+    macrocell b4 : gate { pin = 12 index = 4 bank = 1 feedback_column = 26 }
+    macrocell b5 : gate { pin = 13 index = 5 bank = 1 feedback_column = 24 }
+    macrocell b6 : gate { pin = 14 index = 6 bank = 1 feedback_column = 22 }
+    macrocell b7 : gate { pin = 15 index = 7 bank = 1 feedback_column = 20 }
+    macrocell b8 : gate { pin = 16 index = 8 bank = 2 feedback_column = 18 }
+    macrocell b9 : gate { pin = 17 index = 9 bank = 2 feedback_column = 16 }
+    macrocell b10 : gate { pin = 18 index = 10 bank = 2 feedback_column = 14 }
+    macrocell b11 : gate { pin = 19 index = 11 bank = 2 feedback_column = 12 }
+}
+
+device F151 : PLS151 { mnemonic = f151 }

@@ -581,6 +581,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl16rd8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(csim_ecl16rd8 PROPERTIES TIMEOUT 600)
+    add_test(NAME devpls151
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpls151.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devpls151 PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_pls151
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pls151.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(csim_pls151 PROPERTIES TIMEOUT 600)
     add_test(NAME devpal_ecl
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_ecl.py"
                 "${CMAKE_BINARY_DIR}/bin")

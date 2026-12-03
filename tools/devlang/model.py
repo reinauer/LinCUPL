@@ -18,7 +18,8 @@ def shape(block, fields=(), children=()):
             f'unknown {sorted(set(block.fields) - set(fields))}')
     require(all(c.kind in children for c in block.children),
             f'{block.kind}: unsupported child block')
-    repeated = {'device', 'family', 'pin', 'setting', 'routing', 'register', 'variant', 'latch_bank'}
+    repeated = {'device', 'family', 'pin', 'setting', 'routing', 'register', 'variant',
+                'latch_bank', 'control_bank'}
     named = repeated | {'array'}
     for kind in children:
         require(kind in repeated or len(block.all(kind)) <= 1,
@@ -315,6 +316,9 @@ def compile_model(device):
         return lower(device)
     if architecture == 'pal_ecl_sum':
         from .pal_ecl_sum import compile_model as lower
+        return lower(device)
+    if architecture == 'pls151':
+        from .pls151 import compile_model as lower
         return lower(device)
     if architecture == 'pal18v8':
         from .pal18v8 import compile_model as lower

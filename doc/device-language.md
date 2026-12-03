@@ -988,3 +988,14 @@ Each macrocell selects `sum` through its named polarity and uses
 of a path from the output pad to the array. The package pin lists, input
 column pairs and power declarations determine the compiler's legacy
 resource identifiers and connection groups.
+
+### Bidirectional single-product gates
+
+`architecture = pls151` assigns twelve data products and three shared
+control products in one array. Named `control_bank` blocks declare the
+control product and its active-low polarity. Each macrocell has separate
+`polarity` and `direction` settings; direction selects either the inverted
+control signal or a disabled buffer. `disabled = high_z` specifies the
+physical pad state, and `feedback { source = pin_level(pin) }` preserves
+pad feedback independently of the output direction. The backend generates
+legacy resources and links from these gates and banks.
