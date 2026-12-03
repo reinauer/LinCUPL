@@ -1259,5 +1259,15 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "p1016rd4lcc") == 0 || strcasecmp(name, "p1016rd8lcc") == 0) {
         correct_ecl_reset_polarity(image, got);
     }
+    if (strcasecmp(name, "p1016ld4lcc") == 0 || strcasecmp(name, "p1016ld8lcc") == 0) {
+        unsigned count;
+        uint8_t *h = image_records(image, got, 3, 152, &count);
+        unsigned registers = strcasecmp(name, "p1016ld4lcc") == 0 ? 4 : 8;
+        if (count == 1 && h[2] == 14 && h[3] == 28 && h[8] == 28 &&
+            rd32(h + 21) == 2056 && rd16(h + 25) == registers &&
+            h[27] == registers && rd16(h + 29) == 64) {
+            correct_ecl_reset_polarity(image, got);
+        }
+    }
     return got;
 }

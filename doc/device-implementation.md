@@ -332,6 +332,19 @@ inputs and reset, and proves row permutations across all 16 corresponding
 symbolic starting states. Unused fuse values do not affect these circuits.
 These checks establish software behavior, not physical-device validation.
 
+## LCC ECL latch master reset
+
+The native reader corrects the master-reset pin and connection polarity
+for `p1016ld4lcc` and `p1016ld8lcc`: pin 2 resets the latches when high.
+The correction requires the documented 28-pin, 2056-fuse profile and its
+four- or eight-latch resource counts. It changes only the original reset
+pin kind and reset connection role, and is idempotent. The pin assignment
+and reset behavior follow pages 469-470 of the [National 1986 Programmable
+Logic Design Guide](https://bitsavers.trailing-edge.com/components/national/_dataBooks/1986_National_Programmable_Logic_Design_Guide.pdf).
+Archival source records remain unchanged. Native byte tests cover malformed
+profile headers, and ABS tests exercise every latch with reset asserted
+across both banks' gate levels.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20

@@ -994,6 +994,29 @@ static int check_ecl_reset_polarity(void)
     CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
     CHECK(read_image(input, sizeof(input), "p1016rd4", 0, fixed) == 0);
     CHECK(memcmp(input, fixed, sizeof(input)) == 0);
+    section(input, 3, 1, 152, 318);
+    uint8_t *h = input + 318;
+    h[2] = 14;
+    h[3] = h[8] = 28;
+    wr32(h + 21, 2056);
+    wr16(h + 29, 64);
+    const char *names[] = { "p1016ld4lcc", "p1016ld8lcc" };
+    for (unsigned variant = 0; variant < 2; variant++) {
+        wr16(h + 25, variant ? 8 : 4);
+        h[27] = variant ? 8 : 4;
+        CHECK(read_image(input, sizeof(input), names[variant], 0, fixed) == 0);
+        CHECK(fixed[265] == 0x18 && rd16(fixed + 297) == 0x2f);
+        CHECK(fixed[281] == 5 && rd16(fixed + 310) == 15);
+        CHECK(read_image(fixed, sizeof(fixed), names[variant], 0, again) == 0);
+        CHECK(memcmp(fixed, again, sizeof(fixed)) == 0);
+        const unsigned offsets[] = { 2, 3, 8, 21, 25, 27, 29 };
+        for (unsigned i = 0; i < sizeof(offsets) / sizeof(offsets[0]); i++) {
+            h[offsets[i]] ^= 1;
+            CHECK(read_image(input, sizeof(input), names[variant], 0, fixed) == 0);
+            CHECK(fixed[265] == 0x12 && rd16(fixed + 297) == 0x1a);
+            h[offsets[i]] ^= 1;
+        }
+    }
     return 0;
 }
 
