@@ -1327,6 +1327,14 @@ static void init_latch(int sym)
         s[12] = find_related(sym, ROLE_2F);
     }
     bind_latch_enable(sym, 0x2c, &s[10], &s[11]);
+    if (!g_vsima && rd32(dev_header() + 0x15) == 2056 &&
+        ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016ld8") == 0) ||
+         (dev_header()[8] == 28 &&
+          (strcasecmp(g_device_name, "p1016ld4lcc") == 0 ||
+           strcasecmp(g_device_name, "p1016ld8lcc") == 0)))) {
+        /* The dedicated ECL latch gates are transparent low. */
+        s[11] = ROLE_LATCH_INV;
+    }
     if (!g_vsima && s[7] < 0) {
         s[7] = find_related(sym, ROLE_AP_ALT);
     }
