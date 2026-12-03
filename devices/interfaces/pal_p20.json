@@ -3,15 +3,7 @@
   "devices": [
     "p20p2",
     "p20p8",
-    "p20xrp4",
-    "p20xrp6",
-    "p20xrp8",
-    "p20xrp10",
     "p20p2lcc",
-    "p20p8lcc",
-    "p20xrp10lcc",
-    "p20xrp4lcc",
-    "p20xrp6lcc",
-    "p20xrp8lcc"
+    "p20p8lcc"
   ]
 }
