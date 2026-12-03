@@ -545,6 +545,54 @@ static void correct_pal20x_startup(uint8_t *image, size_t size, unsigned registe
     if (data == registers && sums == registers) h[49] = 1;
 }
 
+/* XRP4 group four must link its own OE and data arrays. */
+static void correct_pal20xrp4_connections(uint8_t *image, size_t size, int lcc)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    unsigned pin = lcc ? 25 : 21;
+    if (count != 1 || rd16(h + 8) != (lcc ? 28 : 24) ||
+        h[2] != (lcc ? 14 : 12) || h[3] != (lcc ? 28 : 24) ||
+        h[17] != 0 || rd32(h + 21) != 3450 || rd16(h + 25) != 4)
+        return;
+    const uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    const uint8_t *arrays[3] = {NULL, NULL, NULL};
+    for (unsigned i = 0; i < count; i++) {
+        const uint8_t *n = nodes + 39 * i;
+        unsigned id = rd16(n);
+        if (id < 4 || id > 6 || n[4] != 14) continue;
+        if (arrays[id - 4]) return;
+        arrays[id - 4] = n;
+    }
+    for (unsigned i = 0; i < 3; i++) {
+        const uint8_t *n = arrays[i];
+        if (!n || rd16(n + 2) != pin + (i == 0) ||
+            n[5] != (i == 1 ? 4 : 1) ||
+            rd32(n + 10) != (i == 0 ? 400 : i == 1 ? 720 : 760) ||
+            n[27] != 40 || rd16(n + 31) != (i == 1 ? 1 : 8) || n[33] != 0)
+            return;
+    }
+    uint8_t *rows = image_records(image, size, 10, 13, &count);
+    uint8_t *enable = NULL, *data = NULL;
+    unsigned members = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 13 * i;
+        if (rd16(r + 7) != 4) continue;
+        members++;
+        if (rd16(r + 2) != pin || r[4] != 0 || rd16(r + 11) != 1)
+            return;
+        if (rd16(r) == 4 && rd16(r + 5) == 2 && rd16(r + 9) == 1)
+            enable = r;
+        else if (rd16(r) == 5 && rd16(r + 5) == 0 && rd16(r + 9) == 0)
+            data = r;
+        else
+            return;
+    }
+    if (members != 2 || !enable || !data) return;
+    wr16(enable, 5);
+    wr16(data, 6);
+}
+
 /* Older RSP8 entries repeat the penultimate register instead of linking
  * the last one to clock and OE. Repair only those duplicated endpoints. */
 static void correct_rsp8_connections(uint8_t *image, size_t size, int plcc)
@@ -934,6 +982,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "p20x10") == 0 || strcasecmp(name, "p20x10lcc") == 0 ||
         strcasecmp(name, "p20x10mlcc") == 0)
         correct_pal20x_startup(image, got, 10);
+    if (strcasecmp(name, "p20xrp4") == 0 || strcasecmp(name, "p20xrp4lcc") == 0)
+        correct_pal20xrp4_connections(image, got, strcasecmp(name, "p20xrp4lcc") == 0);
     if (strcasecmp(name, "p20rsp8") == 0 || strcasecmp(name, "p20rsp8lcc") == 0)
         correct_rsp8_connections(image, got, strcasecmp(name, "p20rsp8lcc") == 0);
     if (strcasecmp(name, "p20rp4lcc") == 0 || strcasecmp(name, "p20rp8lcc") == 0)

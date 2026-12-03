@@ -22,6 +22,7 @@ from defects import fuses
 from devatv5000 import check_atv5000_records, complete_atv5000_records
 from devpal20l10_ground import check_pal20l10_ground_records
 from csim_rsp8_connections import check_rsp8_records
+from devpal20xrp4_connections import check_xrp4_connections, PAL20XRP4
 from csim_pal20rp_startup import check_pal20rp_records, PAL20RP_REPAIRED
 from csim_pal20xrp_startup import check_pal20xrp_records, PAL20XRP_REPAIRED
 from csim_pal20g10_connections import check_g10_clock_records, G10_PACKAGES
@@ -158,6 +159,8 @@ def main():
             check_metadata(entry['image'], models[name], expected[name]['image'], name)
         elif name == 'v5000':
             check_atv5000_records(entry['image'], expected[name]['image'])
+        elif name in PAL20XRP4:
+            check_xrp4_connections(entry['image'], expected[name]['image'], name)
         elif name in ('p20rsp8', 'p20rsp8lcc'):
             check_rsp8_records(entry['image'], expected[name]['image'], name)
         elif name in PAL20RP_FEEDBACK:
