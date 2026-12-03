@@ -804,6 +804,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_m16v8.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_m16v8 PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_pal18n8_abs_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal18n8_abs_feedback.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(csim_pal18n8_abs_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_peel
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_peel.py"
                 "$<TARGET_FILE_DIR:cupl>")

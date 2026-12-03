@@ -789,7 +789,13 @@ int eval_internal_feedback(int sym, int pass)
         }
         set_input_value(level, sym);
     } else {
-        set_input_value((int8_t)g_sig_value[s[0]], sym);
+        int level = (int8_t)g_sig_value[s[0]];
+        if (!(g_options & OPT_FUSEMAP) && strcmp(g_device_name, "p18n8") == 0) {
+            /* The .int pin record swaps the raw product's literal
+             * columns. ABS terms therefore name the inverted product. */
+            level = invert(level);
+        }
+        set_input_value(level, sym);
     }
     g_sig_out[s[0]] = g_sig_value[s[0]];
     return (int8_t)g_sig_unstable[sym];
