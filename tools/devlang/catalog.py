@@ -480,7 +480,8 @@ def compare_image(generated, reference):
                                     examples=[dict(record=i, byte=j, generated=a, reference=b)
                                               for i, (x, y) in enumerate(zip(left[section], right[section]))
                                               for j, (a, b) in enumerate(zip(x, y)) if a != b][:8]))
-    return dict(raw_equal=generated == reference, canonical_equal=left == right,
+    return dict(comparison_mode='strict_records',
+                raw_equal=generated == reference, canonical_equal=left == right,
                 generated_sha256=hashlib.sha256(generated).hexdigest(),
                 reference_sha256=hashlib.sha256(reference).hexdigest(),
                 generated_bytes=len(generated), reference_bytes=len(reference),

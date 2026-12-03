@@ -28,10 +28,15 @@ reference entry fails before output is created. Existing output/report files
 are never overwritten. The CMake build uses a temporary file and replaces
 its generated library only after successful compilation.
 
-For hardware descriptions, compatibility metadata is a separate console
-and JSON result; those differences alone do not change the exit status.
-Catalog comparison includes that metadata in canonical equality. Neither
-comparison treats reserved record bytes as padding.
+The console labels the comparison mode, also returned as `comparison_mode`
+in JSON. `normalized_hardware` uses reviewed rules for named interfaces:
+compatibility metadata is a separate result and those differences alone do
+not change the exit status. Other mnemonics use `strict_records`, the same
+comparison used for catalogs. It includes compatibility metadata, inactive
+PROM operands and every record, including empty argument records. Only
+section storage metadata and bytes after text terminators are excluded.
+Neither mode treats reserved record bytes as padding. A custom mnemonic
+therefore remains comparable without assuming an architecture repair.
 The default library includes deliberate hardware-model differences. Use
 `--catalog-only` when comparing the combined catalog with a source library;
 this option disables hardware replacements without changing catalog order.

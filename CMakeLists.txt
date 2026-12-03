@@ -371,6 +371,8 @@ target_compile_options(v8_power_seq_test PRIVATE ${_cli_warn_flags})
 if(Python3_EXECUTABLE)
     add_test(NAME devcompile
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompile.py")
+    add_test(NAME devcompare
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompare.py")
     add_test(NAME devcatalog
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog.py")
     add_test(NAME devinterface
@@ -790,6 +792,7 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devatf2500.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devcompile PROPERTIES TIMEOUT 30)
+    set_tests_properties(devcompare PROPERTIES TIMEOUT 60)
     set_tests_properties(devcatalog PROPERTIES TIMEOUT 30)
     set_tests_properties(devcatalog_sources PROPERTIES TIMEOUT 120)
     add_test(NAME devsequence
