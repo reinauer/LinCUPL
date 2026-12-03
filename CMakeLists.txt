@@ -694,6 +694,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf_jed.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_atf_jed PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_gal16z8_tc
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal16z8_tc.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_gal16z8_tc PROPERTIES TIMEOUT 120)
     add_test(NAME csim_v8_power
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_v8_power.py"
                 "$<TARGET_FILE_DIR:csim>")

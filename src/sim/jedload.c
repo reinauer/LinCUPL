@@ -225,6 +225,7 @@ static struct {
     int ra10;                  /* asynchronous RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
+    int isp16z8;               /* programming-only tri-state control fuse */
     unsigned vp;               /* GAL VP8 AND-plane size, zero for other parts */
     int pal26;                 /* independent output/feedback and clock muxes */
     int pal22rx8;               /* one product XOR eight products per cell */
@@ -934,6 +935,9 @@ static int mode_fuses_match(void)
                               fuses == 908 ? 896 : fuses == 1030 ? 1024 : 0;
     for (int i = 0; i < count; i++, init += INIT_SIZE) {
         uint32_t first = rd32(init);
+        /* TC controls output drivers during programming or diagnostics;
+         * either value leaves the selected normal logic mode unchanged. */
+        if (g_jed.isp16z8 && first == 2194) continue;
         if (polarity_array && first < polarity_array) continue;
         /* ATF2500 initializers also contain writable macrocell defaults.
          * Only the C revisions' feedback and pin-keeper options select
@@ -1197,6 +1201,22 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     return 1;
 }
 
+static void load_jed_device(const char *name)
+{
+    static const char *const suffixes[] = { "", "ms", "ma", "s", "lcc", "mslcc", "malcc", "slcc" };
+    load_device_entry(name);
+    g_jed.isp16z8 = 0;
+    if (strncasecmp(name, "g16z8", 5) != 0 || rd32(dev_header() + HDR_FUSES) != 2195)
+        return;
+    for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]); i++) {
+        if (strcasecmp(name + 5, suffixes[i]) == 0 &&
+            rd16(dev_header() + HDR_PINS) == (i >= 4 ? 28 : 24)) {
+            g_jed.isp16z8 = 1;
+            break;
+        }
+    }
+}
+
 /* Load the library entry `device` into g_dev_rec, or, if it lists entries
  * for its modes (g16v8: g16v8ms, g16v8ma and g16v8s), the one of them whose
  * mode fuses the map has.  Returns 1 and the name of the loaded entry in
@@ -1210,7 +1230,7 @@ static int try_device(const char *device, const char *jed_name, char *entry, int
         return 0;
     }
     snprintf(entry, DL_ENTRY_NAME_SIZE + 1, "%s", device);
-    load_device_entry(device);
+    load_jed_device(device);
     alternatives = dev_section_count(DEV_SEC_ALIASES);
     if (alternatives > 0) {
         char (*names)[0x17] = alloc_tracked((size_t)alternatives * sizeof(*names), "device library processing");
@@ -1223,7 +1243,7 @@ static int try_device(const char *device, const char *jed_name, char *entry, int
             if (names[i][0] == '\0' || strlen(names[i]) > DL_ENTRY_NAME_SIZE || !device_in_library(names[i])) {
                 continue;
             }
-            load_device_entry(names[i]);
+            load_jed_device(names[i]);
             uint32_t fuses = rd32(dev_header() + HDR_FUSES);
             if ((g_jed.nfuses <= fuses || extra_power_down_disabled(fuses)) && mode_fuses_match()) {
                 snprintf(entry, DL_ENTRY_NAME_SIZE + 1, "%s", names[i]);
@@ -1338,6 +1358,7 @@ static void choose_device(const char *jed_name, int strict)
  * the private loaded image before decoding the physical routing. */
 static void configure_power_down(void)
 {
+    if (g_jed.isp16z8) return;
     if ((g_jed.nfuses != 2195 && g_jed.nfuses != 2707 && g_jed.nfuses != 5893) || !fuse(g_jed.nfuses - 1))
         return;
     g_jed.power_pin = dev_header()[HDR_PINS] == 28 ? 5 : 4;
