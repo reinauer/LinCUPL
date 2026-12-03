@@ -72,6 +72,7 @@ FAMILIES = {
     'gal16z8': {f'g16z8{mode}{suffix}' for mode in ('', 'ms', 'ma', 's') for suffix in ('', 'lcc')},
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
     'pal_ecl_sum': set(ECL16P),
+    'pal22p10': {'p22p10a', 'p22p10alcc'},
     'pal22rx8': {'p22rx8', 'p22rx8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
@@ -185,7 +186,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 289
+    assert len(models) == 291
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -431,6 +432,11 @@ def main():
                     body = 'Name test;Device g26cv12;pin 1=clk;pin 2=a;pin 27=q;q.d=a;'
                 if device == 'v5000':
                     body = 'Name test;Device v5000;pin 2=clk;pin 1=a;pin 4=q;q.d=a;'
+                if device in FAMILIES['pal22p10']:
+                    from csim_fixed_pal import DIP24_TO_LCC
+                    p = lambda pin: DIP24_TO_LCC[pin] if device.endswith('lcc') else pin
+                    body = f'Name test; Device {device}; pin {p(2)}=a; pin {p(23)}=q; q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FAMILIES['pal22rx8']:
                     from csim_fixed_pal import DIP24_TO_LCC
                     p = lambda pin: DIP24_TO_LCC[pin] if device.endswith('lcc') else pin

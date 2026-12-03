@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Ten combinational cells with independent polarity and output enable.
+format = 1
+
+family PAL22P10A {
+    architecture = pal22p10
+    package = DIP24
+    pins = 24
+    fuses = 3970
+    default_fuse = 0
+    power { ground = 12 supply = 24 }
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    array logic {
+        rows = 90
+        columns = 44
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 38 low = 39 }
+    }
+    macrocell_template combinational {
+        parameters = [pin, enable_row, feedback_column, polarity_fuse]
+        product_terms {
+            sum = rows(logic, enable_row + 1, 8)
+            output_enable = product(logic, enable_row)
+        }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback { source = pin_level(pin) high_column = feedback_column low_column = feedback_column + 1 }
+    }
+    macrocell output23 : combinational { pin = 23 enable_row = 0 feedback_column = 40 polarity_fuse = 3960 }
+    macrocell output22 : combinational { pin = 22 enable_row = 9 feedback_column = 6 polarity_fuse = 3961 }
+    macrocell output21 : combinational { pin = 21 enable_row = 18 feedback_column = 10 polarity_fuse = 3962 }
+    macrocell output20 : combinational { pin = 20 enable_row = 27 feedback_column = 14 polarity_fuse = 3963 }
+    macrocell output19 : combinational { pin = 19 enable_row = 36 feedback_column = 18 polarity_fuse = 3964 }
+    macrocell output18 : combinational { pin = 18 enable_row = 45 feedback_column = 22 polarity_fuse = 3965 }
+    macrocell output17 : combinational { pin = 17 enable_row = 54 feedback_column = 26 polarity_fuse = 3966 }
+    macrocell output16 : combinational { pin = 16 enable_row = 63 feedback_column = 30 polarity_fuse = 3967 }
+    macrocell output15 : combinational { pin = 15 enable_row = 72 feedback_column = 34 polarity_fuse = 3968 }
+    macrocell output14 : combinational { pin = 14 enable_row = 81 feedback_column = 42 polarity_fuse = 3969 }
+}
+
+device PAL22P10A_DIP : PAL22P10A { mnemonic = p22p10a }
+
+device PAL22P10A_LCC : PAL22P10A {
+    mnemonic = p22p10alcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
