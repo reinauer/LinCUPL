@@ -1785,7 +1785,7 @@ device p20xrp4 : FAMILY_PAL_P20 {
         extra_symbols = 6
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -1992,7 +1992,7 @@ device p20xrp6 : FAMILY_PAL_P20 {
         extra_symbols = 4
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -2199,7 +2199,7 @@ device p20xrp8 : FAMILY_PAL_P20 {
         extra_symbols = 2
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -2403,7 +2403,7 @@ device p20xrp10 : FAMILY_PAL_P20 {
         input_line_slots = auto
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -5109,7 +5109,7 @@ device p20xrp10lcc : FAMILY_PAL_P20 {
         input_line_slots = auto
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -5292,7 +5292,7 @@ device p20xrp4lcc : FAMILY_PAL_P20 {
         extra_symbols = 6
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -5515,7 +5515,7 @@ device p20xrp6lcc : FAMILY_PAL_P20 {
         extra_symbols = 4
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -5739,7 +5739,7 @@ device p20xrp8lcc : FAMILY_PAL_P20 {
         extra_symbols = 2
         download = jedec
     }
-    simulation { }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
