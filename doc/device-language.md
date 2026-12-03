@@ -298,7 +298,8 @@ and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated
 from the array geometry.
 
-`pal_ecl_register` describes eight D registers sharing a 64-by-32 array.
+`pal_ecl_register` describes D registers with split or OR-combined clocks.
+PAL1016RD8 uses eight registers sharing a 64-by-32 array.
 Each register owns eight product rows and one polarity selector before D.
 The register names its rising-edge clock with `clock = pin_level(pin)`,
 uses `asynchronous_reset = pin_level(1)` and leaves `power_up = unknown`.
@@ -306,6 +307,13 @@ Feedback uses `source = register_state`. The physical output independently
 uses `enable = pin_low(13)` and `disabled = low`: disabling the buffer
 forces a low pin without changing the register or its feedback. The
 `power` block declares `negative_supply` and all positive supply pins.
+
+PAL1016RM4 uses four registers and a 32-by-32 array beginning at fuse 512.
+Its controls declare `common_clock = 13`, and each register describes
+`clock = any(pin_level(clock), pin_level(13))`. The rising edge is measured
+at the OR gate: a high local clock suppresses common-clock pulses and a
+high common clock suppresses local pulses. Its outputs use `enable = always`.
+Explicit `unused` fuse ranges preserve the compatible 2056-position map.
 
 `pal_fixed` describes fixed combinational and D-register macrocells with
 product-term output enables, global clock/enable pins and fixed polarity.

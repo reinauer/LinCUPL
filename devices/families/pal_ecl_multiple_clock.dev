@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family ECL_MULTIPLE_CLOCK {
+    architecture = pal_ecl_register
+    package = DIP24
+    pins = 24
+    fuses = 2056
+    default_fuse = 0
+    inputs = [2, 3, 4, 8, 10, 11, 14, 15, 17, 21, 22, 23]
+    outputs = [20, 5, 18, 7]
+    power { negative_supply = 12 supply = [6, 19, 24] }
+    controls { reset = 1 clocks = [9, 16] common_clock = 13 }
+    array logic {
+        rows = 32 columns = 32 first_fuse = 512 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 5 { high = 0 low = 1 }
+        pin 23 { high = 2 low = 3 }
+        pin 2 { high = 4 low = 5 }
+        pin 22 { high = 6 low = 7 }
+        pin 3 { high = 8 low = 9 }
+        pin 21 { high = 10 low = 11 }
+        pin 4 { high = 12 low = 13 }
+        pin 17 { high = 14 low = 15 }
+        pin 8 { high = 16 low = 17 }
+        pin 20 { high = 18 low = 19 }
+        pin 7 { high = 20 low = 21 }
+        pin 15 { high = 22 low = 23 }
+        pin 10 { high = 24 low = 25 }
+        pin 14 { high = 26 low = 27 }
+        pin 11 { high = 28 low = 29 }
+        pin 18 { high = 30 low = 31 }
+    }
+    macrocell_template d_sum {
+        parameters = [pin, first_row, polarity_fuse, clock, feedback_column]
+        product_terms { sum = rows(logic, first_row, 8) }
+        setting polarity { fuses = [polarity_fuse] active_high = 0 active_low = 1 }
+        register {
+            type = d data = polarity(sum)
+            clock = any(pin_level(clock), pin_level(13)) edge = rising
+            asynchronous_reset = pin_level(1) power_up = unknown
+        }
+        output { pin = pin source = register_state polarity = active_high enable = always }
+        feedback { source = register_state high_column = feedback_column low_column = feedback_column + 1 }
+    }
+    macrocell mc0 : d_sum { pin = 20 first_row = 0 polarity_fuse = 2050 clock = 16 feedback_column = 18 }
+    macrocell mc1 : d_sum { pin = 5 first_row = 8 polarity_fuse = 2051 clock = 9 feedback_column = 0 }
+    macrocell mc2 : d_sum { pin = 18 first_row = 16 polarity_fuse = 2052 clock = 16 feedback_column = 30 }
+    macrocell mc3 : d_sum { pin = 7 first_row = 24 polarity_fuse = 2053 clock = 9 feedback_column = 20 }
+    unused { fuses = [0..511, 1536..2049, 2054, 2055] value = 0 }
+}
+
+device PAL1016RM4 : ECL_MULTIPLE_CLOCK { mnemonic = p1016rm4 }

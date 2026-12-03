@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 307 explicit hardware replacements |
-| `devices/families/*.dev` | 307 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 308 explicit hardware replacements |
+| `devices/families/*.dev` | 308 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 307 entries in place. The other 353 interfaces retain their
+models replace 308 entries in place. The other 352 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 307 modeled interfaces cover four complementary-output PALs,
+The 308 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -56,7 +56,7 @@ Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 
 PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 
-The DIP24 PAL1016RD8 adds one split-clock ECL register model.
+The DIP24 PAL1016RD8 and PAL1016RM4 add two ECL register models.
 
 PLS103, PLS162 and PLS163 add three single-product gate models.
 
@@ -265,6 +265,39 @@ among the inputs and proves row permutations from explicit register seeds,
 including all 256 symbolic starting assignments. Unspecified startup alone
 remains inconclusive; no physical initialization state is assumed.
 
+## PAL1016RM4 combined-clock registers
+
+`pal_ecl_multiple_clock.dev` supplies the DIP24 PAL1016RM4 using the shared
+ECL register backend. Four eight-product sums occupy the 32-by-32 array
+at fuse 512; selectors 2050 through 2053 invert the sum before D when set.
+Pins 5 and 7 use the rising edge of pin 9 OR pin 13; pins 18 and 20 use
+pin 16 OR pin 13. Pin 1 asynchronously clears Q. All four outputs always
+drive Q and feed it back to the array. Startup remains unknown. These
+coordinates, pin assignments and controls follow pages 2-268 and 2-272
+of the [National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf).
+Its RM4A description specifies compatibility with the earlier pinout and
+JEDEC map. The model qualifies only the named DIP24 interface.
+
+The compiler revision becomes 1, inactive PROM width becomes zero and
+initial product workspace becomes 32 instead of 70; each sum retains
+eight products. Array storage slots become five instead of nine, matching
+the four generated resources plus the reserved slot. Common-clock members
+are ordered by array identity; all four original member records remain.
+The empty argument record is omitted. Generated plots show all 2056 fuse
+positions, including the explicitly unused compatible-map ranges. Every
+other pin, node, extension and link byte matches the archival image, with
+compatibility metadata attached by identity. Archival files are unchanged.
+
+`devecl16rm4` checks the exact record changes, shuffled metadata donors,
+native-reader idempotence, term capacity and 432 complete compiled maps
+across default, standalone and archival libraries. ABS and JEDEC vectors
+independently exercise all dedicated inputs, feedback pairs and clock
+controls. `csim_ecl16rm4` checks 1712 raw-map cases, including every product row,
+input phase, polarity and product faults. Sequential comparison includes all three clock
+inputs and reset, and proves row permutations across all 16 corresponding
+symbolic starting states. Unused fuse values do not affect these circuits.
+These checks establish software behavior, not physical-device validation.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20
@@ -319,7 +352,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 116 PAL, IFL and special logic
+Native interface families cover the remaining 115 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -935,9 +968,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 307 replacements against
+native merger. `devdefault` independently checks all 308 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 353 fallback images byte for byte. It checks that a family-source
+and all 352 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

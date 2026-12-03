@@ -177,6 +177,13 @@ Current proof scope:
   term routed to both outputs is rejected. An empty sum still drives
   its output because these cells have no output enables. Use sequential
   comparison when physical output feedback is present.
+- PAL1016RM4 maps with an explicit `p1016rm4` name and DIP24 pinout.
+  Four D registers have programmable polarity before D and asynchronous
+  active-high reset on pin 1. The left bank clocks from pin 9 OR pin 13;
+  the right bank clocks from pin 16 OR pin 13. A clock held high suppresses
+  pulses on the other input of its OR gate. All outputs remain driven.
+  Startup is unknown; sequential comparison accepts explicit or symbolic
+  raw-Q preloads. Other packages and latch variants remain unsupported.
 - SP/RSP catalog maps: `p16sp8`, `p16rsp4`, `p16rsp6`, `p16rsp8`,
   `p20sp8`, `p20rsp4`, `p20rsp6`, `p20rsp8`, and the four PAL20 names
   suffixed with `lcc`. Each pair's terms may feed either output, both,
