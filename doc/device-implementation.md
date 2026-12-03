@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 301 explicit hardware replacements |
-| `devices/families/*.dev` | 301 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 304 explicit hardware replacements |
+| `devices/families/*.dev` | 304 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 301 entries in place. The other 359 interfaces retain their
+models replace 304 entries in place. The other 356 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 301 modeled interfaces cover four complementary-output PALs,
+The 304 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -57,6 +57,8 @@ Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 
 The DIP24 PAL1016RD8 adds one split-clock ECL register model.
+
+PLS103, PLS162 and PLS163 add three single-product gate models.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -306,7 +308,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 122 PAL, IFL and special logic
+Native interface families cover the remaining 119 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -911,9 +913,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 301 replacements against
+native merger. `devdefault` independently checks all 304 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 359 fallback images byte for byte. It checks that a family-source
+and all 356 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2000,3 +2002,46 @@ models. Compiled designs run through both ABS and JEDEC simulation. The
 geometry and pin maps follow the AMD Programmable Logic Handbook/Data
 Book (1988), pages 5-271, 5-275 and 5-279; these checks do not substitute
 for programming physical hardware.
+
+## PLS103, PLS162 and PLS163 gate arrays
+
+`pls_gates.dev` supplies three single-product gate arrays. The Signetics
+[1989 Programmable Logic Devices Data Manual](https://bitsavers.trailing-edge.com/components/signetics/_dataBooks/1989_Signetics_PLD.pdf),
+printed pages 4-52, 4-58 and 4-102, gives their AND/NAND gates, input and
+output numbering, and active-low global enable. Each output has one
+product and one polarity fuse: zero selects NAND, one selects AND. There
+is no output feedback or register. All 687 fuse coordinates were checked
+against the manufacturer's standard-table conversion, including the
+reversed input-pair and polarity order in its textual tables.
+
+| Interface | Package | Inputs | Outputs | Product layout | Polarity fuses |
+| --- | --- | ---: | ---: | --- | --- |
+| `f103` | DIP28 | 16 | 9 | 32 literals, stride 33 | Last bit of each row |
+| `f162` | DIP24 | 16 | 5 | 32 literals, stride 32 | 160 through 164 |
+| `f163` | DIP24 | 12 | 9 | 24 literals, stride 24 | 216 through 224 |
+
+The model generates the legacy records and complete fuse plots. Revision
+becomes 1, inactive PROM width becomes zero, and the empty fitter argument
+is omitted. H/L records use a per-gate `*A` polarity field. The old PLS162
+and PLS163 `*POL` header is incompatible with the manufacturer's H/L
+converter: it loses the first product and misreads polarity. Complete
+generated H/L maps are checked through that converter back to JEDEC.
+Initial term workspace is ten rather than seventy: expansion
+requires a minimum of ten allocated rows, independently of each output's
+one physical product. PLS162's trailing all-zero connection is omitted.
+Its pin and line identifiers cannot match any declared resource, and it
+assigns no control role. The active pin, node and connection bytes and
+compatibility metadata otherwise remain identical. The archival sources
+retain every original record.
+
+`devpls_gates` compares every record under those explicit rules, checks
+metadata transfer after node reordering, and rejects malformed models.
+It predicts complete compiler maps independently for every input and both
+equation/output polarities, checks ABS and JEDEC behavior with all three
+library paths, enforces one-product capacity, and audits every plotted
+bit. `csim_pls_gates` checks independently constructed maps for all input
+literals and outputs, enables, constants, fault addresses and equivalence
+counterexamples. Admission requires the exact mnemonic, fuse count and
+library package; strict comparison also checks JEDEC QP. These checks
+establish software behavior; physical programming
+and readback remain separate validation.

@@ -67,7 +67,7 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 301 interfaces; catalog descriptions supply the other 359
+models supply 304 interfaces; catalog descriptions supply the other 356
 mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under `<prefix>/share/lincupl`; no library download is required.
 
 The complete catalog sources remain in `devices/Atmel/` and `devices/cupl/`,
@@ -221,6 +221,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   raw-Q preloads for sequential proofs of observable initial state.
   These maps require a device name. An unnamed 2696-fuse map needs `QP20`
   to select PEEL18CV8, whose fuse count overlaps PAL20RSP8.
+- PLS103, PLS162 and PLS163 maps (`f103`, `f162`, `f163`) decode their
+  single-product AND/NAND gates, independent polarity and global enable.
+  They require the exact device name and matching fuse count; strict
+  comparison also checks package numbering.
 - PAL22RX8 maps support DIP and LCC packages, the one-term/eight-term
   XOR data path, per-output register bypass and enable, global asynchronous
   preset/reset, and feedback while registered outputs are disabled.

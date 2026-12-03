@@ -64,6 +64,7 @@ FAMILIES = {
     'pal_ecl_expanded': {'p1016pe8'},
     'pla24': {'f161', 'f173', 'f173lcc'},
     'pal_ecl_register': {'p1016rd8'},
+    'pls_gates': {'f103', 'f162', 'f163'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -195,7 +196,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 301
+    assert len(models) == 304
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -483,6 +484,10 @@ def main():
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FAMILIES['pla24']:
                     data_pin, output_pin = (7, 16) if device == 'f161' else (1, 27 if device.endswith('lcc') else 23)
+                    body = f'Name test;Device {device};pin {data_pin}=a;pin {output_pin}=q;q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in FAMILIES['pls_gates']:
+                    data_pin, output_pin = {'f103':(8,18),'f162':(8,14),'f163':(6,16)}[device]
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FAMILIES['pal_ecl']:

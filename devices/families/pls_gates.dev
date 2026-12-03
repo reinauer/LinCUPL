@@ -1,0 +1,193 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+device PLS103 {
+    architecture = pls103
+    mnemonic = f103
+    package = DIP28
+    pins = 28
+    fuses = 297
+    default_fuse = 0
+    inputs = [8, 7, 6, 5, 4, 3, 2, 1, 27, 26, 25, 24, 23, 22, 21, 20]
+    outputs = [18, 17, 16, 15, 13, 12, 11, 10, 9]
+    global_enable = inverted(pin(19))
+    power { ground = 14 supply = 28 }
+
+    array logic {
+        rows = 9
+        columns = 32
+        row_stride = 33
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 8 { high = 0 low = 1 }
+        pin 7 { high = 2 low = 3 }
+        pin 6 { high = 4 low = 5 }
+        pin 5 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 3 { high = 10 low = 11 }
+        pin 2 { high = 12 low = 13 }
+        pin 1 { high = 14 low = 15 }
+        pin 27 { high = 16 low = 17 }
+        pin 26 { high = 18 low = 19 }
+        pin 25 { high = 20 low = 21 }
+        pin 24 { high = 22 low = 23 }
+        pin 23 { high = 24 low = 25 }
+        pin 22 { high = 26 low = 27 }
+        pin 21 { high = 28 low = 29 }
+        pin 20 { high = 30 low = 31 }
+    }
+
+    macrocell_template gate {
+        parameters = [pin, index]
+        product_terms { sum = product(logic, index) }
+        setting polarity {
+            fuses = [33 * index + 32]
+            active_low = 0
+            active_high = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = device.global_enable
+        }
+        feedback { source = none }
+    }
+    macrocell output18 : gate { pin = 18 index = 0 }
+    macrocell output17 : gate { pin = 17 index = 1 }
+    macrocell output16 : gate { pin = 16 index = 2 }
+    macrocell output15 : gate { pin = 15 index = 3 }
+    macrocell output13 : gate { pin = 13 index = 4 }
+    macrocell output12 : gate { pin = 12 index = 5 }
+    macrocell output11 : gate { pin = 11 index = 6 }
+    macrocell output10 : gate { pin = 10 index = 7 }
+    macrocell output9 : gate { pin = 9 index = 8 }
+}
+
+device PLS162 {
+    architecture = pls162
+    mnemonic = f162
+    package = DIP24
+    pins = 24
+    fuses = 165
+    default_fuse = 0
+    inputs = [8, 7, 6, 5, 4, 3, 2, 1, 23, 22, 21, 20, 19, 18, 17, 16]
+    outputs = [14, 13, 11, 10, 9]
+    global_enable = inverted(pin(15))
+    power { ground = 12 supply = 24 }
+
+    array logic {
+        rows = 5
+        columns = 32
+        row_stride = 32
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 8 { high = 0 low = 1 }
+        pin 7 { high = 2 low = 3 }
+        pin 6 { high = 4 low = 5 }
+        pin 5 { high = 6 low = 7 }
+        pin 4 { high = 8 low = 9 }
+        pin 3 { high = 10 low = 11 }
+        pin 2 { high = 12 low = 13 }
+        pin 1 { high = 14 low = 15 }
+        pin 23 { high = 16 low = 17 }
+        pin 22 { high = 18 low = 19 }
+        pin 21 { high = 20 low = 21 }
+        pin 20 { high = 22 low = 23 }
+        pin 19 { high = 24 low = 25 }
+        pin 18 { high = 26 low = 27 }
+        pin 17 { high = 28 low = 29 }
+        pin 16 { high = 30 low = 31 }
+    }
+
+    macrocell_template gate {
+        parameters = [pin, index]
+        product_terms { sum = product(logic, index) }
+        setting polarity {
+            fuses = [160 + index]
+            active_low = 0
+            active_high = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = device.global_enable
+        }
+        feedback { source = none }
+    }
+    macrocell output14 : gate { pin = 14 index = 0 }
+    macrocell output13 : gate { pin = 13 index = 1 }
+    macrocell output11 : gate { pin = 11 index = 2 }
+    macrocell output10 : gate { pin = 10 index = 3 }
+    macrocell output9 : gate { pin = 9 index = 4 }
+}
+
+device PLS163 {
+    architecture = pls163
+    mnemonic = f163
+    package = DIP24
+    pins = 24
+    fuses = 225
+    default_fuse = 0
+    inputs = [6, 5, 4, 3, 2, 1, 23, 22, 21, 20, 19, 18]
+    outputs = [16, 15, 14, 13, 11, 10, 9, 8, 7]
+    global_enable = inverted(pin(17))
+    power { ground = 12 supply = 24 }
+
+    array logic {
+        rows = 9
+        columns = 24
+        row_stride = 24
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 6 { high = 0 low = 1 }
+        pin 5 { high = 2 low = 3 }
+        pin 4 { high = 4 low = 5 }
+        pin 3 { high = 6 low = 7 }
+        pin 2 { high = 8 low = 9 }
+        pin 1 { high = 10 low = 11 }
+        pin 23 { high = 12 low = 13 }
+        pin 22 { high = 14 low = 15 }
+        pin 21 { high = 16 low = 17 }
+        pin 20 { high = 18 low = 19 }
+        pin 19 { high = 20 low = 21 }
+        pin 18 { high = 22 low = 23 }
+    }
+
+    macrocell_template gate {
+        parameters = [pin, index]
+        product_terms { sum = product(logic, index) }
+        setting polarity {
+            fuses = [216 + index]
+            active_low = 0
+            active_high = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = device.global_enable
+        }
+        feedback { source = none }
+    }
+    macrocell output16 : gate { pin = 16 index = 0 }
+    macrocell output15 : gate { pin = 15 index = 1 }
+    macrocell output14 : gate { pin = 14 index = 2 }
+    macrocell output13 : gate { pin = 13 index = 3 }
+    macrocell output11 : gate { pin = 11 index = 4 }
+    macrocell output10 : gate { pin = 10 index = 5 }
+    macrocell output9 : gate { pin = 9 index = 6 }
+    macrocell output8 : gate { pin = 8 index = 7 }
+    macrocell output7 : gate { pin = 7 index = 8 }
+}

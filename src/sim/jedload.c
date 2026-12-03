@@ -1034,6 +1034,9 @@ static int simple_pal_fuses(uint32_t fuses)
  * PAL22P10A has ten eight-term sums, each with its own enable row. */
 static uint32_t polarity_pal_fuses(const char *device)
 {
+    if (strcasecmp(device, "f103") == 0) return 297;
+    if (strcasecmp(device, "f162") == 0) return 165;
+    if (strcasecmp(device, "f163") == 0) return 225;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p10p8", 328 }, { "p12p6", 390 },
         { "p14p4", 452 }, { "p16p2", 514 },
@@ -1199,6 +1202,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
+    /* A rejected source-file candidate must not retain its enable pin. */
+    g_jed.global_enable = 0;
     g_jed.vp = fuses == 2202 ? 2048 : fuses == 2714 ? 2560 : 0;
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
@@ -1224,6 +1229,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
     g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
+    if (polarity_pal && (fuses == 297 || fuses == 165 || fuses == 225)) {
+        if (hdr[HDR_PINS] != (fuses == 297 ? 28 : 24)) polarity_pal = 0;
+        else g_jed.global_enable = fuses == 297 ? 19 : fuses == 165 ? 15 : 17;
+    }
     g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
     g_jed.pla = hdr[HDR_TYPE] == 3 &&
         ((strcasecmp(device, "f100") == 0 && fuses == 1928 && hdr[HDR_PINS] == 28) ||

@@ -967,3 +967,20 @@ combinational two-plus-six OR-XOR cell. Its `product_terms` block names
 feedback source is `pin_level(pin)`. The compiler requires all 90 rows,
 44 input columns and ten polarity fuses to have unique owners, and
 validates the separate two-term and six-term bank sizes.
+
+### Single-product gate arrays
+
+`architecture = pls103`, `pls162` or `pls163` describes an independently
+invertible AND gate per output. `array logic` declares `columns` for the
+literal width and `row_stride` for the physical distance between products.
+PLS103 uses 32 literal columns and a stride of 33 because its polarity
+selector follows each product. PLS162 and PLS163 place selectors after the
+whole array, so stride equals literal width. Each `product(logic, index)`
+owns the literal positions; `setting polarity` owns the separate selector.
+The validator requires every fuse to have exactly one owner.
+
+Each macrocell selects `sum` through its named polarity and uses
+`device.global_enable`. `feedback { source = none }` records the absence
+of a path from the output pad to the array. The package pin lists, input
+column pairs and power declarations determine the compiler's legacy
+resource identifiers and connection groups.
