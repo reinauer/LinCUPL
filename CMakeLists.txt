@@ -615,6 +615,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl16rd8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(csim_ecl16rd8 PROPERTIES TIMEOUT 600)
+    add_test(NAME devecl_output_selectors
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devecl_output_selectors.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devecl_output_selectors PROPERTIES TIMEOUT 120)
     add_test(NAME devecl16rm4
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devecl16rm4.py"
             "$<TARGET_FILE_DIR:cupl>")

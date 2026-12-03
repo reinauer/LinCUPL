@@ -345,6 +345,24 @@ Archival source records remain unchanged. Native byte tests cover malformed
 profile headers, and ABS tests exercise every latch with reset asserted
 across both banks' gate levels.
 
+## ECL stored-output polarity selectors
+
+The native reader corrects the eight output-selector pairs in
+`p1016ld8`, `p1016ld8lcc`, `p1016ld4lcc`, `p1016rd8lcc` and
+`p1016rd4lcc`. An intact selector fuse (0)
+selects true polarity, and a programmed fuse (1) selects inverted polarity,
+as specified on page 465 and the numbered diagrams on pages 473, 475, 477 and 479
+of the [National 1986 Programmable Logic Design Guide](https://bitsavers.trailing-edge.com/components/national/_dataBooks/1986_National_Programmable_Logic_Design_Guide.pdf).
+This includes the four combinational cells in the mixed RD4/LD4 interfaces.
+
+The repair requires all eight array records and all sixteen original
+selector records to match their package pins, functions, row geometry,
+addresses and old encodings. It changes only the selector operands,
+preserves every other record byte and is idempotent. Partial or custom
+profiles remain unchanged. `devecl_output_selectors` checks complete maps
+for every dedicated input, output and polarity, shuffled records and
+malformed profiles. Archival source files retain the original operands.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20
