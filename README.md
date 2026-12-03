@@ -258,6 +258,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   simulated. ATF1502BE, ATF1504BE and ATF1508BE maps use their distinct
   16814/34198/74146-fuse layouts, including per-pin termination and native
   ATF1504BE/1508BE toggle storage.
+- PAL18P8 (`p18p8`) maps use 2600 fuses, programmable output polarity,
+  local output enables and pad feedback. PAL18U8 (`p18u8`) maps use 2688
+  fuses and require a device name. U8 adds registered/combinational modes,
+  Q-bar register feedback, global/local enable selection, asynchronous
+  reset and synchronous preset. Sequential proofs support raw-Q preloads.
 - PAL18V8 (`p18v8`) maps use the catalog's 2752-fuse layout. The decoder
   includes programmable output polarity, register or pad feedback,
   asynchronous reset and synchronous preset. Registers and feedback

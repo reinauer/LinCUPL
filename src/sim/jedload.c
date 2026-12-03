@@ -106,6 +106,7 @@ static const struct {
     const char *device;
     uint32_t ptd_fuse;
 } k_families[] = {
+    { 2600, 0, "p18p8", 0 },
     { 2624, 0, "p18g8", 0 },
     { 3136, 0, "m16v8a", 0 },
     { 3120, 0, "m16v8a", 0 },
@@ -237,6 +238,7 @@ static struct {
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int palg;                  /* Cypress generic macrocell */
+    int pal18u8;               /* split mode banks and pin/product OE */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
     int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* CP input reserved by the option fuse */
@@ -668,6 +670,50 @@ static int registered_node(int node)
     return node >= 0 && (dev_node(node)[NODE_TYPE] == NT_REGISTER ||
                          dev_node(node)[NODE_TYPE] == NT_TOGGLE ||
                          dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER);
+}
+
+/* U8's third configuration bank selects the active-low global OE pin
+ * instead of the local product term. Resolve that choice before building
+ * symbols; compiler-only OEMUX selector rows are not logic-array rows. */
+static void prepare_pal18u8(void)
+{
+    size_t size = device_image_size();
+    uint8_t *image = alloc_tracked(size, "PAL18U8 enable view");
+    memcpy(image, g_dev_rec, size);
+    uint8_t *nodes = image + (dev_section(DEV_SEC_NODES) - g_dev_rec);
+    uint8_t *links = image + (dev_section(SEC_CONNECTIONS) - g_dev_rec);
+    int nn = 0, nc = 0;
+    for (int i = 0; i < dev_section_count(DEV_SEC_NODES); i++) {
+        const uint8_t *n = dev_node(i);
+        if (n[NODE_TYPE] == NT_ENABLE_SELECT ||
+            (n[NODE_TYPE] == NT_ARRAY && n[NODE_ROW_WIDTH] == 1))
+            continue;
+        memcpy(nodes + nn++ * DEV_NODE_REC_SIZE, n, DEV_NODE_REC_SIZE);
+    }
+    for (int i = 0; i < dev_section_count(SEC_CONNECTIONS); i++) {
+        const uint8_t *c = dev_section(SEC_CONNECTIONS) + i * CONN_SIZE;
+        if (c[5] == NT_ENABLE || c[5] == PLC_GLOBAL_OE_ROLE) {
+            unsigned pin = 0;
+            for (int j = 0; j < dev_section_count(SEC_CONNECTIONS); j++) {
+                const uint8_t *own = dev_section(SEC_CONNECTIONS) + j * CONN_SIZE;
+                if (rd16(own + 7) == rd16(c + 7) && rd16(own + 9) != rd16(c + 9) &&
+                    (own[5] == NT_COMBINATORIAL || own[5] == NT_REGISTER)) {
+                    pin = rd16(own + 2);
+                    break;
+                }
+            }
+            if (pin < 12 || pin > 19)
+                fatal_error(ERR_JEDEC_DEVICE, "missing PAL18U8 enable owner");
+            int pin_enable = fuse(2680 + 19 - pin);
+            if ((c[5] == NT_ENABLE) == pin_enable) continue;
+            if (pin_enable) g_jed.global_enable = 11;
+        }
+        uint8_t *target = links + nc++ * CONN_SIZE;
+        memcpy(target, c, CONN_SIZE);
+    }
+    wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
+    wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
+    use_device_image(image, size);
 }
 
 /* G cells independently select polarity, registered/combinational output
@@ -1136,9 +1182,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
                 strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
     g_jed.palg = palg_family(device);
     if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
+    g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
     int known = simple_pal_fuses(fuses) || g_jed.fixed_pal ||
-                g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg;
+                g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8;
     int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
@@ -1174,7 +1221,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = atf_family() != 0 || fuses == 2226;
             break;
         case NT_ENABLE_SELECT:
-            ok = fuses == 1671 || g_jed.palg;
+            ok = fuses == 1671 || g_jed.palg || g_jed.pal18u8;
             break;
         case NT_BUFFER:
             ok = fuses == 2226 || g_jed.vp;
@@ -3559,6 +3606,7 @@ void load_jedec_file(const char *jed_name, int source_names)
                 g_jed.nfuses == 3193 ? 20 : 0;
     if (g_jed.plc) prepare_plc();
     if (g_jed.palg) prepare_palg();
+    if (g_jed.pal18u8) prepare_pal18u8();
     if (g_jed.m16) prepare_m16();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */

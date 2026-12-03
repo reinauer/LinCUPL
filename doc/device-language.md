@@ -753,3 +753,23 @@ rejects missing or repeated polarities, overlapping input columns,
 incomplete package maps and products that do not cover the shared array.
 See `devices/families/pal_complementary.dev` for both array widths and the
 DIP/LCC/MLCC package descriptions.
+
+## PAL18P8 and PAL18U8 cell selectors
+
+`pal18p8` and `pal18u8` use explicit 36-column arrays and their own pin
+column maps. Each cell owns an eight-row sum, one output-enable product,
+a polarity selector and a physical output pin. The U8 profile adds a
+register and two independent selectors: registered/combinational mode and
+product/global output enable. The settings name their individual fuse
+positions; the backend generates the split-bank legacy selector encoding.
+
+U8's register declares data, rising-edge clock, asynchronous reset,
+synchronous preset and power-up state. Its output names registered and
+combinational sources, and its feedback separately names Q-bar and physical
+pad sources. The output-enable mux names the local product and global pin.
+These connections remain separate objects in the normalized hardware model.
+The P8 template contains only combinational logic and pad feedback.
+
+See `devices/families/pal18pu.dev` for both complete descriptions. Invalid
+pin maps, selector encodings, overlapping product rows, incomplete fuse
+ownership and unsupported control paths fail before emitting a library.

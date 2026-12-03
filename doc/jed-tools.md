@@ -240,6 +240,13 @@ Current proof scope:
   raw-Q startup state. Sequential proofs accept independent preloads.
   Settings outside these modes, including OR routes outside the catalog's
   cell row groups, are rejected rather than ignored.
+- PAL18P8 (`p18p8`) maps with 2600 fuses, programmable polarity and local
+  output enables. PAL18U8 (`p18u8`) maps with 2688 fuses; specify its name
+  because another architecture shares that fuse count. U8 decodes all
+  combinations of output mode, polarity and local/global enable. Registers
+  start with raw Q low and feed back Q-bar; combinational cells read the
+  pad. Asynchronous reset, synchronous preset and raw-Q preloads are
+  included. Physical feedback and registers use sequential mode.
 - PAL18V8 (`p18v8`) maps with 2752 fuses. Output polarity, register or
   pad feedback, asynchronous reset and synchronous preset are decoded.
   Registers and feedback use sequential mode, including raw-Q preloads.
@@ -345,6 +352,16 @@ routing, package selection, compiled ABS/JEDEC vectors and equivalence
 counterexamples. The simulator models logic levels without ECL voltages
 or termination circuitry.
 
+PAL18P8 geometry follows AMD's
+[1984 Programmable Array Logic Handbook, pages 2-19 through 2-23](https://www.bitsavers.org/components/amd/programmable_logic/1984_AMD_Programmable_Array_Logic_Handbook.pdf).
+PAL18U8 geometry, eight macrocell configurations, reset/preset and power-up
+behavior follow AMD/MMI's
+[PALC18U8Q data sheet, publication 10267 revision A, pages 3–5](https://datasheet.datasheetarchive.com/originals/scans/Scans-057/DSA2IH0017189.pdf).
+The independent tests encode the numbered array diagrams separately from
+the model and decoder; configuration-bank addresses follow the catalog's
+selector records. This validates logical behavior and map consistency,
+not programming voltages or propagation timing.
+
 The `p18v8` array and macrocell behavior follow the TICPAL18V8 diagrams in
 the [TI Programmable Logic Data Book, pages 2-260 through 2-262](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1988_TI_Programmable_Logic_Data_Book.pdf).
 Fuse addresses come from the catalog's array and macrocell records; its
@@ -388,7 +405,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 ```
 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
-PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
+PAL18U8, PAL18V8, PAL22RX8, PAL26V12, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
 PAL19, PAL20RP, PAL20RA10, GAL20RA10, PAL24,
 ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
