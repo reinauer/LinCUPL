@@ -122,6 +122,9 @@ def sections(model, options):
     if model['architecture'] == 'pal32vx10':
         from .pal32vx10 import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'pls155':
+        from .pls155 import sections as lower
+        return lower(model, options)
     if model['architecture'] == 'pls151':
         from .pls151 import sections as lower
         return lower(model, options)

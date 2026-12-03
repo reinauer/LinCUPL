@@ -7,6 +7,10 @@
       "devices": ["ra5p8", "ra5p16", "ra6p16", "ra8p4", "ra8p8", "ra9p4", "ra9p8", "ra10p4", "ra10p8", "ra11p4", "ra11p8", "ra12p4", "ra12p8", "ra13p8"]
     },
     {
+      "file": "families/pls155.dev",
+      "devices": ["f155"]
+    },
+    {
       "file": "families/pal32vx10.dev",
       "devices": ["p32vx10", "p32vx10lcc"]
     },

@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 323 explicit hardware replacements |
-| `devices/families/*.dev` | 323 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 324 explicit hardware replacements |
+| `devices/families/*.dev` | 324 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 323 entries in place. The other 337 interfaces retain their
+models replace 324 entries in place. The other 336 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,7 +23,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 323 modeled interfaces cover four complementary-output PALs,
+The 324 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -60,6 +60,7 @@ The DIP24 PAL1016RD8 and PAL1016RM4 add two ECL register models.
 PLS103, PLS162 and PLS163 add three single-product gate models.
 
 PAL32VX10 adds two packages; PLS151 adds one bidirectional gate model.
+PLS155 adds one shared-array sequencer model with four JK registers.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -1051,9 +1052,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 323 replacements against
+native merger. `devdefault` independently checks all 324 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 337 fallback images byte for byte. It checks that a family-source
+and all 336 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2305,3 +2306,49 @@ independent compiled maps, complete plots and product-capacity boundaries.
 clocking, reset/preset, bypass, both enables, disabled-pad feedback,
 preload and equivalence. Generated, installed and archival libraries are
 checked through compiled ABS and JEDEC simulation.
+
+## PLS155 shared-array sequencer
+
+`pls155.dev` describes the DIP20 PLS155: four dedicated inputs, eight
+bidirectional outputs, four JK registers and a shared complement path.
+The Signetics 1990 Programmable Logic Devices Data Book, pages 191–201,
+supplies the logic and programming tables. The 32 logic products occupy
+54-fuse rows: 32 ordinary literals, one complement input and 21 OR links.
+Eleven 33-fuse control products follow. Remaining fuses select complement
+generation, eight output polarities, four register modes and two bank
+enables. Every one of the 2,108 positions has an explicit owner.
+
+The registered pads expose inverted Q; internal feedback uses raw Q.
+Each bank has preset, reset, load and output-enable controls. Preset wins
+when both asynchronous controls are asserted. Load terms admit external
+pad data while the output is disabled. Controlled mode folds the inverted
+J result into K when FC is low; JK mode disconnects that path. The model
+keeps these wired-OR inputs and selectors explicit. Bidirectional feedback
+uses the physical pad after polarity and output enable.
+
+Revision becomes 1, initial term workspace becomes 43 instead of 70,
+inactive PROM width becomes zero, and the empty fitter argument is omitted.
+All other archival records, record order and attached metadata remain
+identical. The generated fuse plot covers every bit; H/L includes both
+complement bits for FC, including the previously omitted fuse 2091. Its
+bank-enable glyphs also distinguish unconditional enable (`.`) from
+disable (`-`); the archival plot swaps those two programmed encodings.
+
+The compiler interface retains its existing D/JK, preset/reset and output
+control extensions. LA/LB loading is represented by the hardware model
+and decoded from JEDEC; no new source-language load extension is implied.
+The library's low startup is a simulation convention, not a guaranteed
+silicon power-up state. Sequential comparison supports explicitly shared
+arbitrary register preloads. Loading a floating disabled pad remains
+indeterminate unless an external level is supplied; unstable complement
+loops are inconclusive as well. Clocked unknown control overrides remain
+conservative; electrical diagnostic preload voltages are outside the
+logical simulation model.
+
+`devpls155` checks exact raw record differences, reordered metadata, native
+reader idempotence, malformed descriptions, complete plots and H/L fields,
+full compiler fuse maps, capacity and ABS/JEDEC traces. `csim_pls155` uses
+independent raw maps for every input coordinate, sum route, control gate,
+polarity and mode, complement propagation, physical feedback, logical bank
+loading, fault addresses and sequential equivalence counterexamples.
+Hardware programming and readback remain separate validation.
