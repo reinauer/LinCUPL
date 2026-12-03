@@ -1164,6 +1164,8 @@ static void init_input_latch(int sym)
 static void bind_register_controls(int sym, int *s)
 {
     g_cells[sym].clock_enable = find_node_of_type(sym, 0x1f);
+    g_cells[sym].bypass_control = !g_vsima && rd32(dev_header() + 0x15) == 9738
+        ? find_node_of_type(sym, 0x13) : -1;
     bind_output_enable(sym, sym, &s[2], &s[3]);
     s[4] = g_vsima ? -1 : find_related(sym, ROLE_14);
     s[5] = find_related(sym, ROLE_20);
@@ -1706,17 +1708,6 @@ const cell_type_t *cell_types(void)
     return g_vsima ? k_cell_types_vsima : k_cell_types_csima;
 }
 
-/* The symbol with this name and type "byp" (0 if none). */
-static int find_bypass_symbol(const char *name)
-{
-    for (int i = 0; i < g_nsyms; i++) {
-        if (strcmp(name, g_syms[i].name) == 0 && strcmp(g_syms[i].type, "byp") == 0) {
-            return i;
-        }
-    }
-    return 0;
-}
-
 static void run_init(int type, int sym)
 {
     if (type > 0x43) {
@@ -1790,12 +1781,12 @@ static int d_register_type(const sym_t *s)
 /* bind_cells for vsima: the cell types come from the symbols' extensions. */
 static void bind_cells_vsima(void)
 {
-    memset(g_bypass_sym, 0, g_nsyms);
     for (int i = 0; i < g_nsyms; i++) {
         const sym_t *s = &g_syms[i];
         cell_t *c = &g_cells[i];
         int polarity_default;
         c->kind = 0;
+        c->bypass_control = -1;
         c->bound = 0;
         c->is_node = 0;
         c->pin_type = 0;
@@ -1859,9 +1850,6 @@ static void bind_cells_vsima(void)
             if (s->flags & 0x40) {
                 c->is_node = 1;
             }
-            if (strcmp(s->type, "byp") == 0) {
-                g_bypass_sym[find_bypass_symbol(s->name)] = (uint8_t)i;
-            }
         }
     }
     g_pin_and_node_resets = 0;
@@ -1880,12 +1868,12 @@ void bind_cells(void)
         bind_cells_vsima();
         return;
     }
-    memset(g_bypass_sym, 0, g_nsyms);
     for (int i = 0; i < g_nsyms; i++) {
         const sym_t *s = &g_syms[i];
         cell_t *c = &g_cells[i];
         int bind_node = 1;
         c->kind = 0;
+        c->bypass_control = -1;
         c->bound = 0;
         c->is_node = 0;
         c->node_state = alloc_tracked(sizeof(cell_state_t), "initialization");
@@ -1961,9 +1949,6 @@ void bind_cells(void)
             }
             if (s->flags & 0x40) {
                 c->is_node = 1;
-            }
-            if (strcmp(s->type, "byp") == 0) {
-                g_bypass_sym[find_bypass_symbol(s->name)] = (uint8_t)i;
             }
         }
     }

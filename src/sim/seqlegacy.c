@@ -14,7 +14,7 @@
     X(g_sig_hiz) X(g_sig_value) X(g_sig_out) X(g_reg_state) \
     X(g_reg_prev) X(g_reg_q) X(g_sig_unstable) X(g_sig_prev) \
     X(g_pin_reg_input) X(g_vec_level) X(g_sig_is_clock) \
-    X(g_sig_saved) X(g_reg_before) X(g_node_level) X(g_bypass_sym)
+    X(g_sig_saved) X(g_reg_before) X(g_node_level)
 #define WORD_ARRAYS(X) \
     X(g_feedback_sym) X(g_fb_undefined) X(g_fb_symbols) \
     X(g_term_outputs) X(g_in_unknown) X(g_in_valid) X(g_in_high)

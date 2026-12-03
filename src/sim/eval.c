@@ -231,6 +231,21 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
     return (int8_t)k_buffer[level_index(enable) + level_index(value) * 3];
 }
 
+/* PAL32VX10 bypass selects D before both the registered polarity mux
+ * and the inverting pad driver. It never changes retained Q. An unknown
+ * control has a known result only when both mux inputs agree. */
+static int bypass_output(int sym, int registered_output)
+{
+    const cell_t *cell = &g_cells[sym];
+    int control = cell->bypass_control;
+    if (control < 0) return registered_output;
+    int data = invert(register_input(sym, cell->node_state->s[0]));
+    int select = g_sig_value[control];
+    if (select == LV_HIGH) return data;
+    if (select == LV_LOW || data == registered_output) return registered_output;
+    return LV_UNKNOWN;
+}
+
 /* Drive the pin of node `sym` with `value` (the state of its register if
  * `registered`), and feed the result back into the array. */
 static int drive_output(int sym, int registered, int value, int oe_pin, int oe_term, int oe_second)
@@ -259,6 +274,8 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     } else {
         out = (polarity == 2 && registered) ? invert(value) : value;
     }
+    int registered_output = out;
+    if (registered) out = bypass_output(sym, out);
     pin_level = buffer_output(sym, out, oe_pin, oe_term, oe_second);
     if (s->pin_rec < 0) {
         kind = -1;
@@ -272,7 +289,11 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     if (g_feedback_sym[sym] == 0) {
         return pin_level;
     }
-    if (!g_vsima && c->node_type == 0x15 &&
+    if (registered && c->bypass_control >= 0) {
+        /* This output mux leaves the dedicated register path intact,
+         * including when OE disables the physical pad. */
+        feedback = registered_output;
+    } else if (!g_vsima && c->node_type == 0x15 &&
         (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274)) {
         /* The register has no separate array feedback. A disabled pad
          * reads its external drive, or unknown when it is undriven. */
@@ -542,10 +563,6 @@ int eval_d_feedback(int sym, int pass)
                 *state = (uint8_t)enabled_register_value(sym, *state, register_input(sym, s[0]));
             }
         }
-    }
-    if (g_bypass_sym[sym] != 0 && g_sig_value[g_bypass_sym[sym]] == LV_HIGH) {
-        /* register bypass selected */
-        *state = (uint8_t)register_input(sym, s[0]);
     }
     g_sig_out[sym] = (uint8_t)drive_output(sym, 1, (int8_t)*state, s[2], s[3], -1);
     return unstable;
@@ -844,6 +861,7 @@ int eval_io(int sym, int pass)
         } else if (polarity == 2) {
             value = invert(value);
         }
+        value = bypass_output(node, value);
     } else {
         value = (int8_t)g_sig_value[s[0]];
         if (true_out == 0) {
