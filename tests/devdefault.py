@@ -53,6 +53,7 @@ FAMILIES = {
     'pal18pu': {'p18p8', 'p18u8'},
     'pal18n8': {'p18n8'},
     "pal_large_p": {f"p{n}p{22-n}{pkg}" for n in (14, 16, 18, 20) for pkg in ("", "lcc")},
+    'pal22vp10': {'p22vp10', 'p22vp10lcc'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -167,7 +168,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 269
+    assert len(models) == 271
     for entry in actual:
         name = entry['name']
         if name in models:
