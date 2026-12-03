@@ -313,6 +313,9 @@ def compile_model(device):
     if architecture == 'pal22vp10':
         from .pal22vp10 import compile_model as lower
         return lower(device)
+    if architecture == 'pal_ecl_sum':
+        from .pal_ecl_sum import compile_model as lower
+        return lower(device)
     if architecture == 'pal18v8':
         from .pal18v8 import compile_model as lower
         return lower(device)

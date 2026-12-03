@@ -863,3 +863,13 @@ macrocells share seven data terms, an enable term and a polarity setting.
 Only the bidirectional template declares `pin_level(pin)` feedback.
 One physical pin map adapts the same hardware model to LCC28; the backend
 generates legacy resource IDs, counts, connection groups and full plots.
+
+## ECL product sums
+
+The `pal_ecl_sum` architecture combines shared product arrays, named
+polarity selectors and optional `pin_level(pin)` feedback. Output-only
+and feedback templates generate compiler resource IDs from row order.
+A subset array can start at a nonzero fuse address; its `unused` block
+assigns the remaining compatible map positions a documented default.
+Fuse ownership includes these positions and rejects gaps or overlaps.
+The power block distinguishes `negative_supply` from positive supplies.

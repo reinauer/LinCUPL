@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 285 explicit hardware replacements |
-| `devices/families/*.dev` | 285 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 289 explicit hardware replacements |
+| `devices/families/*.dev` | 289 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 285 entries in place. The other 375 interfaces retain their
+models replace 289 entries in place. The other 371 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,8 +24,9 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 285 modeled interfaces cover four complementary-output PALs,
-two PAL10H20P8 packages, eight simple combinational PALs,
+The 289 modeled interfaces cover four complementary-output PALs,
+two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
+eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four small and eight larger programmable-polarity PAL interfaces,
 four PAL16P8/RP interfaces,
@@ -195,7 +196,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 138 PAL, IFL and special logic
+Native interface families cover the remaining 134 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -800,9 +801,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 285 replacements against
+native merger. `devdefault` independently checks all 289 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 375 fallback images byte for byte. It checks that a family-source
+and all 371 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1753,3 +1754,34 @@ maps against independent equations. `csim_pal20p8` checks numbered raw
 rows, all input columns, both output polarities, physical feedback,
 output enables and combinational equivalence in both packages. These
 checks establish software behavior; physical programming remains separate.
+
+## ECL PAL1016P4/P8 product sums
+
+`devices/families/pal_ecl_sum.dev` describes the DIP24 interfaces
+`p1016p4`, `p16p4c`, `p1016p8` and `p16p8c`. Each output has eight
+product terms and a polarity selector: zero gives the true sum and one
+inverts it. The eight-output model has four physical-pad feedback paths;
+the four-output subset uses those pads as dedicated inputs. Both models
+name the negative supply and all three positive supply pins explicitly.
+The numbered rows, selectors and pin connections follow the
+[National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf),
+pages 2-227, 2-230, 2-247 and 2-250. The LCC aliases retain their catalog
+representations pending package-specific primary evidence.
+
+The four-output subset has 32 product rows beginning at fuse 512 and
+selectors 2050-2053. Its unused address ranges retain zero values in the
+compatible 2,056-bit map. They have explicit ownership and appear in the
+complete plots; no extra product terms are inferred from them.
+
+Generated descriptions retain hardware and compatibility data. Reviewed
+differences are revision one, workspace capacity matching the usable row
+count, zero unused PROM width, omitted empty arguments and full plots.
+The two C aliases place each product record before its outputs and use
+zero for the ARRAY record's physical-pin field; the output records retain
+the physical owner. Archival sources are unchanged. Strict byte audits
+and shuffled metadata sentinels cover these identity conventions.
+`devecl16p` checks independent native maps, all plot bits and labels,
+capacity limits and malformed models. `csim_ecl16p` exercises numbered
+raw maps, every column and row, both polarities, physical feedback and
+combinational equivalence. Electrical timing and device readback are
+outside these software checks.

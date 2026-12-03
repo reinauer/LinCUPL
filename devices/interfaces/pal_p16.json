@@ -2,9 +2,7 @@
   "file": "pal_p16.dev",
   "devices": [
     "p16p2v",
-    "p16p4c",
     "p16p8h",
-    "p16p8c",
     "p16p8v",
     "p16rp4v",
     "p16rp6v",

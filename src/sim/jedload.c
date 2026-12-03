@@ -1068,6 +1068,9 @@ static uint32_t pal_rp_fuses(const char *device)
  * the fuse count alone cannot distinguish them. */
 static uint32_t fixed_pal_fuses(const char *device)
 {
+    if (strcasecmp(device, "p1016p4") == 0 || strcasecmp(device, "p1016p8") == 0 ||
+        strcasecmp(device, "p16p4c") == 0 || strcasecmp(device, "p16p8c") == 0)
+        return 2056;
     static const struct { const char *name; uint32_t fuses; } wide[] = {
         { "p12l10", 480 }, { "p14l8", 560 }, { "p16l6", 640 },
         { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 },
