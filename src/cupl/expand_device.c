@@ -250,6 +250,35 @@ static int pin_has_d_extension(unsigned pin)
     return 0;
 }
 
+static void check_pal22vp10_feedback_usage(void)
+{
+    if (!device_is("p22vp10") && !device_is("p22vp10lcc"))
+        return;
+    for (int i = 0; i < expand_symbol_count; i++) {
+        const symbol_t *s = &expand_symbols[i];
+        if (s->pin_fn < 0 || !(s->flags & SYMF_INPUT))
+            continue;
+        int registered = pin_has_d_extension(s->pin);
+        /* Combinational operation bypasses the register on both the
+         * output and feedback paths; no buried state can be read. */
+        if (s->ext_code == 0x22 && !registered)
+            expand_report_symbol_error(ERR_MISSING_FLIPFLOP, s);
+        if (s->ext_code != 0x25 || !registered)
+            continue;
+        for (int j = 0; j < expand_symbol_count; j++) {
+            const symbol_t *other = &expand_symbols[j];
+            /* One feedback mux cannot expose both the physical pad
+             * and the register to different terms at the same time. */
+            if (other->pin == s->pin && other->pin_fn >= 0 &&
+                (other->flags & SYMF_INPUT) &&
+                (other->ext_code == 0 || other->ext_code == 0x22)) {
+                expand_report_symbol_error(ERR_INPUT_CONFLICT, s);
+                break;
+            }
+        }
+    }
+}
+
 /* Another symbol of the same name has the .dq extension. */
 static int has_dq_twin(const symbol_t *sym)
 {
@@ -876,6 +905,7 @@ int expand_bind_symbols(char *alt_name, size_t alt_size)
         }
         count_output(sym);
     }
+    check_pal22vp10_feedback_usage();
     for (int i = 0; i < expand_symbol_count; i++) {
         symbol_t *sym = &expand_symbols[i];
         if (sym->kind == SYM_PIN || sym->kind == SYM_NODE) {
