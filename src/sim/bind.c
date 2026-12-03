@@ -1323,6 +1323,9 @@ static void init_latch(int sym)
     s[1] = sym;
     bind_register_controls(sym, s);
     s[12] = g_vsima ? -1 : find_related(sym, ROLE_1A);
+    if (!g_vsima && s[12] < 0) {
+        s[12] = find_related(sym, ROLE_2F);
+    }
     bind_latch_enable(sym, 0x2c, &s[10], &s[11]);
     if (!g_vsima && s[7] < 0) {
         s[7] = find_related(sym, ROLE_AP_ALT);
