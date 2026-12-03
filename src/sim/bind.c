@@ -1955,8 +1955,10 @@ void bind_cells(void)
             c->number = (uint16_t)rd16(node + 2);
             c->term = (uint16_t)rd16(node);
             if (t == 0x15 && (rd32(dev_header() + 0x15) == 3210 ||
-                              rd32(dev_header() + 0x15) == 3274)) {
-                /* RA10 feedback always taps the pad, even when the ABS
+                              rd32(dev_header() + 0x15) == 3274 ||
+                              (rd32(dev_header() + 0x15) == 2056 &&
+                               strcmp(g_device_name, "p16ra8") == 0))) {
+                /* RA8/RA10 feedback always taps the pad, even when the ABS
                  * equation uses the ordinary name rather than .io. */
                 c->kind = 3;
                 c->fed_back = 1;

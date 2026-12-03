@@ -2217,3 +2217,11 @@ assert, but the retained register state is unspecified when they release.
 individual asynchronous control, and both output polarities. The source
 is the National 1990 Programmable Logic Devices Data Book, pages 2-112
 and 2-113.
+
+PAL16RA8 feeds the physical output pad back into its input array. A
+registered output therefore remains an external feedback input when its
+buffer is disabled; an undriven pad is unknown. `csim_ra8_pad_feedback`
+checks the ordinary signal name and explicit `.io` form, both phases and
+polarities, and the complete compiled fuse map for every output pair.
+The National 1990 Programmable Logic Devices Data Book, page 2-112,
+shows the feedback connection after the output buffer.

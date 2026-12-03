@@ -482,6 +482,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME csim_ra8_preload
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/csim_ra8_preload.py $<TARGET_FILE_DIR:csim>)
     set_tests_properties(csim_ra8_preload PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_ra8_pad_feedback
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/csim_ra8_pad_feedback.py $<TARGET_FILE_DIR:csim>)
+    set_tests_properties(csim_ra8_pad_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_ra10_bypass
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_bypass.py"
                 "$<TARGET_FILE_DIR:cupl>")
