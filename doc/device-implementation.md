@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 250 explicit hardware replacements |
-| `devices/families/*.dev` | 250 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 252 explicit hardware replacements |
+| `devices/families/*.dev` | 252 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 250 entries in place. The other 410 interfaces retain their
+models replace 252 entries in place. The other 408 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 250 modeled interfaces cover four complementary-output PALs,
+The 252 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
@@ -43,6 +43,7 @@ views, four PEEL CV/CG profiles, six GAL20XV10 routing/package views and
 four GAL24V10 compiler-map views.
 The ATV5000 adds one PLCC68 quadrant-based model. GAL26CV12 and PAL26V12
 add two PLCC28 configurable-register models. PAL18V8 adds a DIP20 model.
+PAL18P8 and PAL18U8 add two DIP20 models.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -186,7 +187,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 173 PAL, IFL and special logic
+Native interface families cover the remaining 171 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -767,9 +768,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 250 replacements against
+native merger. `devdefault` independently checks all 252 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 410 fallback images byte for byte. It checks that a family-source
+and all 408 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1499,3 +1500,44 @@ row permutations from reset and corresponding arbitrary preloads, and
 rejects changed XOR operands and mismatched initial states. These checks
 validate software interpretation; they do not perform voltage-level
 register preload or establish physical-device timing.
+
+## PAL18P8 and PAL18U8 hardware models
+
+`devices/families/pal18pu.dev` supplies `p18p8` and `p18u8` from separate
+cell templates and input maps. P8 has 72 rows of 36 crosspoints and eight
+output-polarity fuses. U8 has 74 rows, eight registers and separate banks
+for output mode, polarity and output-enable selection. Both assign one
+enable row and eight data rows to each output. P8 feeds back its physical
+pad; U8 feeds back Q-bar in registered mode and the pad in combinational
+mode. U8 includes pin-1 clocks, shared asynchronous reset and synchronous
+preset, raw-Q-low startup, and local-product/global-pin enable choices.
+
+The generated descriptions preserve pin/resource identities, connection
+order, revision values and archival compatibility metadata. Their exact
+reviewed record differences are:
+
+- Initial product capacity is 72 for P8 instead of 70, and 74 for U8
+  instead of 120. These are allocation sizes, not per-output term limits.
+- U8's product-row count is 74 instead of 72, including reset and preset.
+- Inactive PROM data width is zero instead of eight. Empty fitter argument
+  records are omitted; neither device invokes an external fitter.
+- Six U8 OE control records have zero row-address operands instead of
+  2682 through 2687. Their row width is zero, so these addresses do not
+  select fuses. The separate OEMUX records retain those selector addresses.
+- Generated plots cover every array and selector fuse exactly once.
+
+`devpal18pu` compares every other record byte, freezes the old plot hashes,
+checks reordered compatibility metadata, and rejects invalid geometry,
+selector overlap, feedback/control paths and register settings. Independent
+expected fuse maps match the default, standalone and archival libraries;
+all three pass ABS and JEDEC simulation. Every output is tested at its
+eight-product capacity and rejected at nine. `csim_pal18pu` checks hand-built
+maps, all input/data-row literal combinations, every macrocell mode, pad
+feedback, reset/preset and shared arbitrary-state equivalence.
+
+The JEDEC decoder resolves U8's output-enable selector before constructing
+simulation symbols. QF2688 is also used by a shared-product PAL architecture,
+so U8 maps require an explicit device name or a `Device p18u8` file header.
+The compiler defaults to local output enable; `q.oemux = disable` selects
+the active-low physical pin 11. Timing and programming operations are not
+modeled. Both retained source catalogs remain unchanged.

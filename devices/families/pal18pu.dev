@@ -1,0 +1,228 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for supported behavior and differences.
+format = 1
+
+device PAL18P8 {
+    architecture = pal18p8
+    mnemonic = p18p8
+    package = DIP20
+    pins = 20
+    fuses = 2600
+    default_fuse = 0
+    inputs = [1..9, 11]
+    outputs = [12..19]
+
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 72
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 30 low = 31 }
+    }
+
+    macrocell_template cell {
+        parameters = [pin, enable_row, feedback_column, polarity_fuse]
+        product_terms {
+            sum = rows(logic, enable_row + 1, 8)
+            output_enable = product(logic, enable_row)
+        }
+        setting polarity {
+            fuse = polarity_fuse
+            inverted = 0
+            normal = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = output_enable
+        }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+
+    macrocell output19 : cell {
+        pin = 19 enable_row = 0 feedback_column = 32
+        polarity_fuse = 2592
+    }
+
+    macrocell output18 : cell {
+        pin = 18 enable_row = 9 feedback_column = 6
+        polarity_fuse = 2593
+    }
+
+    macrocell output17 : cell {
+        pin = 17 enable_row = 18 feedback_column = 10
+        polarity_fuse = 2594
+    }
+
+    macrocell output16 : cell {
+        pin = 16 enable_row = 27 feedback_column = 14
+        polarity_fuse = 2595
+    }
+
+    macrocell output15 : cell {
+        pin = 15 enable_row = 36 feedback_column = 18
+        polarity_fuse = 2596
+    }
+
+    macrocell output14 : cell {
+        pin = 14 enable_row = 45 feedback_column = 22
+        polarity_fuse = 2597
+    }
+
+    macrocell output13 : cell {
+        pin = 13 enable_row = 54 feedback_column = 26
+        polarity_fuse = 2598
+    }
+
+    macrocell output12 : cell {
+        pin = 12 enable_row = 63 feedback_column = 34
+        polarity_fuse = 2599
+    }
+}
+
+device PAL18U8 {
+    architecture = pal18u8
+    mnemonic = p18u8
+    package = DIP20
+    pins = 20
+    fuses = 2688
+    default_fuse = 0
+    inputs = [1..9, 11]
+    outputs = [12..19]
+    global_clock = pin(1)
+    global_enable = inverted(pin(11))
+    asynchronous_reset = product(logic, 72)
+    synchronous_preset = product(logic, 73)
+
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 74
+        columns = 36
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+
+    pin_columns {
+        pin 1 { high = 32 low = 33 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 11 { high = 34 low = 35 }
+    }
+
+    macrocell_template cell {
+        parameters = [pin, enable_row, feedback_column, polarity_fuse, mode_fuse, enable_fuse]
+        product_terms {
+            sum = rows(logic, enable_row + 1, 8)
+            output_enable = product(logic, enable_row)
+        }
+        setting mode {
+            fuse = mode_fuse
+            registered = 0
+            combinational = 1
+        }
+        setting polarity {
+            fuse = polarity_fuse
+            inverted = 0
+            normal = 1
+        }
+        setting enable_source {
+            fuse = enable_fuse
+            product_term = 0
+            global_pin = 1
+        }
+        register state {
+            data = sum
+            clock = device.global_clock
+            edge = rising
+            type = d
+            asynchronous_reset = device.asynchronous_reset
+            synchronous_preset = device.synchronous_preset
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = mode
+            registered = state.q
+            combinational = sum
+            product_enable = output_enable
+            global_enable = device.global_enable
+            polarity = polarity
+            enable = enable_source
+        }
+        feedback {
+            source = mode
+            registered = inverted(state.q)
+            combinational = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+
+    macrocell output19 : cell {
+        pin = 19 enable_row = 0 feedback_column = 2
+        polarity_fuse = 2672 mode_fuse = 2664 enable_fuse = 2680
+    }
+
+    macrocell output18 : cell {
+        pin = 18 enable_row = 9 feedback_column = 6
+        polarity_fuse = 2673 mode_fuse = 2665 enable_fuse = 2681
+    }
+
+    macrocell output17 : cell {
+        pin = 17 enable_row = 18 feedback_column = 10
+        polarity_fuse = 2674 mode_fuse = 2666 enable_fuse = 2682
+    }
+
+    macrocell output16 : cell {
+        pin = 16 enable_row = 27 feedback_column = 14
+        polarity_fuse = 2675 mode_fuse = 2667 enable_fuse = 2683
+    }
+
+    macrocell output15 : cell {
+        pin = 15 enable_row = 36 feedback_column = 18
+        polarity_fuse = 2676 mode_fuse = 2668 enable_fuse = 2684
+    }
+
+    macrocell output14 : cell {
+        pin = 14 enable_row = 45 feedback_column = 22
+        polarity_fuse = 2677 mode_fuse = 2669 enable_fuse = 2685
+    }
+
+    macrocell output13 : cell {
+        pin = 13 enable_row = 54 feedback_column = 26
+        polarity_fuse = 2678 mode_fuse = 2670 enable_fuse = 2686
+    }
+
+    macrocell output12 : cell {
+        pin = 12 enable_row = 63 feedback_column = 30
+        polarity_fuse = 2679 mode_fuse = 2671 enable_fuse = 2687
+    }
+}

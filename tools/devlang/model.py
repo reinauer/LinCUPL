@@ -307,6 +307,9 @@ def compile_atf750c(device):
 
 def compile_model(device):
     architecture = atom(device.fields.get('architecture'))
+    if architecture in ('pal18p8', 'pal18u8'):
+        from .pal18pu import compile_model as lower
+        return lower(device)
     if architecture == 'pal18v8':
         from .pal18v8 import compile_model as lower
         return lower(device)
