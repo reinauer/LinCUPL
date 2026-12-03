@@ -366,10 +366,46 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     return pin_level;
 }
 
+/* PLS155/157/159 specify Q=1 with preset and reset both asserted. Keep
+ * their priority separate from cells whose reset dominates preset. */
+static int pls_sequencer_controls(uint8_t *state, int reset, int preset,
+                                  int clocked, int *unstable)
+{
+    const uint8_t *header = dev_header();
+    if (g_vsima || (strcmp(g_device_name, "f155") &&
+                    strcmp(g_device_name, "f157") &&
+                    strcmp(g_device_name, "f159")) ||
+        header[0x08] != 20 || header[0x11] != 3 ||
+        rd32(header + 0x15) != 2108)
+        return -1;
+    int p = preset < 0 ? LV_LOW : g_sig_value[preset];
+    int r = reset < 0 ? LV_LOW : g_sig_value[reset];
+    /* Zero marks a control term that has not been evaluated this pass. */
+    if (!p || !r || (p == LV_LOW && r == LV_LOW)) return 0;
+    if (p == LV_HIGH) {
+        *state = LV_HIGH;
+    } else if (r == LV_HIGH) {
+        *state = p == LV_LOW ? LV_LOW : LV_UNKNOWN;
+    /* At a clock edge an ambiguous control may override the data
+     * candidate, which is not available here. Keep that case unknown. */
+    } else if (clocked || (p != LV_LOW && r != LV_LOW) ||
+               (p != LV_LOW && *state != LV_HIGH) ||
+               (r != LV_LOW && *state != LV_LOW)) {
+        *state = LV_UNKNOWN;
+    }
+    if (unstable) {
+        *unstable = (preset >= 0 ? g_sig_unstable[preset] : 0) |
+                    (reset >= 0 ? g_sig_unstable[reset] : 0);
+    }
+    return 1;
+}
+
 /* The asynchronous part shared by most registers: reset, preset, and an
  * optional further reset.  Returns 1 if one of them was active. */
 static int async_controls(uint8_t *state, int reset, int preset, int extra_reset, int *unstable)
 {
+    int handled = pls_sequencer_controls(state, reset, preset, 0, unstable);
+    if (handled >= 0) return handled;
     if (is_high(reset)) {
         *state = LV_LOW;
         if (unstable != NULL) {
@@ -399,6 +435,8 @@ static int async_controls(uint8_t *state, int reset, int preset, int extra_reset
 static int clocked_controls(uint8_t *state, int reset, int preset, int sync_preset, int sync_reset,
                             int extra_reset)
 {
+    int handled = pls_sequencer_controls(state, reset, preset, 1, NULL);
+    if (handled > 0) return 1;
     if (is_high(reset)) {
         *state = LV_LOW;
     } else if (is_high(preset)) {
