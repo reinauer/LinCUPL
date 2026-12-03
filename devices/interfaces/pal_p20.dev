@@ -1280,7 +1280,7 @@ device p20x4 : FAMILY_PAL_P20 {
         extra_symbols = 6
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -1455,7 +1455,7 @@ device p20x8 : FAMILY_PAL_P20 {
         extra_symbols = 2
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -1626,7 +1626,7 @@ device p20x10 : FAMILY_PAL_P20 {
         input_line_slots = auto
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4042,7 +4042,7 @@ device p20x10lcc : FAMILY_PAL_P20 {
         input_line_slots = auto
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4207,7 +4207,7 @@ device p20x10mlcc : FAMILY_PAL_P20 {
         input_line_slots = auto
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4379,7 +4379,7 @@ device p20x4lcc : FAMILY_PAL_P20 {
         extra_symbols = 6
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4560,7 +4560,7 @@ device p20x4mlcc : FAMILY_PAL_P20 {
         extra_symbols = 6
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4747,7 +4747,7 @@ device p20x8lcc : FAMILY_PAL_P20 {
         extra_symbols = 2
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }
@@ -4926,7 +4926,7 @@ device p20x8mlcc : FAMILY_PAL_P20 {
         extra_symbols = 2
         download = jedec
     }
-    simulation { }
+    simulation { power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     prom { data_width = 10 }
     fitter { }

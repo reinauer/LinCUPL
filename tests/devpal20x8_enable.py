@@ -27,7 +27,9 @@ def node(rows, array, extension):
 
 
 def existing_repairs(rows, name):
-    # The independently reviewed MLCC power-pin repair precedes this one.
+    # Independently reviewed power and startup repairs remain exact.
+    assert rows[3][0][49] in (0, 1)
+    rows[3][0][49] = 1
     if name.endswith('mlcc'):
         rows[3][0][2] = 15
 
@@ -70,8 +72,8 @@ def main():
             assert result.returncode == expected, (tool, args, result.stdout, result.stderr)
             return result.stdout + result.stderr
 
-        # Compare complete records; only two OE bytes and the existing
-        # MLCC header correction may differ. Neighboring X4/X10 are controls.
+        # Compare complete records; only two OE bytes and the reviewed
+        # MLCC power and register-startup corrections may differ. Neighboring X4/X10 are controls.
         for name in names:
             for source, images in ((archive, originals), (library, installed)):
                 loaded = work / 'loaded.image'
