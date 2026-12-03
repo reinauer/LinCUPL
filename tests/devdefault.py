@@ -48,6 +48,7 @@ from csim_pal20x import NAMES as PAL20X
 from csim_pal20xrp import NAMES as PAL20XRP
 from devpal16rp import NAMES as PAL16RP
 from devpal20p8 import NAMES as PAL20P8
+from devecl16p import NAMES as ECL16P
 
 
 FAMILIES = {
@@ -70,6 +71,7 @@ FAMILIES = {
     **NAMES,
     'gal16z8': {f'g16z8{mode}{suffix}' for mode in ('', 'ms', 'ma', 's') for suffix in ('', 'lcc')},
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
+    'pal_ecl_sum': set(ECL16P),
     'pal22rx8': {'p22rx8', 'p22rx8lcc'},
     **{f'gal{size}vp8': {f'g{size}vp8{mode}{pkg}' for mode in ('', 'ms', 'ma', 's')
                        for pkg in (('', 'lcc') if size == 20 else ('',))}
@@ -183,7 +185,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 285
+    assert len(models) == 289
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -451,6 +453,9 @@ def main():
                 if device in FAMILIES['pal_ecl']:
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in ECL16P:
+                    body = f'Name test; Device {device}; pin 1=a; pin 20=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FIXED_PAL | PAL19 | PAL20RP | PAL20X | PAL20XRP | PAL16RP | PAL20P8:
                     h = fixed_models[device]

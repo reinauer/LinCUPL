@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: BSD-2-Clause
+"""Lower ECL product sums with selectable polarity and physical feedback."""
+import re
+import struct
+
+from .hardware import Array, Feedback, FuseMap, Package, Selector
+from .model import atom, call, expect, integer, require, shape
+from .pal_simple import plot_program as sum_plot
+from .syntax import Block, expanded, symbol
+
+
+def compile_model(device):
+    templates = {t.name: t for t in device.all('macrocell_template')}
+    instances = device.all('macrocell')
+    d = expanded(Block(device.kind, device.name, fields=device.fields,
+                       children=[c for c in device.children
+                                 if c.kind not in ('macrocell', 'macrocell_template')]))
+    shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
+              'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'unused'))
+    expect(d, dict(architecture='pal_ecl_sum', package='DIP24', pins=24,
+                   fuses=2056, default_fuse=0))
+    mnemonic = atom(d.fields['mnemonic'])
+    require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
+    power = d.one('power')
+    shape(power, ('negative_supply', 'supply'))
+    expect(power, dict(negative_supply=12, supply=[6, 19, 24]))
+    inputs, outputs = d.fields['inputs'], d.fields['outputs']
+    require(isinstance(inputs, list) and isinstance(outputs, list) and
+            all(type(p) is int for p in inputs + outputs) and len(outputs) in (4, 8) and
+            sorted(inputs + outputs + [12, 6, 19, 24]) == list(range(1, 25)),
+            'ECL logic and power pins must cover DIP24 exactly once')
+    a = d.one('array', 'logic')
+    shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
+    expect(a, dict(rows=8 * len(outputs), columns=32,
+                   first_fuse=512 if len(outputs) == 4 else 0, address_order='row_major'))
+    crosspoint = a.one('crosspoint')
+    shape(crosspoint, ('connected', 'disconnected'))
+    expect(crosspoint, dict(connected=0, disconnected=1))
+    array = Array(a.name, a.fields['rows'], a.fields['columns'], a.fields['first_fuse'],
+                  **crosspoint.fields)
+    owners = FuseMap(d.fields['fuses'])
+    owners.claim_range(array.first_fuse, array.fuse_count, 'logic array')
+    columns = d.one('pin_columns')
+    shape(columns, children=('pin',))
+    pin_columns = {}
+    for p in columns.children:
+        shape(p, ('high', 'low'))
+        require(p.name not in pin_columns and p.name in inputs + outputs, 'invalid input pin')
+        pin_columns[p.name] = tuple(integer(p.fields[k], 0, 31, 'array column')
+                                   for k in ('high', 'low'))
+    require(set(inputs) <= set(pin_columns) and
+            sorted(v for pair in pin_columns.values() for v in pair) == list(range(32)),
+            'ECL input columns overlap or are unassigned')
+    cells, used_rows, feedback = [], set(), set()
+    for instance in instances:
+        require(instance.parent in templates and not instance.children,
+                'invalid ECL macrocell template instance')
+        template = templates[instance.parent]
+        shape(template, ('parameters',), ('product_terms', 'setting', 'output', 'feedback'))
+        parameters = [atom(v) for v in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
+        require(len(set(parameters)) == len(parameters) and set(instance.fields) == set(parameters),
+                'invalid ECL macrocell parameters')
+        env = expanded(instance).fields
+        require(all(type(v) is int for v in env.values()), 'template parameters must be integers')
+        cell = expanded(Block(template.kind, children=template.children), env)
+        products = cell.one('product_terms')
+        shape(products, ('sum',))
+        args = call(products.fields['sum'], 'rows', 3)
+        require(args[0] == symbol('logic'), 'output products must use the logic array')
+        terms = array.product(*args[1:])
+        require(terms.count == 8 and terms.first_row % 8 == 0, 'ECL sums require eight aligned rows')
+        occupied = set(range(terms.first_row, terms.first_row + terms.count))
+        require(not occupied & used_rows, 'overlapping ECL product rows')
+        used_rows.update(occupied)
+        output = cell.one('output')
+        shape(output, ('pin', 'source', 'polarity', 'enable'))
+        expect(output, dict(source='sum', polarity='polarity', enable='always'))
+        pin = integer(output.fields['pin'], 1, 24, 'output pin')
+        setting = cell.one('setting', 'polarity')
+        shape(setting, ('fuses', 'active_high', 'active_low'))
+        expect(setting, dict(active_high=0, active_low=1))
+        require(setting.fields['fuses'] == [2048 + terms.first_fuse // 256],
+                'ECL polarity fuse must follow its numbered row group')
+        selector = Selector(tuple(setting.fields['fuses']), dict(active_high=0, active_low=1))
+        owners.claim(selector.positions, f'pin {pin} polarity')
+        fb = cell.one('feedback')
+        if fb.fields.get('source') == symbol('none'):
+            shape(fb, ('source',))
+            require(pin not in pin_columns, 'output-only pin cannot supply array columns')
+            route = None
+        else:
+            shape(fb, ('source', 'high_column', 'low_column'))
+            expect(fb, dict(source=f'pin_level({pin})'))
+            pair = fb.fields['high_column'], fb.fields['low_column']
+            require(pin_columns.get(pin) == pair, 'feedback columns must match the physical pad')
+            feedback.add(pin)
+            route = Feedback(fb.fields['source'], *pair, pin)
+        cells.append(dict(pin=pin, products=terms, polarity=selector, feedback=route))
+    require(sorted(c['pin'] for c in cells) == sorted(outputs) and
+            used_rows == set(range(array.rows)), 'missing ECL output or product row')
+    require(set(pin_columns) == set(inputs) | feedback, 'array columns require explicit feedback')
+    cells.sort(key=lambda c: c['products'].first_row)
+    unused = []
+    if d.all('unused'):
+        u = d.one('unused')
+        shape(u, ('fuses', 'value'))
+        expect(u, dict(value=0))
+        require(isinstance(u.fields['fuses'], list), 'unused fuse positions must be a list')
+        unused = u.fields['fuses']
+        owners.claim(unused, 'unused compatible map positions')
+    owners.complete()
+    return dict(name=device.name, architecture='pal_ecl_sum', mnemonic=mnemonic,
+                variants={mnemonic: ()}, package=Package('DIP24', 24, tuple(range(1, 25))),
+                fuses=d.fields['fuses'], array=array, columns=pin_columns, cells=cells,
+                inputs=inputs, outputs=outputs, power=power.fields, unused=unused,
+                fuse_owners=owners.owners)
+
+
+def plot_program(model):
+    from .binary import text_field
+    result = sum_plot(model)[:-1]
+    unused = sorted(model['unused'])
+    group = 2 * len(model['cells'])
+    while unused:
+        first = unused.pop(0)
+        run = 1
+        while unused and unused[0] == first + run and run < 32:
+            unused.pop(0)
+            run += 1
+        group += 1
+        # Plot groups are independent of compiler product resources.
+        for op, a, b, c, d, text in [(3, 1, 1, 0, first, ' '), (4, 0, 0, 0, 0, 'Unused '),
+                                     (7, 0, 0, 0, 0, ' '), (5, 0, 0, 1, run, 'x-'),
+                                     (10, 1, 0, 0, 0, ' '), (8, 0, 0, 0, run, ' ')]:
+            result.append(text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
+    result.append(text_field('', 9) + struct.pack('<BBIIII', 2, 0, 0, 0, 0, 0))
+    return result
+
+
+def sections(model, options):
+    from . import binary as dl
+    require(not options, 'ECL sum variants use device inheritance')
+    result = [[] for _ in range(dl.SECTION_COUNT)]
+    cells, array, columns = model['cells'], model['array'], model['columns']
+    attr = bytearray(152)
+    for offset, code, value in [(0, 'H', 1), (2, 'B', 12), (3, 'B', 24), (8, 'B', 24),
+                                (21, 'I', model['fuses']), (29, 'H', array.rows),
+                                (37, 'H', array.rows), (39, 'H', len(cells) + 1),
+                                (41, 'H', len(columns) + 5), (43, 'B', 1)]:
+        struct.pack_into('<' + code, attr, offset, value)
+    result[3] = [bytes(attr)]
+    sources = sorted(columns, key=lambda p: columns[p][0])
+    for line, pin in enumerate(sources + [12, 6, 19, 24], 1):
+        values = dict(line=line, pin=pin)
+        if pin in columns:
+            values.update(high=columns[pin][0], low=columns[pin][1],
+                          kind=dl.FEEDBACK if pin in model['outputs'] else 0)
+        else:
+            values['kind'] = 4 if pin == 12 else dl.SUPPLY
+        result[6].append(dl.record(16, dl.PIN_FIELDS, values))
+    for number, cell in enumerate(cells, 1):
+        terms, selector = cell['products'], cell['polarity']
+        result[7].append(dl.record(39, dl.NODE_FIELDS,
+            dict(array=number, extension=dl.ARRAY, kind=dl.NEGATIVE, first=terms.first_fuse,
+                 width=array.columns, terms=terms.count)))
+        for name, kind in [('active_high', dl.NORMAL_OUTPUT), ('active_low', dl.INVERTED_OUTPUT)]:
+            result[7].append(dl.record(39, dl.NODE_FIELDS,
+                dict(array=number, pin=cell['pin'], kind=kind, select=selector.encode(name),
+                     first=selector.positions[0], width=1, has_default=1, active=1)))
+    result[8] = plot_program(model)
+    return result

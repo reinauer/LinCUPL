@@ -164,6 +164,9 @@ def sections(model, options):
     if model['architecture'] == 'pal_complementary':
         from .pal_complementary import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'pal_ecl_sum':
+        from .pal_ecl_sum import sections as lower
+        return lower(model, options)
     if model['architecture'] in ('pal_simple', 'pal_polarity'):
         from .pal_simple import sections as lower
         return lower(model, options)

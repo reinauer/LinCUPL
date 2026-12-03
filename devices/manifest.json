@@ -71,6 +71,10 @@
       "devices": ["p20p8", "p20p8lcc"]
     },
     {
+      "file": "families/pal_ecl_sum.dev",
+      "devices": ["p1016p4", "p1016p8", "p16p4c", "p16p8c"]
+    },
+    {
       "file": "families/pal20rp.dev",
       "devices": ["p20rp10a", "p20rp10alcc", "p20rp4", "p20rp4a", "p20rp4alcc", "p20rp4lcc", "p20rp6", "p20rp6a", "p20rp6alcc", "p20rp6lcc", "p20rp8", "p20rp8a", "p20rp8alcc", "p20rp8lcc"]
     },
