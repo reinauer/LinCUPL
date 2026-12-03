@@ -1,7 +1,6 @@
 {
   "file": "pal_p20.dev",
   "devices": [
-    "p20c1",
     "p20p2",
     "p20p8",
     "p20x4",
@@ -11,8 +10,6 @@
     "p20xrp6",
     "p20xrp8",
     "p20xrp10",
-    "p20c1lcc",
-    "p20c1mlcc",
     "p20p2lcc",
     "p20p8lcc",
     "p20x10lcc",

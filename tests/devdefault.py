@@ -40,6 +40,7 @@ from devpal20rp import NAMES as PAL20RP
 
 
 FAMILIES = {
+    'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -148,7 +149,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 236
+    assert len(models) == 240
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -387,6 +388,12 @@ def main():
                     output_pin = dict(p10=19, p12=18, p14=17, p16=16)[device[:3]]
                     body = f'Name test; Device {device}; pin 2=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in FAMILIES['pal_complementary']:
+                    from csim_pal_complementary import geometry
+                    columns, positive, negative, _ = geometry(device)
+                    body = (f'Name test; Device {device}; pin {columns[0]}=a; '
+                            f'pin {positive}=q; pin {negative}=!n; q=a; n=a;')
+                    vectors = 'ORDER:a,q,n;\nVECTORS:\n0LL\n1HH\n0LL\n'
                 if device in FAMILIES['pal_ecl']:
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'

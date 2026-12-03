@@ -1,7 +1,6 @@
 {
   "file": "pal_p16.dev",
   "devices": [
-    "p16c1",
     "p16n8",
     "p16p2v",
     "p16p4c",

@@ -16,6 +16,7 @@ from devlang import binary, catalog
 from csim_pal20l2_package import check_pal20l2_records
 from csim_ra10_startup import check_ra10_startup
 from devpal_fixed import NAMES as FIXED_PAL, audit as audit_fixed_pal
+from devpal_complementary import audit as audit_complementary_pal
 
 MLCC_GROUND = (
     'p14l8mlcc', 'p16l6mlcc', 'p18l4mlcc', 'p20c1mlcc', 'p20l2mlcc',
@@ -100,6 +101,10 @@ def main():
             if name in FIXED_PAL:
                 original = next(e['image'] for e in entries if e['name'] == name)
                 audit_fixed_pal(loaded[1], original, name)
+            elif name == 'p20c1mlcc':
+                original = next(e['image'] for e in entries if e['name'] == name)
+                check_mlcc_ground_records(loaded[0], original, name)
+                audit_complementary_pal(loaded[1], original, name)
             elif name in models:
                 original = next(e['image'] for e in entries if e['name'] == name)
                 check_mlcc_ground_records(loaded[0], original, name)
