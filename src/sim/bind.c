@@ -1025,6 +1025,35 @@ static void init_combinational(int sym)
     s[4] = find_related(sym, ROLE_20);
 }
 
+/* PROMs can have several chip-enable inputs in the same connection group.
+ * An undeclared input retains the existing always-enabled convention. */
+static void bind_prom_enables(int sym)
+{
+    cell_t *cell = &g_cells[sym];
+    cell->prom_enable_count = 0;
+    cell->prom_enables = NULL;
+    if (g_vsima || dev_header()[17] != 4 || g_syms[sym].node_rec < 0 ||
+        cell->node_type != 0 || !search_from_symbol(sym, 0)) {
+        return;
+    }
+    int count = dev_section_count(DEV_SEC_CONNECTIONS);
+    if (count == 0) return;
+    cell->prom_enables = alloc_tracked((size_t)count * sizeof(int), "PROM enables");
+    while (next_own_connection() >= 0) {
+        g_search.cur = -1;
+        while (next_role_connection(ROLE_OE_PIN) >= 0) {
+            if (conn_rec(g_search.cur)[10] != 1) continue;
+            int source = symbol_of_pin_connection(sym);
+            if (source < 0) continue;
+            int duplicate = 0;
+            for (int i = 0; i < cell->prom_enable_count; i++) {
+                if (cell->prom_enables[i] == source) duplicate = 1;
+            }
+            if (!duplicate) cell->prom_enables[cell->prom_enable_count++] = source;
+        }
+    }
+}
+
 /* A reset / preset given by a product term node of type `node_type`.  The
  * lookup is always made with the default role ROLE_AR (reset), so a preset
  * given this way is never bound.  This is deliberate; the simulation results
@@ -1958,6 +1987,7 @@ void bind_cells(void)
                              buffer_fuses == 2714;
     for (int i = 0; i < g_nsyms; i++) {
         g_cells[i].buffer_control = has_buffer_control ? find_node_of_type(i, 0x2d) : -1;
+        bind_prom_enables(i);
     }
     init_all_cells(0);
     init_all_cells(1);

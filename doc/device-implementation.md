@@ -66,6 +66,15 @@ Other special 22V10 modes still use their catalog records.
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
 
+## PROM output enables
+
+ABS simulation combines every declared PROM chip-enable input in its
+connection group. All must be high at the physical pin for the output to
+drive; a low enable dominates an unknown one. Undeclared enables retain
+the compiler interface's always-enabled convention. This changes no memory
+words or device records. `csim_prom_enables` covers the 13 targets with enable
+connections, input phases, omitted pins, unknown levels and reordered links.
+
 ## PLS161 and PLS173 shared arrays
 
 `pla24.dev` describes PLS161's 48 shared products, twelve dedicated inputs,

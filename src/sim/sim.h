@@ -470,6 +470,8 @@ typedef struct cell {
     int bypass_control;    /* PAL32VX10 output bypass product, or -1 */
     int buffer_control;    /* output-buffer selector symbol, -1 for totem pole */
     int register_alias;    /* next ABS alias receiving raw Q, or 0 for none */
+    int *prom_enables;      /* declared PROM enable symbols, all must be high */
+    int prom_enable_count;
     cell_state_t *node_state;
     cell_state_t *pin_state;
     uint8_t kind;           /* 0 none, 1 pin, 2 node, 3 pin with fed-back node */
