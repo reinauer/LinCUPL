@@ -1052,7 +1052,7 @@ void simulate_vector(void)
  * ------------------------------------------------------------------------- */
 
 /* First fuse number and fuses per row of output `term`. */
-static long term_first_fuse(int term, long *step)
+static int64_t term_first_fuse(int term, long *step)
 {
     int count = dev_section_count(DEV_SEC_NODES);
     for (int i = 0; i < count; i++) {
@@ -1063,7 +1063,7 @@ static long term_first_fuse(int term, long *step)
              * decoders already store the complete physical stride. */
             if (!(g_options & OPT_FUSEMAP) && dev_header()[0x11] == 3)
                 *step += node[0x1c];
-            return (long)(int32_t)rd32(node + 10);
+            return (int32_t)rd32(node + 10);
         }
     }
     *step = 0;
@@ -1077,12 +1077,13 @@ int stuck_fault_row(unsigned long id)
         const term_entry_t *t = &g_terms[i];
         if (t->frame != NULL && t->nrows != 0) {
             long step = 0;
-            long fuse = term_first_fuse(i, &step);
+            int64_t fuse = term_first_fuse(i, &step);
+            if (fuse < 0 || step <= 0) continue;
             for (int r = 0; r < t->nrows; r++) {
                 /* JEDEC frames can append a false row for an empty
                  * steered sum. It has no physical fault address. */
                 if ((g_options & OPT_FUSEMAP) && t->frame->wa && r >= t->frame->wa) break;
-                if (fuse == (long)(int32_t)id) {
+                if ((uint64_t)fuse == id) {
                     return t->first_row + r;
                 }
                 fuse += step;

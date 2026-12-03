@@ -707,6 +707,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pla_faults.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_pla_faults PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_fault_ids
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_fault_ids.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_fault_ids PROPERTIES TIMEOUT 120)
     add_test(NAME devpla
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpla.py"
             "$<TARGET_FILE_DIR:csim>")
