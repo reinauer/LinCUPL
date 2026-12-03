@@ -749,52 +749,6 @@ family BASE_P1016LD8 : FAMILY_PAL_P1016 {
 device p1016ld8 : BASE_P1016LD8 {
 }
 
-device p1016rd8 : BASE_P1016LD8 {
-    simulation { output_polarity_mode = 1 }
-    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
-    resources {
-        signals = [reserved, signal1, register_feedback1, input1, input2, input3, input4,
-            register_feedback2, register_feedback3, register_feedback4, register_feedback5,
-            register_feedback6, register_feedback7, input5, input6, input7, input8, register_feedback8,
-            clock1, clock2, output_enable1, negative_supply1, supply1, supply2, supply3]
-        products = [reserved, d1, d2, d3, d4, d5, d6, d7, d8, unused9, unused10, unused11, unused12,
-            unused13, unused14, unused15, unused16, unused17, unused18, unused19, unused20]
-        groups = [reserved, link1, link2, link3]
-    }
-    extension extension1 { name = "d" function = d }
-    instances cell1 : cell_terms_d_d_none_1 {
-        arg_resource = [d1, d2, d3, d4, d5, d6, d7, d8]
-        arg_pin = [21, 4, 20, 5, 18, 7, 17, 8]
-        arg_first_fuse = [0, 256, 512, 768, 1024, 1280, 1536, 1792]
-        arg_select_value = [0, 0, 0, 0, 0, 0, 0, 0]
-        arg_first_row_fuse = [2048, 2049, 2050, 2051, 2052, 2053, 2054, 2055]
-        arg_select_value3 = [1, 1, 1, 1, 1, 1, 1, 1]
-    }
-    instances link2 : link_6 {
-        arg_source = [product(d2), product(d4), product(d6), product(d8)]
-        arg_pin = [4, 5, 7, 8]
-        arg_group = [reserved, reserved, reserved, reserved]
-    }
-    instances link7 : link_6 {
-        arg_source = [product(d1), product(d3), product(d5), product(d7)]
-        arg_pin = [21, 20, 18, 17]
-        arg_group = [link1, link1, link1, link1]
-    }
-    instances link12 : link_6 {
-        arg_source = [product(d1), product(d2), product(d3), product(d4), product(d5), product(d6),
-            product(d7), product(d8)]
-        arg_pin = [21, 4, 20, 5, 18, 7, 17, 8]
-        arg_group = [link2, link2, link2, link2, link2, link2, link2, link2]
-    }
-    instance link20 : link_4 { arg_source = product(d1) }
-    instances link21 : link_6 {
-        arg_source = [product(d1), product(d2), product(d3), product(d4), product(d5), product(d6),
-            product(d7), product(d8)]
-        arg_pin = [21, 4, 20, 5, 18, 7, 17, 8]
-        arg_group = [link3, link3, link3, link3, link3, link3, link3, link3]
-    }
-}
-
 device p1016lm4 : FAMILY_PAL_P1016 {
     package { pins = 24 }
     power { ground = 12 supply = 24 }

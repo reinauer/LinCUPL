@@ -63,6 +63,10 @@
       "devices": ["f161", "f173", "f173lcc"]
     },
     {
+      "file": "families/pal_ecl_register.dev",
+      "devices": ["p1016rd8"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

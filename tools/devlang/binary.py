@@ -176,6 +176,9 @@ def sections(model, options):
     if model['architecture'] in ('pls100', 'pls153', 'pls161', 'pls173'):
         from .pla import sections as lower
         return lower(model, options)
+    if model['architecture'] == 'pal_ecl_register':
+        from .pal_ecl_register import sections as lower
+        return lower(model, options)
     if model['architecture'] in ('pal_simple', 'pal_polarity'):
         from .pal_simple import sections as lower
         return lower(model, options)
