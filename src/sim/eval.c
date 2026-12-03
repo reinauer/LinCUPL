@@ -523,14 +523,15 @@ int eval_d(int sym, int pass)
     int unstable = 0;
     int edge = clock_edge(s[10], s[12]);
     unsigned fuses = rd32(dev_header() + 0x15);
-    int ra10 = !g_vsima && (fuses == 3210 || fuses == 3274);
+    int bypass_mux = !g_vsima && (fuses == 3210 || fuses == 3274 ||
+        (fuses == 2056 && strcmp(g_device_name, "p16ra8") == 0));
     int bypass = is_high(s[6]) && is_high(s[7]);
     check_node_type(sym, 0x15, 0x15, 0x15, 0x407, VTEXT("dt", "d-type output evaluation"));
     if ((!edge && pass != 0) || (edge && pass > 1)) {
         if (bypass) {
-            /* RA10 selects D through a bypass mux. Simultaneous reset
+            /* RA8 and RA10 select D through a bypass mux. Simultaneous reset
              * and preset do not specify a stored Q on release. */
-            *state = ra10 ? LV_UNKNOWN : (uint8_t)register_input(sym, s[0]);
+            *state = bypass_mux ? LV_UNKNOWN : (uint8_t)register_input(sym, s[0]);
             unstable = (int8_t)g_sig_unstable[s[0]];
         } else if (!edge) {
             if (!async_controls(state, s[6], s[7], g_vsima ? -1 : s[13], &unstable)) {
@@ -546,7 +547,7 @@ int eval_d(int sym, int pass)
             *state = (uint8_t)enabled_register_value(sym, *state, register_input(sym, s[0]));
         }
     }
-    int output = ra10 && bypass ? register_input(sym, s[0]) : (int8_t)*state;
+    int output = bypass_mux && bypass ? register_input(sym, s[0]) : (int8_t)*state;
     g_sig_out[sym] = (uint8_t)drive_output(sym, 1, output, s[2], s[3], s[4]);
     return unstable;
 }
@@ -866,8 +867,9 @@ int eval_io(int sym, int pass)
     if (node != -1 && g_cells[node].node_type != 0) {
         value = (int8_t)(g_vsima ? g_sig_out[s[0]] : g_reg_state[s[0]]);
         if (!g_vsima && g_cells[node].node_type == 0x15 &&
-            (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274)) {
-            /* Both asynchronous controls select the RA10 bypass mux.
+            (rd32(dev_header() + 0x15) == 3210 || rd32(dev_header() + 0x15) == 3274 ||
+             (rd32(dev_header() + 0x15) == 2056 && strcmp(g_device_name, "p16ra8") == 0))) {
+            /* Both asynchronous controls select the RA8/RA10 bypass mux.
              * Its output remains defined even when retained Q is not. */
             value = (int8_t)g_node_level[node];
         }
