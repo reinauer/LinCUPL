@@ -70,7 +70,7 @@ FAMILIES = {
     'pal22xp10': {'p22xp10', 'p22xp10lcc'},
     'pal_ecl_expanded': {'p1016pe8'},
     'pla24': {'f161', 'f173', 'f173lcc'},
-    'pal_ecl_register': {'p1016rd8'},
+    'pal_ecl_register': {'p1016rd8', 'p1016rd4', 'p1016ld8', 'p1016rd8lcc', 'p1016rd4lcc', 'p1016ld8lcc', 'p1016ld4lcc'},
     'pal_ecl_multiple_clock': {'p1016rm4'},
     'pls_gates': {'f103', 'f162', 'f163'},
     'pal18v8': {'p18v8'},
@@ -204,7 +204,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 324
+    assert len(models) == 330
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -454,10 +454,18 @@ def main():
                 if device == 'p1016pe8':
                     body = 'Name test;Device p1016pe8;pin 1=a;pin 25=q;q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
-                if device == 'p1016rd8':
-                    body = ('Name test;Device p1016rd8;pin 1=reset;pin 16=clk;'
-                            'pin 13=disable;pin 2=a;pin 21=q;q.d=a;')
-                    vectors = 'ORDER:reset,clk,disable,a,q;\nVECTORS:\n1000L\n0C01H\n0011L\n0001H\n1001L\n'
+                if device in FAMILIES['pal_ecl_register']:
+                    mapping = ([0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
+                                16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+                               if device.endswith('lcc') else list(range(25)))
+                    extension = 'l' if 'ld' in device else 'd'
+                    body = (f'Name test;Device {device};pin {mapping[1]}=reset;'
+                            f'pin {mapping[16]}=clk;pin {mapping[13]}=disable;'
+                            f'pin {mapping[2]}=a;pin {mapping[20]}=q;q.{extension}=a;')
+                    vectors = ('ORDER:reset,clk,disable,a,q;\nVECTORS:\n' +
+                               ('1000L\n0001H\n0100H\n0110L\n0100H\n1001L\n'
+                                if extension == 'l' else
+                                '1000L\n0C01H\n0011L\n0001H\n1001L\n'))
                 if device == 'p1016rm4':
                     body = ('Name test;Device p1016rm4;pin 1=reset;pin 9=lc;'
                             'pin 16=rc;pin 13=cc;pin 2=a;pin 5=q;q.d=a;')

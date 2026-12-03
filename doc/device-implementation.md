@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 324 explicit hardware replacements |
-| `devices/families/*.dev` | 324 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 330 explicit hardware replacements |
+| `devices/families/*.dev` | 330 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 324 entries in place. The other 336 interfaces retain their
+models replace 330 entries in place. The other 330 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,7 +23,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 324 modeled interfaces cover four complementary-output PALs,
+The 330 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -55,7 +55,7 @@ Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 
 PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 
-The DIP24 PAL1016RD8 and PAL1016RM4 add two ECL register models.
+PAL1016RD8/RM4/RD4/LD8/LD4 add eight ECL storage package models.
 
 PLS103, PLS162 and PLS163 add three single-product gate models.
 
@@ -280,7 +280,7 @@ Pin 1 asynchronously clears Q, and pin 13 forces physical outputs low
 without changing Q or the array feedback. Startup remains unknown.
 The geometry and controls follow the PAL1016RD8 diagram on pages 2-262
 and 2-266 of the [National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf).
-This profile does not qualify the LCC, latch or mixed-output variants.
+The related package and latch profiles are described below.
 
 The compiler revision becomes 1 and initial product workspace becomes 64
 instead of 70. Workspace still grows dynamically; each sum retains eight
@@ -299,6 +299,50 @@ distinct register-feedback pairs. Sequential comparison includes reset
 among the inputs and proves row permutations from explicit register seeds,
 including all 256 symbolic starting assignments. Unspecified startup alone
 remains inconclusive; no physical initialization state is assumed.
+
+## ECL mixed-output and latch packages
+
+The shared `pal_ecl_register.dev` family also supplies DIP24 PAL1016RD4
+and PAL1016LD8, and LCC28 PAL1016RD4/RD8/LD4/LD8. Their 64-by-32 arrays,
+selector positions and logical column assignments reuse the RD8 geometry.
+RD4 and LD4 store only the four central outputs; the other four sums drive
+combinational pads with physical-pad feedback. LD8 and LD4 latches follow D
+while their bank's enable is low and retain Q while it is high. RD outputs
+capture on rising clock edges. Reset clears physical Q; the output mask
+forces stored outputs low without changing Q or its feedback. Neither
+control changes the combinational pads. Startup is unknown.
+
+The package map converts the 24 reference pins to 28 physical pins and
+explicitly marks pins 1, 8, 15 and 22 unconnected. The LCC reset is pin 2,
+bank controls are pins 11 and 19, and the output mask is pin 16. Geometry,
+controls and pin maps follow pages 465, 469-470 and the numbered diagrams
+on pages 473, 475, 477 and 479 of the [National 1986 Programmable Logic
+Design Guide](https://bitsavers.trailing-edge.com/components/national/_dataBooks/1986_National_Programmable_Logic_Design_Guide.pdf).
+The model does not infer the remaining LM4 or ET6 interfaces.
+
+Generated records include the separately reviewed reset, selector and
+pre-storage polarity corrections described below. Additional differences
+are revision 1 for DIP profiles, zero inactive PROM width, 64 initial
+product slots instead of 70, omission of an empty argument record, and
+complete plots with physical package labels. LD4 LCC uses the same gate-pin
+kind and clock-link role as LD8; both bind the dedicated transparent-low
+latch enables. Its two original kind-20 pins become kind 5 and the two
+role-29 links become role 15. All other bytes match their archival records,
+including compatibility metadata attached by resource identity. Archives
+remain unchanged, and the existing RD8 and RM4 generated images are
+byte-identical to their prior versions.
+
+`devecl_packages` audits every deliberate record change, shuffled metadata
+donors, native-reader idempotence, package maps, malformed models, all-output
+capacity boundaries, complete fuse plots and independently predicted
+compiled maps across default, standalone and archival libraries. The ABS
+and JEDEC paths exercise both storage kinds and combinational feedback.
+`csim_ecl_packages` checks every row, dedicated input, literal phase and
+selector with independent raw maps. It also checks feedback across banks,
+reset and masking, exact package admission, negative vectors and sequential
+comparison from explicit symbolic states in both banks. Latches are listed
+as `L<pin>` state elements; registers use `R<pin>`. These are software
+checks, not physical-device measurements.
 
 ## PAL1016RM4 combined-clock registers
 
@@ -435,7 +479,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 114 PAL, IFL and special logic
+Native interface families cover the remaining 107 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -1052,9 +1096,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 324 replacements against
+native merger. `devdefault` independently checks all 330 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 336 fallback images byte for byte. It checks that a family-source
+and all 330 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

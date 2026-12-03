@@ -78,6 +78,7 @@ enum {
     NT_CLOCK = 0x0f,
     NT_ASYNC_REGISTER = 0x15,   /* RA8/RA10: AR + AP bypass the register */
     NT_TOGGLE = 0x1b,
+    NT_LATCH = 0x1c,
     NT_CLOCK_ENABLE = 0x1f,
     NT_CLOCK_SELECT = 0x2a,
     NT_ENABLE_SELECT = 0x2b,
@@ -239,6 +240,7 @@ static struct {
     int pal32;                  /* XOR data, output bypass and dual feedback */
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
+    int ecl_latch;             /* named low-enable ECL storage profiles */
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
     int pal18n8;               /* NAND cells with pad or raw-product feedback */
@@ -680,7 +682,8 @@ static int registered_node(int node)
 {
     return node >= 0 && (dev_node(node)[NODE_TYPE] == NT_REGISTER ||
                          dev_node(node)[NODE_TYPE] == NT_TOGGLE ||
-                         dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER);
+                         dev_node(node)[NODE_TYPE] == NT_ASYNC_REGISTER ||
+                         (g_jed.ecl_latch && dev_node(node)[NODE_TYPE] == NT_LATCH));
 }
 
 /* U8's third configuration bank selects the active-low global OE pin
@@ -1090,6 +1093,17 @@ static uint32_t pal_rp_fuses(const char *device)
 /* These parts share their array size with other, unsupported PALs. The
  * device name determines register allocation, polarity and pin routing;
  * the fuse count alone cannot distinguish them. */
+static int ecl_storage_package(const char *device)
+{
+    if (strcasecmp(device, "p1016rd8") == 0 || strcasecmp(device, "p1016rm4") == 0 ||
+        strcasecmp(device, "p1016rd4") == 0 || strcasecmp(device, "p1016ld8") == 0)
+        return 24;
+    if (strcasecmp(device, "p1016rd8lcc") == 0 || strcasecmp(device, "p1016rd4lcc") == 0 ||
+        strcasecmp(device, "p1016ld8lcc") == 0 || strcasecmp(device, "p1016ld4lcc") == 0)
+        return 28;
+    return 0;
+}
+
 static uint32_t fixed_pal_fuses(const char *device)
 {
     if (strcasecmp(device, "p1016p4") == 0 || strcasecmp(device, "p1016p8") == 0 ||
@@ -1109,7 +1123,7 @@ static uint32_t fixed_pal_fuses(const char *device)
             return wide[i].fuses;
     }
     if (strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0 ||
-        strcasecmp(device, "p1016rd8") == 0 || strcasecmp(device, "p1016rm4") == 0)
+        ecl_storage_package(device))
         return 2056;
     if (strcasecmp(device, "p6l16") == 0)
         return 192;
@@ -1218,9 +1232,11 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal22xp10 = fuses == 3970 &&
                       (strcasecmp(device, "p22xp10") == 0 ||
                        strcasecmp(device, "p22xp10lcc") == 0);
-    if ((strcasecmp(device, "p1016rd8") == 0 || strcasecmp(device, "p1016rm4") == 0) &&
-        hdr[HDR_PINS] != 24)
+    if (ecl_storage_package(device) && hdr[HDR_PINS] != ecl_storage_package(device))
         g_jed.fixed_pal = 0;
+    g_jed.ecl_latch = g_jed.fixed_pal &&
+        (strcasecmp(device, "p1016ld8") == 0 || strcasecmp(device, "p1016ld8lcc") == 0 ||
+         strcasecmp(device, "p1016ld4lcc") == 0);
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
     g_jed.pal20xrp = g_jed.fixed_pal && strncasecmp(device, "p20xrp", 6) == 0;
@@ -1288,6 +1304,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     for (int i = 0; ok && !g_jed.pls155 && fuses != 163164 && i < node_count(); i++) {
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
+            break;
+        case NT_LATCH:
+            ok = g_jed.ecl_latch;
             break;
         case NT_ASYNC_REGISTER:
             ok = g_jed.ra10;
@@ -1838,6 +1857,7 @@ static void configure_macrocells(void)
         jpin_t *pin;
         if ((n[NODE_TYPE] != NT_COMBINATORIAL && n[NODE_TYPE] != NT_REGISTER &&
              !(g_jed.hd && n[NODE_TYPE] == NT_TOGGLE) &&
+             !(g_jed.ecl_latch && n[NODE_TYPE] == NT_LATCH) &&
              !(g_jed.ra10 && n[NODE_TYPE] == NT_ASYNC_REGISTER)) || number < 1 ||
             number > g_jed.npins || (n[NODE_ROW_WIDTH] == 0 && n[NODE_CFG_BITS] == 0 &&
                                     !simple_pal_fuses(g_jed.nfuses) && !g_jed.fixed_pal)) {
@@ -2580,7 +2600,8 @@ static void build_symbols(void)
             pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low,
                                            pin->reg_rec >= 0 ? pin->reg_rec : pin->in_rec, pin->node);
             pin->out_sym = (int16_t)add_symbol(pin->name,
-                dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" : "d",
+                dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" :
+                dev_node(pin->node)[NODE_TYPE] == NT_LATCH ? "l" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
             if ((g_jed.pls155 || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
@@ -4169,11 +4190,13 @@ void jedec_truth_pins(sim_truth_t *table)
                 continue;
             }
             table->role[p] = SIM_PIN_INPUT;
-            /* These master resets are dedicated, with no AND-plane column. */
+            /* Dedicated ECL resets and storage gates have no array column. */
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
                 p == g_jed.global_enable || kind == PIN_KIND_POWER_DOWN ||
-                (p == 1 && (strcasecmp(g_device_name, "p1016rd8") == 0 ||
-                            strcasecmp(g_device_name, "p1016rm4") == 0)) ||
+                (ecl_storage_package(g_device_name) &&
+                 (p == (g_jed.npins == 28 ? 2 : 1) ||
+                  p == (g_jed.npins == 28 ? 11 : 9) ||
+                  p == (g_jed.npins == 28 ? 19 : 16))) ||
                 (g_jed.input_storage && p == input_control)) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }

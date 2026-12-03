@@ -80,7 +80,7 @@
     },
     {
       "file": "families/pal_ecl_register.dev",
-      "devices": ["p1016rd8"]
+      "devices": ["p1016rd8", "p1016rd4", "p1016ld8", "p1016rd8lcc", "p1016rd4lcc", "p1016ld8lcc", "p1016ld4lcc"]
     },
     {
       "file": "families/pls_gates.dev",
