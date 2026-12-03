@@ -114,8 +114,9 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, PAL18V8, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 and ATF1502/1504/1508 maps, including
-files read back from a part or written by another compiler.
+PALCE16V8HD, PAL18V8, PAL22VP10, PAL26V12, GAL22V10, GAL26CV12, ATF750,
+ATF2500 and ATF1502/1504/1508 maps, including files read back from a part
+or written by another compiler.
 
 ```sh
 csim -lf u12              # reads u12.jed and u12.si, writes u12.so and u12.wo
@@ -263,6 +264,13 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   fuses and require a device name. U8 adds registered/combinational modes,
   Q-bar register feedback, global/local enable selection, asynchronous
   reset and synchronous preset. Sequential proofs support raw-Q preloads.
+
+- PAL22VP10 (`p22vp10`, `p22vp10lcc`) maps have 5838 fuses. Select the
+  device by name because other devices share that fuse count. Each cell
+  supports registered or combinational output, either polarity, and
+  registered Q-bar or physical-pad feedback. Combinational feedback always
+  uses the pad. Both packages have hardware-family descriptions, complete
+  fuse plots and matching standalone/default compiler libraries.
 - PAL18V8 (`p18v8`) maps use the catalog's 2752-fuse layout. The decoder
   includes programmable output polarity, register or pad feedback,
   asynchronous reset and synchronous preset. Registers and feedback

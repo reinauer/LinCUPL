@@ -803,3 +803,19 @@ The compiler creates resource IDs, pin records, output-enable records,
 internal-feedback aliases and a complete fuse plot from those declarations.
 The compiler's `.int` alias uses the output's logical sense; its literal
 columns account for the raw-product path being before the output inverter.
+
+## PAL22VP10 registered-feedback selection
+
+The `pal22vp10` architecture combines a shared 132 by 44 array with ten
+configurable cells and an optional package pin map. Each cell declares its
+sum, enable product, register, two-bit output mode and one-bit
+`feedback_select` setting. `internal = 0` and `pin = 1` select registered
+Q-bar or pad feedback. The outer feedback mux follows output mode:
+registered choices use `feedback_select`, while both combinational choices
+use `pin_level(pin)`. Output polarity is modeled separately from feedback.
+
+The compiler derives all resource IDs, connection groups and capacities
+from these objects. All 5838 fuses belong to the array or explicit selectors;
+there is no signature region in this profile. Pin 1 provides the shared
+rising-edge clock and remains a logic-array input. A PLCC28 package reuses
+the DIP24 reference geometry through its physical pin map.

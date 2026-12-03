@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 269 explicit hardware replacements |
-| `devices/families/*.dev` | 269 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 271 explicit hardware replacements |
+| `devices/families/*.dev` | 271 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 269 entries in place. The other 391 interfaces retain their
+models replace 271 entries in place. The other 389 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 269 modeled interfaces cover four complementary-output PALs,
+The 271 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four small and eight larger programmable-polarity PAL interfaces,
@@ -47,6 +47,8 @@ add two PLCC28 configurable-register models. PAL18V8 adds a DIP20 model.
 PAL18P8 and PAL18U8 add two DIP20 models.
 
 PAL18N8 adds a DIP20 NAND decoder.
+
+PAL22VP10 adds a shared configurable-cell model for DIP24 and PLCC28.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -190,7 +192,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 154 PAL, IFL and special logic
+Native interface families cover the remaining 152 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -795,9 +797,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 269 replacements against
+native merger. `devdefault` independently checks all 271 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 391 fallback images byte for byte. It checks that a family-source
+and all 389 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1631,3 +1633,35 @@ XOR cancellation, held and disabled clocks, pad/register feedback,
 physical fault addresses and sequential equivalence from reset and
 arbitrary corresponding preloads. Simulation does not establish
 voltage-level programming or physical timing.
+
+## PAL22VP10 hardware models
+
+`devices/families/pal22vp10.dev` supplies `p22vp10` and `p22vp10lcc` from
+one family and a package pin map. Its 132 by 44 array contains ten variable
+8/10/12/14/16-term sums, ten output-enable products and shared reset/preset
+products. Each cell has an output polarity/mode setting and an independent
+registered-feedback setting. Registered feedback selects Q-bar or the pad;
+combinational feedback always observes the pad, regardless of the feedback
+selector. The model retains both branches explicitly. The array and cell
+semantics follow the TIBPAL22VP10 diagrams on pages 2-328 through 2-330 of
+the [TI Programmable Logic Data Book (1990)](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1990_TI_Programmable_Logic_Data_Book.pdf).
+The catalog supplies the ten trailing feedback-selector addresses.
+
+The generated images increase initial term capacity from 120 to the 132
+physical rows, clear the inactive PROM width and omit the empty fitter
+argument. They emit the reviewed DFB selector correction directly: S2 clear
+selects Q-bar for registered cells; S2 set selects the pad. Archive sources
+remain unchanged. All remaining record bytes are retained after attaching
+original metadata, except for a complete generated plot that visits every
+array and selector fuse exactly once. Original plot programs are checked by
+frozen hashes before replacement.
+
+`devpal22vp10` checks exact record deltas, every fuse owner, normalized output
+and feedback sources, metadata sentinels/reordering, malformed models, native
+reader idempotence, independent full maps and all 40 package/cell/mode
+capacity boundaries. Default, standalone and archival libraries produce
+matching maps and pass ABS and JEDEC simulation. The separate feedback
+regressions cover all raw modes, disabled physical pads, reset/preset,
+S2 equivalence, register aliases and incompatible feedback requests.
+These checks establish software behavior, without asserting physical
+programming results.
