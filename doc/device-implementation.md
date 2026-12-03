@@ -363,6 +363,23 @@ profiles remain unchanged. `devecl_output_selectors` checks complete maps
 for every dedicated input, output and polarity, shuffled records and
 malformed profiles. Archival source files retain the original operands.
 
+## ECL storage simulation data path
+
+For `p1016ld8`, `p1016ld8lcc`, `p1016ld4lcc`, `p1016rd4`,
+`p1016rd4lcc` and `p1016rd8lcc`, the native reader changes
+simulation output-polarity mode from 0 to 1 when the original package,
+fuse geometry and storage counts match. The polarity selector precedes
+the register or latch D input. Master reset therefore clears physical Q regardless
+of the output declaration's polarity; declaring an active-low signal
+changes its logical interpretation, not the physical reset level.
+This follows the numbered circuits on pages 473, 475, 477 and 479 of the [National
+1986 Programmable Logic Design Guide](https://bitsavers.trailing-edge.com/components/national/_dataBooks/1986_National_Programmable_Logic_Design_Guide.pdf).
+
+Only the simulation-mode byte changes; selector encodings and source
+archives are retained by this correction. Native tests cover all thirty-six
+registers and latches in both declaration polarities and libraries, plus idempotence,
+exact one-byte changes and malformed-profile guards.
+
 ## Shared and steered PAL hardware
 
 `pal_shared.dev` supplies PAL16/20 SP8/RSP4/RSP6/RSP8 and PAL20

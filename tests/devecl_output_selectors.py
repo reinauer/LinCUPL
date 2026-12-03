@@ -68,6 +68,8 @@ def main():
                 for link in result[10]:
                     if u16(link, 2) == 2 and u16(link, 5) == 26:
                         struct.pack_into('<H', link, 5, 47)
+            if profile and h[47] == 0:
+                h[47] = 1
             return result
 
         for name in NAMES:
