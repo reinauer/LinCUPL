@@ -847,6 +847,17 @@ static void correct_pal20ra10_startup(uint8_t *image, size_t size)
         h[0x31] = 1;
 }
 
+/* PAL16RA8 resets raw Q before the fixed output inverter. */
+static void correct_pal16ra8_startup(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count == 1 && h[8] == 20 && h[17] == 0 &&
+        rd32(h + 21) == 2056 && rd16(h + 25) == 8 && h[27] == 8 &&
+        rd16(h + 29) == 64 && h[46] == 3 && h[47] == 2 && h[49] == 0)
+        h[49] = 1;
+}
+
 /* PAL20RP LCC feedback pairs must follow the output package pins. */
 static void correct_pal20rp_lcc_feedback(uint8_t *image, size_t size, int registers)
 {
@@ -1138,6 +1149,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "p20ra10") == 0 || strcasecmp(name, "p20ra10lcc") == 0 ||
         strcasecmp(name, "p20ra10slcc") == 0 || strcasecmp(name, "p20ra10mlcc") == 0)
         correct_pal20ra10_startup(image, got);
+    if (strcasecmp(name, "p16ra8") == 0)
+        correct_pal16ra8_startup(image, got);
     if (strcasecmp(name, "p18v8") == 0)
         correct_pal18_feedback(image, got);
     if (strcasecmp(name, "g16z8s") == 0 || strcasecmp(name, "g16z8slcc") == 0)

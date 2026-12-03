@@ -29,6 +29,7 @@ from csim_pal20g10_connections import check_g10_clock_records, G10_PACKAGES
 from csim_pal19_connections import check_pal19_records, PAL19_LCC
 from csim_pal20x_startup import check_pal20x_startup, PAL20X as PAL20X_STARTUP
 from csim_ra10_startup import check_ra10_startup, PAL_RA10
+from csim_ra8_startup import check_ra8_startup, PAL_RA8
 from csim_pal20rp_feedback import check_pal20rp_feedback_records, PAL20RP_FEEDBACK
 from csim_pal20rp8_input import check_pal20rp8_input_records
 from pal32vx10lcc_feedback import check_pal32vx10lcc_feedback
@@ -229,6 +230,8 @@ def main():
             check_mlcc_ground_records(entry['image'], expected[name]['image'], name)
         elif name in VP8_PLCC:
             check_vp8_pins(entry['image'], expected[name]['image'], name)
+        elif name in PAL_RA8:
+            check_ra8_startup(entry['image'], expected[name]['image'], name)
         elif name in PAL_RA10:
             check_ra10_startup(entry['image'], expected[name]['image'], name)
         elif name in PAL20XRP_REPAIRED:

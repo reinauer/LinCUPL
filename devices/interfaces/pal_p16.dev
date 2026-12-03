@@ -1860,7 +1860,7 @@ device p16ra8 : FAMILY_PAL_P16 {
         extra_symbols = 24
         download = jedec
     }
-    simulation { output_enable_mode = 3 output_polarity_mode = 2 }
+    simulation { output_enable_mode = 3 output_polarity_mode = 2 power_up = low }
     sequence { next_function = d_special next_count = 1 input_function = d_special input_count = 1 }
     prom { data_width = 8 }
     fitter { }
