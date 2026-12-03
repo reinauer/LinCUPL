@@ -221,6 +221,12 @@ static int buffer_output(int sym, int value, int oe_pin, int oe_term, int oe_sec
         }
         break;
     }
+    if (!g_vsima && strcasecmp(g_device_name, "p1016rd8") == 0) {
+        /* These ECL outputs use Q AND enable, not a tristate buffer.
+         * A low operand dominates even when the other is unknown. */
+        if (enable == LV_LOW || value == LV_LOW) return LV_LOW;
+        return enable == LV_HIGH && value == LV_HIGH ? LV_HIGH : LV_UNKNOWN;
+    }
     if (value == LV_HIGHZ && buffer >= 0) return LV_HIGHZ;
     return (int8_t)k_buffer[level_index(enable) + level_index(value) * 3];
 }
