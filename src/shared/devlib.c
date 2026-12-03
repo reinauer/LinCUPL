@@ -838,6 +838,51 @@ static void correct_pal32vx10_lcc_feedback(uint8_t *image, size_t size)
     }
 }
 
+/* PAL16RA8 pin 1 is active-low preload, not asynchronous preset. */
+static void correct_pal16ra8_preload(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[8] != 20 || h[2] != 10 || h[3] != 20 ||
+        h[17] != 0 || rd32(h + 21) != 2056 || rd16(h + 25) != 8 ||
+        h[27] != 8 || rd16(h + 29) != 64 || h[46] != 3 || h[47] != 2)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &count);
+    uint8_t *preload = NULL, *link = NULL;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (rd16(p + 2) != 1) continue;
+        if (preload || rd16(p) != 1 || p[4] != 0 || p[5] != 10 ||
+            p[6] != 0 || p[7] != 0 || p[8] != 0 || p[10] != 0 ||
+            p[11] != 0 || rd32(p + 12) != 0)
+            return;
+        preload = p;
+    }
+    uint8_t *rows = image_records(image, size, 10, 13, &count);
+    unsigned outputs = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = rows + 13 * i;
+        if (rd16(r + 7) != 33) continue;
+        unsigned pin = rd16(r + 2);
+        if (pin == 1) {
+            if (link || rd16(r) != 1 || rd16(r + 5) != 18 ||
+                r[9] != 1 || r[10] != 1 || r[11] != 0 || r[12] != 0)
+                return;
+            link = r;
+        } else {
+            if (pin < 12 || pin > 19 || rd16(r) != 5 * (20 - pin) ||
+                rd16(r + 5) != 21 || r[9] != 0 || r[10] != 0 ||
+                r[11] != 0 || r[12] != 0 || (outputs & (1u << (pin - 12))))
+                return;
+            outputs |= 1u << (pin - 12);
+        }
+    }
+    if (preload && link && outputs == 255) {
+        preload[5] = 17;
+        wr16(link + 5, 25);
+    }
+}
+
 static void correct_pal20ra10_startup(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1092,6 +1137,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     memcpy(name, entry, DL_ENTRY_NAME_SIZE);
     name[DL_ENTRY_NAME_SIZE] = '\0';
     correct_mlcc_ground(image, got, name);
+    if (strcasecmp(name, "p16ra8") == 0)
+        correct_pal16ra8_preload(image, got);
     if (strcasecmp(name, "p32vx10lcc") == 0)
         correct_pal32vx10_lcc_feedback(image, got);
     if (strcasecmp(name, "p20x8") == 0)
