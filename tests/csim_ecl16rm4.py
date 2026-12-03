@@ -173,7 +173,7 @@ def main():
             '--preload-left', known, '--preload-right', known, 'left.jed', 'right.jed'], 1)
         for name, pins, bits in [('p1016rm4', 28, left), ('p1016rm4', 24, left[:-1]),
                                   (None, 24, left), ('p1016rm4lcc', 28, left),
-                                  ('p1016lm4', 24, left), ('p1016rd4', 24, left)]:
+                                  ('p1016lm4', 24, left), ('p1016et6', 24, left)]:
             (work / 'test.jed').write_text(jed(bits, name, pins))
             run('jedcompare', ['test.jed', 'test.jed'], 2)
     print(f'PASS: {maps} raw ECL16RM4 map cases and {checks} checks')

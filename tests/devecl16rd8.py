@@ -44,7 +44,7 @@ def main():
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
     source = (ROOT / 'devices/families/pal_ecl_register.dev').read_text()
-    h, = model.models(syntax.parse(source))
+    h, = (h for h in model.models(syntax.parse(source)) if h['mnemonic'] == 'p1016rd8')
     data = devcompile.compile_text(source)
     old_data = devcompile.compile_directory(ROOT / 'devices', ['p1016rd8'], hardware=False)
     new, old, default = (images(d)['p1016rd8'] for d in (data, old_data, library.read_bytes()))
@@ -178,10 +178,10 @@ def main():
                        '00011' + masked, '0' + dest_clock + '11' + masked,
                        '00001H' + 'LH'[1 ^ phase], '10000' + masked]
             design(body, expected, 'reset,lc,rc,disable,a,q,r', vectors)
-        for alias in ('p1016rd8lcc', 'p1016ld8', 'p1016rd4'):
+        for alias in ('p1016rm4lcc', 'p1016lm4', 'p1016et6'):
             alias_library = root / (alias + '.dl')
-            alias_library.write_bytes(devcompile.compile_text(source.replace('mnemonic = p1016rd8',
-                                                                             'mnemonic = ' + alias)))
+            entry = next(e for e in catalog.entries(data) if e['name'] == 'p1016rd8')
+            alias_library.write_bytes(catalog.pack_library([dict(entry, name=alias)]))
             (root / 'test.jed').write_text(jed(expected, alias))
             text = run('csim', ['-fl', '-u', alias_library, alias, 'test'], root, 1)
             assert 'cannot be simulated from a JEDEC file' in text, text
@@ -189,7 +189,7 @@ def main():
         # DIP24 map. Use matching QP so only the library-header guard rejects it.
         wrong_package = catalog.records(new)
         wrong_package[3][0][8] = 28
-        entry, = catalog.entries(data)
+        entry = next(e for e in catalog.entries(data) if e['name'] == 'p1016rd8')
         entry['image'] = binary.image(wrong_package)
         wrong_library = root / 'wrong-package.dl'
         wrong_library.write_bytes(catalog.pack_library([entry]))

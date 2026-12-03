@@ -240,9 +240,9 @@ sim_seq_model_t *sim_legacy_seq_copy(char *error, size_t size)
         char prefix;
         if (c->is_node && c->node_state &&
             (c->node_type == 1 || c->node_type == 0x1b ||
-             c->node_type == 0x15 || c->node_type == 0x16)) {
+             c->node_type == 0x15 || c->node_type == 0x16 || c->node_type == 0x1c)) {
             sym = (unsigned)c->node_state->s[1];
-            prefix = 'R';
+            prefix = c->node_type == 0x1c ? 'L' : 'R';
         } else if (c->bound && c->pin_state &&
                    (c->pin_type == 0x17 || c->pin_type == 0x18 || c->pin_type == 0x34)) {
             input_storage = c->pin_type == 0x17 || c->pin_type == 0x18;

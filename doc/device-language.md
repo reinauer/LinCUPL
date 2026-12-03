@@ -973,6 +973,28 @@ assigns the remaining compatible map positions a documented default.
 Fuse ownership includes these positions and rejects gaps or overlaps.
 The power block distinguishes `negative_supply` from positive supplies.
 
+The `pal_ecl_register` architecture adds storage between the polarity
+selector and output. A D register uses `clock = pin_level(clock)` and
+`edge = rising`; a combined clock uses `any(pin_level(local),
+pin_level(common))`. A transparent-low latch instead declares:
+
+```text
+register {
+    type = latch
+    data = polarity(sum)
+    enable = pin_low(clock)
+    asynchronous_reset = pin_level(1)
+    power_up = unknown
+}
+```
+
+Stored cells feed back `register_state`. Their output may declare
+`enable = pin_low(13)` and `disabled = low` to describe an output mask
+that retains the stored value. A combinational cell omits `register`,
+uses `source = sum`, and feeds back `pin_level(pin)`. Package `pin_map`
+blocks translate the 24 reference pins and list unconnected physical
+pins. Register counts, links and pin roles follow the cell descriptions.
+
 ## Shared AND/OR products
 
 The `pls100` and `pls153` profiles describe a programmable OR plane after
