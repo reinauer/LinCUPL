@@ -854,3 +854,12 @@ feeds back `inverted(state.q)`. Combinational cells use physical-pad
 feedback; the two outer PAL16P8 outputs have no feedback. The backend
 checks the 20-pin package and complete 64-by-32 array plus eight selectors,
 then generates compiler resource IDs, controls and full fuse plots.
+
+## PAL20P8 packages
+
+The `pal20p8.dev` family uses the existing `pal20rp` product-array backend
+with no clock or global enable. Reusable output-only and bidirectional
+macrocells share seven data terms, an enable term and a polarity setting.
+Only the bidirectional template declares `pin_level(pin)` feedback.
+One physical pin map adapts the same hardware model to LCC28; the backend
+generates legacy resource IDs, counts, connection groups and full plots.

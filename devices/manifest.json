@@ -67,6 +67,10 @@
       "devices": ["f18v8z", "f18v8zd", "f18v8zs"]
     },
     {
+      "file": "families/pal20p8.dev",
+      "devices": ["p20p8", "p20p8lcc"]
+    },
+    {
       "file": "families/pal20rp.dev",
       "devices": ["p20rp10a", "p20rp10alcc", "p20rp4", "p20rp4a", "p20rp4alcc", "p20rp4lcc", "p20rp6", "p20rp6a", "p20rp6alcc", "p20rp6lcc", "p20rp8", "p20rp8a", "p20rp8alcc", "p20rp8lcc"]
     },
