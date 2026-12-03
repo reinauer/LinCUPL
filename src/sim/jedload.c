@@ -1047,6 +1047,7 @@ static uint32_t pal_rp_fuses(const char *device)
         strcasecmp(device, "p16rp8") == 0)
         return 2056;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
+        { "p20p8", 2568 },
         { "p20rp4", 2568 }, { "p20rp6", 2568 }, { "p20rp8", 2568 },
         { "p20rp4a", 3450 }, { "p20rp6a", 3370 },
         { "p20rp8a", 3290 }, { "p20rp10a", 3210 },

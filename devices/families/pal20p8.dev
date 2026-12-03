@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# PAL20P8 product rows, output polarity and package wiring.
+format = 1
+
+family PAL20P8 {
+    architecture = pal20rp
+    default_fuse = 0
+    output_polarity = selectable
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    fuses = 2568
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 23]
+    outputs = [22, 21, 20, 19, 18, 17, 16, 15]
+    power { ground = 12 supply = 24 }
+    global_clock = none
+    global_enable = none
+    array logic {
+        rows = 64 columns = 40 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 2 low = 3 }
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+        pin 13 { high = 38 low = 39 }
+        pin 14 { high = 34 low = 35 }
+        pin 23 { high = 6 low = 7 }
+    }
+    macrocell_template output_only {
+        parameters = [pin, first_row, polarity_fuse]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback { source = none }
+    }
+    macrocell_template bidirectional {
+        parameters = [pin, first_row, polarity_fuse, feedback_column]
+        product_terms {
+            sum = rows(logic, first_row + 1, 7)
+            output_enable = product(logic, first_row)
+        }
+        setting polarity { fuses = [polarity_fuse] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = output_enable }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column low_column = feedback_column + 1
+        }
+    }
+    macrocell output22 : output_only { pin = 22 first_row = 0 polarity_fuse = 2560 }
+    macrocell output21 : bidirectional { pin = 21 first_row = 8 polarity_fuse = 2561 feedback_column = 10 }
+    macrocell output20 : bidirectional { pin = 20 first_row = 16 polarity_fuse = 2562 feedback_column = 14 }
+    macrocell output19 : bidirectional { pin = 19 first_row = 24 polarity_fuse = 2563 feedback_column = 18 }
+    macrocell output18 : bidirectional { pin = 18 first_row = 32 polarity_fuse = 2564 feedback_column = 22 }
+    macrocell output17 : bidirectional { pin = 17 first_row = 40 polarity_fuse = 2565 feedback_column = 26 }
+    macrocell output16 : bidirectional { pin = 16 first_row = 48 polarity_fuse = 2566 feedback_column = 30 }
+    macrocell output15 : output_only { pin = 15 first_row = 56 polarity_fuse = 2567 }
+}
+
+device PAL20P8_DIP24 : PAL20P8 { mnemonic = p20p8 }
+
+device PAL20P8_LCC28 : PAL20P8 {
+    mnemonic = p20p8lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
