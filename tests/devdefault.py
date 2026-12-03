@@ -58,6 +58,7 @@ FAMILIES = {
     "pal_large_p": {f"p{n}p{22-n}{pkg}" for n in (14, 16, 18, 20) for pkg in ("", "lcc")},
     'pal22vp10': {'p22vp10', 'p22vp10lcc'},
     'pal_ecl_complementary': {'p1016c4'},
+    'pla': {'f100', 'f153'},
     'pal18v8': {'p18v8'},
     'pal26v12': {'p26v12'},
     'gal26cv12': {'g26cv12'},
@@ -187,7 +188,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 292
+    assert len(models) == 294
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -459,6 +460,10 @@ def main():
                     from devpal_large_p import geometry
                     inputs, cells = geometry(device)
                     body = f'Name test;Device {device};pin {inputs[0]}=a;pin {cells[0][0]}=q;q=a;'
+                    vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
+                if device in FAMILIES['pla']:
+                    data_pin, output_pin = (9, 18) if device == 'f100' else (1, 19)
+                    body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FAMILIES['pal_ecl']:
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)

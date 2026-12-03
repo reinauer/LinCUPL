@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 292 explicit hardware replacements |
-| `devices/families/*.dev` | 292 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 294 explicit hardware replacements |
+| `devices/families/*.dev` | 294 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 292 entries in place. The other 368 interfaces retain their
+models replace 294 entries in place. The other 366 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 292 modeled interfaces cover four complementary-output PALs,
+The 294 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -220,7 +220,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 131 PAL, IFL and special logic
+Native interface families cover the remaining 129 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -825,9 +825,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 292 replacements against
+native merger. `devdefault` independently checks all 294 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 368 fallback images byte for byte. It checks that a family-source
+and all 366 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1843,3 +1843,42 @@ full compiled maps and ABS/JEDEC traces through default, standalone-model
 and archival libraries. Every output's data and enable capacities are
 checked at the boundary and one product beyond it. These software checks
 do not establish programming or timing on physical devices.
+
+## PLS100 and PLS153 shared products
+
+`devices/families/pla.dev` supplies `f100` (DIP28) and `f153` (DIP20).
+The PLS100 has 48 shared products, 16 inputs, eight programmable OR
+columns and eight polarity bits. Each physical row contains 32 AND
+fuses followed by eight OR fuses; polarity occupies 1920–1927. Pin 19
+is the active-low global enable, and pin 1 is the programming-enable
+connection rather than a logic input.
+
+The PLS153 has 32 shared products and ten bidirectional outputs. Its
+rows contain 36 AND and ten OR fuses. Ten independent 36-fuse enable
+products occupy 1472–1831, ordered from pin 9 through pin 19. Polarity
+occupies 1832–1841, ordered from pin 19 through pin 9. Feedback reads
+the physical pad. A released pad accepts an external vector level.
+An intact OR fuse connects a product; several outputs may share it.
+For both devices, polarity zero selects active-high output.
+
+The electrical definitions follow the Signetics 1989 Programmable Logic
+Data Manual, pages 4-16/17 and 4-95/96. Numbered coordinates were checked
+independently using the manufacturer's AMAZE 1.7 JEDEC/standard-table
+conversion, including every fuse address and complete-map round trips.
+
+All active pin, node and connection records match the archival images.
+The reviewed differences are revision 10/11 to 1, initial product workspace
+capacity 70/100 to the actual 48/42 products, unused PROM widths 8/10 to
+zero, removal of an empty fitter argument and generated plot programs.
+The five compatibility fields retain their original bytes. Both archival
+source catalogs remain unchanged. H/L output retains its existing content;
+the readable plot covers every physical fuse exactly once.
+
+`devpla` checks exact record differences, reordered metadata attachment,
+invalid models and library geometry, full compiler maps across default,
+standalone and archival libraries, shared-term capacity boundaries, H/L
+output and every printed fuse. `csim_pla` independently exercises all
+shared rows and literal columns, every OR connection, polarity, enables,
+physical feedback, empty sums, fault addresses and equivalence. Strict
+comparison requires matching QP; interactive simulation permits an explicit
+device-name override. These are software checks; programming and readback on physical parts remain untested.

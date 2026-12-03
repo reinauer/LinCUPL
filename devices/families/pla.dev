@@ -1,0 +1,150 @@
+# Compile with tools/devcompile.py.
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+device PLS100 {
+    architecture = pls100
+    mnemonic = f100
+    package = DIP28
+    pins = 28
+    fuses = 1928
+    default_fuse = 0
+    inputs = [9, 8, 7, 6, 5, 4, 3, 2, 27, 26, 25, 24, 23, 22, 21, 20]
+    outputs = [18, 17, 16, 15, 13, 12, 11, 10]
+    global_enable = inverted(pin(19))
+    power { ground = 14 supply = 28 }
+    programming { enable = pin(1) }
+
+    array logic {
+        rows = 48
+        first_fuse = 0
+        address_order = row_major
+        and_plane { columns = 32 }
+        or_plane { columns = 8 }
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 9 { high = 0 low = 1 }
+        pin 8 { high = 2 low = 3 }
+        pin 7 { high = 4 low = 5 }
+        pin 6 { high = 6 low = 7 }
+        pin 5 { high = 8 low = 9 }
+        pin 4 { high = 10 low = 11 }
+        pin 3 { high = 12 low = 13 }
+        pin 2 { high = 14 low = 15 }
+        pin 27 { high = 16 low = 17 }
+        pin 26 { high = 18 low = 19 }
+        pin 25 { high = 20 low = 21 }
+        pin 24 { high = 22 low = 23 }
+        pin 23 { high = 24 low = 25 }
+        pin 22 { high = 26 low = 27 }
+        pin 21 { high = 28 low = 29 }
+        pin 20 { high = 30 low = 31 }
+    }
+
+    macrocell_template shared_sum {
+        parameters = [pin, column]
+        product_terms {
+            sum = routed(logic, column)
+        }
+        setting polarity {
+            fuses = [1920 + column]
+            active_high = 0
+            active_low = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = device.global_enable
+        }
+        feedback { source = none }
+    }
+    macrocell output18 : shared_sum { pin = 18 column = 0 }
+    macrocell output17 : shared_sum { pin = 17 column = 1 }
+    macrocell output16 : shared_sum { pin = 16 column = 2 }
+    macrocell output15 : shared_sum { pin = 15 column = 3 }
+    macrocell output13 : shared_sum { pin = 13 column = 4 }
+    macrocell output12 : shared_sum { pin = 12 column = 5 }
+    macrocell output11 : shared_sum { pin = 11 column = 6 }
+    macrocell output10 : shared_sum { pin = 10 column = 7 }
+}
+
+device PLS153 {
+    architecture = pls153
+    mnemonic = f153
+    package = DIP20
+    pins = 20
+    fuses = 1842
+    default_fuse = 0
+    inputs = [1, 2, 3, 4, 5, 6, 7, 8]
+    outputs = [19, 18, 17, 16, 15, 14, 13, 12, 11, 9]
+    global_enable = none
+    power { ground = 10 supply = 20 }
+
+    array logic {
+        rows = 32
+        first_fuse = 0
+        address_order = row_major
+        and_plane { columns = 36 }
+        or_plane { columns = 10 }
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    array enables {
+        rows = 10
+        columns = 36
+        first_fuse = 1472
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 1 { high = 0 low = 1 }
+        pin 2 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 6 low = 7 }
+        pin 5 { high = 8 low = 9 }
+        pin 6 { high = 10 low = 11 }
+        pin 7 { high = 12 low = 13 }
+        pin 8 { high = 14 low = 15 }
+        pin 9 { high = 16 low = 17 }
+        pin 11 { high = 18 low = 19 }
+        pin 12 { high = 20 low = 21 }
+        pin 13 { high = 22 low = 23 }
+        pin 14 { high = 24 low = 25 }
+        pin 15 { high = 26 low = 27 }
+        pin 16 { high = 28 low = 29 }
+        pin 17 { high = 30 low = 31 }
+        pin 18 { high = 32 low = 33 }
+        pin 19 { high = 34 low = 35 }
+    }
+
+    macrocell_template shared_sum {
+        parameters = [pin, column]
+        product_terms {
+            sum = routed(logic, column)
+            output_enable = product(enables, 9 - column)
+        }
+        setting polarity {
+            fuses = [1832 + column]
+            active_high = 0
+            active_low = 1
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = polarity
+            enable = output_enable
+        }
+        feedback { source = pin_level(pin) }
+    }
+    macrocell output19 : shared_sum { pin = 19 column = 0 }
+    macrocell output18 : shared_sum { pin = 18 column = 1 }
+    macrocell output17 : shared_sum { pin = 17 column = 2 }
+    macrocell output16 : shared_sum { pin = 16 column = 3 }
+    macrocell output15 : shared_sum { pin = 15 column = 4 }
+    macrocell output14 : shared_sum { pin = 14 column = 5 }
+    macrocell output13 : shared_sum { pin = 13 column = 6 }
+    macrocell output12 : shared_sum { pin = 12 column = 7 }
+    macrocell output11 : shared_sum { pin = 11 column = 8 }
+    macrocell output9 : shared_sum { pin = 9 column = 9 }
+}

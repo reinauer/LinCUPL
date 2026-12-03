@@ -47,6 +47,10 @@
       "devices": ["p1016c4"]
     },
     {
+      "file": "families/pla.dev",
+      "devices": ["f100", "f153"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },
