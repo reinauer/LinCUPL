@@ -56,6 +56,7 @@ from devecl16p import NAMES as ECL16P
 FAMILIES = {
     'prom': {'ra5p8', 'ra5p16', 'ra6p16', 'ra8p4', 'ra8p8', 'ra9p4', 'ra9p8', 'ra10p4', 'ra10p8',
              'ra11p4', 'ra11p8', 'ra12p4', 'ra12p8', 'ra13p8'},
+    'ra8': {'p16ra8'},
     'pal32vx10': {'p32vx10', 'p32vx10lcc'},
     'pls151': {'f151'},
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
@@ -202,7 +203,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 322
+    assert len(models) == 323
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -542,6 +543,10 @@ def main():
                     p = h['package'].number
                     body = (f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; '
                             f'pin {p(h["enable_pin"])}=disable; pin {p(h["cells"][0]["pin"])}=q; q.d=a;')
+                    vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
+                if device in FAMILIES['ra8']:
+                    body = ('Name test; Device p16ra8; pin 2=a; pin 3=clk; '
+                            'pin 11=disable; pin 19=q; q.d=a; q.ck=clk;')
                     vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                 if device in FAMILIES['ra10']:
                     from csim_ra10_bypass import PACKAGES

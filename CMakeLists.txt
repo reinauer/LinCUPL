@@ -432,6 +432,13 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra8_startup.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(csim_ra8_startup PROPERTIES TIMEOUT 120)
+    add_test(NAME devra8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devra8.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    add_test(NAME csim_ra8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra8.py"
+                "${CMAKE_BINARY_DIR}/bin")
+    set_tests_properties(devra8 csim_ra8 PROPERTIES TIMEOUT 300)
     add_test(NAME csim_ra10_startup
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ra10_startup.py"
                 "$<TARGET_FILE_DIR:cupl>")

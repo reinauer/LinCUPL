@@ -191,6 +191,10 @@
       "devices": ["p18g8", "p20g10", "p20g10lcc", "p20g10slcc", "p20g10mlcc"]
     },
     {
+      "file": "families/ra8.dev",
+      "devices": ["p16ra8"]
+    },
+    {
       "file": "families/ra10.dev",
       "devices": ["p20ra10", "p20ra10lcc", "p20ra10slcc",
                   "p20ra10mlcc", "g20ra10", "g20ra10lcc"]

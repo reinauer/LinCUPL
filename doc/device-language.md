@@ -117,10 +117,12 @@ silicon resources. Every product row and fuse must have one owner; duplicate
 outputs, overlapping ranges and unsupported control paths are rejected.
 An `unused` trailing range explicitly retains otherwise unassigned catalog
 fuses with their default value, without assigning them a hardware function.
-## RA10 asynchronous cells
+## RA8 and RA10 asynchronous cells
 
+`devices/families/ra8.dev` uses `architecture = ra8` for PAL16RA8;
 `devices/families/ra10.dev` uses `architecture = ra10` for PAL20RA10 and
-GAL20RA10 package variants. Each cell declares four data products and
+GAL20RA10 package variants. The architectures share the asynchronous
+cell model, with 64-by-32 and 80-by-40 arrays respectively. Each cell declares four data products and
 individual OE, clock, asynchronous reset and preset products. The polarity
 XOR feeds D; output and physical-pad feedback are distinct paths.
 
