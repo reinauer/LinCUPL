@@ -15,6 +15,7 @@ import devcompile
 from devlang import binary, catalog
 from csim_pal20l2_package import check_pal20l2_records
 from csim_ra10_startup import check_ra10_startup
+from devpal20x import NAMES as PAL20X, audit as audit_pal20x
 from devpal_fixed import NAMES as FIXED_PAL, audit as audit_fixed_pal
 from devpal_complementary import audit as audit_complementary_pal
 
@@ -109,6 +110,10 @@ def main():
                 original = next(e['image'] for e in entries if e['name'] == name)
                 check_mlcc_ground_records(loaded[0], original, name)
                 audit_complementary_pal(loaded[1], original, name)
+            elif name in PAL20X:
+                original = next(e['image'] for e in entries if e['name'] == name)
+                check_mlcc_ground_records(loaded[0], original, name)
+                audit_pal20x(loaded[1], original, name)
             elif name in models:
                 original = next(e['image'] for e in entries if e['name'] == name)
                 check_mlcc_ground_records(loaded[0], original, name)

@@ -7,6 +7,10 @@
       "devices": ["p16c1", "p20c1", "p20c1lcc", "p20c1mlcc"]
     },
     {
+      "file": "families/pal20x.dev",
+      "devices": ["p20x4", "p20x4lcc", "p20x4mlcc", "p20x8", "p20x8lcc", "p20x8mlcc", "p20x10", "p20x10lcc", "p20x10mlcc"]
+    },
+    {
       "file": "families/pal18v8.dev",
       "devices": ["p18v8"]
     },

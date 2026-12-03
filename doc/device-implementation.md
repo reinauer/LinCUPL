@@ -6,13 +6,13 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 241 explicit hardware replacements |
-| `devices/families/*.dev` | 241 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 250 explicit hardware replacements |
+| `devices/families/*.dev` | 250 interfaces | Default hardware models with the deliberate differences below |
 | `devices/interfaces/prom.dev` | 14 interfaces | Reusable PROM compiler resources with exact catalog images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 241 entries in place. The other 419 interfaces retain their
+models replace 250 entries in place. The other 410 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -24,7 +24,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 241 modeled interfaces cover four complementary-output PALs,
+The 250 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four programmable-polarity combinational PALs,
@@ -33,7 +33,7 @@ four programmable-polarity combinational PALs,
 12 SP/RSP and 12 S/RS interfaces,
 five PAL18G8/PAL20G10 package views,
 six PAL/GAL20RA10 interfaces,
-two PAL22RX8 package interfaces,
+two PAL22RX8 package interfaces, nine PAL20X4/X8/X10 package interfaces,
 12 GAL16VP8/GAL20VP8 interfaces, 14 standard GAL16V8 interfaces, 20 GAL20V8
 DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
@@ -186,7 +186,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 182 PAL, IFL and special logic
+Native interface families cover the remaining 173 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -767,9 +767,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 241 replacements against
+native merger. `devdefault` independently checks all 250 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 419 fallback images byte for byte. It checks that a family-source
+and all 410 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -1463,3 +1463,39 @@ available, and all other record bytes are unchanged.
 output disable, capture and hold with both polarities on every output.
 It also verifies raw-state enumeration, explicit preload overrides, exact
 record deltas, repeated loading and malformed-header guards.
+
+## PAL20X fixed XOR registers
+
+`devices/families/pal20x.dev` supplies nine PAL20X4, PAL20X8 and PAL20X10
+interfaces across DIP24, JEDEC LCC28 and MMI LCC28 packages. Each part has
+a 40 by 40 AND array. Each registered cell XORs two independent two-term
+sums into D, uses rising-edge global clocking and active-low global output
+enable, and feeds Q-bar back independently of the pad enable. Remaining
+cells have one enable product and three OR products with physical-pad
+feedback. All outputs are active low. The model uses the raw-Q-low
+power-up reset specified in the [AMD PAL Device Data Book (1988),
+pp. 5-113 through 5-121](https://bitsavers.org/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
+
+The raw-record audit permits only these deliberate differences:
+
+- Revision becomes 1; initial product capacity becomes the actual 40 rows.
+  The X4 array allocation shrinks from 18 slots to the 17 required slots.
+- The unused PROM-width field and empty external-fitter argument disappear.
+- Input-line IDs follow physical pin order, with clock/enable links updated.
+- The existing MMI package ground correction remains pin 14 to pin 15.
+- Register startup changes from unknown to raw Q low. The first X8 enable
+  array becomes one control term, replacing the three data-type terms that
+  overlapped its adjacent data resource.
+- Fuse plots are regenerated and checked at every row, bit, address and
+  package label. Unexplained compatibility bytes remain attached by exact
+  resource identity and polarity.
+
+`devpal20x` compares every other raw record byte, independently predicts
+360 complete compiler maps and checks both ABS and JEDEC simulation.
+`csim_pal20x` supplies independent raw maps for every row and input
+literal, XOR cancellation, OE and clock sequencing, register and pad
+feedback, and stuck-high faults on both XOR operands. It proves equivalent
+row permutations from reset and corresponding arbitrary preloads, and
+rejects changed XOR operands and mismatched initial states. These checks
+validate software interpretation; they do not perform voltage-level
+register preload or establish physical-device timing.

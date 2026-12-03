@@ -228,6 +228,7 @@ def compare_libraries(generated, reference):
                      for storage in ('r', 't') for suffix in ('', 'lcc')})
     families.update({f'p20rp{n}{enhanced}{suffix}': 'pal_fixed' for enhanced, counts in (('', (4, 6, 8)), ('a', (4, 6, 8, 10)))
                      for n in counts for suffix in ('', 'lcc')})
+    families.update({f'p20x{n}{suffix}': 'pal_fixed' for n in (4, 8, 10) for suffix in ('', 'lcc', 'mlcc')})
     families.update({name: 'pal_fixed' for name in ('p24l10', 'p24r4', 'p24r8', 'p24r10')})
     families.update({name + suffix: 'pal_fixed' for name in ('p14l8', 'p16l6', 'p18l4', 'p20l2', 'p20l10')
                      for suffix in ('', 'lcc', 'mlcc')})

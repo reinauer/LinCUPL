@@ -228,6 +228,7 @@ static struct {
     int isp16z8;               /* programming-only tri-state control fuse */
     unsigned vp;               /* GAL VP8 AND-plane size, zero for other parts */
     int pal26;                 /* independent output/feedback and clock muxes */
+    int pal20x;                 /* two two-product sums XORed into D */
     int pal22rx8;               /* one product XOR eight products per cell */
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
@@ -1010,7 +1011,8 @@ static uint32_t fixed_pal_fuses(const char *device)
     static const struct { const char *name; uint32_t fuses; } wide[] = {
         { "p12l10", 480 }, { "p14l8", 560 }, { "p16l6", 640 },
         { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 },
-        { "p20c1", 640 }
+        { "p20c1", 640 },
+        { "p20x4", 1600 }, { "p20x8", 1600 }, { "p20x10", 1600 }
     };
     for (size_t i = 0; i < sizeof(wide) / sizeof(wide[0]); i++) {
         size_t len = strlen(wide[i].name);
@@ -1121,6 +1123,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
+    g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
     g_jed.ra10 = fuses != 0 && fuses == ra10_fuses(device);
     uint32_t steering_fuses = steering_pal_fuses(device);
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
@@ -2507,7 +2510,7 @@ static frame_t *build_frame(int array)
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
-    int split = g_jed.gal20x || g_jed.pal22rx8 ? a[NODE_SPLIT_TERMS] : 0;
+    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);

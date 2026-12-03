@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# PAL20X fixed XOR registers, combinational cells and package wiring.
+format = 1
+
+family PAL20X {
+    architecture = pal20x
+    default_fuse = 0
+    output_polarity = active_low
+    package = DIP24
+    pins = 24
+    reference_pins = 24
+    power { ground = 12 supply = 24 }
+    global_clock = pin(1)
+    global_enable = inverted(pin(13))
+    fuses = 1600
+    inputs = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    outputs = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14]
+    array logic {
+        rows = 40
+        columns = 40
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 20 low = 21 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 28 low = 29 }
+        pin 10 { high = 32 low = 33 }
+        pin 11 { high = 36 low = 37 }
+    }
+    macrocell_template combinational {
+        parameters = [pin, first_row, feedback_column]
+        product_terms {
+            output_enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, 3)
+        }
+        output {
+            pin = pin
+            source = sum
+            polarity = device.output_polarity
+            enable = output_enable
+        }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, feedback_column]
+        product_terms {
+            left = rows(logic, first_row, 2)
+            right = rows(logic, first_row + 2, 2)
+        }
+        register state {
+            data = xor(left, right)
+            clock = device.global_clock
+            edge = rising
+            type = d
+            power_up = low
+        }
+        output {
+            pin = pin
+            source = state.q
+            polarity = device.output_polarity
+            enable = device.global_enable
+        }
+        feedback {
+            source = inverted(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+}
+
+device PAL20X4 : PAL20X {
+    mnemonic = p20x4
+    macrocell output23 : combinational { pin = 23 first_row = 0 feedback_column = 2 }
+    macrocell output22 : combinational { pin = 22 first_row = 4 feedback_column = 6 }
+    macrocell output21 : combinational { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 12 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 16 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 20 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 24 feedback_column = 26 }
+    macrocell output16 : combinational { pin = 16 first_row = 28 feedback_column = 30 }
+    macrocell output15 : combinational { pin = 15 first_row = 32 feedback_column = 34 }
+    macrocell output14 : combinational { pin = 14 first_row = 36 feedback_column = 38 }
+}
+
+device PAL20X4_LCC : PAL20X4 {
+    mnemonic = p20x4lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20X4_MLCC : PAL20X4 {
+    mnemonic = p20x4mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20X8 : PAL20X {
+    mnemonic = p20x8
+    macrocell output23 : combinational { pin = 23 first_row = 0 feedback_column = 2 }
+    macrocell output22 : registered { pin = 22 first_row = 4 feedback_column = 6 }
+    macrocell output21 : registered { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 12 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 16 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 20 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 24 feedback_column = 26 }
+    macrocell output16 : registered { pin = 16 first_row = 28 feedback_column = 30 }
+    macrocell output15 : registered { pin = 15 first_row = 32 feedback_column = 34 }
+    macrocell output14 : combinational { pin = 14 first_row = 36 feedback_column = 38 }
+}
+
+device PAL20X8_LCC : PAL20X8 {
+    mnemonic = p20x8lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20X8_MLCC : PAL20X8 {
+    mnemonic = p20x8mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20X10 : PAL20X {
+    mnemonic = p20x10
+    macrocell output23 : registered { pin = 23 first_row = 0 feedback_column = 2 }
+    macrocell output22 : registered { pin = 22 first_row = 4 feedback_column = 6 }
+    macrocell output21 : registered { pin = 21 first_row = 8 feedback_column = 10 }
+    macrocell output20 : registered { pin = 20 first_row = 12 feedback_column = 14 }
+    macrocell output19 : registered { pin = 19 first_row = 16 feedback_column = 18 }
+    macrocell output18 : registered { pin = 18 first_row = 20 feedback_column = 22 }
+    macrocell output17 : registered { pin = 17 first_row = 24 feedback_column = 26 }
+    macrocell output16 : registered { pin = 16 first_row = 28 feedback_column = 30 }
+    macrocell output15 : registered { pin = 15 first_row = 32 feedback_column = 34 }
+    macrocell output14 : registered { pin = 14 first_row = 36 feedback_column = 38 }
+}
+
+device PAL20X10_LCC : PAL20X10 {
+    mnemonic = p20x10lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
+device PAL20X10_MLCC : PAL20X10 {
+    mnemonic = p20x10mlcc
+    package = MLCC28
+    pins = 28
+    pin_map {
+        physical = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        unconnected = [5, 8, 11, 19]
+        ground = []
+        supply = []
+    }
+}
