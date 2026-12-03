@@ -395,7 +395,7 @@ static int builtin(EdRead *r, EdFrame *f)
                 terms[j] = input(r, f, name);
             }
             for (; n > 1; n /= 2, level++) {
-                char name[8];
+                char name[16];
                 snprintf(name, sizeof(name), "S%d", level);
                 for (int j = 0; j < n / 2; j++)
                     terms[j] = mux(input(r, f, name), terms[2*j], terms[2*j+1]);
