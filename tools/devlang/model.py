@@ -384,6 +384,9 @@ def compile_model(device):
     if architecture == 'pal_ecl_complementary':
         from .pal_ecl_complementary import compile_model as lower
         return lower(device)
+    if architecture in ('pls100', 'pls153'):
+        from .pla import compile_model as lower
+        return lower(device)
     if architecture in ('pal_simple', 'pal_polarity'):
         from .pal_simple import compile_model as lower
         return lower(device)

@@ -165,6 +165,11 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   of the output buffer. `jedcompare` uses the same decoder; active input
   latches require sequential analysis and can leave the initial state
   indeterminate.
+- PLS100 (`f100`, DIP28) and PLS153 (`f153`, DIP20) maps decode shared
+  products, programmable OR connections and output polarity. PLS100 has
+  a global active-low enable on pin 19; PLS153 has ten independent enable
+  products and physical-pad feedback. Specify the device name. The same
+  decoder supports `jedcompare` and physical-row stuck-at fault IDs.
 - Programmable-polarity `p10p8`, `p12p6`, `p14p4` and `p16p2` maps,
   including their `v` catalog views, require a device name. Each output
   has its own polarity selector. The `v` views have twice as many terms;

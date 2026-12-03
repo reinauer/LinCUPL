@@ -241,6 +241,7 @@ static struct {
     int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
     int palg;                  /* Cypress generic macrocell */
     int pal18u8;               /* split mode banks and pin/product OE */
+    int pla;                   /* PLS100/153 shared AND/OR planes */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
     int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* CP input reserved by the option fuse */
@@ -380,7 +381,9 @@ static uint32_t array_row(const uint8_t *a, int row, int *width)
         return g_jed.vrows[array].first[row];
     }
     if (g_jed.m16) *width = 32;
-    return rd32(a + NODE_ROW_FUSE) + (uint32_t)(row * (g_jed.m16 ? 48 : *width));
+    if (g_jed.pla) *width -= a[NODE_OR_WIDTH];
+    int stride = g_jed.m16 ? 48 : a[NODE_ROW_WIDTH];
+    return rd32(a + NODE_ROW_FUSE) + (uint32_t)(row * stride);
 }
 
 static int array_column(const uint8_t *a, const column_t *c, int width)
@@ -892,6 +895,14 @@ static int node_row_connected(const uint8_t *a, int node, int row)
             fatal_error(ERR_JEDEC_DEVICE, "invalid M16V8 OR column");
         return !fuse(first + column);
     }
+    if (g_jed.pla && a[NODE_OR_WIDTH]) {
+        unsigned column = rd32(dev_node(node) + NODE_OR_FUSE);
+        int width;
+        uint32_t first = array_row(a, row, &width);
+        if (column < (unsigned)width || column >= (unsigned)width + a[NODE_OR_WIDTH])
+            fatal_error(ERR_JEDEC_DEVICE, "invalid PLA sum column");
+        return !fuse(first + column);
+    }
     if (!g_jed.steering || !a[NODE_OR_WIDTH]) return 1;
     uint32_t column = rd32(dev_node(node) + NODE_OR_FUSE);
     if (column >= a[NODE_OR_WIDTH])
@@ -1207,9 +1218,13 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
     int polarity_pal = fuses && fuses == polarity_pal_fuses(device);
     g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
-    int known = simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
+    g_jed.pla = hdr[HDR_TYPE] == 3 &&
+        ((strcasecmp(device, "f100") == 0 && fuses == 1928 && hdr[HDR_PINS] == 28) ||
+         (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20));
+    if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
+    int known = g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8;
-    int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16;
+    int ok = hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
         snprintf(text, text_size, "%s", device);
@@ -1490,6 +1505,31 @@ static void prepare_m16(void)
     }
 }
 
+/* Shared AND/OR rows use their complete physical stride for fault IDs.
+ * Keep the OR width so array_row can expose only the AND literals. */
+static void prepare_pla(void)
+{
+    for (int i = 0; i < node_count(); i++) {
+        uint8_t *a = (uint8_t *)dev_node(i);
+        if (a[NODE_TYPE] != NT_ARRAY) continue;
+        int width = a[NODE_ROW_WIDTH];
+        int terms = (int)rd16(a + NODE_MAX_TERMS);
+        unsigned stride = (unsigned)width + a[NODE_OR_WIDTH];
+        unsigned expected_width = g_jed.nfuses == 1928 ? 32 : 36;
+        unsigned expected_or = g_jed.nfuses == 1928 ? 8 : 10;
+        unsigned expected_rows = g_jed.nfuses == 1928 ? 48 : 32;
+        uint32_t first = rd32(a + NODE_ROW_FUSE);
+        if (width != (int)expected_width || !terms ||
+            (a[NODE_OR_WIDTH] ? (a[NODE_OR_WIDTH] != expected_or ||
+             terms != (int)expected_rows || first != 0) :
+             (g_jed.nfuses != 1842 || terms != 1 || first < 1472 ||
+              first >= 1832 || (first - 1472) % 36)) ||
+            first > g_jed.nfuses || (unsigned)terms > (g_jed.nfuses - first) / stride)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid PLA array geometry");
+        a[NODE_ROW_WIDTH] = (uint8_t)stride;
+    }
+}
+
 /* Pin records and column pairs of every pin; default names */
 static void collect_pins(void)
 {
@@ -1631,7 +1671,7 @@ static void scan_arrays(void)
         if (a[NODE_TYPE] != NT_ARRAY || !selected_array(a)) {
             continue;
         }
-        width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH];
+        width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
         terms = (int)rd16(a + NODE_MAX_TERMS);
         uint32_t or_first = rd32(a + NODE_OR_FUSE);
         if (g_jed.steering && a[NODE_OR_WIDTH] &&
@@ -1656,6 +1696,9 @@ static void scan_arrays(void)
             if (row_is_false(row, width)) {
                 continue;
             }
+            if (g_jed.pla && a[NODE_OR_WIDTH] &&
+                fuse_bits(row + (uint32_t)width, a[NODE_OR_WIDTH]) ==
+                    ((1u << a[NODE_OR_WIDTH]) - 1)) continue;
             if (g_jed.m16 && a[NODE_OR_WIDTH]) {
                 unsigned mc = 19 - rd16(a + NODE_NUMBER);
                 unsigned column = (g_jed.m16 == 3 && fuse(3096 + mc) ? 32 : 40) + mc;
@@ -1826,7 +1869,7 @@ static void configure_macrocells(void)
             }
         }
         if ((!g_jed.gal20x || !gal20x_xor(p)) &&
-            (g_jed.steering || g_jed.m16 ? !node_has_terms(pin->node) :
+            (g_jed.steering || g_jed.m16 || g_jed.pla ? !node_has_terms(pin->node) :
              array_rows((int)rd16(n + NODE_ARRAY)) == 0) && pin->enable >= 0 &&
             array_rows((int)rd16(dev_node(pin->enable) + NODE_ARRAY)) == 0 &&
             !(feedback_register && pin->column >= 0 && g_jed.columns[pin->column].used)) {
@@ -2627,12 +2670,12 @@ static frame_t *build_frame(int array)
     const uint8_t *a = array_record(array);
     frame_t *f = alloc_tracked(sizeof(*f), "initialization");
     uint32_t first = rd32(a + NODE_ROW_FUSE);
-    int width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH];
+    int width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
     int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp ? a[NODE_SPLIT_TERMS] : 0;
-    int steered = (g_jed.steering || g_jed.m16) && a[NODE_OR_WIDTH];
+    int steered = (g_jed.steering || g_jed.m16 || g_jed.pla) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
     f->w8 = split != 0;
@@ -3682,6 +3725,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.palg) prepare_palg();
     if (g_jed.pal18u8) prepare_pal18u8();
     if (g_jed.m16) prepare_m16();
+    if (g_jed.pla) prepare_pla();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
     if (g_jed.steering == 1 && g_jed.nfuses != 1352)

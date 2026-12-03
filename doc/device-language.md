@@ -882,3 +882,32 @@ A subset array can start at a nonzero fuse address; its `unused` block
 assigns the remaining compatible map positions a documented default.
 Fuse ownership includes these positions and rejects gaps or overlaps.
 The power block distinguishes `negative_supply` from positive supplies.
+
+## Shared AND/OR products
+
+The `pls100` and `pls153` profiles describe a programmable OR plane after
+one shared product array. The two planes are interleaved in each physical
+row, so their widths determine the row stride:
+
+```text
+array logic {
+    rows = 32
+    first_fuse = 0
+    address_order = row_major
+    and_plane { columns = 36 }
+    or_plane { columns = 10 }
+    crosspoint { connected = 0 disconnected = 1 }
+}
+product_terms {
+    sum = routed(logic, column)
+    output_enable = product(enables, 9 - column)
+}
+```
+
+`routed(logic, column)` selects one programmable OR column. A product may
+feed several sums without consuming additional AND rows. PLS153 enable
+products live in a separate `array enables`; PLS100 instead declares
+`global_enable = inverted(pin(19))`. Each cell names its polarity selector,
+output pin and feedback source. PLS153 uses `pin_level(pin)` feedback;
+PLS100 uses `none` and identifies its programming-enable pin separately.
+The compiler derives legacy array IDs, term counts and connection groups.
