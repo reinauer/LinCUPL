@@ -436,6 +436,21 @@ guards and idempotence, and compares complete DIP/PLCC compiled maps for
 all dedicated inputs and outputs. It also exercises both gates as array
 inputs and rejects all four physical no-connect pins.
 
+## PAL10H20G8 latch gates
+
+The two PAL10H20G8 latch banks are transparent when their physical gate
+is low and retain data when it is high, as specified in the AMD 1988 PAL
+data book, pages 5-384 and 5-385. ABS simulation applies that polarity to
+`p1020g8` and `p1020g8lcc` with their matching package and fuse counts.
+Gate declaration polarity does not change the physical control level.
+
+`csim_ecl_g8_gate` checks all eight outputs, both banks, inverted gate
+and output declarations, data and feedback complements, missing gates
+and negative expected vectors. These ABS checks do not validate the
+separate JEDEC bypass selector encoding. Unknown gates retain the
+simulator's existing hold convention, which does not model all possible
+physical outcomes of an uncertain gate level.
+
 ## ECL stored-output polarity selectors
 
 The native reader corrects the eight output-selector pairs in

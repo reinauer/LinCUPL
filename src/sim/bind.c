@@ -1346,6 +1346,12 @@ static void init_latch(int sym)
         /* The dedicated ECL latch gates are transparent low. */
         s[11] = ROLE_LATCH_INV;
     }
+    if (!g_vsima && rd32(dev_header() + 0x15) == 1352 &&
+        ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1020g8") == 0) ||
+         (dev_header()[8] == 28 && strcasecmp(g_device_name, "p1020g8lcc") == 0))) {
+        /* PAL10H20G8 gates follow data low and retain it high. */
+        s[11] = ROLE_LATCH_INV;
+    }
     if (!g_vsima && s[7] < 0) {
         s[7] = find_related(sym, ROLE_AP_ALT);
     }
