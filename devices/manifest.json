@@ -52,7 +52,7 @@
     },
     {
       "file": "families/pal_large_p.dev",
-      "devices": ["p14p8", "p14p8lcc", "p16p6", "p16p6lcc", "p18p4", "p18p4lcc", "p20p2", "p20p2lcc"]
+      "devices": ["p12p10", "p12p10lcc", "p14p8", "p14p8lcc", "p16p6", "p16p6lcc", "p18p4", "p18p4lcc", "p20p2", "p20p2lcc"]
     },
     {
       "file": "families/pal22vp10.dev",

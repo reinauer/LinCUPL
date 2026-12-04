@@ -54,7 +54,7 @@ def compile_model(device):
     require(all(type(p) is int for p in inputs + outputs) and
             sorted(inputs + outputs + [ground, supply]) == list(range(1, npins + 1)),
             'logic and power pins must cover the package exactly once')
-    require(len(inputs) in ((10, 12, 14, 16) if npins == 20 else (14, 16, 18, 20)),
+    require(len(inputs) in ((10, 12, 14, 16) if npins == 20 else (12, 14, 16, 18, 20)),
             'unsupported simple PAL input count')
     a = d.one('array', 'logic')
     shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))

@@ -23,6 +23,53 @@ family LARGE_POLARITY_PAL {
     }
 }
 
+device PAL12P10 : LARGE_POLARITY_PAL {
+    mnemonic = p12p10
+    fuses = 490
+    inputs = [1..11, 13]
+    outputs = [14..23]
+    array logic {
+        rows = 20 columns = 24 first_fuse = 0 address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 1 { high = 2 low = 3 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 6 low = 7 }
+        pin 5 { high = 8 low = 9 }
+        pin 6 { high = 10 low = 11 }
+        pin 7 { high = 12 low = 13 }
+        pin 8 { high = 14 low = 15 }
+        pin 9 { high = 16 low = 17 }
+        pin 10 { high = 18 low = 19 }
+        pin 11 { high = 20 low = 21 }
+        pin 13 { high = 22 low = 23 }
+    }
+    macrocell output23 : configurable_sum { pin = 23 first_row = 0 terms = 2 polarity_fuse = 480 }
+    macrocell output22 : configurable_sum { pin = 22 first_row = 2 terms = 2 polarity_fuse = 481 }
+    macrocell output21 : configurable_sum { pin = 21 first_row = 4 terms = 2 polarity_fuse = 482 }
+    macrocell output20 : configurable_sum { pin = 20 first_row = 6 terms = 2 polarity_fuse = 483 }
+    macrocell output19 : configurable_sum { pin = 19 first_row = 8 terms = 2 polarity_fuse = 484 }
+    macrocell output18 : configurable_sum { pin = 18 first_row = 10 terms = 2 polarity_fuse = 485 }
+    macrocell output17 : configurable_sum { pin = 17 first_row = 12 terms = 2 polarity_fuse = 486 }
+    macrocell output16 : configurable_sum { pin = 16 first_row = 14 terms = 2 polarity_fuse = 487 }
+    macrocell output15 : configurable_sum { pin = 15 first_row = 16 terms = 2 polarity_fuse = 488 }
+    macrocell output14 : configurable_sum { pin = 14 first_row = 18 terms = 2 polarity_fuse = 489 }
+}
+
+device PAL12P10_LCC : PAL12P10 {
+    mnemonic = p12p10lcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+        ground = []
+        supply = []
+    }
+}
+
 device PAL14P8 : LARGE_POLARITY_PAL {
     mnemonic = p14p8
     fuses = 568

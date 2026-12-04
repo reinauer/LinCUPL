@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 336 explicit hardware replacements |
-| `devices/families/*.dev` | 336 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 338 explicit hardware replacements |
+| `devices/families/*.dev` | 338 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 336 entries in place. The other 324 interfaces retain their
+models replace 338 entries in place. The other 322 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,11 +23,11 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 336 modeled interfaces cover four complementary-output PALs,
+The 338 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
-four small and eight larger programmable-polarity PAL interfaces,
+four small and ten larger programmable-polarity PAL interfaces,
 four PAL16P8/RP interfaces,
 16 PAL19 input-register/latch and output-register package interfaces,
 14 PAL20RP ordinary/enhanced package interfaces, two PAL20P8 packages,
@@ -599,7 +599,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 101 PAL, IFL and special logic
+Native interface families cover the remaining 99 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -1216,9 +1216,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 336 replacements against
+native merger. `devdefault` independently checks all 338 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 324 fallback images byte for byte. It checks that a family-source
+and all 322 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2686,3 +2686,26 @@ sequential counterexamples. The observation regression also runs with
 JEDEC input, retaining its separate missing-ABS-state expectation.
 The hidden-feedback regression also runs its 128 compiler maps and
 3,584 vectors through JEDEC simulation, including disabled-pad drive.
+
+## PAL12P10 dedicated sums
+
+The DIP24 and PLCC28 PAL12P10 interfaces share the existing large polarity
+PAL model. Twelve inputs feed twenty 24-column product rows, with two
+products per output and ten independent polarity bits at 480 through 489.
+One package map supplies the PLCC pin numbers and four unconnected pins.
+The compiler generates resource IDs and counts from these declarations.
+
+The generated images retain all input columns, product addresses, output
+choices and compatibility metadata. Deliberate changes match the other
+large polarity PALs: revision 7 becomes 1, initial term capacity becomes
+20 instead of 40, inactive PROM width becomes zero, and input line IDs
+follow physical pin order. There are no connections using those IDs.
+The empty fitter argument is omitted and the generated plot labels every
+physical output, product row and polarity bit. Archival sources are intact.
+
+The family regressions compare complete independently encoded maps for
+every input and both polarities, verify capacity and overflow, and compare
+the archival and generated compiler outputs. The shared JEDEC decoder
+admits both package names; its tests cover every row and literal, all 1,024
+output-polarity combinations, ABS and JEDEC simulation, and equivalence
+counterexamples. These checks establish software behavior.

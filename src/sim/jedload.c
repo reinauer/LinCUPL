@@ -1054,6 +1054,7 @@ static uint32_t polarity_pal_fuses(const char *device)
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p10p8", 328 }, { "p12p6", 390 },
         { "p14p4", 452 }, { "p16p2", 514 },
+        { "p12p10", 490 }, { "p12p10lcc", 490 },
         { "p14p8", 568 }, { "p14p8lcc", 568 },
         { "p16p6", 646 }, { "p16p6lcc", 646 },
         { "p18p4", 724 }, { "p18p4lcc", 724 },

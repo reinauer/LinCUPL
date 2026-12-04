@@ -20,10 +20,12 @@ from csim_pal_wide import PARTS
 from csim_fixed_pal import DIP24_TO_LCC
 from defects import fuses
 
-NAMES = {f'p{size}p{22-size}{suffix}' for size in (14, 16, 18, 20) for suffix in ('', 'lcc')}
+NAMES = {f'p{size}p{22-size}{suffix}' for size in (12, 14, 16, 18, 20) for suffix in ('', 'lcc')}
 
 
 PLOT_HASHES = {
+    'p12p10': '1de0b5d8080da17ede723af5541ef31f58454938cdf4f3848be95220a2420c0b',
+    'p12p10lcc': 'b5277c5ef451bfbf1f8731822f751045af80011ec14897944db8699a7fe89909',
     'p14p8': '4b239153e81a8724826022d67b67150729362da264928e6dc29176770d301967',
     'p14p8lcc': 'cd086e1af2a49095cc2ef212fc5419cef9b30b8c4629e450666c51cf4f099398',
     'p16p6': 'fc289480782346d0d3cbfa6848a42e6a57ff061feeeb0c38873ede1a28d87c9a',
@@ -36,7 +38,11 @@ PLOT_HASHES = {
 
 def geometry(name):
     size = int(name[1:3])
-    columns, outputs, counts, enabled = PARTS[f'p{size}l{22-size}']
+    if size == 12:
+        columns = (2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13)
+        outputs, counts = tuple(range(23, 13, -1)), (2,) * 10
+    else:
+        columns, outputs, counts, enabled = PARTS[f'p{size}l{22-size}']
     mapping = DIP24_TO_LCC if name.endswith('lcc') else tuple(range(25))
     return ([mapping[p] for p in columns],
             [(mapping[p], sum(counts[:i]), count) for i, (p, count) in enumerate(zip(outputs, counts))])
@@ -228,7 +234,7 @@ def main():
                         (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
                         for flags in ('-l', '-fl'):
                             run('csim', [flags, '-u', source_library, 'test'], work)
-    print(f'PASS: eight large polarity PAL models, {designs} independent maps and {checks} native checks')
+    print(f'PASS: ten large polarity PAL models, {designs} independent maps and {checks} native checks')
 
 
 if __name__ == '__main__':
