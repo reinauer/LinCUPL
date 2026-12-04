@@ -173,4 +173,5 @@ def generate(models):
     out.append('const devdecode_device_t lincupl_decoders[] = {')
     out.extend(devices or ['    {0},'])
     out.extend(['};', f'const size_t lincupl_decoder_count = {len(devices)};', ''])
-    return '\n'.join(out).encode('ascii')
+    from .decoder_feedback import generate as generate_feedback
+    return '\n'.join(out).encode('ascii') + generate_feedback(models)

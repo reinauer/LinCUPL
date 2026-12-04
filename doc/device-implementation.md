@@ -1672,6 +1672,23 @@ states, physical input drive, reset/preset and equivalence counterexamples.
 The feedback suites exercise `.dfb`, `.io` and `.int`. These checks establish
 software behavior and do not substitute for device programming/readback.
 
+The shared decoder now evaluates the validated feedback mux objects at build
+time to emit the four PEEL profiles and both PAL22VP10 package views. Each
+cell supplies its physical pin, private state endpoint, output and feedback
+selector positions, and selected pad/sum/Q-bar source. Reserved selections
+remain explicit errors. No separate C selector-address or routing formula
+is needed; products, register controls and polarity still use the library.
+PAL22VP10 combinational feedback observes the pad for either feedback-bit
+value, while the same-sized PEEL profile retains its independent mux.
+
+Admission uses the common reviewed metadata rules, without ATF-specific
+pin or preset exceptions. All six archival interfaces match after existing
+reader repairs. Live custom-library changes require rebuilding matching
+decoder tables. `devdecoders_feedback` checks the complete selector tables,
+a package mutation affecting both outputs, metadata/live-field admission and
+alternating architectures in sequential comparison. All library images remain
+byte-identical to those generated before the decoder migration.
+
 ### PAL18G8 and PAL20G10 hardware families
 
 `families/pal_g.dev` describes one PAL18G8 and four PAL20G10 packages.

@@ -10,7 +10,7 @@ A reference `.dl` is an optional comparison input.
 The normal CMake build generates `share/lincupl/lincupl.dl` in the build
 directory and installs it under `<prefix>/share/lincupl`. Its sources are
 listed by `devices/manifest.json`. The same compilation also generates C
-decoder tables for the 750 and 2500 families from those validated hardware
+decoder tables for the 750, 2500, PEEL and PAL22VP10 families from those hardware
 objects. `csim -f` and `jedcompare` use these tables through their shared
 JEDEC loader. Python is needed at build time only. To compile manually:
 
@@ -52,8 +52,11 @@ For the 750 and 2500 families, one validated model supplies both the compiler
 library and the decoder's package pins, product slices, routing choices,
 register feedback columns, D/T selections, clock sources and option fuses.
 Routing expressions determine the product-row masks; the C loader does not
-maintain a second table of routing equations. Other device families retain
-their existing decoder implementations.
+maintain a second table of routing equations. PEEL and PAL22VP10 feedback
+muxes likewise generate selector tables, including reserved encodings and
+package-specific hidden-state endpoints. Their ordinary products and controls
+continue to come from `.dl`. Other device families retain their existing
+decoder implementations.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive
@@ -67,7 +70,7 @@ the build regenerates both artifacts together. A standalone custom `.dl`
 with different hardware also requires rebuilding the tools with its matching
 generated decoder tables. `--decoder-output` writes C source for that build;
 it does not install a runtime-loadable decoder. A mismatching library is
-rejected with `device library does not match generated ATF model`.
+rejected with a diagnostic identifying the mismatched generated model.
 
 ATF750C EXT descriptions include the power-down option and reserved control
 pin. JEDEC simulation supports the active level, low; an omitted control is

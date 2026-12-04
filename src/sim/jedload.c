@@ -30,6 +30,7 @@
 #include "strutil.h"
 #include "atv5000.h"
 #include "devdecode.h"
+#include "devdecode_feedback.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -242,7 +243,6 @@ static struct {
     int pal22rx8;               /* one product XOR eight products per cell */
     int pal23;                  /* PAL23S8 observation and separate feedback */
     int pal32;                  /* XOR data, output bypass and dual feedback */
-    int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int ecl_latch;             /* named low-enable ECL storage profiles */
     int ecl_g8;                /* bypassable ECL latches with two gate banks */
@@ -259,6 +259,7 @@ static struct {
     int input_storage;         /* selected input paths need their control pin */
     int power_pin;             /* input reserved by the option fuse */
     const devdecode_device_t *decoder; /* immutable, used only while loading */
+    const devdecode_feedback_device_t *feedback_decoder;
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -710,6 +711,33 @@ static void admit_atf_model(void)
         }
     }
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated ATF model");
+}
+
+static void admit_feedback_model(void)
+{
+    uint32_t count = rd32(dev_header() + HDR_FUSES);
+    int family = 0, named = 0;
+    for (size_t i = 0; i < lincupl_feedback_decoder_count; i++) {
+        const devdecode_feedback_device_t *d = &lincupl_feedback_decoders[i];
+        if (d->fuses == count) family = 1;
+        if (!strcasecmp(d->name, g_device_name)) named = 1;
+    }
+    if (!family || g_jed.steering) return;
+    uint64_t binding = devdecode_binding_profile(dev_header(),
+            dev_section(DEV_SEC_PINS), dev_section_count(DEV_SEC_PINS),
+            dev_section(DEV_SEC_NODES), dev_section_count(DEV_SEC_NODES),
+            dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS),
+            DEVDECODE_BINDING_COMMON);
+    for (size_t i = 0; i < lincupl_feedback_decoder_count; i++) {
+        const devdecode_feedback_device_t *d = &lincupl_feedback_decoders[i];
+        if (named && strcasecmp(d->name, g_device_name)) continue;
+        if (d->fuses == count && d->pins == dev_header()[HDR_PINS] &&
+            d->binding == binding) {
+            g_jed.feedback_decoder = d;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated feedback model");
 }
 
 static int model_choice(devdecode_select_t selector)
@@ -1711,12 +1739,7 @@ static void collect_pins(void)
     }
     g_jed.pal26 = g_jed.nfuses == 7848;
     g_jed.pal22rx8 = g_jed.nfuses == 3616;
-    g_jed.pal22vp10 = g_jed.nfuses == 5838 &&
-        (strcasecmp(g_device_name, "p22vp10") == 0 ||
-         strcasecmp(g_device_name, "p22vp10lcc") == 0);
-    unsigned count_fuses = rd32(dev_header() + HDR_FUSES);
-    g_jed.peel = g_jed.steering ? 0 : count_fuses == 2696 ? 18 : count_fuses == 5838 ? 21 :
-                 count_fuses == 4088 || count_fuses == 5873 ? 22 : 0;
+    g_jed.peel = g_jed.feedback_decoder != NULL;
     memset(g_jed.row_mask, 0xff, sizeof(g_jed.row_mask));
     g_jed.ncolumns = 0;
     for (int p = 0; p <= MAX_PINS; p++) {
@@ -1900,27 +1923,31 @@ static void scan_arrays(void)
     }
 }
 
-enum { PEEL_PAD, PEEL_SUM, PEEL_QBAR };
+enum { PEEL_PAD = DEVDECODE_FEEDBACK_PAD,
+       PEEL_SUM = DEVDECODE_FEEDBACK_SUM,
+       PEEL_QBAR = DEVDECODE_FEEDBACK_QBAR };
 
-/* C/D select feedback separately from the A/B output selection. The
- * 18CV8 uses fixed C/D meanings; later cells swap pad and Q-bar with B. */
+static const devdecode_feedback_cell_t *feedback_cell(int node)
+{
+    const devdecode_feedback_device_t *d = g_jed.feedback_decoder;
+    unsigned pin = rd16(dev_node(node) + NODE_NUMBER);
+    uint32_t first = rd32(dev_node(node) + NODE_ROW_FUSE);
+    for (unsigned i = 0; i < d->cell_count; i++)
+        if (d->cells[i].pin == pin && d->cells[i].output_first == first)
+            return &d->cells[i];
+    fatal_error(ERR_JEDEC_DEVICE, "invalid internal feedback macrocell");
+    return NULL;
+}
+
 static int peel_feedback(int node)
 {
-    uint32_t first = rd32(dev_node(node) + NODE_ROW_FUSE);
-    if (g_jed.peel == 21) {
-        unsigned mc = (first - 5808) / 2;
-        /* VP10's S2 is a don't-care when S1 bypasses the register.
-         * The same-sized PEEL catalog view has a different feedback mux. */
-        if (g_jed.pal22vp10 && !registered_node(node)) return PEEL_PAD;
-        return (fuse(5828 + mc) == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
-    }
-    unsigned select = fuse_bits(first + 2, 2);
-    if (select == 2)
+    const devdecode_feedback_cell_t *cell = feedback_cell(node);
+    unsigned output = fuse_bits(cell->output_first, 2);
+    unsigned feedback = fuse_bits(cell->feedback_first, cell->feedback_bits);
+    unsigned source = cell->sources[output][feedback];
+    if (source == DEVDECODE_FEEDBACK_INVALID)
         fatal_error(ERR_JEDEC_FILE, "reserved PEEL feedback selection");
-    if (g_jed.peel == 18)
-        return select == 0 ? PEEL_QBAR : select == 1 ? PEEL_SUM : PEEL_PAD;
-    if (select == 3) return PEEL_SUM;
-    return (select == 0) == registered_node(node) ? PEEL_QBAR : PEEL_PAD;
+    return (int)source;
 }
 
 /* Both asynchronous terms tied high bypass the asynchronous register permanently.
@@ -2733,14 +2760,15 @@ static void configure_peel(void)
         if (c[5] == NT_CLOCK && c[10] == 1) clock_record = i;
     }
     if (clock_record < 0) fatal_error(ERR_JEDEC_DEVICE, "missing PEEL clock");
+    int cells = g_jed.feedback_decoder->cell_count;
     size_t old_size = device_image_size(), at = old_size;
-    size_t size = old_size + (np + 10) * DEV_PIN_REC_SIZE +
-                  (nn + 30) * DEV_NODE_REC_SIZE + (nc + 60) * CONN_SIZE;
+    size_t size = old_size + (np + cells) * DEV_PIN_REC_SIZE +
+                  (nn + cells * 3) * DEV_NODE_REC_SIZE + (nc + cells * 6) * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PEEL internal feedback");
     memcpy(image, g_dev_rec, old_size);
     const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
     const int counts[] = {np, nn, nc};
-    const int extra[] = {10, 30, 60};
+    const int extra[] = {cells, cells * 3, cells * 6};
     const int widths[] = {DEV_PIN_REC_SIZE, DEV_NODE_REC_SIZE, CONN_SIZE};
     for (int k = 0; k < 3; k++) {
         memcpy(image + at, dev_section(sections[k]), (size_t)counts[k] * widths[k]);
@@ -2748,8 +2776,6 @@ static void configure_peel(void)
         at += (size_t)(counts[k] + extra[k]) * widths[k];
     }
     use_device_image(image, size);
-    unsigned config = g_jed.peel == 18 ? 2664 : g_jed.nfuses == 4088 ? 4048 : 5808;
-    unsigned stride = g_jed.peel == 21 ? 2 : 4;
     for (int p = 1; p <= g_jed.npins; p++) {
         jpin_t *pin = &g_jed.pins[p];
         if (pin->node < 0 || pin->column < 0 || !g_jed.columns[pin->column].used)
@@ -2757,10 +2783,7 @@ static void configure_peel(void)
         int path = peel_feedback(pin->node);
         if (path == PEEL_PAD || (path == PEEL_QBAR && registered_node(pin->node)))
             continue;
-        unsigned first = rd32(dev_node(pin->node) + NODE_ROW_FUSE);
-        if (first < config || (first - config) % stride || first >= config + 10 * stride)
-            fatal_error(ERR_JEDEC_DEVICE, "invalid PEEL macrocell selector");
-        int buried = g_jed.npins + 1 + (int)((first - config) / stride);
+        int buried = feedback_cell(pin->node)->state_pin;
         jpin_t *tap = &g_jed.pins[buried];
         pin->feedback = (int16_t)buried;
         if (buried > g_jed.nsignals) g_jed.nsignals = buried;
@@ -4439,6 +4462,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (atf150x) g_pld.use_names = jed150x_same_package(g_pld.device);
     else choose_device(jed_name, !source_names);
     if (!atf150x) admit_atf_model();
+    if (!atf150x) admit_feedback_model();
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
     /* option j adds the vectors to the file that was read */
