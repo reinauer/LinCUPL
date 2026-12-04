@@ -36,13 +36,14 @@ def compile_model(device):
               'inputs', 'bidirectional', 'registered', 'global_clock'),
           ('power', 'complement', 'control_bank', 'pin_columns'))
     architecture = atom(d.fields['architecture'])
-    require(architecture in ('pls155', 'pls159'), 'invalid sequencer architecture')
+    require(architecture in ('pls155', 'pls157', 'pls159'), 'invalid sequencer architecture')
     dedicated = architecture == 'pls159'
-    pads = [6, 7, 8, 9] if dedicated else [6, 7, 8, 9, 12, 13, 18, 19]
-    registers = list(range(12, 20)) if dedicated else [14, 15, 16, 17]
-    bank_size = len(registers) // 2
-    sum_last = 37 if dedicated else 41
-    polarity_last = 2103 if dedicated else 2099
+    mixed = architecture == 'pls157'
+    pads = [6, 7, 8, 9] if dedicated else [6, 7, 8, 9, 12, 19] if mixed else [6, 7, 8, 9, 12, 13, 18, 19]
+    registers = list(range(12, 20)) if dedicated else list(range(13, 19)) if mixed else [14, 15, 16, 17]
+    bank_split = 4 if dedicated or mixed else 2
+    sum_last = 33 + len(pads)
+    polarity_last = 2103 if dedicated else 2097 if mixed else 2099
     mode_last = 2099 if dedicated else 2103
     expect(d, dict(architecture=architecture, package='DIP20', pins=20, fuses=2108,
                    default_fuse=0, inputs=[2, 3, 4, 5], bidirectional=pads,
@@ -89,12 +90,16 @@ def compile_model(device):
         choices = dict(enabled_idle=0, enabled=1, pin_controlled=2, disabled=3)
         shape(bank, ('preset', 'reset', 'simultaneous', 'load', 'enable_fuses',
                      *choices, 'enable_pin', 'default_enable'))
-        positions = [2104 + 2 * index, 2105 + 2 * index]
-        preset = controls.product(7 + 2 * index) if dedicated else RoutedSum(a, 45 - index)
-        reset = controls.product(6 + 2 * index) if dedicated else RoutedSum(a, 43 - index)
-        load_index = (4 if dedicated else 8) + index
-        expect(bank, dict(preset=f'product(controls, {7 + 2 * index})' if dedicated else f'routed(logic, {45 - index})',
-                          reset=f'product(controls, {6 + 2 * index})' if dedicated else f'routed(logic, {43 - index})', simultaneous='preset',
+        positions = [2104 + 2 * (1 - index if mixed else index),
+                     2105 + 2 * (1 - index if mixed else index)]
+        product_control = dedicated or (mixed and index == 1)
+        preset_index = 7 + 2 * index if product_control else 41 if mixed else 45 - index
+        reset_index = 6 + 2 * index if product_control else 40 if mixed else 43 - index
+        preset = controls.product(preset_index) if product_control else RoutedSum(a, preset_index)
+        reset = controls.product(reset_index) if product_control else RoutedSum(a, reset_index)
+        load_index = (0 if index == 0 else 7) if mixed else (4 if dedicated else 8) + index
+        expect(bank, dict(preset=f'product(controls, {preset_index})' if product_control else f'routed(logic, {preset_index})',
+                          reset=f'product(controls, {reset_index})' if product_control else f'routed(logic, {reset_index})', simultaneous='preset',
                           load=f'product(controls, {load_index})', enable_fuses=positions,
                           **choices, enable_pin='inverted(pin(11))', default_enable='pin_controlled'))
         selector = Selector(tuple(positions), choices)
@@ -128,8 +133,9 @@ def compile_model(device):
               if registered else ('product_terms', 'setting', 'output', 'feedback'))
         parameters = [atom(p) for p in expanded(Block('parameters', fields=template.fields)).fields['parameters']]
         expected = dict(pin=pin, index=i, column=columns[pin][0])
+        bank_index = int(i >= bank_split)
         if registered:
-            expected['bank'] = i // bank_size
+            expected['bank'] = bank_index
         require(set(parameters) == set(expected) and len(parameters) == len(expected), 'invalid template parameters')
         require(instance.name == name and instance.parent == kind and not instance.children and
                 expanded(instance).fields == expected, 'invalid macrocell instance')
@@ -145,7 +151,8 @@ def compile_model(device):
                               high_column=columns[pin][0], low_column=columns[pin][1]))
         if not registered:
             shape(product, ('sum', 'enable'))
-            expect(product, dict(sum=f'routed(logic, {sum_last - i})', enable=f'product(controls, {i})'))
+            enable_index = i + int(mixed)
+            expect(product, dict(sum=f'routed(logic, {sum_last - i})', enable=f'product(controls, {enable_index})'))
             require(setting.name == 'polarity', 'invalid polarity selector')
             shape(setting, ('fuses', 'active_low', 'active_high'))
             expect(setting, dict(fuses=[polarity_last - i], active_low=0, active_high=1))
@@ -155,7 +162,7 @@ def compile_model(device):
             total = RoutedSum(a, sum_last - i)
             source = Mux(polarity, dict(active_low=logic('not', total), active_high=total))
             cells.append(dict(name=name, pin=pin, sum=total, polarity=polarity,
-                              output=source, enable=controls.product(i),
+                              output=source, enable=controls.product(enable_index),
                               feedback=Feedback(symbol(f'pin_level({pin})'), *columns[pin], pin)))
         else:
             shape(product, ('j', 'k'))
@@ -172,8 +179,8 @@ def compile_model(device):
                            j=f'wired_or(j, loaded(inverted(pin_level({pin}))))',
                            k=f'wired_or(k, loaded(pin_level({pin})), foldback(inverted(j)))',
                            foldback_control='inverted(product(controls, 10))',
-                           control_bank=i // bank_size, power_up='unspecified', simulation_startup='low'))
-            bank = banks[i // bank_size]
+                           control_bank=bank_index, power_up='unspecified', simulation_startup='low'))
+            bank = banks[bank_index]
             pad = symbol(f'pin_level({pin})')
             j, k = RoutedSum(a, 52 - 2 * i), RoutedSum(a, 53 - 2 * i)
             effective_j = logic('or', j, logic('and', bank['load'], logic('not', pad)))
@@ -182,8 +189,8 @@ def compile_model(device):
                                                logic('not', effective_j)), jk=0)))
             register = Register(name, dict(j=effective_j, k=effective_k), FixedClock(symbol('pin(1)')),
                                 'jk', bank['reset'], None, 'unspecified', bank['preset'])
-            expect(output, dict(pin=pin, source='inverted(q)', enable=i // bank_size, disabled='high_z'))
-            cells.append(dict(name=name, pin=pin, j=j, k=k, mode=mode, bank=i // bank_size,
+            expect(output, dict(pin=pin, source='inverted(q)', enable=bank_index, disabled='high_z'))
+            cells.append(dict(name=name, pin=pin, j=j, k=k, mode=mode, bank=bank_index,
                               register=register, simulation_startup='low', output=logic('not', register),
                               enable=bank['enable'], feedback=Feedback(register, *columns[pin], pin)))
     owners.complete()
@@ -198,7 +205,8 @@ def plot_program(model):
     from .binary import text_field
     result, group = [], 0
     dedicated = model['architecture'] == 'pls159'
-    nb, nf = (4, 8) if dedicated else (8, 4)
+    mixed = model['architecture'] == 'pls157'
+    nb, nf = (4, 8) if dedicated else (6, 6) if mixed else (8, 4)
 
     def emit(op, a=0, b=0, c=0, d=0, text=''):
         result.append(text_field(text, 9) + struct.pack('<BBIIII', op, group, a, b, c, d))
@@ -223,7 +231,7 @@ def plot_program(model):
     emit(5, b=14, c=2, d=2, text='0A.-')
     emit(5, b=12, c=2, d=2, text='0A.-')
     emit(4, text='*F/F')
-    emit(5, b=0 if dedicated else 8, c=1, d=nf, text='A.')
+    emit(5, b=0 if dedicated else nb, c=1, d=nf, text='A.')
     emit(4, text='*POL')
     emit(5, b=8 if dedicated else 0, c=1, d=nb, text='LH')
     end()
@@ -233,17 +241,21 @@ def plot_program(model):
         emit(5, b=32, c=2, d=2, text='0.A-')
         inputs()
         routes = [('*QN', 54 - 2 * nf, 2, 2 * nf, '0HL-')]
-        if not dedicated:
+        if mixed:
+            routes += [('*P', 41, 1, 1, 'A.'), ('*R', 40, 1, 1, 'A.')]
+        elif not dedicated:
             routes += [('*P', 44, 1, 2, 'A.'), ('*R', 42, 1, 2, 'A.')]
         routes += [('*BO', 34, 1, nb, 'A.')]
         for label, first, step, count, glyph in routes:
             emit(4, text=label)
             emit(5, b=first, c=step, d=count, text=glyph)
         end()
-    order = [10, 9, 8, 5, 7, 6, 4, 3, 2, 1, 0] if dedicated else reversed(range(11))
+    order = [10, 9, 8, 5, 7, 6, 4, 3, 2, 1, 0] if dedicated else \
+            [10, 9, 8, 7, 0, 6, 5, 4, 3, 2, 1] if mixed else reversed(range(11))
     for row in order:
         begin(1728 + 33 * row)
         labels = ['D0', 'D1', 'D2', 'D3', 'LA', 'LB', 'RA', 'PA', 'RB', 'PB', 'FC'] if dedicated else \
+                 ['LA', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'LB', 'RB', 'PB', 'FC'] if mixed else \
                  [*(f'D{i}' for i in range(8)), 'LA', 'LB', 'FC']
         name = labels[row]
         emit(4, text=f'*T{name}*C')
@@ -269,8 +281,8 @@ def sections(model, options):
     from . import binary as dl
     require(not options, 'sequencer has no option variants')
     dedicated = model['architecture'] == 'pls159'
-    nb, nf = (4, 8) if dedicated else (8, 4)
-    bank_size = nf // 2
+    mixed = model['architecture'] == 'pls157'
+    nb, nf = (4, 8) if dedicated else (6, 6) if mixed else (8, 4)
     result = [[] for _ in range(dl.SECTION_COUNT)]
     attr = bytearray(152)
     for off, code, value in [(0, 'H', 1), (2, 'B', 10), (3, 'B', 20), (8, 'B', 20),
@@ -295,10 +307,12 @@ def sections(model, options):
     def node(**values):
         result[7].append(dl.record(39, dl.NODE_FIELDS, values))
 
-    if dedicated:
-        for resource, bank, extension, key in [(1, 1, AP, 'preset'), (2, 1, dl.AR, 'reset'),
-                                                (3, 0, AP, 'preset'), (4, 0, dl.AR, 'reset')]:
-            for cell in reversed(f[bank_size * bank:bank_size * (bank + 1)]):
+    if dedicated or mixed:
+        controls = [(1, 1, AP, 'preset'), (2, 1, dl.AR, 'reset')]
+        if dedicated:
+            controls += [(3, 0, AP, 'preset'), (4, 0, dl.AR, 'reset')]
+        for resource, bank, extension, key in controls:
+            for cell in reversed([c for c in f if c['bank'] == bank]):
                 node(array=resource, pin=cell['pin'], extension=extension, kind=dl.CONTROL,
                      width=1, default=3)
             node(array=resource, extension=dl.ARRAY, kind=dl.CONTROL,
@@ -308,7 +322,7 @@ def sections(model, options):
              first=cell['enable'].first_fuse, width=33, terms=1)
         node(array=resource, pin=cell['pin'], extension=dl.OE, kind=dl.CONTROL, default=2)
     for i, bank in enumerate(model['banks']):
-        for cell in reversed(f[bank_size * i:bank_size * (i + 1)]):
+        for cell in reversed([c for c in f if c['bank'] == i]):
             node(array=11 + i, pin=cell['pin'], extension=dl.OE, kind=dl.CONTROL,
                  first=bank['enable'].selector.positions[0], width=1)
         node(array=11 + i, extension=dl.ARRAY, kind=dl.NEGATIVE, width=2, terms=1, sharing=3)
@@ -324,6 +338,8 @@ def sections(model, options):
                  width=1, has_default=1, active=1)
     for ext, key in ([] if dedicated else [(AP, 'preset'), (dl.AR, 'reset')]):
         for cell in reversed(f):
+            if mixed and cell['bank'] == 1:
+                continue
             node(array=14, pin=cell['pin'], extension=ext, kind=dl.CONTROL,
                  or_first=model['banks'][cell['bank']][key].column, default=3)
     for cell in reversed(f):
@@ -346,13 +362,19 @@ def sections(model, options):
     for index, cell in enumerate(reversed(b)):
         link(line=14, pin=cell['pin'], group=2 + index, compiler_link=1)
         link(line=11 - nb + index, pin=cell['pin'], extension=dl.OE, group=2 + index, member=1, compiler_link=1)
-    for ext, first in ([(AP, 6), (dl.AR, 14)] if dedicated else [(AP, 11), (dl.AR, 15)]):
-        for index, cell in enumerate(reversed(f)):
-            resource = 3 - 2 * cell['bank'] + (ext == dl.AR) if dedicated else 14
-            link(line=resource, pin=cell['pin'], extension=ext, group=first + index, member=1, compiler_link=1)
+    control_groups = [(AP, f), (dl.AR, f)]
+    if mixed:
+        control_groups = [(ext, [c for c in f if c['bank'] == bank])
+                          for bank in (1, 0) for ext in (AP, dl.AR)]
+    group = nb + 2 + int(not dedicated and not mixed)
+    for ext, members in control_groups:
+        for cell in reversed(members):
+            resource = 3 - 2 * cell['bank'] + (ext == dl.AR) if dedicated or (mixed and cell['bank'] == 1) else 14
+            link(line=resource, pin=cell['pin'], extension=ext, group=group, member=1, compiler_link=1)
             for function in (dl.D, J):
-                link(line=14, pin=cell['pin'], extension=function, group=first + index, compiler_link=1)
-    enable_group = 22 if dedicated else 19
+                link(line=14, pin=cell['pin'], extension=function, group=group, compiler_link=1)
+            group += 1
+    enable_group = group
     link(line=20 if dedicated else 1, pin=11, extension=dl.OE_TERM, group=enable_group, member=1, source_pin=1)
     for cell in reversed(f):
         for ext in (J, dl.D):
@@ -360,7 +382,7 @@ def sections(model, options):
     if not dedicated:
         link()  # The interface retains its empty connection sentinel.
     for fuse in [model['generation'].positions[0],
-                 *(bank['enable'].selector.positions[1] for bank in model['banks'])]:
+                 *sorted(bank['enable'].selector.positions[1] for bank in model['banks'])]:
         result[9].append(struct.pack('<IIB', fuse, fuse, 1))
     result[8] = plot_program(model)
     return result

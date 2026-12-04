@@ -1288,6 +1288,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pls = 0;
     if (hdr[HDR_TYPE] == 3 && fuses == 2108 && hdr[HDR_PINS] == 20) {
         if (strcasecmp(device, "f155") == 0) g_jed.pls = 155;
+        if (strcasecmp(device, "f157") == 0) g_jed.pls = 157;
         if (strcasecmp(device, "f159") == 0) g_jed.pls = 159;
     }
     g_jed.pla = hdr[HDR_TYPE] == 3 &&
@@ -3194,9 +3195,9 @@ static void build_frames(void)
     }
 }
 
-/* PLS155/159 have a shared logic plane, complement-array feedback and
- * four or eight JK registers. Expand its wired-OR and fold-back inputs into ordinary
- * product frames. D = J.!Q + !K.Q preserves the same raw Q state and lets
+/* PLS155/157/159 have a shared logic plane, complement-array feedback and
+ * four, six or eight JK registers. Expand their wired-OR and fold-back
+ * inputs into product frames. D = J.!Q + !K.Q preserves raw Q and lets
  * simulation and sequential comparison share the existing register model. */
 enum { PLS_GATES = 128, PLS_ROWS = 34, PLS_INPUTS = 35, PLS_PAD = 512 };
 typedef struct {
@@ -3248,8 +3249,10 @@ static unsigned pls_and(int left, int right)
 static void pls_product(unsigned gate, unsigned first, int complement)
 {
     static const unsigned pins155[16] = {2,3,4,5,14,15,16,17,6,7,8,9,12,13,18,19};
+    static const unsigned pins157[16] = {2,3,4,5,13,14,15,16,17,18,6,7,8,9,12,19};
     static const unsigned pins159[16] = {2,3,4,5,12,13,14,15,16,17,18,19,6,7,8,9};
-    const unsigned *pins = g_jed.pls == 159 ? pins159 : pins155;
+    const unsigned *pins = g_jed.pls == 159 ? pins159 :
+                           g_jed.pls == 157 ? pins157 : pins155;
     int literals[PLS_INPUTS], count = 0;
     pls_gates[gate].first = first;
     pls_gates[gate].width = first < 1728 ? 54 : 33;
@@ -3280,10 +3283,13 @@ static void pls_control(unsigned target, unsigned control, unsigned function)
 static void prepare_pls(void)
 {
     static const unsigned pads[8] = {6,7,8,9,12,13,18,19};
-    unsigned nf = g_jed.pls == 159 ? 8 : 4, nb = 12-nf;
-    unsigned first_register = g_jed.pls == 159 ? 12 : 14;
+    static const unsigned pads157[6] = {6,7,8,9,12,19};
+    int mixed = g_jed.pls == 157;
+    const unsigned *pad_pins = mixed ? pads157 : pads;
+    unsigned nf = g_jed.pls == 159 ? 8 : mixed ? 6 : 4, nb = 12-nf;
+    unsigned first_register = g_jed.pls == 159 ? 12 : mixed ? 13 : 14;
     unsigned mode_last = g_jed.pls == 159 ? 2099 : 2103;
-    unsigned polarity_last = g_jed.pls == 159 ? 2103 : 2099;
+    unsigned polarity_last = g_jed.pls == 159 ? 2103 : mixed ? 2097 : 2099;
     unsigned load_first = g_jed.pls == 159 ? 1860 : 1992;
     pls_gates = alloc_tracked(sizeof(*pls_gates) * PLS_GATES, "PLS sequencer graph");
     pls_count = 0; pls_number = 20;
@@ -3297,7 +3303,8 @@ static void prepare_pls(void)
     }
     for (unsigned b = 0; b < 2; b++) {
         load[b] = pls_gate(0, NT_COMBINATORIAL, 0);
-        pls_product(load[b], load_first + 33*b, pls_signal(complement));
+        unsigned first = mixed ? (b == 0 ? 1728 : 1959) : load_first + 33*b;
+        pls_product(load[b], first, pls_signal(complement));
         preset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
         reset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
     }
@@ -3307,7 +3314,10 @@ static void prepare_pls(void)
     }
     pls_sum(complement, 33, terms);
     for (unsigned b = 0; b < 2; b++) {
-        if (g_jed.pls == 159) {
+        if (mixed && b == 0) {
+            pls_sum(preset[b], 41, terms);
+            pls_sum(reset[b], 40, terms);
+        } else if (g_jed.pls == 159 || mixed) {
             pls_product(preset[b], 1959 + 66*b, pls_signal(complement));
             pls_product(reset[b], 1926 + 66*b, pls_signal(complement));
         } else {
@@ -3316,13 +3326,13 @@ static void prepare_pls(void)
         }
     }
     for (unsigned i = 0; i < nb; i++) {
-        unsigned out = pls_gate(pads[i], NT_COMBINATORIAL, !fuse(polarity_last-i));
+        unsigned out = pls_gate(pad_pins[i], NT_COMBINATORIAL, !fuse(polarity_last-i));
         pls_sum(out, 33+nb-i, terms);
-        unsigned enable = pls_gate(pads[i], NT_ENABLE, 0);
-        pls_product(enable, 1728+33*i, pls_signal(complement));
+        unsigned enable = pls_gate(pad_pins[i], NT_ENABLE, 0);
+        pls_product(enable, 1728+33*(i+mixed), pls_signal(complement));
     }
     for (unsigned i = 0; i < nf; i++) {
-        unsigned pin = first_register+i, bank = i/(nf/2);
+        unsigned pin = first_register+i, bank = mixed ? i >= 4 : i/(nf/2);
         unsigned j = pls_gate(0, NT_COMBINATORIAL, 0);
         unsigned k = pls_gate(0, NT_COMBINATORIAL, 0);
         pls_sum(j, 52-2*i, terms);
@@ -3347,7 +3357,7 @@ static void prepare_pls(void)
         pls_control(pin, ar, NT_RESET);
         pls_control(pin, preset[bank], NT_ASYNC_PRESET);
         unsigned enable = pls_gate(pin, NT_ENABLE, 0);
-        unsigned select = fuse_bits(2104+2*bank, 2);
+        unsigned select = fuse_bits(mixed ? 2106-2*bank : 2104+2*bank, 2);
         int signal = -12; /* active-low pin 11 */
         if (select == 2) pls_row(enable, &signal, 1);
         else if (select != 3) pls_row(enable, NULL, 0);

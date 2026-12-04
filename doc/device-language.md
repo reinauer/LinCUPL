@@ -1081,8 +1081,9 @@ legacy resources and links from these gates and banks.
 
 ### Shared-array JK sequencers
 
-`architecture = pls155` and `architecture = pls159` separate a shared
-logic array from its control products. `routed(logic, column)` describes an OR sum over the shared
+`architecture = pls155`, `architecture = pls157` and
+`architecture = pls159` separate a shared logic array from its control
+products. `routed(logic, column)` describes an OR sum over the shared
 products; `product(controls, index)` describes one independent control
 term. Named banks contain preset, reset, load and output-enable choices.
 The `simultaneous` field states which asynchronous control wins.
@@ -1099,7 +1100,9 @@ from these validated objects.
 
 The PLS159 profile has four bidirectional cells and eight registers. Each
 four-register bank takes preset and reset from independent control products;
-PLS155 takes them from routed shared sums. The same typed bank controls,
+PLS155 takes them from routed shared sums. PLS157 has a four-register
+shared-sum bank and a two-register product-controlled bank, each with its
+own load product and enable selector. The same typed bank controls,
 register dataflow and fuse selectors retain that distinction through
 lowering. The selected profile also validates its pin columns, register
 mode and output-polarity locations, while deriving legacy resource IDs and

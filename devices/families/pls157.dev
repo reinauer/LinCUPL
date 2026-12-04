@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family PLS157 {
+    architecture = pls157
+    package = DIP20
+    pins = 20
+    fuses = 2108
+    default_fuse = 0
+    inputs = [2, 3, 4, 5]
+    bidirectional = [6, 7, 8, 9, 12, 19]
+    registered = [13, 14, 15, 16, 17, 18]
+    global_clock = pin(1)
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 32 columns = 54 first_fuse = 0
+        literal_columns = 33 output_columns = 21
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    array controls {
+        rows = 11 columns = 33 first_fuse = 1728
+        literal_columns = 33 output_columns = 0
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    complement {
+        source = inverted(routed(logic, 33))
+        input_column = 32
+        foldback = product(controls, 10)
+        generation_fuse = 2091 connected = 0 disconnected = 1
+        default_generation = disconnected
+    }
+    control_bank bank0 {
+        preset = routed(logic, 41) reset = routed(logic, 40)
+        simultaneous = preset
+        load = product(controls, 0)
+        enable_fuses = [2106, 2107]
+        enabled_idle = 0 enabled = 1 pin_controlled = 2 disabled = 3
+        enable_pin = inverted(pin(11))
+        default_enable = pin_controlled
+    }
+    control_bank bank1 {
+        preset = product(controls, 9) reset = product(controls, 8)
+        simultaneous = preset
+        load = product(controls, 7)
+        enable_fuses = [2104, 2105]
+        enabled_idle = 0 enabled = 1 pin_controlled = 2 disabled = 3
+        enable_pin = inverted(pin(11))
+        default_enable = pin_controlled
+    }
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 2 low = 3 }
+        pin 4 { high = 4 low = 5 }
+        pin 5 { high = 6 low = 7 }
+        pin 13 { high = 8 low = 9 }
+        pin 14 { high = 10 low = 11 }
+        pin 15 { high = 12 low = 13 }
+        pin 16 { high = 14 low = 15 }
+        pin 17 { high = 16 low = 17 }
+        pin 18 { high = 18 low = 19 }
+        pin 6 { high = 20 low = 21 }
+        pin 7 { high = 22 low = 23 }
+        pin 8 { high = 24 low = 25 }
+        pin 9 { high = 26 low = 27 }
+        pin 12 { high = 28 low = 29 }
+        pin 19 { high = 30 low = 31 }
+    }
+    macrocell_template bidirectional {
+        parameters = [pin, index, column]
+        product_terms { sum = routed(logic, 39 - index) enable = product(controls, index + 1) }
+        setting polarity { fuses = [2097 - index] active_low = 0 active_high = 1 }
+        output { pin = pin source = sum polarity = polarity enable = enable disabled = high_z }
+        feedback { source = pin_level(pin) high_column = column low_column = column + 1 }
+    }
+    macrocell_template registered {
+        parameters = [pin, index, bank, column]
+        product_terms { j = routed(logic, 52 - 2 * index) k = routed(logic, 53 - 2 * index) }
+        setting mode { fuses = [2103 - index] controlled = 0 jk = 1 }
+        register {
+            kind = jk clock = global_clock edge = rising
+            j = wired_or(j, loaded(inverted(pin_level(pin))))
+            k = wired_or(k, loaded(pin_level(pin)), foldback(inverted(j)))
+            foldback_control = inverted(product(controls, 10))
+            control_bank = bank
+            power_up = unspecified simulation_startup = low
+        }
+        output { pin = pin source = inverted(q) enable = bank disabled = high_z }
+        feedback { source = q high_column = column low_column = column + 1 }
+    }
+    macrocell b0 : bidirectional { pin = 6 index = 0 column = 20 }
+    macrocell b1 : bidirectional { pin = 7 index = 1 column = 22 }
+    macrocell b2 : bidirectional { pin = 8 index = 2 column = 24 }
+    macrocell b3 : bidirectional { pin = 9 index = 3 column = 26 }
+    macrocell b4 : bidirectional { pin = 12 index = 4 column = 28 }
+    macrocell b5 : bidirectional { pin = 19 index = 5 column = 30 }
+    macrocell f0 : registered { pin = 13 index = 0 bank = 0 column = 8 }
+    macrocell f1 : registered { pin = 14 index = 1 bank = 0 column = 10 }
+    macrocell f2 : registered { pin = 15 index = 2 bank = 0 column = 12 }
+    macrocell f3 : registered { pin = 16 index = 3 bank = 0 column = 14 }
+    macrocell f4 : registered { pin = 17 index = 4 bank = 1 column = 16 }
+    macrocell f5 : registered { pin = 18 index = 5 bank = 1 column = 18 }
+
+}
+
+device F157 : PLS157 { mnemonic = f157 }
