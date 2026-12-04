@@ -226,7 +226,7 @@ static struct {
     int npins;
     int nsignals;              /* includes the numbered buried registers */
     int atf;                   /* 750 or 2500, zero for GAL devices */
-    int pls155;                /* shared terms, fold-back and JK storage */
+    int pls;                   /* 155/159 shared terms, fold-back and JK storage */
     int gal20x;                /* GAL20XV10 OR/XOR and enable selection */
     int ra10;                  /* asynchronous RA8/RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
@@ -994,7 +994,7 @@ static int mode_fuses_match(void)
     if (fuses == 2617 || fuses == 3193 || fuses == 2689 || fuses == 2696 ||
         fuses == 4088 || fuses == 5838 || fuses == 5873)
         return 1;
-    if (fuses == 163164 || g_jed.pls155) return 1;
+    if (fuses == 163164 || g_jed.pls) return 1;
     /* The 22V10 CP interface reserves PD even in catalogs that omit its
      * initializer. A cleared option must select the ordinary input view. */
     if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
@@ -1268,8 +1268,11 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         else g_jed.global_enable = fuses == 297 ? 19 : fuses == 165 ? 15 : 17;
     }
     g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
-    g_jed.pls155 = hdr[HDR_TYPE] == 3 && fuses == 2108 &&
-        hdr[HDR_PINS] == 20 && strcasecmp(device, "f155") == 0;
+    g_jed.pls = 0;
+    if (hdr[HDR_TYPE] == 3 && fuses == 2108 && hdr[HDR_PINS] == 20) {
+        if (strcasecmp(device, "f155") == 0) g_jed.pls = 155;
+        if (strcasecmp(device, "f159") == 0) g_jed.pls = 159;
+    }
     g_jed.pla = hdr[HDR_TYPE] == 3 &&
         ((strcasecmp(device, "f100") == 0 && fuses == 1928 && hdr[HDR_PINS] == 28) ||
          (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20) ||
@@ -1278,9 +1281,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
          ((strcasecmp(device, "f173lcc") == 0 && hdr[HDR_PINS] == 28) && fuses == 2178));
     if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
     if (g_jed.pla && fuses == 1544) g_jed.global_enable = 17;
-    int known = g_jed.pls155 || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
+    int known = g_jed.pls || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
-    int ok = g_jed.pls155 || hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
+    int ok = g_jed.pls || hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
         snprintf(text, text_size, "%s", device);
@@ -1301,7 +1304,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             g_jed.ptd_fuse = k_families[i].ptd_fuse;
         }
     }
-    for (int i = 0; ok && !g_jed.pls155 && fuses != 163164 && i < node_count(); i++) {
+    for (int i = 0; ok && !g_jed.pls && fuses != 163164 && i < node_count(); i++) {
         switch (dev_node(i)[NODE_TYPE]) {
         case NT_COMBINATORIAL: case NT_REGISTER: case NT_ENABLE: case NT_PRESET: case NT_RESET: case NT_ARRAY:
             break;
@@ -1639,7 +1642,7 @@ static void collect_pins(void)
         const uint8_t *rec = dev_pin(i);
         int number = (int)rd16(rec + PIN_NUMBER);
         jpin_t *pin;
-        if (number < 1 || number > ((g_jed.pls155 || g_jed.pal32 || g_jed.atf || g_jed.v5000) ? MAX_PINS : g_jed.npins)) {
+        if (number < 1 || number > ((g_jed.pls || g_jed.pal32 || g_jed.atf || g_jed.v5000) ? MAX_PINS : g_jed.npins)) {
             continue;
         }
         if (number > g_jed.nsignals)
@@ -1660,8 +1663,8 @@ static void collect_pins(void)
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x18) pin->stored_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] == 0x34) pin->io_rec = (int16_t)i;
         if (g_jed.hd && rec[PIN_EXTENSION] != 0) continue;
-        if ((g_jed.pls155 || g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
-        if ((g_jed.pls155 || g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] != 0) continue;
+        if ((g_jed.pls || g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] == 37) pin->io_rec = (int16_t)i;
+        if ((g_jed.pls || g_jed.pal32 || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18) && rec[PIN_EXTENSION] != 0) continue;
         if (g_jed.atf && rec[4] == 37)
             pin->io_rec = (int16_t)i;
         if (g_jed.atf && rec[4] != 0)
@@ -2572,7 +2575,7 @@ static void build_symbols(void)
         if (p == g_jed.power_pin || p == g_jed.global_enable) used = SYMF_INPUT;
         if (pin->alias >= 0)
             continue;
-        if ((g_jed.pls155 || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
+        if ((g_jed.pls || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
         int latched = (g_jed.hd || g_jed.v5000 || g_jed.pal19) && used && pin->stored_rec >= 0 &&
                       !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE));
@@ -2603,7 +2606,7 @@ static void build_symbols(void)
                 dev_node(pin->node)[NODE_TYPE] == NT_TOGGLE ? "t" :
                 dev_node(pin->node)[NODE_TYPE] == NT_LATCH ? "l" : "d",
                 p, ext_kind, SYMF_OUTPUT | low, -1, pin->node);
-            if ((g_jed.pls155 || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
+            if ((g_jed.pls || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.ra10 || g_jed.palg == 18 || (g_jed.v5000 && !latched)) && p <= g_jed.npins && pin->io_rec >= 0)
                 pin->io_sym = (int16_t)add_symbol(pin->name, "io", p, ext_kind,
                     SYMF_INPUT, pin->io_rec, pin->node);
         } else {
@@ -2914,26 +2917,26 @@ static void build_frames(void)
     }
 }
 
-/* PLS155 has a shared logic plane, a complement-array feedback path and
- * four JK registers. Expand its wired-OR and fold-back inputs into ordinary
+/* PLS155/159 have a shared logic plane, complement-array feedback and
+ * four or eight JK registers. Expand its wired-OR and fold-back inputs into ordinary
  * product frames. D = J.!Q + !K.Q preserves the same raw Q state and lets
  * simulation and sequential comparison share the existing register model. */
-enum { P155_GATES = 128, P155_ROWS = 34, P155_INPUTS = 35, P155_PAD = 512 };
+enum { PLS_GATES = 128, PLS_ROWS = 34, PLS_INPUTS = 35, PLS_PAD = 512 };
 typedef struct {
     unsigned pin, function, negative, feedback_inverted, first, width;
-    int rows, count[P155_ROWS], literal[P155_ROWS][P155_INPUTS];
-} p155_gate_t;
+    int rows, count[PLS_ROWS], literal[PLS_ROWS][PLS_INPUTS];
+} pls_gate_t;
 
-static p155_gate_t *p155_gates;
-static unsigned p155_count, p155_number;
+static pls_gate_t *pls_gates;
+static unsigned pls_count, pls_number;
 
-static unsigned p155_gate(unsigned pin, unsigned function, unsigned negative)
+static unsigned pls_gate(unsigned pin, unsigned function, unsigned negative)
 {
-    if (p155_count == P155_GATES || p155_number >= MAX_PINS)
-        fatal_error(ERR_JEDEC_DEVICE, "PLS155 graph exceeds its bounds");
-    unsigned i = p155_count++;
-    p155_gate_t *g = &p155_gates[i];
-    g->pin = pin ? pin : ++p155_number;
+    if (pls_count == PLS_GATES || pls_number >= MAX_PINS)
+        fatal_error(ERR_JEDEC_DEVICE, "PLS sequencer graph exceeds its bounds");
+    unsigned i = pls_count++;
+    pls_gate_t *g = &pls_gates[i];
+    g->pin = pin ? pin : ++pls_number;
     g->function = function;
     g->negative = negative;
     g->first = UINT32_MAX;
@@ -2941,129 +2944,141 @@ static unsigned p155_gate(unsigned pin, unsigned function, unsigned negative)
 }
 
 /* A signed literal is pin+1, with its sign selecting the complement.
- * P155_PAD distinguishes a register's physical F pad from internal Q. */
-static void p155_row(unsigned gate, const int *literal, unsigned count)
+ * PLS_PAD distinguishes a register's physical F pad from internal Q. */
+static void pls_row(unsigned gate, const int *literal, unsigned count)
 {
-    p155_gate_t *g = &p155_gates[gate];
-    if (g->rows == P155_ROWS || count > P155_INPUTS)
-        fatal_error(ERR_JEDEC_DEVICE, "PLS155 product exceeds its bounds");
+    pls_gate_t *g = &pls_gates[gate];
+    if (g->rows == PLS_ROWS || count > PLS_INPUTS)
+        fatal_error(ERR_JEDEC_DEVICE, "PLS sequencer product exceeds its bounds");
     g->count[g->rows] = (int)count;
     if (count) memcpy(g->literal[g->rows], literal, count * sizeof(*literal));
     g->rows++;
 }
 
-static int p155_signal(unsigned gate)
+static int pls_signal(unsigned gate)
 {
-    return (int)p155_gates[gate].pin + 1;
+    return (int)pls_gates[gate].pin + 1;
 }
 
-static unsigned p155_and(int left, int right)
+static unsigned pls_and(int left, int right)
 {
-    unsigned gate = p155_gate(0, NT_COMBINATORIAL, 0);
+    unsigned gate = pls_gate(0, NT_COMBINATORIAL, 0);
     int row[2] = {left, right};
-    p155_row(gate, row, 2);
+    pls_row(gate, row, 2);
     return gate;
 }
 
-static void p155_product(unsigned gate, unsigned first, int complement)
+static void pls_product(unsigned gate, unsigned first, int complement)
 {
-    static const unsigned pins[16] = {2,3,4,5,14,15,16,17,6,7,8,9,12,13,18,19};
-    int literals[P155_INPUTS], count = 0;
-    p155_gates[gate].first = first;
-    p155_gates[gate].width = first < 1728 ? 54 : 33;
+    static const unsigned pins155[16] = {2,3,4,5,14,15,16,17,6,7,8,9,12,13,18,19};
+    static const unsigned pins159[16] = {2,3,4,5,12,13,14,15,16,17,18,19,6,7,8,9};
+    const unsigned *pins = g_jed.pls == 159 ? pins159 : pins155;
+    int literals[PLS_INPUTS], count = 0;
+    pls_gates[gate].first = first;
+    pls_gates[gate].width = first < 1728 ? 54 : 33;
     for (unsigned c = 0; c < 16; c++) {
         if (!fuse(first + 2*c) && !fuse(first + 2*c + 1)) return;
         if (!fuse(first + 2*c)) literals[count++] = (int)pins[c] + 1;
         if (!fuse(first + 2*c + 1)) literals[count++] = -(int)pins[c] - 1;
     }
     if (!fuse(first + 32)) literals[count++] = complement;
-    p155_row(gate, literals, (unsigned)count);
+    pls_row(gate, literals, (unsigned)count);
 }
 
-static void p155_sum(unsigned gate, unsigned column, const unsigned terms[32])
+static void pls_sum(unsigned gate, unsigned column, const unsigned terms[32])
 {
     for (unsigned r = 0; r < 32; r++) if (!fuse(54*r + column)) {
-        int signal = p155_signal(terms[r]);
-        p155_row(gate, &signal, 1);
+        int signal = pls_signal(terms[r]);
+        pls_row(gate, &signal, 1);
     }
 }
 
-static void p155_control(unsigned target, unsigned control, unsigned function)
+static void pls_control(unsigned target, unsigned control, unsigned function)
 {
-    unsigned gate = p155_gate(target, function, 0);
-    int signal = p155_signal(control);
-    p155_row(gate, &signal, 1);
+    unsigned gate = pls_gate(target, function, 0);
+    int signal = pls_signal(control);
+    pls_row(gate, &signal, 1);
 }
 
-static void prepare_pls155(void)
+static void prepare_pls(void)
 {
     static const unsigned pads[8] = {6,7,8,9,12,13,18,19};
-    p155_gates = alloc_tracked(sizeof(*p155_gates) * P155_GATES, "PLS155 graph");
-    p155_count = 0; p155_number = 20;
-    unsigned complement = p155_gate(0, NT_COMBINATORIAL, 1);
-    unsigned fc = p155_gate(0, NT_COMBINATORIAL, 0);
+    unsigned nf = g_jed.pls == 159 ? 8 : 4, nb = 12-nf;
+    unsigned first_register = g_jed.pls == 159 ? 12 : 14;
+    unsigned mode_last = g_jed.pls == 159 ? 2099 : 2103;
+    unsigned polarity_last = g_jed.pls == 159 ? 2103 : 2099;
+    unsigned load_first = g_jed.pls == 159 ? 1860 : 1992;
+    pls_gates = alloc_tracked(sizeof(*pls_gates) * PLS_GATES, "PLS sequencer graph");
+    pls_count = 0; pls_number = 20;
+    unsigned complement = pls_gate(0, NT_COMBINATORIAL, 1);
+    unsigned fc = pls_gate(0, NT_COMBINATORIAL, 0);
     unsigned load[2], preset[2], reset[2], terms[32];
-    p155_product(fc, 2058, p155_signal(complement));
+    pls_product(fc, 2058, pls_signal(complement));
     if (!fuse(2091)) {
-        int signal = p155_signal(fc);
-        p155_row(complement, &signal, 1);
+        int signal = pls_signal(fc);
+        pls_row(complement, &signal, 1);
     }
     for (unsigned b = 0; b < 2; b++) {
-        load[b] = p155_gate(0, NT_COMBINATORIAL, 0);
-        p155_product(load[b], 1992 + 33*b, p155_signal(complement));
-        preset[b] = p155_gate(0, NT_COMBINATORIAL, 0);
-        reset[b] = p155_gate(0, NT_COMBINATORIAL, 0);
+        load[b] = pls_gate(0, NT_COMBINATORIAL, 0);
+        pls_product(load[b], load_first + 33*b, pls_signal(complement));
+        preset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
+        reset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
     }
     for (unsigned r = 0; r < 32; r++) {
-        terms[r] = p155_gate(0, NT_COMBINATORIAL, 0);
-        p155_product(terms[r], 54*r, p155_signal(complement));
+        terms[r] = pls_gate(0, NT_COMBINATORIAL, 0);
+        pls_product(terms[r], 54*r, pls_signal(complement));
     }
-    p155_sum(complement, 33, terms);
+    pls_sum(complement, 33, terms);
     for (unsigned b = 0; b < 2; b++) {
-        p155_sum(preset[b], 45 - b, terms);
-        p155_sum(reset[b], 43 - b, terms);
-    }
-    for (unsigned i = 0; i < 8; i++) {
-        unsigned out = p155_gate(pads[i], NT_COMBINATORIAL, !fuse(2099-i));
-        p155_sum(out, 41-i, terms);
-        unsigned enable = p155_gate(pads[i], NT_ENABLE, 0);
-        p155_product(enable, 1728+33*i, p155_signal(complement));
-    }
-    for (unsigned i = 0; i < 4; i++) {
-        unsigned pin = 14+i, bank = i/2;
-        unsigned j = p155_gate(0, NT_COMBINATORIAL, 0);
-        unsigned k = p155_gate(0, NT_COMBINATORIAL, 0);
-        p155_sum(j, 52-2*i, terms);
-        p155_sum(k, 53-2*i, terms);
-        int pad = P155_PAD + (int)pin + 1;
-        int load_j[] = {p155_signal(load[bank]), -pad};
-        int load_k[] = {p155_signal(load[bank]), pad};
-        p155_row(j, load_j, 2);
-        p155_row(k, load_k, 2);
-        if (!fuse(2103-i)) {
-            int foldback[] = {-p155_signal(fc), -p155_signal(j)};
-            p155_row(k, foldback, 2);
+        if (g_jed.pls == 159) {
+            pls_product(preset[b], 1959 + 66*b, pls_signal(complement));
+            pls_product(reset[b], 1926 + 66*b, pls_signal(complement));
+        } else {
+            pls_sum(preset[b], 45 - b, terms);
+            pls_sum(reset[b], 43 - b, terms);
         }
-        unsigned out = p155_gate(pin, NT_REGISTER, 1);
-        p155_gates[out].feedback_inverted = 1; /* Q, before the pad inverter */
-        int set[] = {p155_signal(j), -(int)pin-1};
-        int hold[] = {-p155_signal(k), (int)pin+1};
-        p155_row(out, set, 2); p155_row(out, hold, 2);
+    }
+    for (unsigned i = 0; i < nb; i++) {
+        unsigned out = pls_gate(pads[i], NT_COMBINATORIAL, !fuse(polarity_last-i));
+        pls_sum(out, 33+nb-i, terms);
+        unsigned enable = pls_gate(pads[i], NT_ENABLE, 0);
+        pls_product(enable, 1728+33*i, pls_signal(complement));
+    }
+    for (unsigned i = 0; i < nf; i++) {
+        unsigned pin = first_register+i, bank = i/(nf/2);
+        unsigned j = pls_gate(0, NT_COMBINATORIAL, 0);
+        unsigned k = pls_gate(0, NT_COMBINATORIAL, 0);
+        pls_sum(j, 52-2*i, terms);
+        pls_sum(k, 53-2*i, terms);
+        int pad = PLS_PAD + (int)pin + 1;
+        int load_j[] = {pls_signal(load[bank]), -pad};
+        int load_k[] = {pls_signal(load[bank]), pad};
+        pls_row(j, load_j, 2);
+        pls_row(k, load_k, 2);
+        if (!fuse(mode_last-i)) {
+            int foldback[] = {-pls_signal(fc), -pls_signal(j)};
+            pls_row(k, foldback, 2);
+        }
+        unsigned out = pls_gate(pin, NT_REGISTER, 1);
+        pls_gates[out].feedback_inverted = 1; /* Q, before the pad inverter */
+        int set[] = {pls_signal(j), -(int)pin-1};
+        int hold[] = {-pls_signal(k), (int)pin+1};
+        pls_row(out, set, 2); pls_row(out, hold, 2);
         /* The documented P=R=1 state is Q=1: mask reset while preset is
          * active before using the ordinary reset-priority register cell. */
-        unsigned ar = p155_and(p155_signal(reset[bank]), -p155_signal(preset[bank]));
-        p155_control(pin, ar, NT_RESET);
-        p155_control(pin, preset[bank], NT_ASYNC_PRESET);
-        unsigned enable = p155_gate(pin, NT_ENABLE, 0);
+        unsigned ar = pls_and(pls_signal(reset[bank]), -pls_signal(preset[bank]));
+        pls_control(pin, ar, NT_RESET);
+        pls_control(pin, preset[bank], NT_ASYNC_PRESET);
+        unsigned enable = pls_gate(pin, NT_ENABLE, 0);
         unsigned select = fuse_bits(2104+2*bank, 2);
         int signal = -12; /* active-low pin 11 */
-        if (select == 2) p155_row(enable, &signal, 1);
-        else if (select != 3) p155_row(enable, NULL, 0);
+        if (select == 2) pls_row(enable, &signal, 1);
+        else if (select != 3) pls_row(enable, NULL, 0);
     }
     size_t old_size = device_image_size(), at = old_size;
-    unsigned np = p155_number + 4, nn = 2*p155_count, nc = 0;
+    unsigned np = pls_number + nf, nn = 2*pls_count, nc = 0;
     size_t size = old_size + np*DEV_PIN_REC_SIZE + nn*DEV_NODE_REC_SIZE + 128*CONN_SIZE;
-    uint8_t *image = alloc_tracked(size, "PLS155 cell view");
+    uint8_t *image = alloc_tracked(size, "PLS sequencer cell view");
     memcpy(image, g_dev_rec, old_size);
     uint8_t *pins = image + at;
     wr32(image + DEV_SEC_PINS*DL_SECTION_HEADER_SIZE + 8, (uint32_t)at);
@@ -3075,20 +3090,20 @@ static void prepare_pls155(void)
     at += nn*DEV_NODE_REC_SIZE;
     uint8_t *links = image + at;
     wr32(image + SEC_CONNECTIONS*DL_SECTION_HEADER_SIZE + 8, (uint32_t)at);
-    for (unsigned p = 1; p <= p155_number; p++) {
+    for (unsigned p = 1; p <= pls_number; p++) {
         uint8_t *r = pins + (p-1)*DEV_PIN_REC_SIZE;
         wr16(r, (uint16_t)p); wr16(r+2, (uint16_t)p);
         r[5] = p == 1 ? 5 : p == 10 ? 2 : p == 20 ? 3 :
-               p >= 14 && p <= 17 ? 11 : p == 11 ? 9 : p >= 6 ? 7 : 0;
+               p >= first_register && p < first_register+nf ? 11 : p == 11 ? 9 : p >= 6 ? 7 : 0;
         r[7] = (uint8_t)(2*(p-1)); r[8] = (uint8_t)(2*(p-1)+1);
     }
-    for (unsigned i = 0; i < 4; i++) {
-        uint8_t *r = pins + (p155_number+i)*DEV_PIN_REC_SIZE;
-        wr16(r, (uint16_t)(p155_number+i+1)); wr16(r+2, (uint16_t)(14+i));
+    for (unsigned i = 0; i < nf; i++) {
+        uint8_t *r = pins + (pls_number+i)*DEV_PIN_REC_SIZE;
+        wr16(r, (uint16_t)(pls_number+i+1)); wr16(r+2, (uint16_t)(first_register+i));
         r[4] = 37; r[5] = 7;
     }
-    for (unsigned i = 0; i < p155_count; i++) {
-        const p155_gate_t *g = &p155_gates[i];
+    for (unsigned i = 0; i < pls_count; i++) {
+        const pls_gate_t *g = &pls_gates[i];
         uint8_t *n = nodes + 2*i*DEV_NODE_REC_SIZE, *a = n + DEV_NODE_REC_SIZE;
         wr16(n, (uint16_t)(i+1)); wr16(n+2, (uint16_t)g->pin);
         n[4] = (uint8_t)g->function; n[5] = g->negative ? 6 : 7;
@@ -3097,11 +3112,11 @@ static void prepare_pls155(void)
         wr32(a+10, g->first); a[27] = (uint8_t)g->width;
         wr16(a+31, (uint16_t)(g->rows ? g->rows : 1));
         if (g->function != NT_REGISTER && g->function != NT_COMBINATORIAL) continue;
-        for (unsigned k = 0; k < p155_count; k++) {
-            const p155_gate_t *c = &p155_gates[k];
+        for (unsigned k = 0; k < pls_count; k++) {
+            const pls_gate_t *c = &pls_gates[k];
             if (c->pin != g->pin || (c->function != NT_ENABLE &&
                 c->function != NT_RESET && c->function != NT_ASYNC_PRESET)) continue;
-            if (nc+2 > 128) fatal_error(ERR_JEDEC_DEVICE, "too many PLS155 controls");
+            if (nc+2 > 128) fatal_error(ERR_JEDEC_DEVICE, "too many PLS sequencer controls");
             uint8_t *r = links + nc*CONN_SIZE;
             wr16(r, (uint16_t)(i+1)); wr16(r+2, (uint16_t)g->pin);
             r[5] = (uint8_t)g->function; wr16(r+7, (uint16_t)(nc/2+1));
@@ -3122,15 +3137,15 @@ static void prepare_pls155(void)
     }
     wr16(image + SEC_CONNECTIONS*DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
     uint8_t *header = image + (dev_header()-g_dev_rec);
-    wr16(header+HDR_ARRAYS, (uint16_t)(p155_count+1));
+    wr16(header+HDR_ARRAYS, (uint16_t)(pls_count+1));
     header[0x2e] = header[0x2f] = header[0x30] = 0;
     use_device_image(image, size);
 }
 
-static void configure_pls155(void)
+static void configure_pls(void)
 {
-    for (unsigned i = 0; i < p155_count; i++) {
-        const p155_gate_t *g = &p155_gates[i];
+    for (unsigned i = 0; i < pls_count; i++) {
+        const pls_gate_t *g = &pls_gates[i];
         jpin_t *p = &g_jed.pins[g->pin];
         int n = (int)(2*i);
         if (g->function == NT_COMBINATORIAL || g->function == NT_REGISTER) {
@@ -3140,29 +3155,29 @@ static void configure_pls155(void)
         else if (g->function == NT_ASYNC_PRESET) p->preset = (int16_t)n;
         for (int row = 0; row < g->rows; row++) for (int l = 0; l < g->count[row]; l++) {
             unsigned source = (unsigned)abs(g->literal[row][l]);
-            source = (source & ~P155_PAD)-1;
+            source = (source & ~PLS_PAD)-1;
             int column = g_jed.pins[source].column;
             if (column >= 0) g_jed.columns[column].used = 1;
         }
     }
 }
 
-static void build_pls155_frames(void)
+static void build_pls_frames(void)
 {
-    g_nterms = (int)p155_count+1;
-    g_terms = alloc_tracked((size_t)g_nterms * sizeof(*g_terms), "PLS155 terms");
+    g_nterms = (int)pls_count+1;
+    g_terms = alloc_tracked((size_t)g_nterms * sizeof(*g_terms), "PLS sequencer terms");
     g_total_rows = 0;
-    for (unsigned i = 0; i < p155_count; i++) {
-        const p155_gate_t *g = &p155_gates[i];
+    for (unsigned i = 0; i < pls_count; i++) {
+        const pls_gate_t *g = &pls_gates[i];
         jpin_t *pin = &g_jed.pins[g->pin];
         int output = g->function == NT_ENABLE ? pin->enable_sym :
                      g->function == NT_RESET ? pin->reset_sym :
                      g->function == NT_ASYNC_PRESET ? pin->preset_sym : pin->out_sym;
-        frame_t *f = alloc_tracked(sizeof(*f), "PLS155 frame");
+        frame_t *f = alloc_tracked(sizeof(*f), "PLS sequencer frame");
         f->index = (uint16_t)(i+1); f->nsyms = g_nsyms;
         f->nrows = (uint16_t)(g->rows ? g->rows : 1); f->wa = f->nrows;
         f->row_words = g_row_words; f->total_words = f->nrows*g_row_words;
-        f->rows = alloc_tracked((size_t)f->total_words*2+2, "PLS155 rows");
+        f->rows = alloc_tracked((size_t)f->total_words*2+2, "PLS sequencer rows");
         f->byte_size = f->total_words*2+CF_FRAME_SIZE;
         f->plane0 = f->rows; f->plane1 = f->rows+g_plane_words;
         f->plane2 = f->plane1+g_plane_words;
@@ -3177,9 +3192,9 @@ static void build_pls155_frames(void)
             }
             for (int l = 0; l < g->count[row]; l++) {
                 int literal = g->literal[row][l];
-                unsigned p = ((unsigned)abs(literal) & ~P155_PAD)-1;
-                int sym = abs(literal)&P155_PAD ? g_jed.pins[p].io_sym : g_jed.pins[p].sym;
-                if (sym < 0) fatal_error(ERR_JEDEC_DEVICE, "unbound PLS155 input");
+                unsigned p = ((unsigned)abs(literal) & ~PLS_PAD)-1;
+                int sym = abs(literal)&PLS_PAD ? g_jed.pins[p].io_sym : g_jed.pins[p].sym;
+                if (sym < 0) fatal_error(ERR_JEDEC_DEVICE, "unbound PLS sequencer input");
                 bit_set(used+1, sym);
                 if (literal > 0) bit_set(high+1, sym);
             }
@@ -4114,7 +4129,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.pal18u8) prepare_pal18u8();
     if (g_jed.m16) prepare_m16();
     if (g_jed.pla) prepare_pla();
-    if (g_jed.pls155) prepare_pls155();
+    if (g_jed.pls) prepare_pls();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
     if (g_jed.steering == 1 && g_jed.nfuses != 1352)
@@ -4131,11 +4146,11 @@ void load_jedec_file(const char *jed_name, int source_names)
             stream_printf(stdout, "JEDEC simulation: %s (%d pins)\n", g_device_name, g_jed.npins);
         return;
     }
-    if (g_jed.pls155) {
-        configure_pls155();
+    if (g_jed.pls) {
+        configure_pls();
         name_pins();
         build_symbols();
-        build_pls155_frames();
+        build_pls_frames();
         define_pld_fields();
         if (source_names) print_summary(jed_name);
         return;
