@@ -45,7 +45,7 @@ def compile_text(text, filename='<input>', devices=None):
     return library(descriptions)
 
 
-def hardware_entries(source, definitions, entries, selected):
+def hardware_entries(source, definitions, entries, selected, *, complete=False):
     """Replace explicitly selected catalog entries in their original slots."""
     if not isinstance(definitions, list) or not definitions:
         raise Error('hardware replacements require a nonempty list')
@@ -80,9 +80,13 @@ def hardware_entries(source, definitions, entries, selected):
                for device in tree.children):
             raise Error('hardware replacement must use a hardware description')
         compiled = catalog.entries(compile_text(text, str(path), wanted))
+        if complete and {entry['name'] for entry in compiled} != wanted:
+            raise Error('hardware registration did not generate every selected device')
         for entry in compiled:
             index = positions[entry['name']]
             original = entries[index]
+            if complete and catalog.records(original['image'])[3][0][17] == 9:
+                raise Error('hardware description cannot replace an external-fitter device')
             try:
                 image = catalog.preserve_compatibility(entry['image'], original['image'], entry['name'])
             except Error as exc:
@@ -170,7 +174,37 @@ def interface_entries(source, directory, entries, selected, reserved):
     return entries
 
 
-def directory_entries(source, selected, depth=0, hardware=True):
+def complete_catalog(source, manifest, available):
+    """Require one declared generated provider for every archival mnemonic."""
+    providers = set()
+    for category in ('hardware', 'fitters'):
+        definitions = manifest[category]
+        if not isinstance(definitions, list):
+            raise Error(f'complete catalog {category} must be a list')
+        for definition in definitions:
+            if (not isinstance(definition, dict) or set(definition) != {'file', 'devices'} or
+                    not isinstance(definition['file'], str) or
+                    not isinstance(definition['devices'], list) or not definition['devices'] or
+                    any(not isinstance(n, str) or not n for n in definition['devices'])):
+                raise Error(f'complete catalog {category} requires file and nonempty devices')
+            names = definition['devices']
+            relative = Path(definition['file'])
+            path = source / relative
+            if (relative.is_absolute() or source.resolve() not in path.resolve().parents or
+                    path.suffix != '.dev' or not path.is_file()):
+                raise Error('complete catalog provider must be a .dev file inside its catalog set')
+            if len(names) != len(set(names)) or providers.intersection(names):
+                raise Error('duplicate complete catalog provider')
+            providers.update(names)
+    unknown = providers - available
+    if unknown:
+        raise Error('complete catalog provider has no archival entry: ' + ', '.join(sorted(unknown)))
+    missing = available - providers
+    if missing:
+        raise Error('complete catalog has no generated provider: ' + ', '.join(sorted(missing)))
+
+
+def directory_entries(source, selected, depth=0, hardware=True, declared=None):
     """Compile ordered catalogs, preserving first-match precedence in sets."""
     if depth > 16:
         raise Error('catalog nesting exceeds 16')
@@ -179,11 +213,13 @@ def directory_entries(source, selected, depth=0, hardware=True):
         raise Error('unsupported catalog manifest')
     format_name = manifest.get('format')
     if format_name in ('lincupl-device-catalog-set-1', 'lincupl-device-catalog-set-2',
-                       'lincupl-device-catalog-set-3', 'lincupl-device-catalog-set-4'):
+                       'lincupl-device-catalog-set-3', 'lincupl-device-catalog-set-4',
+                       'lincupl-device-catalog-set-5'):
+        complete = format_name.endswith('-5')
         expected_fields = {'format', 'catalogs', 'hardware'}
         if format_name.endswith('-3') or (format_name.endswith('-4') and 'interfaces' in manifest):
             expected_fields.add('interfaces')
-        if format_name.endswith('-4'):
+        if format_name.endswith(('-4', '-5')):
             expected_fields.add('fitters')
         if not format_name.endswith('-1') and set(manifest) != expected_fields:
             raise Error('catalog set fields do not match its format')
@@ -192,22 +228,29 @@ def directory_entries(source, selected, depth=0, hardware=True):
         children = manifest.get('catalogs')
         if not isinstance(children, list) or not children:
             raise Error('catalog set requires a nonempty catalogs list')
-        entries, seen = [], set()
+        entries, seen, available = [], set(), set()
         for child in children:
             if not isinstance(child, str):
                 raise Error('catalog name must be a directory name')
             path = source / child
             if path.resolve().parent != source.resolve() or not path.is_dir():
                 raise Error('catalog must be a child directory')
-            for entry in directory_entries(path, selected, depth + 1, hardware):
+            for entry in directory_entries(path, selected, depth + 1, hardware, available):
                 if entry['name'] not in seen:
                     entries.append(entry)
                     seen.add(entry['name'])
+        if declared is not None:
+            declared.update(available)
         if not format_name.endswith('-1') and hardware:
-            entries = hardware_entries(source, manifest['hardware'], entries, selected)
+            if complete:
+                complete_catalog(source, manifest, available)
+            if manifest['hardware'] or not complete:
+                entries = hardware_entries(source, manifest['hardware'], entries, selected,
+                                           complete=complete)
             reserved = {n for d in manifest['hardware'] for n in d['devices']}
-            if format_name.endswith('-4'):
-                entries = fitter_entries(source, manifest['fitters'], entries, selected, reserved)
+            if format_name.endswith(('-4', '-5')):
+                if manifest['fitters'] or not complete:
+                    entries = fitter_entries(source, manifest['fitters'], entries, selected, reserved)
                 reserved.update(n for d in manifest['fitters'] for n in d['devices'])
             if format_name.endswith(('-3', '-4')) and 'interfaces' in manifest:
                 entries = interface_entries(source, manifest['interfaces'], entries, selected, reserved)
@@ -221,6 +264,8 @@ def directory_entries(source, selected, depth=0, hardware=True):
         if (not isinstance(item, dict) or not isinstance(item.get('name'), str) or
                 not isinstance(item.get('file'), str) or 'flags' not in item):
             raise Error('catalog entry requires name, file and flags')
+        if declared is not None:
+            declared.add(item['name'])
         if selected and item['name'] not in selected:
             continue
         path = source / item['file']

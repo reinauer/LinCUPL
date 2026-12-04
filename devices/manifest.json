@@ -1,5 +1,5 @@
 {
-  "format": "lincupl-device-catalog-set-4",
+  "format": "lincupl-device-catalog-set-5",
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {"file": "families/native_pal_p10.dev", "devices": ["p10p8v"]},

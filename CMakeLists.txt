@@ -411,10 +411,9 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devfitters.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devfitters PROPERTIES TIMEOUT 300)
-    add_test(NAME devinterfaces
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devinterfaces.py"
-            "$<TARGET_FILE_DIR:csim>")
-    set_tests_properties(devinterfaces PROPERTIES TIMEOUT 300)
+    add_test(NAME devcatalog_complete
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog_complete.py")
+    set_tests_properties(devcatalog_complete PROPERTIES TIMEOUT 120)
     add_test(NAME devcatalog_sources
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog_sources.py")
     add_test(NAME devdefault
