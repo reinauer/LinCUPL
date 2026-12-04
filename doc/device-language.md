@@ -70,6 +70,9 @@ input/feedback latch bypass and gate routing, and the declared VP8 mode
 boundaries. All package-specific routes come from the same model as the DL.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
+G-series PALs, PAL26V12 and PAL18N8 also generate independent output,
+feedback and clock choices, package pins and product spans. The loader
+uses these controls while preserving ordinary library-driven equations.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive

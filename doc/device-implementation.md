@@ -971,6 +971,32 @@ designs. The ATF2500C user row retains its initialized-one behavior; it is
 not exposed as the compiler's part-number signature. Undocumented compatibility
 fuses keep explicit defaults without an inferred circuit function.
 
+### Shared PAL feedback and control generation
+
+The five PAL18G8/PAL20G10 interfaces, PAL26V12 and PAL18N8 emit decoder
+controls alongside their unchanged library images. The generated cells
+carry physical output and clock pins, data and enable products, selector
+positions and encodings, feedback columns and feedback-source choices.
+Register and mux objects determine those choices. G-series reconstruction
+uses these product spans directly; 26V12 clock selection and hidden
+feedback state no longer derive addresses from fixed configuration offsets.
+N8 keeps the raw product observable independently of the output inverter
+and enable. Generated data is used while loading; runtime state contains
+only the resulting simulator signals, terms and connections.
+
+All seven archival interfaces remain admitted after the existing reader
+repairs. The N8 interface has no connection groups: its compiler line IDs
+and ordering of distinct pin/extension views do not bind runtime signals.
+Its signature therefore orders those views by physical pin and extension
+and replaces compiler IDs with the pin number. Duplicate or changed views,
+live columns, selectors and product geometry still fail admission. Other
+interfaces retain reader order. Metadata-only custom libraries remain
+accepted; a changed hardware contract requires rebuilding matching decoder
+tables. `devdecode_pal_controls` checks paired generation, actual clock-pin
+and feedback-column source changes, malformed models, archival libraries
+and nearby structural mutations. Existing raw-map and state tests remain
+independent geometry and behavior oracles.
+
 ### Shared 750 and 2500 decoder generation
 
 The twelve 750 and eight 2500 package/options interfaces now emit compact

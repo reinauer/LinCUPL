@@ -32,6 +32,7 @@
 #include "devdecode.h"
 #include "devdecode_feedback.h"
 #include "devdecode_v8.h"
+#include "devdecode_pal_controls.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -263,6 +264,7 @@ static struct {
     const devdecode_feedback_device_t *feedback_decoder;
     const devdecode_v8_t *v8;  /* candidate until structural admission */
     const devdecode_power_t *power; /* generated option, load-only */
+    const devdecode_pal_controls_t *pal_controls; /* load-time control model */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -912,6 +914,75 @@ static void admit_v8_model(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated V8 model");
 }
 
+static int pal_n8_pin_order(const void *left, const void *right)
+{
+    const uint8_t *a = left, *b = right;
+    int pin = (int)rd16(a + PIN_NUMBER) - (int)rd16(b + PIN_NUMBER);
+    return pin ? pin : (int)a[PIN_EXTENSION] - (int)b[PIN_EXTENSION];
+}
+
+static void admit_pal_controls(void)
+{
+    unsigned family = g_jed.palg ? DEVDECODE_PAL_G :
+                      g_jed.pal18n8 ? DEVDECODE_PAL_N8 :
+                      rd32(dev_header() + HDR_FUSES) == 7848 ? DEVDECODE_PAL26 : 0;
+    if (!family) return;
+    const uint8_t *pins = dev_section(DEV_SEC_PINS);
+    unsigned count = (unsigned)dev_section_count(DEV_SEC_PINS);
+    if (family == DEVDECODE_PAL_N8) {
+        /* N8 has no connection groups. Its line IDs are compiler storage,
+         * while physical pin and extension identify the signal view. */
+        uint8_t *ordered = alloc_tracked((size_t)count * DEV_PIN_REC_SIZE, "PAL N8 pin binding");
+        memcpy(ordered, pins, (size_t)count * DEV_PIN_REC_SIZE);
+        for (unsigned i = 0; i < count; i++) {
+            uint8_t *r = ordered + i * DEV_PIN_REC_SIZE;
+            wr16(r, rd16(r + PIN_NUMBER));
+        }
+        qsort(ordered, count, DEV_PIN_REC_SIZE, pal_n8_pin_order);
+        pins = ordered;
+    }
+    uint64_t binding = devdecode_binding_profile(dev_header(), pins,
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    int named = 0;
+    for (size_t i = 0; i < lincupl_pal_control_count; i++)
+        if (!strcasecmp(lincupl_pal_controls[i].name, g_device_name)) named = 1;
+    for (size_t i = 0; i < lincupl_pal_control_count; i++) {
+        const devdecode_pal_controls_t *d = &lincupl_pal_controls[i];
+        if (d->family != family || (named && strcasecmp(d->name, g_device_name))) continue;
+        if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
+            d->binding == binding) {
+            g_jed.pal_controls = d;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL control model");
+}
+
+static const devdecode_pal_cell_t *pal_control(unsigned pin)
+{
+    const devdecode_pal_controls_t *d = g_jed.pal_controls;
+    if (!d) return NULL;
+    for (unsigned i = 0; i < d->cell_count; i++)
+        if (pin == d->cells[i].pin || pin == d->pins + 1u + i) return &d->cells[i];
+    return NULL;
+}
+
+static unsigned pal_feedback(const devdecode_pal_cell_t *cell)
+{
+    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated PAL control cell");
+    unsigned index = 2u * (unsigned)model_choice(cell->registered) +
+                     (unsigned)model_choice(cell->feedback);
+    return cell->feedback_paths[index];
+}
+
+static unsigned pal_clock(const devdecode_pal_cell_t *cell)
+{
+    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated PAL clock cell");
+    return cell->clock_pins[model_choice(cell->clock)];
+}
+
 static const devdecode_register_t *model_register(unsigned pin)
 {
     if (!g_jed.decoder) return NULL;
@@ -1003,22 +1074,7 @@ static void prepare_pal18u8(void)
  * and pin/product-term OE. G8 has an independent feedback selector. */
 static void prepare_palg(void)
 {
-    unsigned cells = g_jed.palg == 18 ? 8 : 10;
-    unsigned width = g_jed.palg == 18 ? 36 : 44;
-    unsigned first_config = 9 * cells * width, stride = g_jed.palg == 18 ? 4 : 3;
-    unsigned outputs[10] = {0}, clock = 0, enable = 0;
-    for (int i = 0; i < dev_section_count(DEV_SEC_PINS); i++) {
-        const uint8_t *r = dev_pin(i);
-        unsigned p = rd16(r + PIN_NUMBER);
-        if (r[PIN_EXTENSION] != 0) continue;
-        if (r[PIN_KIND] == 12 && r[PIN_TRUE_COL] == 0) clock = p;
-        if (r[PIN_KIND] == 13 && r[PIN_TRUE_COL] == width - 2) enable = p;
-        unsigned col = r[PIN_TRUE_COL];
-        if (r[PIN_KIND] == 7 && col >= 2 && col < cells * 4 && col % 4 == 2)
-            outputs[(col - 2) / 4] = p;
-    }
-    if (!clock || !enable)
-        fatal_error(ERR_JEDEC_DEVICE, "missing PAL G control pin");
+    const devdecode_pal_controls_t *d = g_jed.pal_controls;
     size_t old_size = device_image_size();
     size_t size = old_size + CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PAL G macrocell view");
@@ -1028,27 +1084,29 @@ static void prepare_palg(void)
     wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(nodes - image));
     wr32(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(links - image));
     int nn = 0, nc = 0;
-    for (unsigned mc = 0; mc < cells; mc++) {
-        unsigned pin = outputs[mc], array = 2 * mc + 1, cfg = first_config + stride * mc;
-        if (!pin) fatal_error(ERR_JEDEC_DEVICE, "missing PAL G output pin");
-        int positive = fuse(cfg), registered = !fuse(cfg + 1);
-        int pin_enable = fuse(cfg + 2) == (g_jed.palg == 20);
+    for (unsigned mc = 0; mc < d->cell_count; mc++) {
+        const devdecode_pal_cell_t *c = &d->cells[mc];
+        unsigned pin = c->pin, array = 2 * mc + 1, clock = pal_clock(c);
+        int positive = model_choice(c->polarity), registered = model_choice(c->registered);
+        int pin_enable = model_choice(c->global_enable);
         unsigned type = registered ? NT_REGISTER : NT_COMBINATORIAL;
-        cell_array(nodes, &nn, array, pin, (9 * mc + 1) * width, 8, width);
+        cell_array(nodes, &nn, array, pin, c->data.first, c->data.rows, c->data.columns);
         uint8_t *n = cell_node(nodes, &nn, array, pin, type);
         n[NODE_POLARITY] = positive ? 7 : 6;
         n[6] = (uint8_t)(registered && positive); /* fixed Q-bar feedback */
         n[37] = 1;
         wr16(n + NODE_SEL_VALUE, (uint16_t)positive);
-        wr32(n + NODE_ROW_FUSE, cfg);
-        n[NODE_ROW_WIDTH] = 1;
+        wr32(n + NODE_ROW_FUSE, c->polarity.first);
+        n[NODE_ROW_WIDTH] = c->polarity.bits;
         if (registered)
             cell_link(links, &nc, array, pin, type, clock, clock, NT_CLOCK, 1);
         if (pin_enable) {
-            g_jed.global_enable = (int)enable;
-            cell_link(links, &nc, array, pin, type, enable, enable, PLC_GLOBAL_OE_ROLE, 1);
+            if (c->enable_active != 0)
+                fatal_error(ERR_JEDEC_DEVICE, "unsupported PAL global-enable polarity");
+            g_jed.global_enable = c->enable_pin;
+            cell_link(links, &nc, array, pin, type, c->enable_pin, c->enable_pin, PLC_GLOBAL_OE_ROLE, 1);
         } else {
-            cell_array(nodes, &nn, array - 1, pin, 9 * mc * width, 1, width);
+            cell_array(nodes, &nn, array - 1, pin, c->enable.first, c->enable.rows, c->enable.columns);
             cell_node(nodes, &nn, array - 1, pin, NT_ENABLE);
             cell_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
         }
@@ -1056,7 +1114,7 @@ static void prepare_palg(void)
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
     uint8_t *h = image + (dev_header() - g_dev_rec);
-    wr16(h + HDR_ARRAYS, 2 * cells);
+    wr16(h + HDR_ARRAYS, (uint16_t)(2 * d->cell_count));
     h[0x2e] = 0; h[0x2f] = 0; h[0x30] = 0; h[0x31] = 1;
     use_device_image(image, size);
 }
@@ -2315,14 +2373,12 @@ static void configure_macrocells(void)
             }
         }
         int feedback_register = registered && !g_jed.ra10;
-        if (g_jed.pal26) {
-            unsigned mc = rd32(n + NODE_ROW_FUSE) - 7800;
-            feedback_register = fuse(7812 + mc) != fuse(7836 + mc);
-        }
+        if (g_jed.pal26)
+            feedback_register = pal_feedback(pal_control((unsigned)p)) == DEVDECODE_PAL_QBAR;
         if (g_jed.peel)
             feedback_register = peel_feedback(pin->node) != PEEL_PAD;
         if (g_jed.palg == 18)
-            feedback_register = !fuse(rd32(n + NODE_ROW_FUSE) + 3);
+            feedback_register = pal_feedback(pal_control((unsigned)p)) == DEVDECODE_PAL_QBAR;
         if (g_jed.gal20x && gal20x_xor(p)) {
             g_jed.global_enable = g_jed.npins == 28 ? 16 : 13;
             pin->enable = -1;
@@ -2818,6 +2874,7 @@ static void retain_v5000(void)
  * image. The installed library and its compiler records remain unchanged. */
 static void configure_pal26(void)
 {
+    const devdecode_pal_controls_t *d = g_jed.pal_controls;
     int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
     int nc = dev_section_count(SEC_CONNECTIONS);
     unsigned next_group = 0;
@@ -2826,13 +2883,13 @@ static void configure_pal26(void)
         if (group >= next_group) next_group = group + 1;
     }
     size_t old_size = device_image_size(), at = old_size;
-    size_t size = old_size + (np + 12) * DEV_PIN_REC_SIZE +
-                  (nn + 48) * DEV_NODE_REC_SIZE + (nc + 72) * CONN_SIZE;
+    size_t size = old_size + (np + d->cell_count) * DEV_PIN_REC_SIZE +
+                  (nn + 4 * d->cell_count) * DEV_NODE_REC_SIZE + (nc + 6 * d->cell_count) * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PAL26V12 feedback registers");
     memcpy(image, g_dev_rec, old_size);
     const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
     const int counts[] = {np, nn, nc};
-    const int extra[] = {12, 48, 72};
+    const int extra[] = {d->cell_count, 4 * d->cell_count, 6 * d->cell_count};
     const int widths[] = {DEV_PIN_REC_SIZE, DEV_NODE_REC_SIZE, CONN_SIZE};
     for (int k = 0; k < 3; k++) {
         memcpy(image + at, dev_section(sections[k]), (size_t)counts[k] * widths[k]);
@@ -2840,19 +2897,19 @@ static void configure_pal26(void)
         at += (size_t)(counts[k] + extra[k]) * widths[k];
     }
     use_device_image(image, size);
-    for (int p = 1; p <= g_jed.npins; p++) {
+    for (unsigned mc = 0; mc < d->cell_count; mc++) {
+        const devdecode_pal_cell_t *cell = &d->cells[mc];
+        int p = cell->pin;
         jpin_t *pin = &g_jed.pins[p];
         if (pin->node < 0) continue;
-        int mc = (int)rd32(dev_node(pin->node) + NODE_ROW_FUSE) - 7800;
-        if (mc < 0 || mc >= 12) continue;
         int ck = atf_node(p, NT_CLOCK_SELECT);
         if (registered_node(pin->node)) {
             pin->clock_select = (int16_t)ck;
             continue;
         }
-        if (fuse(7836 + mc) || pin->column < 0 || !g_jed.columns[pin->column].used)
+        if (pal_feedback(cell) != DEVDECODE_PAL_QBAR || pin->column < 0 || !g_jed.columns[pin->column].used)
             continue;
-        int buried = 29 + mc;
+        int buried = d->pins + 1 + (int)mc;
         jpin_t *reg = &g_jed.pins[buried];
         pin->feedback = (int16_t)buried;
         if (buried > g_jed.nsignals) g_jed.nsignals = buried;
@@ -2887,7 +2944,7 @@ static void configure_pal26(void)
                 wr16(c + 2, (uint16_t)buried);
                 c[5] = (uint8_t)types[k];
                 if (k == 3) {
-                    unsigned clock = fuse(7824 + mc) ? 1 : 4;
+                    unsigned clock = pal_clock(cell);
                     wr16(c, (uint16_t)clock);
                     wr16(c + 2, (uint16_t)clock);
                     c[5] = NT_CLOCK;
@@ -2908,16 +2965,17 @@ static void configure_pal26(void)
  * Materialize that independent state only when the array observes it. */
 static void configure_palg(void)
 {
+    const devdecode_pal_controls_t *d = g_jed.pal_controls;
     int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
     int nc = dev_section_count(SEC_CONNECTIONS);
     size_t old_size = device_image_size(), at = old_size;
-    size_t size = old_size + (np + 8) * DEV_PIN_REC_SIZE +
+    size_t size = old_size + (np + d->cell_count) * DEV_PIN_REC_SIZE +
                   CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PAL G internal feedback");
     memcpy(image, g_dev_rec, old_size);
     const int sections[] = {DEV_SEC_PINS, DEV_SEC_NODES, SEC_CONNECTIONS};
     const int counts[] = {np, nn, nc};
-    const int capacities[] = {np + 8, CELL_NODE_CAPACITY, CELL_LINK_CAPACITY};
+    const int capacities[] = {np + d->cell_count, CELL_NODE_CAPACITY, CELL_LINK_CAPACITY};
     const int widths[] = {DEV_PIN_REC_SIZE, DEV_NODE_REC_SIZE, CONN_SIZE};
     for (int k = 0; k < 3; k++) {
         memcpy(image + at, dev_section(sections[k]), (size_t)counts[k] * widths[k]);
@@ -2925,12 +2983,13 @@ static void configure_palg(void)
         at += (size_t)capacities[k] * widths[k];
     }
     use_device_image(image, size);
-    for (unsigned mc = 0; mc < 8; mc++) {
-        jpin_t *pin = &g_jed.pins[19 - mc];
-        if (fuse(2595 + 4 * mc) || registered_node(pin->node) || pin->node < 0 ||
+    for (unsigned mc = 0; mc < d->cell_count; mc++) {
+        const devdecode_pal_cell_t *cell = &d->cells[mc];
+        jpin_t *pin = &g_jed.pins[cell->pin];
+        if (pal_feedback(cell) != DEVDECODE_PAL_QBAR || pin->node < 0 || registered_node(pin->node) ||
             pin->column < 0 || !g_jed.columns[pin->column].used)
             continue;
-        int buried = 21 + (int)mc;
+        int buried = d->pins + 1 + (int)mc;
         jpin_t *tap = &g_jed.pins[buried];
         pin->feedback = (int16_t)buried;
         if (buried > g_jed.nsignals) g_jed.nsignals = buried;
@@ -2945,41 +3004,42 @@ static void configure_palg(void)
                                (unsigned)tap->array, (unsigned)buried, NT_REGISTER);
         n[NODE_POLARITY] = 7; /* raw Q, before the output polarity mux */
         n[37] = 1;
+        unsigned clock = pal_clock(cell);
         cell_link((uint8_t *)dev_section(SEC_CONNECTIONS), &nc,
-                  (unsigned)tap->array, (unsigned)buried, NT_REGISTER, 1, 1, NT_CLOCK, 1);
+                  (unsigned)tap->array, (unsigned)buried, NT_REGISTER, clock, clock, NT_CLOCK, 1);
     }
     wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)np);
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
 }
 
-/* PAL18N8 feedback fuse 288+cell selects the raw AND product before
- * the output inverter. Fuse 296+cell independently enables the pad.
- * Keep the product observable even when the physical output is disabled.
- * The numbered map and both choices are in TI D3086, revised August 1988. */
+/* The selected raw product remains observable independently of the pad's
+ * inverter and output enable. Materialize only the internal paths in use. */
 static void configure_pal18n8(void)
 {
+    const devdecode_pal_controls_t *d = g_jed.pal_controls;
     int np = dev_section_count(DEV_SEC_PINS), nn = node_count();
     size_t old_size = device_image_size();
-    size_t size = old_size + (size_t)(np + 8) * DEV_PIN_REC_SIZE +
-                  (size_t)(nn + 8) * DEV_NODE_REC_SIZE;
+    size_t size = old_size + (size_t)(np + d->cell_count) * DEV_PIN_REC_SIZE +
+                  (size_t)(nn + d->cell_count) * DEV_NODE_REC_SIZE;
     uint8_t *image = alloc_tracked(size, "PAL18N8 internal feedback");
     memcpy(image, g_dev_rec, old_size);
-    size_t nodes = old_size + (size_t)(np + 8) * DEV_PIN_REC_SIZE;
+    size_t nodes = old_size + (size_t)(np + d->cell_count) * DEV_PIN_REC_SIZE;
     memcpy(image + old_size, dev_section(DEV_SEC_PINS), (size_t)np * DEV_PIN_REC_SIZE);
     memcpy(image + nodes, dev_section(DEV_SEC_NODES), (size_t)nn * DEV_NODE_REC_SIZE);
     wr32(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)old_size);
     wr32(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 8, (uint32_t)nodes);
     use_device_image(image, size);
-    for (int mc = 0; mc < 8; mc++) {
-        int p = 19 - mc;
+    for (unsigned mc = 0; mc < d->cell_count; mc++) {
+        const devdecode_pal_cell_t *cell = &d->cells[mc];
+        int p = cell->pin;
         jpin_t *pin = &g_jed.pins[p];
-        if (!fuse(288 + mc) || pin->column < 0 || !g_jed.columns[pin->column].used)
+        if (pal_feedback(cell) != DEVDECODE_PAL_SUM || pin->column < 0 || !g_jed.columns[pin->column].used)
             continue;
         int source = atf_node(p, NT_COMBINATORIAL);
         if (source < 0 || pin->reg_rec < 0)
             fatal_error(ERR_JEDEC_DEVICE, "missing PAL18N8 product feedback");
-        int buried = g_jed.npins + 1 + mc;
+        int buried = d->pins + 1 + (int)mc;
         jpin_t *tap = &g_jed.pins[buried];
         pin->feedback = (int16_t)buried;
         if (buried > g_jed.nsignals) g_jed.nsignals = buried;
@@ -3287,13 +3347,15 @@ static void build_symbols(void)
                 if (g_jed.plc && p >= plc_last - 7 && p <= plc_last &&
                     fuse_bits(plc_mode + 2 * (plc_last - p), 2) == 1)
                     col->sym = 0; /* fixed-output mode grounds feedback */
+                const devdecode_pal_cell_t *control = pal_control((unsigned)p);
+                if (control && !((col->true_col == control->feedback_high && col->comp_col == control->feedback_low) ||
+                                 (col->comp_col == control->feedback_high && col->true_col == control->feedback_low)))
+                    fatal_error(ERR_JEDEC_DEVICE, "generated PAL feedback columns differ from library");
                 if (g_jed.pal26 && pin->node >= 0) {
-                    int mc = (int)rd32(dev_node(pin->node) + NODE_ROW_FUSE) - 7800;
                     if (pin->feedback >= 0) {
                         col->sym = g_jed.pins[pin->feedback].sym;
-                        col->inverted = 1; /* array sees Q-bar */
-                    } else if (mc >= 0 && mc < 12 &&
-                               fuse(7812 + mc) == fuse(7836 + mc) && pin->io_sym >= 0) {
+                        col->inverted = pal_feedback(control) == DEVDECODE_PAL_QBAR;
+                    } else if (pal_feedback(control) == DEVDECODE_PAL_PAD && pin->io_sym >= 0) {
                         col->sym = pin->io_sym;
                     }
                 }
@@ -3312,7 +3374,7 @@ static void build_symbols(void)
                     if (pin->feedback >= 0) {
                         col->sym = g_jed.pins[pin->feedback].sym;
                         col->inverted = 1;
-                    } else if (fuse(rd32(dev_node(pin->node) + NODE_ROW_FUSE) + 3) && pin->io_sym >= 0) {
+                    } else if (pal_feedback(control) == DEVDECODE_PAL_PAD && pin->io_sym >= 0) {
                         col->sym = pin->io_sym;
                     }
                 }
@@ -3448,7 +3510,7 @@ static frame_t *build_frame(int array)
                 for (int p = 1; p <= g_jed.nsignals; p++) {
                     int n = g_jed.pins[p].clock_select;
                     if (n >= 0 && rd16(dev_node(n) + NODE_ARRAY) == (unsigned)array) {
-                        int pin = fuse(rd32(dev_node(n) + NODE_PAIR_FUSE)) ? 1 : 4;
+                        unsigned pin = pal_clock(pal_control((unsigned)p));
                         clock = g_jed.pins[pin].sym;
                         break;
                     }
@@ -4732,9 +4794,12 @@ void load_jedec_file(const char *jed_name, int source_names)
     int atf150x = jed150x_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, design);
     if (atf150x) g_pld.use_names = jed150x_same_package(g_pld.device);
     else choose_device(jed_name, !source_names);
-    if (!atf150x) admit_atf_model();
-    if (!atf150x) admit_feedback_model();
-    if (!atf150x) admit_v8_model();
+    if (!atf150x) {
+        admit_atf_model();
+        admit_feedback_model();
+        admit_v8_model();
+        admit_pal_controls();
+    }
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
     /* option j adds the vectors to the file that was read */
@@ -4799,6 +4864,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         warn_dead_terms();
     build_symbols();
     build_frames();
+    g_jed.pal_controls = NULL;
     define_pld_fields();
     if (source_names) {
         print_summary(jed_name);

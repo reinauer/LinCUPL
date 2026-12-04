@@ -116,7 +116,7 @@ def compile_model(device):
         used_columns.update((high, high + 1))
         owners.claim_range(first, control_bits, f'pin {pin} controls')
         cells.append(dict(pin=pin, products=terms['sum'], enable=terms['enable'], register=register,
-                          polarity=polarity, source=source, oe=oe,
+                          polarity=polarity, source=source, oe=oe, enable_active=output.fields['global_enable_level'],
                           feedback=Feedback(feedback_source, high, high + 1, pin), control=first))
     require(used_rows == set(range(array.rows)) and used_columns == set(range(width)),
             'unassigned product rows or fuse columns')
