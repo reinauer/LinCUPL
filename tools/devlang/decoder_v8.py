@@ -27,7 +27,9 @@ def interface_binding(model):
 
 def generate(models):
     selected = [m for m in models if m['variants'] and
-                m['architecture'] in ('gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8', 'palce16v8hd') and m['mode'] != 'automatic']
+                m['architecture'] in ('gal16v8', 'gal20v8', 'gal16vp8',
+                                      'gal20vp8', 'palce16v8hd', 'gal16z8')
+                and m['mode'] != 'automatic']
     out = ['#include "devdecode_v8.h"', '']
     cell_sets, route_sets, devices = {}, {}, []
     for model in selected:

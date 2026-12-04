@@ -2452,6 +2452,17 @@ not reserve a power-down input or change normal logic operation. The
 library retains its existing `release = 0` initialization. The model also
 accepts `hold = 1`; it does not implement the serial programming protocol.
 
+The same validated objects generate six fixed-mode decoder tables for all
+eight interfaces. These supply package routes, product spans, mode and
+polarity selectors, and the global clock and output-enable pins. The TC
+bit is absent from the functional decoder; both programming selections
+use the same table. The loader checks the live library fields before
+admitting a generated table, with the existing archival reader repairs
+applied first. `devdecode_isp` checks independently specified coordinates,
+paired package changes, TC independence and rejection of changed live
+columns, product addresses and selectors. The raw `csim_gal16z8_tc` tests
+remain independent of generated tables.
+
 Generated images use revision 1, remove the inactive PROM width and empty
 argument record, and supply the PLCC28 package drawing. They specify low
 raw-Q startup for registered views, use selector-free simple-mode pad

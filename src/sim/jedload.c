@@ -238,7 +238,6 @@ static struct {
     int ra10;                  /* asynchronous RA8/RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
-    int isp16z8;               /* programming-only tri-state control fuse */
     int vp;                    /* GAL VP8 output-buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
     int pal20x;                 /* two two-product sums XORed into D */
@@ -905,7 +904,6 @@ static unsigned v8_interface_pins(const devdecode_v8_t *d, uint8_t *pins)
 
 static void admit_v8_model(void)
 {
-    if (g_jed.isp16z8) return;
     unsigned fuses = rd32(dev_header() + HDR_FUSES);
     int known = 0;
     for (size_t i = 0; i < lincupl_v8_decoder_count; i++)
@@ -1561,9 +1559,6 @@ static int mode_fuses_match(void)
                               fuses == 908 ? 896 : fuses == 1030 ? 1024 : 0;
     for (int i = 0; i < count; i++, init += INIT_SIZE) {
         uint32_t first = rd32(init);
-        /* TC controls output drivers during programming or diagnostics;
-         * either value leaves the selected normal logic mode unchanged. */
-        if (g_jed.isp16z8 && first == 2194) continue;
         if (polarity_array && first < polarity_array) continue;
         /* ATF2500 initializers also contain writable macrocell defaults.
          * Only the C revisions' feedback and pin-keeper options select
@@ -1873,14 +1868,13 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 
 static void load_jed_device(const char *name)
 {
-    static const char *const suffixes[] = { "", "ms", "ma", "s", "lcc", "mslcc", "malcc", "slcc" };
     load_device_entry(name);
     g_jed.v8 = v8_named(name);
     g_jed.gal20x = xv_candidate(name);
     /* A renamed standalone interface can use the same hardware. This
      * candidate supplies capabilities only; admission still checks its
      * complete live structure before any design is built. */
-    if (!g_jed.v8 && strncasecmp(name, "g16z8", 5))
+    if (!g_jed.v8)
         for (size_t i = 0; i < lincupl_v8_decoder_count; i++) {
             const devdecode_v8_t *d = &lincupl_v8_decoders[i];
             if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
@@ -1890,16 +1884,6 @@ static void load_jed_device(const char *name)
                 break;
             }
         }
-    g_jed.isp16z8 = 0;
-    if (strncasecmp(name, "g16z8", 5) != 0 || rd32(dev_header() + HDR_FUSES) != 2195)
-        return;
-    for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]); i++) {
-        if (strcasecmp(name + 5, suffixes[i]) == 0 &&
-            rd16(dev_header() + HDR_PINS) == (i >= 4 ? 28 : 24)) {
-            g_jed.isp16z8 = 1;
-            break;
-        }
-    }
 }
 
 /* Load the library entry `device` into g_dev_rec, or, if it lists entries
@@ -2061,7 +2045,6 @@ static void configure_power_down(void)
         configure_model_power(g_jed.power);
         return;
     }
-    if (g_jed.isp16z8) return;
     const devdecode_power_t *power = generic_power(g_jed.nfuses, dev_header()[HDR_PINS]);
     if (!power || !model_choice(power->option)) return;
     g_jed.power_pin = power->pin;

@@ -65,6 +65,9 @@ mode encodings, per-mode column routing, product-disable bits, AC1 choices,
 global clock/output-enable pins and CP controls. Automatic interfaces select
 their fixed-mode descriptions before admission. All 34 automatic/fixed
 interfaces use 24 fixed-mode decoder entries, including the PLCC package.
+The eight ispGAL16Z8 interfaces add six fixed-mode entries using the same
+controls and their own package routing. Their programming-only TC selection
+changes initialization in the library without changing the functional decoder.
 The VP8 and PALCE16V8HD families add 15 fixed-mode entries for their 20
 interfaces. Their tables supply output-buffer selectors, HD D/T controls,
 input/feedback latch bypass and gate routing, and the declared VP8 mode

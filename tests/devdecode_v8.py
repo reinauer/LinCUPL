@@ -82,7 +82,7 @@ def tables(text):
             text, re.S):
         arrays[name] = literal('{' + body + '}')
     result = {}
-    for row in re.findall(r'^    (\{"g(?:16|20)v(?:p)?8[^\n]+),$', text, re.M):
+    for row in re.findall(r'^    (\{"g(?:16|20)(?:v(?:p)?8|z8)[^\n]+),$', text, re.M):
         row = re.sub(r'\b(v8_(?:cells|routes)_\d+)\b', r'"\1"', row)
         values = literal(row)
         keys = ('name', 'fuses', 'binding', 'pins', 'mode', 'complex_always', 'mode_select',
