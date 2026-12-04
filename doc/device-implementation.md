@@ -3188,3 +3188,31 @@ at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
 term-capacity rejections across archival, standalone and default libraries.
 The source migration preserves native compiler behavior and does not extend
 JEDEC decoder coverage.
+
+### Shared PAL and ECL decoder tables
+
+The 24 SP/RSP and S/RS interfaces and four PAL10H20P8/G8 package
+interfaces share their validated bank models with the JEDEC loader.
+Generated tables supply AND slices, separate OR matrices, connection
+polarity, exclusive/shared routing, cell selectors, literal routes and G8
+latch gates. S/RS startup follows the declared low raw-Q state; SP/RSP
+and ECL latch startup remain unknown. The RS4 MLCC trailing unused range
+also defines the accepted shorter JEDEC map. All emitted DL images are
+unchanged.
+
+Admission retains active selectors, columns and connections. Completely
+inert sharing=2 compiler assignment guards have no simulation function;
+only their array/pin annotations are ignored. This admits the six older
+RS8/RS10 descriptions with stale guard endpoints. The G8 PLCC description
+labels its two gate inputs as clock inputs; those exact selector-free
+rows are admitted when their physical pins and both columns match the
+model. Their explicit latch-enable connections still have to match.
+Neither rule admits changed live controls or neighboring malformed rows.
+
+`devdecode_plane` checks independent numeric geometry for all 28 entries,
+standalone/default/archival admission, metadata and malformed-library
+boundaries, and source column changes in both generated tables and DL.
+Compiling those modified models moves exactly the expected two JEDEC
+literal bits. Existing raw-map suites cover shared and exclusive routing,
+full bank boundaries, polarity, both ECL latch gates, feedback, startup
+and separately preloaded sequential models.

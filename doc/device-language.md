@@ -80,6 +80,10 @@ of the selected compiler view.
 GAL20XV10 tables lower the declared split-XOR and sum expressions into
 product slices and preserve the nested output/feedback mux choices. They
 also supply physical package routes and global clock/disable pins.
+Shared PAL and ECL bank tables supply the product slices, OR routing
+matrices, exclusive or shared connection policy, output selectors and
+package literal routes. Latch-gate pins and register startup come from the
+same validated declarations.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12, PAL18N8 and PAL18P8/U8 also generate independent

@@ -51,7 +51,8 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
                                   'palce16v8hd', 'gal16z8', 'gal20x',
                                   'pal_g', 'pal26v12', 'pal18n8', 'pal23s8',
                                   'pal18p8', 'pal18u8', 'pal32vx10', 'ra8', 'ra10',
-                                  'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18'})
+                                  'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18',
+                                  'pal_shared', 'pal_steering'})
     return library(descriptions)
 
 

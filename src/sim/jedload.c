@@ -39,6 +39,7 @@
 #include "devdecode_generic.h"
 #include "devdecode_pal_async.h"
 #include "devdecode_xv.h"
+#include "devdecode_plane.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -251,7 +252,8 @@ static struct {
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
     int pal18n8;               /* NAND cells with pad or raw-product feedback */
-    int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
+    int steering;              /* 1: exclusive routing, 2: shared sums */
+    const devdecode_plane_t *plane; /* validated banks, used during loading */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
     const devdecode_plc_t *plc; /* generated, used only while loading */
     int palg;                  /* Cypress generic macrocell */
@@ -1181,6 +1183,82 @@ static void admit_xv_model(void)
     if (!model_choice(d->routing)) fatal_error(ERR_JEDEC_MODE, g_device_name);
 }
 
+static const devdecode_plane_t *plane_candidate(const char *name)
+{
+    const devdecode_plane_t *shape = NULL;
+    for (size_t i = 0; i < lincupl_plane_decoder_count; i++) {
+        const devdecode_plane_t *d = &lincupl_plane_decoders[i];
+        if (!strcasecmp(d->name, name)) return d;
+        if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
+            dev_header()[HDR_TYPE] == (d->exclusive ? 1 : 2)) shape = d;
+    }
+    return shape;
+}
+
+static void admit_plane_model(void)
+{
+    if (!g_jed.plane) return;
+    unsigned npins = dev_section_count(DEV_SEC_PINS), nnodes = dev_section_count(DEV_SEC_NODES);
+    uint8_t *pins = alloc_tracked((size_t)npins * DEV_PIN_REC_SIZE, "initialization");
+    uint8_t *nodes = alloc_tracked((size_t)nnodes * DEV_NODE_REC_SIZE, "initialization");
+    memcpy(nodes, dev_section(DEV_SEC_NODES), (size_t)nnodes * DEV_NODE_REC_SIZE);
+    /* Zero-polarity sharing=2 records forbid compiler assignments. They
+     * have no selectable function, geometry or simulation consumer. */
+    for (unsigned i = 0; i < nnodes; i++) {
+        uint8_t *n = nodes + i * DEV_NODE_REC_SIZE;
+        int empty = n[36] == 2;
+        for (unsigned j = 4; j < DEV_NODE_REC_SIZE; j++)
+            if (j != 36 && n[j]) empty = 0;
+        if (empty) memset(n, 0, 4);
+    }
+    for (size_t i = 0; i < lincupl_plane_decoder_count; i++) {
+        const devdecode_plane_t *d = &lincupl_plane_decoders[i];
+        if (!strcasecmp(g_jed.plane->name, g_device_name) && d != g_jed.plane) continue;
+        if (d->fuses != rd32(dev_header() + HDR_FUSES) || d->pins != dev_header()[HDR_PINS]) continue;
+        memcpy(pins, dev_section(DEV_SEC_PINS), (size_t)npins * DEV_PIN_REC_SIZE);
+        /* Both gate labels are sampled through the same physical input
+         * and explicit LE connection. Older packages call them clocks. */
+        for (unsigned p = 0; d->gated && p < npins; p++) {
+            uint8_t *r = pins + p * DEV_PIN_REC_SIZE;
+            if (r[4] || r[5] != 12 || r[6] || r[9] || r[10] || r[11] || rd32(r + 12)) continue;
+            for (unsigned c = 0; c < d->cell_count; c++)
+                if (rd16(r + PIN_NUMBER) == d->cells[c].gate)
+                    for (unsigned k = 0; k < d->route_count; k++)
+                        if (d->routes[k].pin == d->cells[c].gate && r[7] == d->routes[k].high && r[8] == d->routes[k].low)
+                            r[5] = 21;
+        }
+        uint64_t actual = devdecode_binding_profile(dev_header(), pins, npins, nodes, nnodes,
+            dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+        if (d->binding == actual) {
+            free_tracked(pins);
+            free_tracked(nodes);
+            g_jed.plane = d;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated routed-plane model");
+}
+
+static const devdecode_plane_cell_t *plane_cell(unsigned pin)
+{
+    if (g_jed.plane)
+        for (unsigned i = 0; i < g_jed.plane->cell_count; i++)
+            if (g_jed.plane->cells[i].pin == pin) return &g_jed.plane->cells[i];
+    return NULL;
+}
+
+static const devdecode_plane_bank_t *plane_bank(const uint8_t *a)
+{
+    if (g_jed.plane)
+        for (unsigned i = 0; i < g_jed.plane->bank_count; i++) {
+            const devdecode_plane_bank_t *b = &g_jed.plane->banks[i];
+            if (b->products.first == rd32(a + NODE_ROW_FUSE) &&
+                b->products.rows == rd16(a + NODE_MAX_TERMS) && b->products.columns == a[NODE_ROW_WIDTH])
+                return b;
+        }
+    return NULL;
+}
+
 static const devdecode_register_t *model_register(unsigned pin)
 {
     if (!g_jed.decoder) return NULL;
@@ -1461,11 +1539,12 @@ static int node_row_connected(const uint8_t *a, int node, int row)
             fatal_error(ERR_JEDEC_DEVICE, "invalid PLA sum column");
         return !fuse(first + column);
     }
-    if (!g_jed.steering || !a[NODE_OR_WIDTH]) return 1;
-    uint32_t column = rd32(dev_node(node) + NODE_OR_FUSE);
-    if (column >= a[NODE_OR_WIDTH])
-        fatal_error(ERR_JEDEC_DEVICE, "invalid PAL steering column");
-    return !fuse(rd32(a + NODE_OR_FUSE) + (uint32_t)row * a[NODE_OR_WIDTH] + column);
+    if (!g_jed.plane || !a[NODE_OR_WIDTH]) return 1;
+    const devdecode_plane_bank_t *b = plane_bank(a);
+    const devdecode_plane_cell_t *c = plane_cell(rd16(dev_node(node) + NODE_NUMBER));
+    if (!b || !c || &g_jed.plane->banks[c->bank] != b || c->column >= b->routing.columns)
+        fatal_error(ERR_JEDEC_DEVICE, "invalid generated sum connection");
+    return fuse(b->routing.first + (uint32_t)row * b->routing.columns + c->column) == b->connected;
 }
 
 /* A shared sum can be empty for one output while its neighbour is used. */
@@ -1646,48 +1725,6 @@ static uint32_t fixed_pal_fuses(const char *device)
     return 0;
 }
 
-/* Names select the fixed register allocation and package pin map. */
-static uint32_t steering_pal_fuses(const char *device)
-{
-    if (strcasecmp(device, "p1020p8") == 0 ||
-        strcasecmp(device, "p1020p8lcc") == 0 ||
-        strcasecmp(device, "p1020g8") == 0 || strcasecmp(device, "p1020g8lcc") == 0)
-        return 1352;
-    static const struct { const char *name; uint32_t fuses; } parts[] = {
-        { "p20s10", 3322 }, { "p20rs4", 3330 },
-        { "p20rs8", 3338 }, { "p20rs10", 3338 }
-    };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
-        size_t len = strlen(parts[i].name);
-        if (strncasecmp(device, parts[i].name, len) == 0 &&
-            (device[len] == '\0' || strcasecmp(device + len, "lcc") == 0 ||
-             strcasecmp(device + len, "mlcc") == 0))
-            return parts[i].fuses;
-    }
-    return 0;
-}
-
-/* SP/RSP interfaces share each pair's rows with either or both outputs.
- * Each combinational cell uses one of the 64 rows for its fixed OE. */
-static uint32_t sharing_pal_fuses(const char *device)
-{
-    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0)
-        return 0;
-    int registers, length;
-    if (strncasecmp(device + 3, "sp8", 3) == 0) {
-        registers = 0;
-        length = 6;
-    } else if (strncasecmp(device + 3, "rsp", 3) == 0 &&
-               (device[6] == '4' || device[6] == '6' || device[6] == '8')) {
-        registers = device[6] - '0';
-        length = 7;
-    } else return 0;
-    if (device[length] != '\0' &&
-        !(device[1] == '2' && strcasecmp(device + length, "lcc") == 0))
-        return 0;
-    return (device[1] == '1' ? 2168 : 2680) + 2 * (unsigned)registers;
-}
-
 /* RA8 and several RA10 packages share QF/QP with other devices; the name selects
  * the package. GAL parts add a nonfunctional electronic signature. */
 static uint32_t ra10_fuses(const char *device)
@@ -1748,19 +1785,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    uint32_t steering_fuses = steering_pal_fuses(device);
-    /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
-    int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
-    g_jed.steering = steering_fuses && (fuses == steering_fuses || rs4_trailer);
-    int ecl_g8 = strcasecmp(device, "p1020g8") == 0 ||
-                 strcasecmp(device, "p1020g8lcc") == 0;
-    if (ecl_g8) {
-        unsigned pins = strcasecmp(device, "p1020g8lcc") == 0 ? 28 : 24;
-        if (hdr[HDR_PINS] != pins) g_jed.steering = 0;
-        g_jed.ecl_latch = g_jed.steering != 0;
-    }
-    g_jed.ecl_g8 = ecl_g8 && g_jed.steering;
-    if (fuses != 0 && fuses == sharing_pal_fuses(device)) g_jed.steering = 2;
+    g_jed.steering = g_jed.plane ? (g_jed.plane->exclusive ? 1 : 2) : 0;
+    g_jed.ecl_g8 = g_jed.plane && g_jed.plane->gated;
+    if (g_jed.ecl_g8) g_jed.ecl_latch = 1;
     g_jed.m16 = fuses == 3136 && hdr[HDR_TYPE] == 7 ?
                 strcasecmp(device, "m16v8as") == 0 ? 1 :
                 strcasecmp(device, "m16v8ac") == 0 ? 2 :
@@ -1854,7 +1881,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    if (g_jed.nfuses != fuses && !(rs4_trailer && g_jed.nfuses == steering_fuses) &&
+    if (g_jed.nfuses != fuses && !(g_jed.plane && g_jed.nfuses == g_jed.plane->active_fuses) &&
         !extra_power_down_disabled(fuses) &&
         !(hdr[HDR_UES_BITS] != 0 && g_jed.nfuses == rd32(hdr + HDR_UES_FUSE) &&
           g_jed.nfuses + hdr[HDR_UES_BITS] == fuses)) {
@@ -1871,6 +1898,7 @@ static void load_jed_device(const char *name)
     load_device_entry(name);
     g_jed.v8 = v8_named(name);
     g_jed.gal20x = xv_candidate(name);
+    g_jed.plane = plane_candidate(name);
     /* A renamed standalone interface can use the same hardware. This
      * candidate supplies capabilities only; admission still checks its
      * complete live structure before any design is built. */
@@ -2264,6 +2292,16 @@ static void collect_pins(void)
             g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
         }
     }
+    if (g_jed.plane) {
+        g_jed.ncolumns = 0;
+        for (int p = 1; p <= g_jed.nsignals; p++) g_jed.pins[p].column = -1;
+        for (unsigned i = 0; i < g_jed.plane->route_count; i++) {
+            const devdecode_plane_route_t *r = &g_jed.plane->routes[i];
+            column_t *c = &g_jed.columns[g_jed.ncolumns];
+            *c = (column_t){ .true_col = r->high, .comp_col = r->low, .pin = r->pin, .sym = -1 };
+            g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
+        }
+    }
     if (g_jed.power_pin) {
         /* Keep the disconnected PD columns in the row geometry. They
          * still make a row false when both literals are connected. */
@@ -2298,11 +2336,11 @@ static void scan_arrays(void)
         }
         width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
         terms = (int)rd16(a + NODE_MAX_TERMS);
-        uint32_t or_first = rd32(a + NODE_OR_FUSE);
-        if (g_jed.steering && a[NODE_OR_WIDTH] &&
-            (a[NODE_OR_WIDTH] != 2 || terms > 16 ||
-             or_first > g_jed.nfuses || (uint32_t)terms > (g_jed.nfuses - or_first) / 2))
-            fatal_error(ERR_JEDEC_DEVICE, "invalid PAL steering geometry");
+        const devdecode_plane_bank_t *bank = plane_bank(a);
+        if (g_jed.plane && a[NODE_OR_WIDTH] &&
+            (!bank || bank->routing.columns != a[NODE_OR_WIDTH] ||
+             bank->routing.first != rd32(a + NODE_OR_FUSE) || bank->routing.rows != (unsigned)terms))
+            fatal_error(ERR_JEDEC_DEVICE, "invalid generated routing geometry");
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
         /* Clock and output-buffer selectors have no AND-plane columns. */
@@ -2329,11 +2367,13 @@ static void scan_arrays(void)
                 unsigned column = (g_jed.m16 == 3 && fuse(3096 + mc) ? 32 : 40) + mc;
                 if (fuse(row + column)) continue;
             }
-            if (g_jed.steering && a[NODE_OR_WIDTH]) {
-                unsigned routes = fuse_bits(rd32(a + NODE_OR_FUSE) + (uint32_t)r * 2, 2);
-                if (routes == 0 && g_jed.steering == 1)
+            if (bank && bank->routing.columns) {
+                unsigned connected = 0;
+                for (unsigned c = 0; c < bank->routing.columns; c++)
+                    connected += fuse(bank->routing.first + (unsigned)r * bank->routing.columns + c) == bank->connected;
+                if (connected > 1 && g_jed.plane->exclusive)
                     fatal_error(ERR_JEDEC_FILE, "PAL product term steered to both outputs");
-                if (routes == 3) continue;
+                if (!connected) continue;
             }
             if (g_jed.v5000 && g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin) {
                 int clock = g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin;
@@ -2467,11 +2507,31 @@ static void configure_xv_macrocells(void)
     }
 }
 
+static void configure_plane_macrocells(void)
+{
+    for (unsigned i = 0; i < g_jed.plane->cell_count; i++) {
+        const devdecode_plane_cell_t *c = &g_jed.plane->cells[i];
+        int function = c->gate ? (model_choice(c->latch) ? NT_LATCH : NT_COMBINATORIAL) : c->function;
+        int polarity = c->gate ? 2 : model_choice(c->polarity) ? 7 : 6;
+        int node = model_node(c->pin, function, polarity);
+        jpin_t *pin = &g_jed.pins[c->pin];
+        pin->node = (int16_t)node;
+        pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
+        model_array(pin->array, g_jed.plane->banks[c->bank].products);
+        if (c->enable.rows) {
+            int enable = related_node(node, NT_ENABLE);
+            if (enable < 0) fatal_error(ERR_JEDEC_DEVICE, "missing generated bank output enable");
+            model_array(rd16(dev_node(enable) + NODE_ARRAY), c->enable);
+        }
+    }
+}
+
 static void configure_macrocells(void)
 {
     if (g_jed.v8) configure_v8_macrocells();
     if (g_jed.gal20x) configure_xv_macrocells();
-    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && i < node_count(); i++) {
+    if (g_jed.plane) configure_plane_macrocells();
+    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && !g_jed.plane && i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
@@ -2582,16 +2642,11 @@ static void configure_macrocells(void)
             pin->node = pin->enable = -1;
             continue;
         }
-        if (g_jed.ecl_g8 && registered) {
-            uint32_t selector = rd32(n + NODE_ROW_FUSE);
-            if (selector < 1280 || selector >= 1288)
-                fatal_error(ERR_JEDEC_DEVICE, "invalid ECL G8 bypass selector");
-            int gate = selector < 1284 ? (g_jed.npins == 28 ? 2 : 1) :
-                                        (g_jed.npins == 28 ? 16 : 13);
-            int column = g_jed.pins[gate].column;
+        const devdecode_plane_cell_t *plane = plane_cell(p);
+        if (plane && plane->gate && registered) {
+            int column = g_jed.pins[plane->gate].column;
             if (column < 0)
-                fatal_error(ERR_JEDEC_DEVICE, "missing ECL G8 latch gate");
-            /* A gate is a proof input even if no product references it. */
+                fatal_error(ERR_JEDEC_DEVICE, "missing generated latch gate");
             g_jed.columns[column].used = 1;
         }
         if (registered) {
@@ -3432,6 +3487,9 @@ static void build_symbols(void)
                             col->inverted = cell->feedback_inverted ^ cell->output_inverted;
                     }
                 }
+                const devdecode_plane_cell_t *plane = plane_cell(p);
+                if (plane && plane->function == NT_REGISTER)
+                    col->inverted = plane->feedback_inverted ^ plane->output_inverted;
                 const devdecode_xv_cell_t *xv = xv_cell(p);
                 if (xv && registered_node(pin->node))
                     col->inverted = xv->feedback_inverted ^ xv->output_inverted;
@@ -4989,6 +5047,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_v8_model();
         admit_plc_model();
         admit_xv_model();
+        admit_plane_model();
         admit_pal_controls();
         admit_pal_sequence();
         admit_pal_async();
@@ -5010,7 +5069,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.pls) prepare_pls();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */
-    if (g_jed.steering == 1 && g_jed.nfuses != 1352)
+    if (g_jed.plane && g_jed.plane->startup_low)
         ((uint8_t *)dev_header())[0x31] = 1;
     if (!atf150x) configure_power_down();
     prepare_atf_power();

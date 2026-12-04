@@ -125,7 +125,8 @@ def compile_model(device):
             require(oe.count == 1, 'output enable requires one product')
             expect(output, dict(source='not(xor(sum, polarity))', enable='enable'))
             expect(feedback, dict(source=f'pin_level({pin})'))
-        cells[pin] = dict(pin=pin, polarity=polarity, registered=bool(reg), enable=oe)
+        cells[pin] = dict(pin=pin, polarity=polarity, registered=bool(reg), enable=oe,
+                          output=output.fields, feedback=feedback.fields['source'])
     registered = [p for p in outputs if cells[p]['registered']]
     require(bool(registered) == (clock not in sources and enable not in sources),
             'registered controls must be dedicated pins')

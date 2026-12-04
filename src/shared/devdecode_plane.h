@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: BSD-2-Clause */
+#ifndef LINCUPL_DEVDECODE_PLANE_H
+#define LINCUPL_DEVDECODE_PLANE_H
+#include "devdecode.h"
+
+typedef struct {
+    uint8_t pin, high, low;
+} devdecode_plane_route_t;
+
+typedef struct {
+    devdecode_products_t products, routing;
+    uint8_t connected;
+} devdecode_plane_bank_t;
+
+typedef struct {
+    uint8_t pin, bank, column, function, gate;
+    devdecode_select_t polarity, latch;
+    devdecode_products_t enable;
+    uint8_t feedback_inverted, output_inverted;
+} devdecode_plane_cell_t;
+
+typedef struct {
+    const char *name;
+    uint32_t fuses;
+    uint64_t binding;
+    uint32_t active_fuses;
+    uint8_t pins, exclusive, startup_low, gated;
+    uint8_t cell_count, bank_count, route_count;
+    const devdecode_plane_cell_t *cells;
+    const devdecode_plane_bank_t *banks;
+    const devdecode_plane_route_t *routes;
+} devdecode_plane_t;
+
+extern const devdecode_plane_t lincupl_plane_decoders[];
+extern const size_t lincupl_plane_decoder_count;
+#endif
