@@ -631,6 +631,14 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl_lm4_gates.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_ecl_lm4_gates PROPERTIES TIMEOUT 300)
+    add_test(NAME devecl16lm4
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devecl16lm4.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devecl16lm4 PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_ecl16lm4
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl16lm4.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_ecl16lm4 PROPERTIES TIMEOUT 600)
     add_test(NAME devecl16rm4
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devecl16rm4.py"
             "$<TARGET_FILE_DIR:cupl>")

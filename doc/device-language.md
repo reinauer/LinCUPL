@@ -325,7 +325,8 @@ and disconnected encodings. `rows(logic, first, count)` identifies product
 terms; `product(logic, row)` identifies one term. Addresses are calculated
 from the array geometry.
 
-`pal_ecl_register` describes D registers with split or OR-combined clocks.
+`pal_ecl_register` describes storage with split controls, OR-combined
+clocks or NOR-combined latch gates.
 PAL1016RD8 uses eight registers sharing a 64-by-32 array.
 Each register owns eight product rows and one polarity selector before D.
 The register names its rising-edge clock with `clock = pin_level(pin)`,
@@ -987,6 +988,11 @@ register {
     power_up = unknown
 }
 ```
+
+A multiple-gate latch uses `controls { reset = 1 gates = [9, 16]
+common_gate = 13 }` and `enable = all(pin_low(local), pin_low(13))`.
+The conjunction describes a NOR gate feeding the latch's active-high
+enable. This is distinct from the rising edge of an OR-combined clock.
 
 Stored cells feed back `register_state`. Their output may declare
 `enable = pin_low(13)` and `disabled = low` to describe an output mask

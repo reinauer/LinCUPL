@@ -282,6 +282,10 @@
       "devices": ["p1020p8", "p1020p8lcc"]
     },
     {
+      "file": "families/pal_ecl_multiple_gate.dev",
+      "devices": ["p1016lm4"]
+    },
+    {
       "file": "families/pal_ecl_multiple_clock.dev",
       "devices": ["p1016rm4"]
     }

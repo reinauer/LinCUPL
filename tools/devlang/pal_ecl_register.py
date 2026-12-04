@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-"""Lower ECL registers with split or combined clocks and polarity before D."""
+"""Lower ECL storage with split or combined controls and polarity before D."""
 import re
 import struct
 
@@ -34,12 +34,15 @@ def compile_model(device):
     shape(power, ('negative_supply', 'supply'))
     expect(power, dict(negative_supply=12, supply=[6, 19, 24]))
     controls = d.one('controls')
-    combined = 'common_clock' in controls.fields
-    shape(controls, ('reset', 'clocks', 'common_clock' if combined else 'disable'))
-    expect(controls, dict(reset=1, clocks=[9, 16],
-                         **({'common_clock': 13} if combined else {'disable': 13})))
+    gated = 'common_gate' in controls.fields
+    combined = gated or 'common_clock' in controls.fields
+    local_key = 'gates' if gated else 'clocks'
+    common_key = 'common_gate' if gated else 'common_clock'
+    shape(controls, ('reset', local_key, common_key if combined else 'disable'))
+    expect(controls, dict(reset=1, **{local_key: [9, 16]},
+                         **({common_key: 13} if combined else {'disable': 13})))
     require(('disable' in controls.fields) != combined,
-            'ECL registers need either a common clock or an output mask')
+            'ECL storage needs a common control or an output mask')
     inputs, outputs = d.fields['inputs'], d.fields['outputs']
     require(isinstance(inputs, list) and isinstance(outputs, list) and
             all(type(p) is int for p in inputs + outputs) and
@@ -107,6 +110,7 @@ def compile_model(device):
             expect(state, dict(data='polarity(sum)', asynchronous_reset='pin_level(1)',
                                power_up='unknown'))
             if kind == 'd':
+                require(not gated, 'common gates require latches')
                 expect(state, dict(edge='rising'))
                 clock = state.fields['clock']
                 if combined:
@@ -118,10 +122,17 @@ def compile_model(device):
                 clock_pin, = call(local, 'pin_level', 1)
                 trigger = FixedClock(clock if combined else clock_pin)
             else:
-                require(not combined, 'combined clocks require D registers')
-                clock_pin, = call(state.fields['enable'], 'pin_low', 1)
-                trigger = state.fields['enable']
-            require(clock_pin in controls.fields['clocks'], 'invalid ECL storage control')
+                enable = state.fields['enable']
+                if combined:
+                    require(gated, 'combined latch gates need a common gate')
+                    local, common = call(enable, 'all', 2)
+                    common_pin, = call(common, 'pin_low', 1)
+                    require(common_pin == controls.fields[common_key], 'invalid common gate')
+                else:
+                    local = enable
+                clock_pin, = call(local, 'pin_low', 1)
+                trigger = enable
+            require(clock_pin in controls.fields[local_key], 'invalid ECL storage control')
             register = Register(str(output.fields.get('pin')), Mux(selector,
                                 dict(active_high=symbol('sum'), active_low=symbol('inverted(sum)'))),
                                 trigger, symbol(kind), state.fields['asynchronous_reset'],
@@ -132,7 +143,7 @@ def compile_model(device):
                                 **({'enable': 'always'} if combined else
                                    {'enable': 'pin_low(13)', 'disabled': 'low'})))
         else:
-            require(not combined, 'combined-clock outputs require registers')
+            require(not combined, 'combined-control outputs require storage')
             shape(output, ('pin', 'source', 'polarity', 'enable'))
             expect(output, dict(source='sum', polarity='polarity', enable='always'))
         pin = integer(output.fields['pin'], 1, 24, 'output pin')
@@ -180,9 +191,12 @@ def sections(model, options):
     latch = stored[0]['register'].kind == symbol('latch')
     function = 28 if latch else dl.D
     sources = sorted(columns, key=lambda p: columns[p][0])
-    combined = 'common_clock' in controls
-    control_pin = controls['common_clock'] if combined else controls['disable']
-    order = [controls['reset'], *sources, *controls['clocks'], control_pin,
+    gated = 'common_gate' in controls
+    combined = gated or 'common_clock' in controls
+    clocks = controls['gates' if gated else 'clocks']
+    control_pin = (controls['common_gate' if gated else 'common_clock']
+                   if combined else controls['disable'])
+    order = [controls['reset'], *sources, *clocks, control_pin,
              model['power']['negative_supply'], *model['power']['supply']]
     attr = bytearray(152)
     for offset, code, value in [(0, 'H', 1), (2, 'B', package.number(12)),
@@ -208,7 +222,7 @@ def sections(model, options):
                           dl.FEEDBACK if pin in model['outputs'] else 0)
         else:
             values['kind'] = (24 if pin == controls['reset'] else
-                              5 if pin in controls['clocks'] or (combined and pin == control_pin) else
+                              (20 if gated else 5) if pin in clocks or (combined and pin == control_pin) else
                               9 if pin == control_pin else
                               4 if pin == model['power']['negative_supply'] else dl.SUPPLY)
         result[6].append(dl.record(16, dl.PIN_FIELDS, values))
@@ -228,10 +242,12 @@ def sections(model, options):
                      select=selector.encode(name), first=selector.positions[0], width=1, active=1)))
         if cell['register']:
             result[7].append(dl.record(39, dl.NODE_FIELDS, dict(array=number, pin=pin, sharing=2)))
-    groups = [(clock, dl.CK, [i for i, c in enumerate(cells, 1)
-                              if c['clock_pin'] == clock]) for clock in controls['clocks']]
-    groups += [(control_pin, dl.CK if combined else dl.OE_TERM, [i for i, c in enumerate(cells, 1) if c['register']]),
-               (controls['reset'], 47, [i for i, c in enumerate(cells, 1) if c['register']])]
+    control_function = 29 if gated else dl.CK
+    stored_numbers = [i for i, c in enumerate(cells, 1) if c['register']]
+    groups = [(clock, control_function, [i for i, c in enumerate(cells, 1)
+                                        if c['clock_pin'] == clock]) for clock in clocks]
+    groups += [(control_pin, control_function if combined else dl.OE_TERM, stored_numbers),
+               (controls['reset'], 47, stored_numbers)]
     for group, (pin, function, members) in enumerate(groups):
         result[10].append(dl.record(13, dl.LINK_FIELDS,
             dict(line=lines[pin], pin=package.number(pin), extension=function, group=group, member=1, source_pin=1)))
