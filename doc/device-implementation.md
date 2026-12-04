@@ -2031,6 +2031,29 @@ asynchronous controls, output polarity, raw register feedback, bus
 aliases and low-transparent input latches with unknown startup state.
 An explicit enable mux preserves externally driven pad feedback.
 
+The compiler and JEDEC decoder share the retained product, register and
+selector objects. Eight combinations of output mode and A/B/C sharing
+generate row masks for the physical output, hidden primary alias, secondary
+register and independent bus. A combinational output leaves its hidden
+primary register on A; a registered output with separate A/B banks sends
+B and shared C directly to universal feedback. Other modes retain the
+enabled-output/external-pad path and optional latch. The primary alias,
+independent bus and universal bypass are explicit source declarations.
+Clock products, regional clock pins, asynchronous controls and D/T choices
+also come from these objects. Live feedback columns still come from the
+loaded DL pin records, which must match the generated structural binding.
+
+Decoder admission accepts the complete canonical interface or the reviewed
+archival node prefix ending after node 85's data group, before resource 522.
+Both forms require the same live pins and connections after the existing
+pin25 reader correction. It does not accept arbitrary omissions from the
+completed records, altered selectors or a different custom geometry.
+Renamed canonical interfaces remain admissible when their fuse count,
+package size and structural binding match.
+Compiler-only workspace and inactive operands follow the common binding
+rules. The descriptor is used only during loading; sequential snapshots
+retain the resulting simulation state, without a descriptor dependency.
+
 The generated compiler resources retain the existing completed buried,
 primary and bus aliases. Additional resource metadata follows the same
 reviewed donor mapping as those additions; existing identities always
@@ -2053,6 +2076,12 @@ all cell coordinates, malformed descriptions, native maps and both
 simulator paths. The existing ATV5000 suites independently cover all
 physical and internal cells, shared product capacities, regional scope,
 input latches, arbitrary preload and sequential equivalence.
+`devdecoders_v5000` independently checks all generated physical rows,
+control encodings and sharing masks. Paired model mutations check DL and
+decoder propagation; admission tests exercise standalone, default and
+archival libraries plus conflicting custom records. Its native state helper
+alternates two quadrant configurations with a PLS159 model in both load
+orders, including arbitrary preload and snapshot replay.
 
 ## GAL26CV12 hardware model
 

@@ -46,7 +46,7 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
         from devlang.decoder_generic import ARCHITECTURES
         decoder_models.extend(m for m in descriptions if m['architecture'] in
                               ARCHITECTURES | {
-                                  'atf750c', 'atf2500', 'peel', 'pal22vp10',
+                                  'atf750c', 'atf2500', 'atv5000', 'peel', 'pal22vp10',
                                   'gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8',
                                   'palce16v8hd', 'gal16z8', 'gal20x',
                                   'pal_g', 'pal26v12', 'pal18n8', 'pal23s8',

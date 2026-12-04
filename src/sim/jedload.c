@@ -28,7 +28,6 @@
 #include "sim.h"
 #include "jedread.h"
 #include "strutil.h"
-#include "atv5000.h"
 #include "devdecode.h"
 #include "devdecode_feedback.h"
 #include "devdecode_v8.h"
@@ -42,6 +41,7 @@
 #include "devdecode_plane.h"
 #include "devdecode_m16.h"
 #include "devdecode_pal_v.h"
+#include "devdecode_v5000.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -280,6 +280,7 @@ static struct {
     int ncolumns;
     char *pld_name;             /* the .pld file pin names were taken from, NULL none */
     int v5000;
+    const devdecode_v5000_t *vdecoder; /* immutable, used only while loading */
     int16_t valias[MAX_PINS + 1], varray[1024];
     struct { uint32_t first[13]; uint8_t width[13], quadrant, clock_pin; } vrows[1024];
 } g_jed;
@@ -420,43 +421,77 @@ static int m16_mode_matches(const devdecode_m16_t *d)
 /* ATV5000 product terms occupy separate regional and universal banks.
  * Keep physical row addresses while using the ordinary cell evaluator. */
 enum {
-    V5_REGIONAL_WIDTH = 80, V5_UNIVERSAL_WIDTH = 184,
-    V5_IO_CONFIG = 162624, V5_CONFIG_STRIDE = 9,
-    V5_BURIED_CONFIG = 163092, V5_BURIED_REGIONAL = 154944,
-    V5_BURIED_UNIVERSAL = 137280,
     V5_NODE_CAPACITY = 1600, V5_LINK_CAPACITY = 1800,
     V5_ARRAY_CAPACITY = 1024
 };
-enum {
-    V5_SEPARATE_A, V5_D1, V5_CLOCK1, V5_COMBINE_C, V5_D2,
-    V5_CLOCK2, V5_COMBINATORIAL, V5_POSITIVE, V5_INPUT_BYPASS
-};
 
-static const int32_t *v5000_cell(unsigned pin)
+static int model_choice(devdecode_select_t selector);
+
+static const devdecode_v5_io_t *v5000_io(unsigned pin, unsigned *role)
 {
-    for (int i = 0; i < V5000_CELLS - 1; i++)
-        if (((unsigned)v5000_cells[i][VC_PIN] & 65535) == pin)
-            return v5000_cells[i];
+    const devdecode_v5000_t *d = g_jed.vdecoder;
+    if (!d) return NULL;
+    for (unsigned i = 0; i < d->io_count; i++) {
+        const devdecode_v5_io_t *c = &d->io[i];
+        const unsigned pins[] = {c->pin, c->primary, c->secondary, c->bus};
+        for (unsigned r = 0; r < 4; r++) if (pins[r] == pin) {
+            if (role) *role = r;
+            return c;
+        }
+    }
+    return NULL;
+}
+
+static const devdecode_v5_buried_t *v5000_buried(unsigned pin)
+{
+    const devdecode_v5000_t *d = g_jed.vdecoder;
+    if (!d) return NULL;
+    for (unsigned i = 0; i < d->buried_count; i++)
+        if (d->buried[i].pin == pin) return &d->buried[i];
     return NULL;
 }
 
 static int v5000_quadrant(unsigned pin)
 {
-    const int32_t *cell = v5000_cell(pin);
-    return cell ? cell[VC_QUADRANT] : 5;
+    const devdecode_v5_io_t *io = v5000_io(pin, NULL);
+    if (io) return io->quadrant;
+    const devdecode_v5_buried_t *buried = v5000_buried(pin);
+    return buried ? buried->quadrant : 5;
 }
 
-static unsigned v5000_primary(unsigned mc)
+static unsigned v5000_route(const devdecode_v5_io_t *cell)
 {
-    unsigned q = mc / 13, j = mc % 13;
-    return 145 + q * 13 + (q % 2 ? j : 12 - j);
+    unsigned raw = 0;
+    for (unsigned i = 0; i < 3; i++)
+        raw |= fuse_bits(cell->routes[i].first, cell->routes[i].bits) << i;
+    return raw;
 }
 
-static unsigned v5000_io_index(unsigned pin)
+static int v5000_bus_selected(const devdecode_v5_io_t *cell)
 {
-    for (unsigned i = 0; i < 52; i++)
-        if (((unsigned)v5000_cells[8 + i][VC_PIN] & 65535) == pin) return i;
-    fatal_error(ERR_JEDEC_DEVICE, "invalid ATV5000 I/O cell");
+    return (cell->bus_modes >> v5000_route(cell)) & 1;
+}
+
+static void admit_v5000_model(void)
+{
+    uint64_t signature = devdecode_binding_profile(dev_header(), dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    int named = 0;
+    for (size_t i = 0; i < lincupl_v5000_decoder_count; i++)
+        if (!strcasecmp(lincupl_v5000_decoders[i].name, g_device_name)) named = 1;
+    for (size_t i = 0; i < lincupl_v5000_decoder_count; i++) {
+        const devdecode_v5000_t *d = &lincupl_v5000_decoders[i];
+        if (named && strcasecmp(d->name, g_device_name)) continue;
+        if (d->fuses == g_jed.nfuses &&
+            d->pins == dev_header()[HDR_PINS] &&
+            (signature == d->binding || signature == d->archive_binding)) {
+            g_jed.vdecoder = d;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated ATV5000 model");
 }
 
 static const devdecode_plane_bank_t *plane_bank(const uint8_t *a);
@@ -486,13 +521,14 @@ static int array_column(const uint8_t *a, const column_t *c, int width)
            c->quadrant == g_jed.vrows[rd16(a + NODE_ARRAY)].quadrant;
 }
 
-/* Construct the complete selected cell view. Array addresses come from
- * the fitter's immutable placement table; config bits select which sums
- * are connected. Source library allocation limits do not limit the die. */
+/* Construct the selected cell view from model-derived products and routes.
+ * Source library allocation limits do not limit the physical device. */
 static int row_is_false(uint32_t first, int width);
 
 static void prepare_v5000(void)
 {
+    admit_v5000_model();
+    const devdecode_v5000_t *d = g_jed.vdecoder;
     int old_nc = dev_section_count(SEC_CONNECTIONS);
     const uint8_t *old_conn = dev_section(SEC_CONNECTIONS);
     size_t old_size = device_image_size();
@@ -523,27 +559,26 @@ static void prepare_v5000(void)
             if (rd16(c + 7) >= group) group = rd16(c + 7) + 1;
         }
     }
-    /* Physical outputs, Q2, Q1 aliases, buried cells, and bus sum taps. */
-    for (unsigned p = 1; p <= 248; p++) {
-        const int32_t *cell = v5000_cell(p);
-        if (!cell || cell[VC_QUADRANT] == 5) continue;
-        int physical = p <= 68, buried = p >= 69 && p <= 92;
-        int secondary = p >= 93 && p <= 144, primary = p >= 145 && p <= 196;
-        int bus = p >= 197;
-        unsigned mc = physical ? v5000_io_index(p) : 0;
-        if (secondary || primary || bus) {
-            unsigned id = (p - (secondary ? 93 : primary ? 145 : 197));
-            mc = id / 13 * 13 + (id / 13 % 2 ? id % 13 : 12 - id % 13);
-        }
-        unsigned cfg = buried ? V5_BURIED_CONFIG + (unsigned)((cell[VC_FUSE] - V5_BURIED_REGIONAL) / 320) * 3 : V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
-        unsigned global = buried ? V5_BURIED_UNIVERSAL + (unsigned)((cell[VC_FUSE] - V5_BURIED_REGIONAL) / 320) * 736 : mc * 1840;
-        unsigned local = buried ? (unsigned)cell[VC_FUSE] : (unsigned)v5000_cells[8 + mc][VC_FUSE] - 240;
-        if (physical && row_is_false(global + 1288, V5_UNIVERSAL_WIDTH)) continue;
-        int comb = buried ? fuse(cfg + 2) : bus || (physical && fuse(cfg + V5_COMBINATORIAL));
-        int type = comb ? NT_COMBINATORIAL : fuse(cfg + (secondary ? V5_D2 : buried ? 0 : V5_D1)) ? NT_REGISTER : NT_TOGGLE;
-        int negative = physical && !fuse(cfg + V5_POSITIVE);
-        if (primary && !fuse(cfg + V5_COMBINATORIAL) && !row_is_false(global + 1288, V5_UNIVERSAL_WIDTH)) {
-            g_jed.valias[p] = (int16_t)((unsigned)v5000_cells[8 + mc][VC_PIN] & 65535);
+    /* Each role's selected product set is derived from its expression. */
+    for (unsigned p = 1; p <= d->signals; p++) {
+        unsigned role = DEVV5_PHYSICAL;
+        const devdecode_v5_io_t *io = v5000_io(p, &role);
+        const devdecode_v5_buried_t *buried = v5000_buried(p);
+        if (!io && !buried) continue;
+        int physical = io && role == DEVV5_PHYSICAL;
+        int primary = io && role == DEVV5_PRIMARY;
+        int bus = io && role == DEVV5_BUS;
+        unsigned quadrant = io ? io->quadrant : buried->quadrant;
+        const devdecode_v5_register_t *reg = buried ? &buried->state :
+                                             &io->registers[role == DEVV5_SECONDARY];
+        int disabled = io && row_is_false(io->enable.first, io->enable.columns);
+        if (physical && disabled) continue;
+        int combinational = io && model_choice(io->routes[0]);
+        int comb = buried ? model_choice(buried->mode) : bus || (physical && combinational);
+        int type = comb ? NT_COMBINATORIAL : model_choice(reg->type) ? NT_REGISTER : NT_TOGGLE;
+        int negative = physical && !model_choice(io->polarity);
+        if (primary && !combinational && !disabled) {
+            g_jed.valias[p] = (int16_t)io->pin;
             continue;
         }
         int own_array = array;
@@ -565,40 +600,32 @@ static void prepare_v5000(void)
             wr16(a + NODE_NUMBER, (uint16_t)p);
             a[NODE_TYPE] = NT_ARRAY;
             g_jed.varray[array] = (int16_t)(nn - 1);
-            a[NODE_ROW_WIDTH] = V5_UNIVERSAL_WIDTH;
-            a[26] = V5_UNIVERSAL_WIDTH;
+            a[NODE_ROW_WIDTH] = d->row_width;
+            a[26] = d->row_width;
             a[37] = 1;
-            g_jed.vrows[array].quadrant = (uint8_t)cell[VC_QUADRANT];
-            unsigned first[13], width[13], nr = 0;
+            g_jed.vrows[array].quadrant = (uint8_t)quadrant;
+            unsigned first[DEVV5_DATA_TERMS], width[DEVV5_DATA_TERMS], nr = 0;
             if (!control) {
-                if (buried) {
-                    for (unsigned k = 0; k < 4; k++) { first[nr] = local + k * 80; width[nr++] = V5_REGIONAL_WIDTH; }
-                    first[nr] = global + 552; width[nr++] = V5_UNIVERSAL_WIDTH;
-                } else {
-                    enum { SUM_A = 1, SUM_B = 2, SUM_C = 4 };
-                    unsigned merged = SUM_B | (fuse(cfg + V5_COMBINE_C) ? SUM_C : 0);
-                    if (!fuse(cfg + V5_SEPARATE_A)) merged |= SUM_A;
-                    unsigned sums;
-                    if (secondary) sums = SUM_C;
-                    else if (bus) sums = merged & ~SUM_A;
-                    else if (primary && fuse(cfg + V5_COMBINATORIAL)) sums = SUM_A;
-                    else if (comb || !fuse(cfg + V5_SEPARATE_A)) sums = merged;
-                    else sums = SUM_A;
-                    for (unsigned s = 0; s < 3; s++) if (sums & (1u << s)) {
-                        for (unsigned k = 0; k < 3; k++) { first[nr] = local + (s * 3 + k) * 80; width[nr++] = V5_REGIONAL_WIDTH; }
-                        first[nr] = global + (s == 0 ? 552 : s == 1 ? 736 : 1104); width[nr++] = V5_UNIVERSAL_WIDTH;
-                        if (s == 1) { first[nr] = global + 920; width[nr++] = V5_UNIVERSAL_WIDTH; }
-                    }
+                const devdecode_products_t *data = io ? io->data : buried->data;
+                unsigned count = io ? io->data_count : buried->data_count;
+                unsigned mask = io ? io->masks[v5000_route(io)][role] : (1u << count) - 1;
+                for (unsigned k = 0; k < count; k++) if (mask & (1u << k)) {
+                    if (nr == DEVV5_DATA_TERMS || data[k].rows != 1)
+                        fatal_error(ERR_JEDEC_DEVICE, "invalid ATV5000 data products");
+                    first[nr] = data[k].first;
+                    width[nr++] = data[k].columns;
                 }
+                if (!nr) fatal_error(ERR_JEDEC_DEVICE, "empty ATV5000 data path");
             } else {
-                first[0] = nt == NT_ENABLE ? global + 1288 : nt == NT_CLOCK ? global + (secondary ? 1656 : 0) :
-                           nt == NT_RESET ? global + (secondary ? 1472 : 184) : secondary ? local + 720 : global + 368;
-                width[0] = nt == NT_ASYNC_PRESET && secondary ? V5_REGIONAL_WIDTH : V5_UNIVERSAL_WIDTH;
+                const devdecode_products_t *terms = nt == NT_ENABLE ? &io->enable :
+                    nt == NT_CLOCK ? &reg->clock_terms : nt == NT_RESET ? &reg->reset : &reg->preset;
+                if (terms->rows != 1)
+                    fatal_error(ERR_JEDEC_DEVICE, "invalid ATV5000 control products");
+                first[0] = terms->first;
+                width[0] = terms->columns;
                 nr = 1;
-                if (nt == NT_CLOCK && fuse(cfg + (buried ? 1 : secondary ? V5_CLOCK2 : V5_CLOCK1))) {
-                    const unsigned clocks[] = {2, 32, 36, 66};
-                    g_jed.vrows[array].clock_pin = (uint8_t)clocks[cell[VC_QUADRANT]];
-                }
+                if (nt == NT_CLOCK && model_choice(reg->clock))
+                    g_jed.vrows[array].clock_pin = reg->clock_pin;
                 uint8_t *c = connections + nc++ * CONN_SIZE;
                 wr16(c, (uint16_t)own_array); wr16(c + 2, (uint16_t)p);
                 c[5] = (uint8_t)type; wr16(c + 7, (uint16_t)group);
@@ -2290,7 +2317,10 @@ static void collect_pins(void)
         } else if (pin->in_rec < 0) {
             pin->in_rec = (int16_t)i;
         }
-        if (g_jed.v5000 && number >= 145) continue;
+        if (g_jed.v5000) {
+            unsigned role = DEVV5_PHYSICAL;
+            if (v5000_io((unsigned)number, &role) && (role == DEVV5_PRIMARY || role == DEVV5_BUS)) continue;
+        }
         if (rec[PIN_TRUE_COL] != rec[PIN_COMP_COL] && (g_jed.pal32 || g_jed.atf || g_jed.v5000 || pin->column < 0)) {
             column_t *c;
             int found = -1;
@@ -2307,7 +2337,7 @@ static void collect_pins(void)
                 found = -1;
                 for (int k = 0; k < g_jed.ncolumns; k++) {
                     const column_t *col = &g_jed.columns[k];
-                    int quadrant = rec[PIN_TRUE_COL] >= 64 ? 5 : v5000_quadrant(number);
+                    int quadrant = rec[PIN_TRUE_COL] >= g_jed.vdecoder->input_column ? 5 : v5000_quadrant(number);
                     if (col->true_col == rec[PIN_TRUE_COL] && col->quadrant == quadrant) found = k;
                 }
             }
@@ -2324,7 +2354,8 @@ static void collect_pins(void)
             c->pin = (uint16_t)number;
             c->used = 0;
             c->sym = -1;
-            c->quadrant = rec[PIN_TRUE_COL] >= 64 ? 5 : (uint8_t)v5000_quadrant(number);
+            c->quadrant = !g_jed.v5000 || rec[PIN_TRUE_COL] >= g_jed.vdecoder->input_column ?
+                          5 : (uint8_t)v5000_quadrant(number);
             pin->column = (int16_t)g_jed.ncolumns++;
         }
     }
@@ -3052,12 +3083,12 @@ static void retain_v5000(void)
                         col->used = 1;
                         int source = col->pin;
                         if (source <= g_jed.npins && g_jed.pins[source].reg_rec >= 0) {
-                            unsigned mc = v5000_io_index(source), cfg = V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
-                            if (col->true_col < 64) source = v5000_primary(mc);
-                            else if (!fuse(cfg + V5_COMBINATORIAL) && fuse(cfg + V5_SEPARATE_A)) source = v5000_primary(mc) + 52;
-                            else if (!fuse(cfg + V5_INPUT_BYPASS)) {
-                                const unsigned clocks[] = {1,34,35,68};
-                                unsigned latch_clock = clocks[mc / 13];
+                            const devdecode_v5_io_t *cell = v5000_io((unsigned)source, NULL);
+                            if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing ATV5000 feedback cell");
+                            if (col->true_col < g_jed.vdecoder->input_column) source = cell->primary;
+                            else if (v5000_bus_selected(cell)) source = cell->bus;
+                            else if (model_choice(cell->latch)) {
+                                unsigned latch_clock = cell->latch_clock;
                                 for (int j = 0; j < g_jed.ncolumns; j++)
                                     if (g_jed.columns[j].pin == latch_clock) g_jed.columns[j].used = 1;
                             }
@@ -3496,16 +3527,16 @@ static void build_symbols(void)
             column_t *col = &g_jed.columns[c];
             if (g_jed.v5000) {
                 if (col->pin != p) continue;
-                if (col->true_col >= 80) {
-                    unsigned mc = v5000_io_index(p), cfg = V5_IO_CONFIG + mc * V5_CONFIG_STRIDE;
-                    if (!fuse(cfg + V5_COMBINATORIAL) && fuse(cfg + V5_SEPARATE_A))
-                        col->sym = g_jed.pins[v5000_primary(mc) + 52].sym;
-                    else
-                        col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->io_sym >= 0 ? pin->io_sym : pin->sym;
-                } else if (p <= 68 && pin->reg_rec >= 0) {
-                    unsigned primary = v5000_primary(v5000_io_index(p));
-                    col->sym = g_jed.pins[primary].sym;
-                    if (g_jed.pins[primary].alias >= 0 && pin->node >= 0)
+                if (col->true_col >= g_jed.vdecoder->universal_column) {
+                    const devdecode_v5_io_t *cell = v5000_io((unsigned)p, NULL);
+                    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing ATV5000 universal feedback");
+                    if (v5000_bus_selected(cell)) col->sym = g_jed.pins[cell->bus].sym;
+                    else col->sym = pin->latch_sym >= 0 ? pin->latch_sym : pin->io_sym >= 0 ? pin->io_sym : pin->sym;
+                } else if (p <= g_jed.npins && pin->reg_rec >= 0) {
+                    const devdecode_v5_io_t *cell = v5000_io((unsigned)p, NULL);
+                    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing ATV5000 regional feedback");
+                    col->sym = g_jed.pins[cell->primary].sym;
+                    if (g_jed.pins[cell->primary].alias >= 0 && pin->node >= 0)
                         col->inverted = dev_node(pin->node)[5] == 6;
                 } else col->sym = pin->sym;
             } else if (g_jed.atf || g_jed.pal32) {
@@ -5185,6 +5216,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.pal_async = NULL;
     g_jed.m16_decoder = NULL;
     g_jed.pal_v_decoder = NULL;
+    g_jed.vdecoder = NULL;
     define_pld_fields();
     if (source_names) {
         print_summary(jed_name);

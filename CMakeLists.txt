@@ -385,6 +385,9 @@ target_compile_options(v8_power_seq_test PRIVATE ${_cli_warn_flags})
 add_executable(pls_model_seq_test tests/pls_model_seq.c)
 target_link_libraries(pls_model_seq_test PRIVATE cupl_phases)
 target_compile_options(pls_model_seq_test PRIVATE ${_cli_warn_flags})
+add_executable(v5000_model_seq_test tests/v5000_model_seq.c)
+target_link_libraries(v5000_model_seq_test PRIVATE cupl_phases)
+target_compile_options(v5000_model_seq_test PRIVATE ${_cli_warn_flags})
 if(Python3_EXECUTABLE)
     add_test(NAME devcompile
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompile.py")
@@ -424,6 +427,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME devdecode_xv
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_xv.py" "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdecode_xv PROPERTIES TIMEOUT 300)
+    add_test(NAME devdecoders_v5000
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecoders_v5000.py" "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devdecoders_v5000 PROPERTIES TIMEOUT 300)
     add_test(NAME devcompare
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompare.py")
     add_test(NAME devcatalog

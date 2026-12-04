@@ -103,6 +103,9 @@ M16V8 uses validated native-fabric declarations for physical row spans,
 input columns, OR-bank routing, mode constraints and split selectors.
 PAL10P8V, PAL12P6V, PAL14P4V and PAL16P2V generate their fixed mode
 constraints after excluding writable product and polarity fields.
+ATV5000 lowers product-sharing expressions into per-role row masks and
+retains separate primary-register aliases, independent buses and latch paths.
+Its regional and universal columns remain live, structurally checked DL data.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive
@@ -1017,6 +1020,15 @@ choices, and register, output, bus and latch blocks describe their data
 paths. The model generates legacy resources and links from these shared
 structures. Explicit `initialization` cell lists preserve the default
 fuse pattern independently of the hardware encodings.
+
+The primary register's `alias_data` names the data feeding its hidden
+alias when the physical output is combinational. The bus declaration's
+`independent_source` names the B/C path used when a registered output has
+separate A/B banks. Universal feedback selects that independent path before
+the pad/latch mux in this mode. In the other modes the enable mux selects
+the internal output or externally driven pad, followed by optional input
+latching. These paths also supply the generated JEDEC decoder; the C loader
+does not carry another quadrant placement table or product-sharing formula.
 
 ## GAL26CV12 arrays and output modes
 

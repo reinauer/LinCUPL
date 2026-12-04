@@ -68,7 +68,7 @@ def compile_model(device):
                     secondary_first_column=14, pair_stride=4, register_source='raw_q'))
     uf = d.one('universal_feedback')
     shape(uf, ('first_column', 'sources', 'source'))
-    expect(uf, dict(first_column=80, source='mux(input_latch, latch.q, bus)'))
+    expect(uf, dict(first_column=80, source='mux(all(registered, separate_ab), bus.independent, mux(input_latch, latch.q, bus))'))
     require(len(d.all('quadrant')) == 4, 'ATV5000 requires four quadrants')
     quadrants, io, buried = [], [], []
     pins = [list(range(4, 16)) + [17], [18, 19] + list(range(21, 32)),
@@ -133,15 +133,17 @@ def compile_model(device):
         if kind == 'io':
             for key, data in [('primary', 'mux(share_ab, a, any(a, b, mux(share_c, c, false)))'), ('secondary', 'c')]:
                 r = block.one('register', key)
-                shape(r, ('data', 'type', 'clock', 'reset', 'preset', 'power_up'))
-                expect(r, dict(data=data, type=key+'_type', clock=key+'_clock', reset=key+'_reset', preset=key+'_preset', power_up='low'))
+                alias = dict(alias_data='mux(output_mode, a, data)') if key == 'primary' else {}
+                shape(r, ('data', 'type', 'clock', 'reset', 'preset', 'power_up', *alias))
+                expect(r, dict(data=data, type=key+'_type', clock=key+'_clock', reset=key+'_reset', preset=key+'_preset', power_up='low', **alias))
             output = block.one('output')
             shape(output, ('combinational', 'registered', 'polarity', 'enable'))
             expect(output, dict(combinational='any(b, mux(share_ab, false, a), mux(share_c, c, false))',
                                 registered='primary.q', polarity='output_polarity', enable='enable'))
             bus = block.one('bus')
-            shape(bus, ('source', 'disabled_source'))
-            expect(bus, dict(source='mux(all(registered, separate_ab), any(b, mux(share_c, c, false)), output)',
+            shape(bus, ('source', 'disabled_source', 'independent_source'))
+            expect(bus, dict(independent_source='any(b, mux(share_c, c, false))',
+                             source='mux(all(registered, separate_ab), independent, output)',
                              disabled_source='pin_level(output.pin)'))
             latch = block.one('latch')
             shape(latch, ('source', 'clock', 'transparent', 'power_up'))
@@ -166,16 +168,20 @@ def compile_model(device):
                 regional_enable=logic('gated_rising', quadrants[c['quadrant']]['clock_pin'], t[role+'_clock'])))
             c['registers'][role] = Register(role, data, clock, s[role+'_type'], t[role+'_reset'], None, 'low')
         c['presets'] = dict(primary=t['primary_preset'], secondary=t['secondary_preset'])
+        c['primary_alias_data'] = Mux(s['output_mode'], dict(combinational=t['a'], registered=primary_data))
+        c['independent_bus'] = logic('any', t['b'], shared_c)
         output_data = Mux(s['output_mode'], dict(registered='primary.q', combinational=comb))
         c['output'] = Mux(s['output_polarity'], dict(normal=output_data, inverted=logic('not', output_data)))
         c['internal_bus'] = Mux(s['output_mode'], dict(combinational=c['output'], registered=Mux(s['share_ab'],
-            dict(shared=c['output'], separate=logic('any', t['b'], shared_c)))))
+            dict(shared=c['output'], separate=c['independent_bus']))))
         c['bus_source'] = logic('mux', t['enable'], c['internal_bus'], logic('pin_level', c['pin']))
         c['latch'] = dict(source=c['bus_source'], clock=quadrants[c['quadrant']]['latch_clock_pin'], transparent=0, power_up='unknown')
+        pad_feedback = Mux(s['input_latch'], dict(latched='latch.q', direct=c['bus_source']))
+        universal = Mux(s['output_mode'], dict(combinational=pad_feedback, registered=Mux(s['share_ab'],
+                        dict(shared=pad_feedback, separate='bus.independent'))))
         c['feedback'] = dict(primary=Feedback('primary.q', c['register_column'], c['register_column']+1, c['primary']),
             secondary=Feedback('secondary.q', c['register_column']+2, c['register_column']+3, c['secondary']),
-            universal=Feedback(Mux(s['input_latch'], dict(latched='latch.q', direct=c['bus_source'])),
-                               c['pad_column'], c['pad_column']+1, c['bus']))
+            universal=Feedback(universal, c['pad_column'], c['pad_column']+1, c['bus']))
     for c in buried:
         t, s = c['products'], c['settings']
         clock = Mux(s['clock'], dict(product=FixedClock(t['clock']),
@@ -190,8 +196,12 @@ def compile_model(device):
                       combinational_output_cells=list(range(26))+list(range(27, 47))))
     owners.complete()
     return dict(name=device.name, architecture='atv5000', mnemonic=mnemonic, variants={mnemonic: ()},
-                fuses=163164, arrays=arrays, io=io, buried=buried, quadrants=quadrants,
+                pins=d.fields['pins'], fuses=163164, arrays=arrays, io=io, buried=buried, quadrants=quadrants,
                 inputs=inputs.fields['pins'], pad_sources=expected_sources,
+                input_columns={pin: (inputs.fields['first_column'] + 2*i,
+                                     inputs.fields['first_column'] + 2*i + 1)
+                               for i, pin in enumerate(inputs.fields['pins'])},
+                universal_first=uf.fields['first_column'],
                 initialization=init.fields, fuse_owners=owners.owners)
 
 
@@ -226,33 +236,38 @@ def sections(model, options):
     # Regional signal IDs follow physical columns within each quadrant.
     for q in range(4):
         for c in sorted(buried[q*6:q*6+6],key=lambda c:c['register_column']):
+            feedback = c['feedback']
             for variant in (dl.D,dl.T,0):
                 pin(line=q*32+c['register_column']//2+1,pin=c['pin'],kind=dl.REGISTER,
-                    variant=variant,high=c['register_column'],low=c['register_column']+1)
+                    variant=variant,high=feedback.high_column,low=feedback.low_column)
         for c in sorted(io[q*13:q*13+13],key=lambda c:c['register_column']):
             line=q*32+c['register_column']//2+1
+            primary, secondary = c['feedback']['primary'], c['feedback']['secondary']
             for p in (c['primary'],c['pin']):
                 for variant in (dl.D,dl.T):
-                    pin(line=line,pin=p,kind=dl.REGISTER,variant=variant,high=c['register_column'],low=c['register_column']+1)
+                    pin(line=line,pin=p,kind=dl.REGISTER,variant=variant,high=primary.high_column,low=primary.low_column)
             for variant in (dl.D,dl.T):
-                pin(line=line+1,pin=c['secondary'],kind=dl.REGISTER,variant=variant,high=c['register_column']+2,low=c['register_column']+3)
+                pin(line=line+1,pin=c['secondary'],kind=dl.REGISTER,variant=variant,high=secondary.high_column,low=secondary.low_column)
     input_lines = {}
     for i,p in enumerate(model['inputs']):
         line=129+i+int(i>0)
         input_lines[p]=line
-        pin(line=line,pin=p,kind=dl.CLOCK,high=64+2*i,low=65+2*i)
+        high, low = model['input_columns'][p]
+        pin(line=line,pin=p,kind=dl.CLOCK,high=high,low=low)
     by_pin={c['pin']:c for c in io}
     pad_lines={}
     for i,p in enumerate(model['pad_sources']):
         line=138+i;pad_lines[p]=line;c=by_pin[p]
         for kind,function,value in ((0,0,1),(0,dl.LQ,0),(dl.COMBINATIONAL,0,1),(dl.FEEDBACK,dl.IOL,0),(dl.COMBINATIONAL,dl.IO,1)):
-            pin(line=line,pin=p,kind=kind,extension=function,high=c['pad_column'],low=c['pad_column']+1,
+            feedback = c['feedback']['universal']
+            pin(line=line,pin=p,kind=kind,extension=function,high=feedback.high_column,low=feedback.low_column,
                 value=value,bits=1,fuse=c['settings']['input_latch'].positions[0])
     for line,p,kind in ((190,3,dl.SUPPLY),(191,37,dl.SUPPLY),(192,33,dl.GROUND),(193,67,dl.GROUND)):
         pin(line=line,pin=p,kind=kind)
     for i,p in enumerate(model['pad_sources']):
         c=by_pin[p]
-        pin(line=194+i,pin=c['bus'],kind=dl.REGISTER,high=c['pad_column'],low=c['pad_column']+1)
+        feedback = c['feedback']['universal']
+        pin(line=194+i,pin=c['bus'],kind=dl.REGISTER,high=feedback.high_column,low=feedback.low_column)
     def product(resource,terms,count=None):
         t=terms[0]
         node(array=resource,extension=dl.ARRAY,first=t.first_fuse,width=t.array.columns,terms=count or len(terms))
@@ -300,7 +315,7 @@ def sections(model, options):
         control(base+3,p,t['reset'],dl.AR)
     for c in io:
         base=primary_base+4*c['index'];s=c['settings'];t=c['products'];p=c['primary']
-        product(base,t['a'])
+        product(base,c['primary_alias_data'].sources['combinational'])
         for function,value in ((dl.D,1),(dl.T,0)):
             node(array=base,pin=p,extension=function,kind=dl.POSITIVE,select=value,
                  first=s['primary_type'].positions[0],width=1,has_default=1,active=1)

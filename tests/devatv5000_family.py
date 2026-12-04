@@ -72,12 +72,18 @@ def main():
         assert c['registers']['secondary'].data==t['c']
         assert c['feedback']['primary'].source=='primary.q'
         assert c['feedback']['secondary'].source=='secondary.q'
-        assert c['feedback']['universal'].source.sources['latched']=='latch.q'
+        universal=c['feedback']['universal'].source
+        pad=universal.sources['combinational']
+        assert pad.sources['latched']=='latch.q'
+        assert universal.sources['registered'].sources['shared']==pad
+        assert universal.sources['registered'].sources['separate']=='bus.independent'
+        assert c['primary_alias_data'].sources['combinational']==t['a']
+        assert c['primary_alias_data'].sources['registered']==c['registers']['primary'].data
         assert c['latch']['power_up']=='unknown' and c['latch']['transparent']==0
         assert c['bus_source']==syntax.Expr('call',(syntax.symbol('mux'), t['enable'], c['internal_bus'],
             syntax.Expr('call',(syntax.symbol('pin_level'),c['pin']))))
         assert c['latch']['source']==c['bus_source']
-        assert c['feedback']['universal'].source.sources['direct']==c['bus_source']
+        assert pad.sources['direct']==c['bus_source']
     for i,c in enumerate(h['buried']):
         assert [p.first_fuse for p in c['products']['data']]==[137280+i*736+552]+[154944+i*320+j*80 for j in range(4)]
         assert c['settings']['type'].positions==(163092+3*i,)

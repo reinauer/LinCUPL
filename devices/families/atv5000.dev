@@ -29,7 +29,7 @@ family ATV5000_CORE {
                    9, 26, 8, 27, 7, 28, 6, 29, 5, 30, 4, 31,
                    38, 65, 39, 64, 40, 63, 41, 62, 42, 61, 43, 60, 44, 59,
                    45, 58, 46, 57, 47, 56, 48, 55, 49, 53, 51, 52]
-        source = mux(input_latch, latch.q, bus)
+        source = mux(all(registered, separate_ab), bus.independent, mux(input_latch, latch.q, bus))
     }
     quadrant q0 {
         outputs = [4..15, 17]
@@ -93,6 +93,7 @@ family ATV5000_CORE {
         setting input_latch { offset = 8 latched = 0 direct = 1 }
         register primary {
             data = mux(share_ab, a, any(a, b, mux(share_c, c, false)))
+            alias_data = mux(output_mode, a, data)
             type = primary_type
             clock = primary_clock
             reset = primary_reset
@@ -114,7 +115,8 @@ family ATV5000_CORE {
             enable = enable
         }
         bus {
-            source = mux(all(registered, separate_ab), any(b, mux(share_c, c, false)), output)
+            independent_source = any(b, mux(share_c, c, false))
+            source = mux(all(registered, separate_ab), independent, output)
             disabled_source = pin_level(output.pin)
         }
         latch { source = bus clock = quadrant.latch_clock_pin transparent = low power_up = unknown }
