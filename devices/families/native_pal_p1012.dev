@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_PAL_P1012 {
+    architecture = native_graph
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 2056 }
+    compiler { revision = 1 product_rows = 32 initial_term_capacity = 40 download = jedec }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 512 rows = 32 columns = 32 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource, arg_combinational_pin, arg_combinational_pin2,
+            arg_combinational_polarity, arg_combinational_polarity2]
+        cell arg_resource {
+            products {
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = 8
+                allocation { sharing = compiler_mode8 }
+            }
+            combinational combinational1 {
+                pin = arg_combinational_pin
+                polarity = arg_combinational_polarity
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational2 {
+                pin = arg_combinational_pin2
+                polarity = arg_combinational_polarity2
+                allocation { generates_default = yes selectable = yes }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template signal_supply1 {
+        parameters = [arg_resource, arg_pin]
+        signal arg_resource { pin = arg_pin path = supply }
+    }
+    template step_setup_loop1 {
+        parameters = [arg_group, arg_d]
+        step setup_loop1 { operation = setup_loop group = arg_group text = " " a = 1 b = 8 c = 2 d = arg_d }
+    }
+    template step_if_equal1 {
+        parameters = [arg_group]
+        step if_equal1 { operation = if_equal group = arg_group text = " " a = 1 b = 8 d = 3 }
+    }
+    template step_print_decrement1 {
+        parameters = [arg_group, arg_text]
+        step print_decrement1 { operation = print_decrement group = arg_group text = arg_text a = 2 b = 1 }
+    }
+    template step_newline1 {
+        parameters = [arg_group]
+        step newline1 { operation = newline group = arg_group a = 1 }
+    }
+    template step_address1 {
+        parameters = [arg_group]
+        step address1 { operation = address group = arg_group text = " " }
+    }
+    template step_fuses_forward1 {
+        parameters = [arg_group]
+        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" c = 1 d = 32 }
+    }
+    template step_newline2 {
+        parameters = [arg_group]
+        step newline1 { operation = newline group = arg_group text = " " a = 1 }
+    }
+    template step_end_row1 {
+        parameters = [arg_group]
+        step end_row1 { operation = end_row group = arg_group text = " " d = 32 }
+    }
+    template step_print_increment1 {
+        parameters = [arg_group, arg_text]
+        step print_increment1 { operation = print_increment group = arg_group text = arg_text a = 2 b = 1 }
+    }
+}
+
+device p1012c4 : FAMILY_PAL_P1012 {
+    mnemonic = p1012c4
+    compiler_workspace { signals = 16 }
+    signal input1 { pin = 1 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12]
+        arg_pin = [23, 2, 22, 3, 16, 9, 15, 10, 14, 11, 13]
+        arg_true_column = [2, 4, 6, 8, 18, 20, 22, 24, 26, 28, 30]
+    }
+    signal negative_supply1 { pin = 12 path = negative_supply }
+    instances use2 : signal_supply1 { arg_resource = [supply1, supply2, supply3] arg_pin = [6, 19, 24] }
+    instances use3 : cell1 {
+        arg_products_first_row = [0, 8, 16, 24]
+        arg_resource = [logic1, logic2, logic3, logic4]
+        arg_combinational_pin = [21, 5, 18, 7]
+        arg_combinational_pin2 = [20, 4, 17, 8]
+        arg_combinational_polarity = [negative, positive, positive, positive]
+        arg_combinational_polarity2 = [positive, negative, negative, negative]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " b = 512 }
+        instance use4 : step_setup_loop1 { arg_group = 1 arg_d = 21 }
+        instance use5 : step_if_equal1 { arg_group = 1 }
+        instances use6 : step_print_decrement1 { arg_group = [1, 1] arg_text = ["Pin #", "/"] }
+        instance use7 : step_newline1 { arg_group = 1 }
+        instance use8 : step_address1 { arg_group = 1 }
+        instance use9 : step_fuses_forward1 { arg_group = 1 }
+        instance use10 : step_newline2 { arg_group = 1 }
+        instance use11 : step_end_row1 { arg_group = 1 }
+        instance use12 : step_setup_loop1 { arg_group = 2 arg_d = 4 }
+        instance use13 : step_if_equal1 { arg_group = 2 }
+        instances use14 : step_print_increment1 { arg_group = [2, 2] arg_text = ["Pin #", "/"] }
+        instance use15 : step_newline1 { arg_group = 2 }
+        instance use16 : step_address1 { arg_group = 2 }
+        instance use17 : step_fuses_forward1 { arg_group = 2 }
+        instance use18 : step_newline2 { arg_group = 2 }
+        instance use19 : step_end_row1 { arg_group = 2 }
+        instance use20 : step_setup_loop1 { arg_group = 3 arg_d = 18 }
+        instance use21 : step_if_equal1 { arg_group = 3 }
+        instances use22 : step_print_decrement1 { arg_group = [3, 3] arg_text = ["Pin #", "/"] }
+        instance use23 : step_newline1 { arg_group = 3 }
+        instance use24 : step_address1 { arg_group = 3 }
+        instance use25 : step_fuses_forward1 { arg_group = 3 }
+        instance use26 : step_newline2 { arg_group = 3 }
+        instance use27 : step_end_row1 { arg_group = 3 }
+        step set2 { operation = set group = 4 a = 4 b = 2053 }
+        instance use28 : step_setup_loop1 { arg_group = 4 arg_d = 7 }
+        instance use29 : step_if_equal1 { arg_group = 4 }
+        instances use30 : step_print_increment1 { arg_group = [4, 4] arg_text = ["Pin #", "/"] }
+        instance use31 : step_newline1 { arg_group = 4 }
+        instance use32 : step_address1 { arg_group = 4 }
+        instance use33 : step_fuses_forward1 { arg_group = 4 }
+        instance use34 : step_newline2 { arg_group = 4 }
+        instance use35 : step_end_row1 { arg_group = 4 }
+        step end1 { operation = end }
+    }
+    argument argument1 {  }
+}

@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_PAL_P12 {
+    architecture = native_graph
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 786 }
+    compiler { revision = 1 product_rows = 32 initial_term_capacity = 40 download = jedec }
+    prom { data_width = 6 }
+    array plane1 { first_fuse = 0 rows = 32 columns = 24 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource, arg_products_pin, arg_products_count]
+        cell arg_resource {
+            products {
+                pin = arg_products_pin
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = arg_products_count
+                compatibility { legacy_width = 32 }
+            }
+            combinational combinational1 {
+                pin = arg_products_pin
+                polarity = programmable_positive
+                selector { first_fuse = ((arg_products_pin * -3) + 824) bits = 1 value = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational2 {
+                pin = arg_products_pin
+                polarity = programmable_negative
+                selector { first_fuse = ((arg_products_pin * -3) + 824) bits = 1 }
+                allocation { selectable = yes }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template step_setup_loop1 {
+        parameters = [arg_group, arg_b, arg_d]
+        step setup_loop1 { operation = setup_loop group = arg_group text = " " a = 1 b = arg_b c = 4 d = arg_d }
+    }
+    template step_loop1 {
+        parameters = [arg_group, arg_c]
+        step loop1 { operation = loop group = arg_group text = " " a = 7 c = arg_c d = 9 }
+    }
+    template step_print_decrement1 {
+        parameters = [arg_group]
+        step print_decrement1 { operation = print_decrement group = arg_group text = "Pin #" a = 2 b = 1 }
+    }
+    template step_address1 {
+        parameters = [arg_group]
+        step address1 { operation = address group = arg_group text = " " a = 4 }
+    }
+    template step_text1 {
+        parameters = [arg_group, arg_text]
+        step text1 { operation = text group = arg_group text = arg_text }
+    }
+    template step_fuses_forward1 {
+        parameters = [arg_group, arg_d]
+        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" a = 4 c = 1 d = arg_d }
+    }
+    template step_add1 {
+        parameters = [arg_group, arg_b]
+        step add1 { operation = add group = arg_group a = 4 b = arg_b }
+    }
+    template step_newline1 {
+        parameters = [arg_group]
+        step newline1 { operation = newline group = arg_group a = 1 }
+    }
+    template step_address2 {
+        parameters = [arg_group]
+        step address1 { operation = address group = arg_group text = " " }
+    }
+    template step_fuses_forward2 {
+        parameters = [arg_group]
+        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" c = 1 d = 24 }
+    }
+    template step_newline2 {
+        parameters = [arg_group]
+        step newline1 { operation = newline group = arg_group text = " " a = 1 }
+    }
+    template step_end_row1 {
+        parameters = [arg_group]
+        step end_row1 { operation = end_row group = arg_group text = " " d = 24 }
+    }
+}
+
+device p12p6v : FAMILY_PAL_P12 {
+    mnemonic = p12p6v
+    signal input1 { pin = 2 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12]
+        arg_pin = [1, 3, 19, 4, 5, 6, 7, 8, 12, 9, 11]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+    }
+    signal ground1 { pin = 10 path = ground }
+    signal supply1 { pin = 20 path = supply }
+    instances use2 : cell1 {
+        arg_products_first_row = [0, 8, 12, 16, 20, 24]
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6]
+        arg_products_pin = [18, 17, 16, 15, 14, 13]
+        arg_products_count = [8, 4, 4, 4, 4, 8]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " a = 2 b = 18 }
+        instance use3 : step_setup_loop1 { arg_group = 1 arg_b = 8 arg_d = 768 }
+        instance use4 : step_loop1 { arg_group = 1 arg_c = 8 }
+        instance use5 : step_print_decrement1 { arg_group = 1 }
+        instance use6 : step_address1 { arg_group = 1 }
+        instance use7 : step_text1 { arg_group = 1 arg_text = " Mode" }
+        instance use8 : step_fuses_forward1 { arg_group = 1 arg_d = 2 }
+        instance use9 : step_add1 { arg_group = 1 arg_b = 2 }
+        instance use10 : step_text1 { arg_group = 1 arg_text = "Pol" }
+        instance use11 : step_fuses_forward1 { arg_group = 1 arg_d = 1 }
+        instance use12 : step_newline1 { arg_group = 1 }
+        instance use13 : step_add1 { arg_group = 1 arg_b = 1 }
+        instance use14 : step_address2 { arg_group = 1 }
+        instance use15 : step_fuses_forward2 { arg_group = 1 }
+        instance use16 : step_newline2 { arg_group = 1 }
+        instance use17 : step_end_row1 { arg_group = 1 }
+        instance use18 : step_setup_loop1 { arg_group = 2 arg_b = 16 arg_d = 771 }
+        instance use19 : step_loop1 { arg_group = 2 arg_c = 4 }
+        instance use20 : step_print_decrement1 { arg_group = 2 }
+        instance use21 : step_address1 { arg_group = 2 }
+        instance use22 : step_text1 { arg_group = 1 arg_text = " Mode" }
+        instance use23 : step_fuses_forward1 { arg_group = 1 arg_d = 2 }
+        instance use24 : step_add1 { arg_group = 1 arg_b = 2 }
+        instance use25 : step_text1 { arg_group = 2 arg_text = "Pol" }
+        instance use26 : step_fuses_forward1 { arg_group = 2 arg_d = 1 }
+        instance use27 : step_newline1 { arg_group = 2 }
+        instance use28 : step_add1 { arg_group = 2 arg_b = 1 }
+        instance use29 : step_address2 { arg_group = 2 }
+        instance use30 : step_fuses_forward2 { arg_group = 2 }
+        instance use31 : step_newline2 { arg_group = 2 }
+        instance use32 : step_end_row1 { arg_group = 2 }
+        instance use33 : step_setup_loop1 { arg_group = 3 arg_b = 8 arg_d = 783 }
+        instance use34 : step_loop1 { arg_group = 3 arg_c = 8 }
+        instance use35 : step_print_decrement1 { arg_group = 3 }
+        instance use36 : step_address1 { arg_group = 3 }
+        instance use37 : step_text1 { arg_group = 1 arg_text = " Mode" }
+        instance use38 : step_fuses_forward1 { arg_group = 1 arg_d = 2 }
+        instance use39 : step_add1 { arg_group = 1 arg_b = 2 }
+        instance use40 : step_text1 { arg_group = 3 arg_text = "Pol" }
+        instance use41 : step_fuses_forward1 { arg_group = 3 arg_d = 1 }
+        instance use42 : step_newline1 { arg_group = 3 }
+        instance use43 : step_add1 { arg_group = 3 arg_b = 1 }
+        instance use44 : step_address2 { arg_group = 3 }
+        instance use45 : step_fuses_forward2 { arg_group = 3 }
+        instance use46 : step_newline2 { arg_group = 3 }
+        instance use47 : step_end_row1 { arg_group = 3 }
+        step end1 { operation = end }
+    }
+    initialize initialize1 { first_fuse = 768 last_fuse = 768 value = 1 }
+    initialize initialize2 { first_fuse = 769 last_fuse = 769 }
+    initialize initialize3 { first_fuse = 771 last_fuse = 771 value = 1 }
+    initialize initialize4 { first_fuse = 772 last_fuse = 772 }
+    initialize initialize5 { first_fuse = 774 last_fuse = 774 value = 1 }
+    initialize initialize6 { first_fuse = 775 last_fuse = 775 }
+    initialize initialize7 { first_fuse = 777 last_fuse = 777 value = 1 }
+    initialize initialize8 { first_fuse = 778 last_fuse = 778 }
+    initialize initialize9 { first_fuse = 780 last_fuse = 780 value = 1 }
+    initialize initialize10 { first_fuse = 781 last_fuse = 781 }
+    initialize initialize11 { first_fuse = 783 last_fuse = 783 value = 1 }
+    initialize initialize12 { first_fuse = 784 last_fuse = 784 }
+    argument argument1 {  }
+}

@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_PAL_P14 {
+    architecture = native_graph
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 908 }
+    compiler { revision = 1 product_rows = 32 initial_term_capacity = 40 download = jedec }
+    prom { data_width = 4 }
+    array plane1 { first_fuse = 0 rows = 32 columns = 28 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource]
+        cell arg_resource {
+            products {
+                pin = (((arg_products_first_row * -1) / 8) + 17)
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = 8
+                compatibility { legacy_width = 32 }
+            }
+            combinational combinational1 {
+                pin = (((arg_products_first_row * -1) / 8) + 17)
+                polarity = programmable_positive
+                selector { first_fuse = (((arg_products_first_row * 3) / 8) + 898) bits = 1 value = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational2 {
+                pin = (((arg_products_first_row * -1) / 8) + 17)
+                polarity = programmable_negative
+                selector { first_fuse = (((arg_products_first_row * 3) / 8) + 898) bits = 1 }
+                allocation { selectable = yes }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+}
+
+device p14p4v : FAMILY_PAL_P14 {
+    mnemonic = p14p4v
+    instance use1 : signal_input1 { arg_resource = input1 arg_pin = 1 arg_true_column = 2 }
+    signal input2 { pin = 2 complement_column = 1 }
+    instances use2 : signal_input1 {
+        arg_resource = [input3, input4, input5, input6, input7, input8, input9]
+        arg_pin = [3, 4, 5, 6, 7, 8, 9]
+        arg_true_column = [4, 8, 12, 14, 16, 20, 24]
+    }
+    signal ground1 { pin = 10 path = ground }
+    instances use3 : signal_input1 {
+        arg_resource = [input10, input11, input12, input13, input14]
+        arg_pin = [11, 12, 13, 18, 19]
+        arg_true_column = [26, 22, 18, 10, 6]
+    }
+    signal supply1 { pin = 20 path = supply }
+    instances use4 : cell1 {
+        arg_products_first_row = [0, 8, 16, 24]
+        arg_resource = [logic1, logic2, logic3, logic4]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " a = 2 b = 17 }
+        step setup_loop1 { operation = setup_loop group = 1 text = " " a = 1 b = 32 c = 4 d = 896 }
+        step loop1 { operation = loop group = 1 text = " " a = 7 c = 8 d = 9 }
+        step print_decrement1 { operation = print_decrement group = 1 text = "Pin #" a = 2 b = 1 }
+        step address1 { operation = address group = 1 text = " " a = 4 }
+        step text1 { operation = text group = 1 text = " Mode" }
+        step fuses_forward1 { operation = fuses_forward group = 1 text = "x-" a = 4 c = 1 d = 2 }
+        step add1 { operation = add group = 1 a = 4 b = 2 }
+        step text2 { operation = text group = 1 text = "Pol" }
+        step fuses_forward2 { operation = fuses_forward group = 1 text = "x-" a = 4 c = 1 d = 1 }
+        step newline1 { operation = newline group = 1 a = 1 }
+        step add2 { operation = add group = 1 a = 4 b = 1 }
+        step address2 { operation = address group = 1 text = " " }
+        step fuses_forward3 { operation = fuses_forward group = 1 text = "x-" c = 1 d = 28 }
+        step newline2 { operation = newline group = 1 text = " " a = 1 }
+        step end_row1 { operation = end_row group = 1 text = " " d = 28 }
+        step end1 { operation = end }
+    }
+    initialize initialize1 { first_fuse = 896 last_fuse = 896 value = 1 }
+    initialize initialize2 { first_fuse = 897 last_fuse = 897 }
+    initialize initialize3 { first_fuse = 899 last_fuse = 899 value = 1 }
+    initialize initialize4 { first_fuse = 900 last_fuse = 900 }
+    initialize initialize5 { first_fuse = 902 last_fuse = 902 value = 1 }
+    initialize initialize6 { first_fuse = 903 last_fuse = 903 }
+    initialize initialize7 { first_fuse = 905 last_fuse = 905 value = 1 }
+    initialize initialize8 { first_fuse = 906 last_fuse = 906 }
+    argument argument1 {  }
+}

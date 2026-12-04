@@ -387,6 +387,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_wide_rows.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(cupl_wide_rows PROPERTIES TIMEOUT 120)
+    add_test(NAME devpal_graph
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_graph.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal_graph PROPERTIES TIMEOUT 300)
     add_test(NAME devnative_logic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devnative_logic.py"
                 "$<TARGET_FILE_DIR:cupl>")
