@@ -180,4 +180,6 @@ def generate(models):
     out.append(decoder_pal_controls.generate(models))
     out.append(decoder_pal_sequence.generate(models))
     from .decoder_pls import generate as generate_pls
+    from .decoder_plc import generate as generate_plc
+    out.append(generate_plc(models))
     return '\n'.join(out).encode('ascii') + generate_feedback(models) + generate_pls(models)

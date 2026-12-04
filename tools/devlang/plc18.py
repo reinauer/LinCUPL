@@ -128,7 +128,8 @@ def compile_model(device):
         shape(feedback, ('registered', 'bidirectional', 'input', 'output'))
         expect(feedback, dict(registered='state.q', bidirectional=f'pin_level({pin})',
                               input=f'pin_level({pin})', output=0))
-        cells.append(dict(pin=pin, products=terms, register=register, **selectors))
+        cells.append(dict(pin=pin, products=terms, register=register,
+                          output=output.fields, feedback=feedback.fields, **selectors))
     require(occupied == set(range(72)) and sorted(c['pin'] for c in cells) == outputs,
             'missing product rows or duplicate output pins')
     cells.sort(key=lambda c: -c['pin'])
@@ -140,7 +141,9 @@ def compile_model(device):
     return dict(name=device.name, architecture='plc18', mnemonic=mnemonic,
                 variants={mnemonic: ()}, package=Package(f'DIP{pins}', pins, tuple(range(1, pins+1))),
                 fuses=d.fields['fuses'], inputs=inputs, enable_pin=pins // 2 + 1, array=array, columns=routes, cells=cells,
-                global_selector=global_selector, mode=mode, alternatives=alternatives,
+                global_selector=global_selector, global_clock=d.fields['global_clock'],
+                global_enable=d.fields['global_enable'], power=power.fields,
+                mode=mode, alternatives=alternatives,
                 controls=controls, fuse_owners=owners.owners)
 
 

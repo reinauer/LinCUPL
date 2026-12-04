@@ -70,6 +70,11 @@ The VP8 and PALCE16V8HD families add 15 fixed-mode entries for their 20
 interfaces. Their tables supply output-buffer selectors, HD D/T controls,
 input/feedback latch bypass and gate routing, and the declared VP8 mode
 boundaries. All package-specific routes come from the same model as the DL.
+PLC16V8, PLC20V8 and PLC18V8Z tables supply all four cell modes, literal
+routes, product slices, feedback polarity and shared clock/output-enable
+selection. PLC18V8Z also supplies the shared preset and reset products.
+The decoder builds the complete hardware view from these objects regardless
+of the selected compiler view.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12 and PAL18N8 also generate independent output,

@@ -1081,6 +1081,35 @@ continue to check all three modes. Explicitly forcing a different fixed
 mode now fails before producing vectors, instead of reporting misleading
 results after a mode warning.
 
+### Shared PLC decoder generation
+
+The six PLC16V8/PLC20V8 interfaces and three PLC18V8Z interfaces generate
+six fixed-mode decoder entries from the same validated objects as their
+DL records. The decoder uses the declared pin columns, four cell-mode
+encodings, polarity selectors, sum/OE products, global clock/OE selection,
+and register-feedback polarity. PLC18V8Z reset and preset addresses come
+from its register product objects. These values replace the independent C
+geometry, mode offsets and feedback routing. Legacy execution arrays and
+connections are allocated from the selected products.
+
+All nine public interfaces accept the installed and archival libraries.
+Automatic views select their fixed compiler interface before admission.
+The PLC18 automatic/combinational archive omits register-reset/polarity
+attributes that the complete JEDEC execution view has always supplied;
+the exact zero pair is normalized to that execution convention. The
+combinational archive also retains redundant OE compiler writes to each
+cell-mode bit, with the second cell naming its adjacent bit. Only those
+exact writes are omitted for comparison; the real OE product geometry,
+cell selectors and links remain checked. Metadata changes do not bypass
+live structural admission.
+
+`devdecode_plc` checks independent numeric geometry and encodings, legal
+literal permutations that change both lowerings and the emitted fuse map,
+all public library variants, renamed compatible interfaces, and negative
+geometry/selector/link cases. The existing independent PLC16/20/18 raw-map,
+register-preload, sequential-equivalence, startup, I/O and feedback suites
+retain their expected traces. All default library images remain unchanged.
+
 ### Shared VP8 and PALCE16V8HD decoder generation
 
 The 12 VP8 and eight HD interfaces add 15 fixed-mode entries to the shared

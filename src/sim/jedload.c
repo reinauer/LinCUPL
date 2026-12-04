@@ -35,6 +35,7 @@
 #include "devdecode_pal_controls.h"
 #include "devdecode_pal_sequence.h"
 #include "devdecode_pls.h"
+#include "devdecode_plc.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -256,7 +257,7 @@ static struct {
     int pal18n8;               /* NAND cells with pad or raw-product feedback */
     int steering;              /* 1: exclusive routing, 2: SP/RSP sharing */
     int peel;                  /* 18CV8 or the 20CG10/22CV10 macrocell */
-    int plc;                   /* PLC16V8, PLC18V8Z or PLC20V8 macrocell */
+    const devdecode_plc_t *plc; /* generated, used only while loading */
     int palg;                  /* Cypress generic macrocell */
     int pal18u8;               /* split mode banks and pin/product OE */
     int pla;                   /* Shared PLA AND/OR planes */
@@ -558,8 +559,6 @@ static void prepare_v5000(void)
  * controls and feeds back Q rather than the Q-bar of PLC16V8/PLC20V8.
  * Build the hardware view independently of the selected compiler mode. */
 enum {
-    PLC_CELLS = 8, PLC_ROWS = 72,
-    PLC18_PRESET = 2617, PLC18_RESET = 2653,
     PLC_GLOBAL_OE_ROLE = 0x11, /* active-low physical enable */
     CELL_NODE_CAPACITY = 50, CELL_LINK_CAPACITY = 64
 };
@@ -603,13 +602,29 @@ static void cell_link(uint8_t *links, int *count, unsigned array,
     *count += 2;
 }
 
+static int model_choice(devdecode_select_t selector);
+
+static const devdecode_plc_cell_t *plc_cell(unsigned pin)
+{
+    if (g_jed.plc)
+        for (unsigned i = 0; i < g_jed.plc->cell_count; i++)
+            if (g_jed.plc->cells[i].pin == pin) return &g_jed.plc->cells[i];
+    return NULL;
+}
+
+static unsigned plc_mode(const devdecode_plc_cell_t *cell)
+{
+    unsigned value = fuse_bits(cell->mode.first, cell->mode.bits);
+    for (unsigned i = 0; i < 4; i++)
+        if (cell->modes[i] == value) return i;
+    fatal_error(ERR_JEDEC_FILE, "PLC cell mode is absent from the device model");
+}
+
 static void prepare_plc(void)
 {
-    unsigned width = g_jed.plc == 20 ? 44 : 36;
-    unsigned npins = g_jed.plc == 20 ? 24 : 20;
-    unsigned last_output = g_jed.plc == 20 ? 22 : 19;
-    unsigned oe_pin = npins / 2 + 1;
-    unsigned polarity = PLC_ROWS * width, mode_base = polarity + PLC_CELLS;
+    const devdecode_plc_t *d = g_jed.plc;
+    unsigned npins = d->pins, preset_array = 2 * d->cell_count + 1;
+    unsigned reset_array = preset_array + 1;
     size_t old_size = device_image_size();
     size_t size = old_size + npins * DEV_PIN_REC_SIZE +
                   CELL_NODE_CAPACITY * DEV_NODE_REC_SIZE + CELL_LINK_CAPACITY * CONN_SIZE;
@@ -622,65 +637,70 @@ static void prepare_plc(void)
     uint8_t *records[] = {pins, nodes, links};
     for (int i = 0; i < 3; i++)
         wr32(image + sections[i] * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(records[i] - image));
-    int global = fuse(mode_base + 2 * PLC_CELLS), nn = 0, nc = 0, registered = 0;
+    int global = model_choice(d->controls), nn = 0, nc = 0, registered = 0;
     for (unsigned p = 1; p <= npins; p++) {
         uint8_t *r = pins + (p - 1) * DEV_PIN_REC_SIZE;
         wr16(r, (uint16_t)p); wr16(r + PIN_NUMBER, (uint16_t)p);
-        int column = -1;
-        if (p >= 2 && p < npins / 2) column = (int)(p - 2) * 4;
-        if (p == 1) { column = g_jed.plc == 20 ? 2 : 32; r[PIN_KIND] = global ? 5 : 0; }
-        if (p == oe_pin) { column = g_jed.plc == 20 ? 38 : 34; r[PIN_KIND] = global ? PIN_KIND_ENABLE : 0; }
-        if (g_jed.plc == 20 && p == 14) column = 40;
-        if (g_jed.plc == 20 && p == 23) column = 42;
-        if (p == npins / 2 || p == npins) r[PIN_KIND] = p == npins / 2 ? 2 : 3;
-        if (p >= last_output - 7 && p <= last_output) {
-            unsigned mode = fuse_bits(mode_base + 2 * (last_output - p), 2);
-            column = (int)(last_output - p) * 4 + (g_jed.plc == 20 ? 6 : 2);
-            r[PIN_KIND] = mode == 3 ? PIN_KIND_REGISTER_FEEDBACK : mode == 2 ? 0 : 7;
-            r[6] = mode == 3 ? NT_REGISTER : NT_COMBINATORIAL;
+        for (unsigned i = 0; i < d->route_count; i++)
+            if (d->routes[i].pin == p) {
+                r[PIN_TRUE_COL] = d->routes[i].high;
+                r[PIN_COMP_COL] = d->routes[i].low;
+            }
+        if (p == d->clock && global) r[PIN_KIND] = PIN_KIND_CLOCK;
+        if (p == d->enable && global) r[PIN_KIND] = PIN_KIND_ENABLE;
+        if (p == d->ground || p == d->supply) r[PIN_KIND] = p == d->ground ? 2 : 3;
+        const devdecode_plc_cell_t *cell = plc_cell(p);
+        if (cell) {
+            unsigned mode = plc_mode(cell);
+            r[PIN_KIND] = mode == DEVDECODE_PLC_REGISTERED ? PIN_KIND_REGISTER_FEEDBACK :
+                          mode == DEVDECODE_PLC_INPUT ? 0 : 7;
+            r[6] = mode == DEVDECODE_PLC_REGISTERED ? NT_REGISTER : NT_COMBINATORIAL;
         }
-        if (column >= 0) { r[PIN_TRUE_COL] = (uint8_t)column; r[PIN_COMP_COL] = (uint8_t)(column + 1); }
     }
-    for (unsigned mc = 0; mc < PLC_CELLS; mc++) {
-        unsigned pin = last_output - mc, array = 2 + 2 * mc;
-        unsigned mode = fuse_bits(mode_base + 2 * mc, 2);
-        if (mode == 2) continue; /* input-only: driver disabled */
-        if (mode == 3 && !global)
+    for (unsigned mc = 0; mc < d->cell_count; mc++) {
+        const devdecode_plc_cell_t *c = &d->cells[mc];
+        unsigned pin = c->pin, array = 2 + 2 * mc, mode = plc_mode(c);
+        if (mode == DEVDECODE_PLC_INPUT) continue;
+        if (mode == DEVDECODE_PLC_REGISTERED && !global)
             fatal_error(ERR_JEDEC_FILE, "PLC V8 registered mode requires the clock/enable configuration");
-        unsigned type = mode == 3 ? NT_REGISTER : NT_COMBINATORIAL;
-        cell_array(nodes, &nn, array, pin, (mc * 9 + 1) * width, 8, width);
+        unsigned type = mode == DEVDECODE_PLC_REGISTERED ? NT_REGISTER : NT_COMBINATORIAL;
+        cell_array(nodes, &nn, array, pin, c->sum.first, c->sum.rows, c->sum.columns);
         uint8_t *n = cell_node(nodes, &nn, array, pin, type);
-        n[5] = fuse(polarity + mc) ? 7 : 6;
-        n[6] = mode == 3 && g_jed.plc == 18;
+        n[5] = model_choice(c->polarity) ? 7 : 6;
+        n[6] = mode == DEVDECODE_PLC_REGISTERED && (c->feedback_inverted ^ c->output_inverted);
         n[37] = 1;
-        wr16(n + NODE_SEL_VALUE, (uint16_t)fuse(polarity + mc));
-        wr32(n + NODE_ROW_FUSE, polarity + mc);
-        n[NODE_ROW_WIDTH] = 1;
-        if (mode == 0) {
-            cell_array(nodes, &nn, array - 1, pin, mc * 9 * width, 1, width);
+        wr16(n + NODE_SEL_VALUE, (uint16_t)fuse_bits(c->polarity.first, c->polarity.bits));
+        wr32(n + NODE_ROW_FUSE, c->polarity.first);
+        n[NODE_ROW_WIDTH] = c->polarity.bits;
+        if (mode == DEVDECODE_PLC_BIDIRECTIONAL) {
+            cell_array(nodes, &nn, array - 1, pin, c->enable.first, c->enable.rows, c->enable.columns);
             cell_node(nodes, &nn, array - 1, pin, NT_ENABLE);
             cell_link(links, &nc, array, pin, type, array - 1, pin, NT_ENABLE, 0);
-        } else if (mode == 3) {
+        } else if (mode == DEVDECODE_PLC_REGISTERED) {
             registered = 1;
-            cell_link(links, &nc, array, pin, type, 1, 1, NT_CLOCK, 1);
-            cell_link(links, &nc, array, pin, type, oe_pin, oe_pin, PLC_GLOBAL_OE_ROLE, 1);
-            if (g_jed.plc != 18) continue;
-            cell_node(nodes, &nn, 17, pin, NT_PRESET);
-            cell_node(nodes, &nn, 18, pin, NT_RESET);
-            cell_link(links, &nc, array, pin, type, 17, pin, NT_PRESET, 0);
-            cell_link(links, &nc, array, pin, type, 18, pin, NT_RESET, 0);
+            cell_link(links, &nc, array, pin, type, d->clock, d->clock, NT_CLOCK, 1);
+            cell_link(links, &nc, array, pin, type, d->enable, d->enable, PLC_GLOBAL_OE_ROLE, 1);
+            if (d->preset.rows) {
+                cell_node(nodes, &nn, preset_array, pin, NT_PRESET);
+                cell_link(links, &nc, array, pin, type, preset_array, pin, NT_PRESET, 0);
+            }
+            if (d->reset.rows) {
+                cell_node(nodes, &nn, reset_array, pin, NT_RESET);
+                cell_link(links, &nc, array, pin, type, reset_array, pin, NT_RESET, 0);
+            }
         }
     }
-    if (registered && g_jed.plc == 18) {
-        cell_array(nodes, &nn, 17, 0, PLC18_PRESET, 1, width);
-        cell_array(nodes, &nn, 18, 0, PLC18_RESET, 1, width);
-    }
+    if (registered && d->preset.rows)
+        cell_array(nodes, &nn, preset_array, 0, d->preset.first, d->preset.rows, d->preset.columns);
+    if (registered && d->reset.rows)
+        cell_array(nodes, &nn, reset_array, 0, d->reset.first, d->reset.rows, d->reset.columns);
     wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)npins);
     wr16(image + DEV_SEC_NODES * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nn);
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
     uint8_t *h = image + (dev_header() - g_dev_rec);
-    wr16(h + HDR_ARRAYS, 19);
-    h[0x2e] = 0; h[0x2f] = 2; h[0x30] = 0; h[0x31] = 1;
+    wr16(h + HDR_ARRAYS, (uint16_t)(reset_array + 1));
+    h[0x2e] = d->enable_active ? 4 : 0;
+    h[0x2f] = 2; h[0x30] = 0; h[0x31] = 1;
     use_device_image(image, size);
 }
 
@@ -1012,6 +1032,56 @@ static unsigned pal_clock(const devdecode_pal_cell_t *cell)
 {
     if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated PAL clock cell");
     return cell->clock_pins[model_choice(cell->clock)];
+}
+
+static void admit_plc_model(void)
+{
+    unsigned fuses = rd32(dev_header() + HDR_FUSES), nnodes = dev_section_count(DEV_SEC_NODES);
+    const devdecode_plc_t *named = NULL;
+    int known = 0;
+    for (size_t i = 0; i < lincupl_plc_decoder_count; i++) {
+        const devdecode_plc_t *d = &lincupl_plc_decoders[i];
+        if (!strcasecmp(d->name, g_device_name)) named = d;
+        if (d->fuses == fuses) known = 1;
+    }
+    if (!known && !named) return;
+    uint8_t *nodes = alloc_tracked(nnodes * DEV_NODE_REC_SIZE, "PLC interface admission");
+    for (size_t i = 0; i < lincupl_plc_decoder_count; i++) {
+        const devdecode_plc_t *d = &lincupl_plc_decoders[i];
+        if ((named && named != d) || d->fuses != fuses || d->pins != dev_header()[HDR_PINS]) continue;
+        uint8_t header[152];
+        memcpy(header, dev_header(), sizeof(header));
+        memcpy(nodes, dev_section(DEV_SEC_NODES), nnodes * DEV_NODE_REC_SIZE);
+        if (d->reset.rows && d->combinational_view) {
+            /* The reconstructed hardware initializes all output registers.
+             * Older combinational views omitted these attributes. */
+            if (!header[47] && !header[49]) { header[47] = 2; header[49] = 1; }
+        }
+        if (d->reset.rows && d->combinational_view)
+            for (unsigned n = 0; n < nnodes; n++) {
+                uint8_t *record = nodes + n * DEV_NODE_REC_SIZE;
+                if (record[NODE_TYPE] != NT_ENABLE || record[NODE_ROW_WIDTH] != 1) continue;
+                for (unsigned c = 0; c < d->cell_count; c++) {
+                    const devdecode_plc_cell_t *cell = &d->cells[c];
+                    unsigned first = cell->mode.first + (c == 1);
+                    if (rd16(record + NODE_NUMBER) == cell->pin &&
+                        rd32(record + NODE_ROW_FUSE) == first) {
+                        /* Redundant combinational-mode compiler writes;
+                         * OE is evaluated from its own product array. */
+                        wr32(record + NODE_ROW_FUSE, 0);
+                        record[NODE_ROW_WIDTH] = 0;
+                    }
+                }
+            }
+        uint64_t actual = devdecode_binding_profile(header,
+            dev_section(DEV_SEC_PINS), dev_section_count(DEV_SEC_PINS), nodes, nnodes,
+            dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+        if (actual != d->binding) continue;
+        free_tracked(nodes);
+        g_jed.plc = d;
+        return;
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PLC model");
 }
 
 static const devdecode_register_t *model_register(unsigned pin)
@@ -2225,8 +2295,9 @@ static void scan_arrays(void)
             for (int c = 0; c < g_jed.ncolumns; c++) {
                 if (array_column(a, &g_jed.columns[c], width) &&
                     (fuse(row + g_jed.columns[c].true_col) == 0 || fuse(row + g_jed.columns[c].comp_col) == 0)) {
-                    if (g_jed.plc && fuse((g_jed.plc == 20 ? 44 : 36) * PLC_ROWS + 3 * PLC_CELLS) &&
-                        (g_jed.columns[c].pin == 1 || g_jed.columns[c].pin == g_jed.npins / 2 + 1))
+                    if (g_jed.plc && model_choice(g_jed.plc->controls) &&
+                        (g_jed.columns[c].pin == g_jed.plc->clock ||
+                         g_jed.columns[c].pin == g_jed.plc->enable))
                         fatal_error(ERR_JEDEC_FILE, "PLC V8 clock or enable pin used as a logic input");
                     if (g_jed.power_pin && g_jed.columns[c].pin == g_jed.power_pin)
                         fatal_error(ERR_JEDEC_FILE, "power-down pin is also used as a logic input");
@@ -3263,11 +3334,9 @@ static void build_symbols(void)
                             col->inverted = cell->feedback_inverted ^ cell->output_inverted;
                     }
                 }
-                int plc_last = g_jed.plc == 20 ? 22 : 19;
-                unsigned plc_mode = (g_jed.plc == 20 ? 44 : 36) * PLC_ROWS + PLC_CELLS;
-                if (g_jed.plc && p >= plc_last - 7 && p <= plc_last &&
-                    fuse_bits(plc_mode + 2 * (plc_last - p), 2) == 1)
-                    col->sym = 0; /* fixed-output mode grounds feedback */
+                const devdecode_plc_cell_t *plc = plc_cell(p);
+                if (plc && plc_mode(plc) == DEVDECODE_PLC_OUTPUT)
+                    col->sym = plc->disabled_feedback;
                 const devdecode_pal_cell_t *control = pal_control((unsigned)p);
                 if (control && !((col->true_col == control->feedback_high && col->comp_col == control->feedback_low) ||
                                  (col->comp_col == control->feedback_high && col->true_col == control->feedback_low)))
@@ -4809,6 +4878,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_atf_model();
         admit_feedback_model();
         admit_v8_model();
+        admit_plc_model();
         admit_pal_controls();
         admit_pal_sequence();
     }
@@ -4821,8 +4891,6 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.v5000 = g_jed.nfuses == 163164;
     memset(g_jed.valias, -1, sizeof(g_jed.valias));
     if (g_jed.v5000) prepare_v5000();
-    g_jed.plc = g_jed.nfuses == 2617 ? 16 : g_jed.nfuses == 2689 ? 18 :
-                g_jed.nfuses == 3193 ? 20 : 0;
     if (g_jed.plc) prepare_plc();
     if (g_jed.palg) prepare_palg();
     if (g_jed.pal18u8) prepare_pal18u8();
