@@ -120,13 +120,15 @@ def compile_model(device):
         polarity = Selector(tuple(setting.fields['fuses']), dict(normal=1, inverted=0))
         owners.claim(polarity.positions, f'pin {pin} polarity')
         data = Expr('call', (symbol('xor'), terms['sum'], polarity))
-        register = Register('state', data, FixedClock(terms['clock']), 'd', terms['reset'], None, 'low')
+        register = Register('state', data, FixedClock(terms['clock']), 'd', terms['reset'], None, 'low',
+                            asynchronous_preset=terms['preset'])
         fb = cell.one('feedback')
         shape(fb, ('source',))
         expect(fb, dict(source=f'pin_level({pin})'))
         feedback = Feedback(pin, index * 4 + 2, index * 4 + 3, pin)
         cells.append(dict(pin=pin, products=terms, register=register, preset=terms['preset'],
-                          polarity=polarity, feedback=feedback))
+                          polarity=polarity, feedback=feedback,
+                          bypass=Expr('call', (symbol('all'), terms['reset'], terms['preset']))))
     require(used_rows == set(range(rows)) and used_pins == set(range(first_output, pins)), 'missing asynchronous PAL rows or outputs')
     owners.complete()
     cells.sort(key=lambda c: c['products']['enable'].first_row)

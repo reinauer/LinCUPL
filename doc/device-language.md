@@ -84,6 +84,8 @@ PLS155/157/159 also lower retained product, routed-sum, logic and selector
 expressions into compact graphs. The loader expands these into simulation
 frames, preserving raw-register and physical-pad feedback, JK data and
 asynchronous control priority.
+PAL32VX10 and RA8/RA10 generate register aliases, feedback columns,
+polarity and asynchronous product controls from the model.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive

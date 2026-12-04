@@ -47,7 +47,7 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
         decoder_models.extend(m for m in descriptions if m['architecture'] in
                               ARCHITECTURES | {'atf750c', 'atf2500', 'peel', 'pal22vp10',
                                'gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8', 'palce16v8hd',
-                               'pal_g', 'pal26v12', 'pal18n8', 'pal23s8', 'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18'})
+                               'pal_g', 'pal26v12', 'pal18n8', 'pal23s8', 'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18', 'pal32vx10', 'ra8', 'ra10'})
     return library(descriptions)
 
 

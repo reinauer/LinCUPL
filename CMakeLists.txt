@@ -956,6 +956,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8_hidden_feedback.py"
             "$<TARGET_FILE_DIR:cupl>" --jedec)
     set_tests_properties(csim_pal23s8_hidden_feedback_jedec PROPERTIES TIMEOUT 180)
+    add_test(NAME devdecode_pal_async
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_pal_async.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devdecode_pal_async PROPERTIES TIMEOUT 180)
     add_test(NAME devpal32vx10
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal32vx10.py"
                 "$<TARGET_FILE_DIR:cupl>")

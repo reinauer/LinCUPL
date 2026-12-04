@@ -144,8 +144,8 @@ def compile_model(device):
     for i, c in enumerate(cells):
         require(c['polarity'].positions == (9728+i,), 'invalid polarity fuse')
         reg, pad = c['feedback']['register'], c['feedback']['pad']
-        require((reg.high_column, reg.low_column, reg.alias, pad.high_column, pad.low_column) ==
-                (2+6*i, 3+6*i, 34-i, 4+6*i, 5+6*i), 'invalid PAL32VX10 feedback routing')
+        require(reg.alias == 34-i and reg.low_column == reg.high_column+1 and
+                pad.low_column == pad.high_column+1, 'invalid PAL32VX10 feedback routing')
     owners.complete()
     return dict(name=device.name, architecture='pal32vx10', mnemonic=mnemonic, fuses=9738,
                 variants={mnemonic: ()}, package=package, array=array, cells=cells,

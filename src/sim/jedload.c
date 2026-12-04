@@ -37,6 +37,7 @@
 #include "devdecode_pls.h"
 #include "devdecode_plc.h"
 #include "devdecode_generic.h"
+#include "devdecode_pal_async.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -265,6 +266,7 @@ static struct {
     const devdecode_power_t *power; /* generated option, load-only */
     const devdecode_pal_controls_t *pal_controls; /* load-time control model */
     const devdecode_pal_sequence_t *pal_sequence;
+    const devdecode_pal_async_t *pal_async;
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -1024,6 +1026,48 @@ static void admit_pal_sequence(void)
         }
     }
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL storage model");
+}
+
+static void admit_pal_async(void)
+{
+    if (!g_jed.pal32 && !g_jed.ra10) return;
+    unsigned count = (unsigned)dev_section_count(DEV_SEC_PINS);
+    uint8_t *pins = alloc_tracked((size_t)count * DEV_PIN_REC_SIZE, "PAL storage pin binding");
+    memcpy(pins, dev_section(DEV_SEC_PINS), (size_t)count * DEV_PIN_REC_SIZE);
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *r = pins + i * DEV_PIN_REC_SIZE;
+        if (!r[PIN_EXTENSION] && r[PIN_KIND] == 19) wr16(r, 0);
+        /* This package's old dedicated inputs use the clock-input class.
+         * Its registers instead receive their own product-term clocks.
+         * The full signature still checks every other field in the row. */
+        if (!strcasecmp(g_device_name, "p20ra10slcc") && !r[PIN_EXTENSION] && r[PIN_KIND] == 12)
+            r[PIN_KIND] = 22;
+    }
+    uint8_t header[152];
+    memcpy(header, dev_header(), sizeof(header));
+    header[9] = 0; /* Inactive PROM address width, not part of the pin count. */
+    uint64_t binding = devdecode_binding_profile(header, pins, count,
+            dev_section(DEV_SEC_NODES), dev_section_count(DEV_SEC_NODES),
+            dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    for (size_t i = 0; i < lincupl_pal_async_count; i++) {
+        const devdecode_pal_async_t *d = &lincupl_pal_async[i];
+        if (!strcasecmp(d->name, g_device_name) && d->binding == binding &&
+            d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS]) {
+            g_jed.pal_async = d;
+            free_tracked(pins);
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL asynchronous model");
+}
+
+static const devdecode_pal_async_cell_t *pal_async_cell(unsigned pin)
+{
+    const devdecode_pal_async_t *d = g_jed.pal_async;
+    if (d)
+        for (unsigned i = 0; i < d->cell_count; i++)
+            if (d->cells[i].pin == pin) return &d->cells[i];
+    return NULL;
 }
 
 static const devdecode_pal_sequence_cell_t *pal_sequence_cell(unsigned pin)
@@ -2308,16 +2352,14 @@ static int peel_feedback(int node)
  * Dynamic control terms retain the register and are evaluated by its cell. */
 static int ra10_bypass(int node)
 {
-    const int types[] = { NT_RESET, NT_ASYNC_PRESET };
-    for (unsigned i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
-        int control = related_node(node, types[i]);
-        if (control < 0) fatal_error(ERR_JEDEC_DEVICE, "missing asynchronous PAL control");
-        const uint8_t *a = array_record(rd16(dev_node(control) + NODE_ARRAY));
-        if (a == NULL || rd16(a + NODE_MAX_TERMS) != 1)
-            fatal_error(ERR_JEDEC_DEVICE, "invalid asynchronous PAL control term");
-        uint32_t first = rd32(a + NODE_ROW_FUSE);
-        for (unsigned col = 0; col < a[NODE_ROW_WIDTH]; col++)
-            if (!fuse(first + col)) return 0;
+    const devdecode_pal_async_cell_t *cell = pal_async_cell(rd16(dev_node(node) + NODE_NUMBER));
+    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated asynchronous PAL cell");
+    const devdecode_products_t controls[] = {cell->reset, cell->preset};
+    for (unsigned i = 0; i < sizeof(controls) / sizeof(controls[0]); i++) {
+        if (controls[i].rows != 1)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid asynchronous PAL control product");
+        for (unsigned col = 0; col < controls[i].columns; col++)
+            if (!fuse(controls[i].first + col)) return 0;
     }
     return 1;
 }
@@ -2396,6 +2438,12 @@ static void configure_macrocells(void)
             pin->array = (int16_t)rd16(n + NODE_ARRAY);
         }
         if (pin->node >= 0) {
+            continue;
+        }
+        const devdecode_pal_async_cell_t *storage = pal_async_cell((unsigned)number);
+        if (storage) {
+            if (n[NODE_POLARITY] == (model_choice(storage->polarity) ? 7 : 6))
+                pin->node = (int16_t)i;
             continue;
         }
         unsigned selection = rd16(n + NODE_SEL_VALUE);
@@ -2620,25 +2668,38 @@ static void configure_pal23s8(void)
     wr16(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)nc);
 }
 
-/* Numbered PAL32VX10 nodes name the same raw Q storage as an output.
- * Package interfaces encode that view with opposite column/polarity
- * pairs, so resolve the shared physical register by its column pair. */
-static void configure_pal32_aliases(void)
+/* The model names each register alias and its physical output. Runtime
+ * state retains the ordinary symbols, never generated-model pointers. */
+static void configure_pal_async(void)
 {
-    for (int p = g_jed.npins + 1; p <= g_jed.nsignals; p++) {
-        jpin_t *alias = &g_jed.pins[p];
-        if (alias->reg_rec < 0) continue;
-        const uint8_t *a = dev_pin(alias->reg_rec);
-        for (int q = 1; q <= g_jed.npins; q++) {
-            const jpin_t *pin = &g_jed.pins[q];
-            if (pin->reg_rec < 0 || !registered_node(pin->node)) continue;
-            const uint8_t *r = dev_pin(pin->reg_rec);
-            if ((a[PIN_TRUE_COL] == r[PIN_TRUE_COL] && a[PIN_COMP_COL] == r[PIN_COMP_COL]) ||
-                (a[PIN_TRUE_COL] == r[PIN_COMP_COL] && a[PIN_COMP_COL] == r[PIN_TRUE_COL]))
-                alias->alias = (int16_t)q;
+    const devdecode_pal_async_t *d = g_jed.pal_async;
+    if (!d) fatal_error(ERR_JEDEC_DEVICE, "missing generated PAL asynchronous model");
+    for (unsigned i = 0; i < d->cell_count; i++) {
+        const devdecode_pal_async_cell_t *c = &d->cells[i];
+        jpin_t *pin = &g_jed.pins[c->pin];
+        if (pin->node < 0) continue;
+        int control_node = pin->node;
+        if (g_jed.ra10)
+            for (int n = 0; n < node_count(); n++)
+                if (rd16(dev_node(n) + NODE_NUMBER) == c->pin &&
+                    dev_node(n)[NODE_TYPE] == NT_ASYNC_REGISTER) { control_node = n; break; }
+        devdecode_products_t data = c->data;
+        if (c->xor_term.rows) {
+            data.first = c->xor_term.first;
+            data.rows += c->xor_term.rows;
         }
-        if (alias->alias < 0)
-            fatal_error(ERR_JEDEC_DEVICE, "PAL32VX10 alias has no physical register");
+        sequence_array(pin->node, data);
+        sequence_array(related_node(pin->node, NT_ENABLE), c->enable);
+        sequence_array(related_node(pin->node, g_jed.pal32 ? NT_SYNC_RESET : NT_RESET), c->reset);
+        sequence_array(related_node(pin->node, NT_ASYNC_PRESET), c->preset);
+        if (c->clock.rows) sequence_array(related_node(control_node, NT_CLOCK), c->clock);
+        if (c->bypass.rows) sequence_array(pin->bypass, c->bypass);
+        if (c->alias) {
+            jpin_t *alias = &g_jed.pins[c->alias];
+            if (alias->reg_rec < 0 || !registered_node(pin->node))
+                fatal_error(ERR_JEDEC_DEVICE, "PAL alias has no physical register");
+            alias->alias = (int16_t)c->pin;
+        }
     }
 }
 
@@ -3264,20 +3325,22 @@ static void build_symbols(void)
                 } else col->sym = pin->sym;
             } else if (g_jed.atf || g_jed.pal32) {
                 const devdecode_register_t *reg = model_register(p);
+                const devdecode_pal_async_cell_t *storage = pal_async_cell((unsigned)p);
                 if (p == g_jed.power_pin && col->pin == p) {
                     col->sym = pin->sym;
                     continue;
                 }
                 if (pin->alias >= 0)
                     continue;
-                if (pin->in_rec >= 0 &&
-                    (!g_jed.pal32 || dev_pin(pin->in_rec)[PIN_TRUE_COL] != dev_pin(pin->in_rec)[PIN_COMP_COL]) &&
-                    (dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->true_col ||
-                     dev_pin(pin->in_rec)[PIN_TRUE_COL] == col->comp_col)) {
+                int pad_high = storage ? storage->pad_high : pin->in_rec >= 0 ? dev_pin(pin->in_rec)[PIN_TRUE_COL] : -1;
+                int pad_low = storage ? storage->pad_low : pin->in_rec >= 0 ? dev_pin(pin->in_rec)[PIN_COMP_COL] : -1;
+                if (pin->in_rec >= 0 && (!g_jed.pal32 || pad_high != pad_low) &&
+                    (pad_high == col->true_col || pad_high == col->comp_col)) {
                     col->sym = pin->io_sym >= 0 ? pin->io_sym : pin->sym;
-                    col->inverted = dev_pin(pin->in_rec)[PIN_TRUE_COL] != col->true_col;
+                    col->inverted = pad_high != col->true_col;
                 }
-                int high = reg ? reg->high : pin->reg_rec >= 0 ? dev_pin(pin->reg_rec)[PIN_TRUE_COL] : -1;
+                int high = reg ? reg->high : storage ? storage->feedback_high :
+                           pin->reg_rec >= 0 ? dev_pin(pin->reg_rec)[PIN_TRUE_COL] : -1;
                 if (pin->reg_rec >= 0 &&
                     (high == col->true_col || high == col->comp_col) &&
                     (p > g_jed.npins || registered_node(pin->node))) {
@@ -3330,8 +3393,13 @@ static void build_symbols(void)
                         col->sym = pin->io_sym;
                     }
                 }
-                if (g_jed.ra10 && pin->io_sym >= 0)
+                if (g_jed.ra10 && pin->io_sym >= 0) {
+                    const devdecode_pal_async_cell_t *cell = pal_async_cell((unsigned)p);
+                    if (!cell || !((col->true_col == cell->pad_high && col->comp_col == cell->pad_low) ||
+                                   (col->comp_col == cell->pad_high && col->true_col == cell->pad_low)))
+                        fatal_error(ERR_JEDEC_DEVICE, "generated PAL pad feedback differs from library");
                     col->sym = pin->io_sym;
+                }
                 if (g_jed.palg == 18 && pin->node >= 0) {
                     if (pin->feedback >= 0) {
                         col->sym = g_jed.pins[pin->feedback].sym;
@@ -4850,6 +4918,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_plc_model();
         admit_pal_controls();
         admit_pal_sequence();
+        admit_pal_async();
     }
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
@@ -4901,7 +4970,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         configure_pal23s8();
     else
         configure_macrocells();
-    if (g_jed.pal32) configure_pal32_aliases();
+    if (g_jed.pal32 || g_jed.ra10) configure_pal_async();
     if (g_jed.pal26) configure_pal26();
     if (g_jed.peel) configure_peel();
     if (g_jed.pal18n8) configure_pal18n8();
@@ -4914,6 +4983,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     build_frames();
     g_jed.pal_controls = NULL;
     g_jed.pal_sequence = NULL;
+    g_jed.pal_async = NULL;
     define_pld_fields();
     if (source_names) {
         print_summary(jed_name);

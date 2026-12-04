@@ -1013,6 +1013,33 @@ input role can be reserved only if its physical columns match the model.
 input-column behavior and the pre-existing catalog admission cases. This
 refactor does not extend the scope of physical-device validation.
 
+### Shared PAL XOR and asynchronous storage generation
+
+The two PAL32VX10 and seven RA8/RA10 interfaces generate decoder controls
+from their register, product, feedback and package objects. PAL32VX10
+register aliases name their physical owner explicitly; the loader no
+longer infers that ownership by searching column pairs. RA permanent
+bypass detection reads the generated asynchronous reset and preset
+products. Dynamic controls retain their existing register semantics.
+The generated polarity selector chooses the bound output record, and
+product spans and feedback pairs are checked during reconstruction.
+
+All nine archival interfaces remain admitted after existing reader
+repairs. Unconnected-pin compiler IDs and the inactive PROM address-width
+byte are excluded from these PAL signatures. Only RA10 SLCC additionally
+accepts its archival dedicated-input class 12 in place of class 22; its
+register clocks are separate product terms, and both classes receive the
+same native input levels. Every other field in each input record remains
+checked. Changed pin roles, selectors, columns and control connections
+are rejected. Loaded records themselves are not rewritten by this check.
+
+`devdecode_pal_async` checks independent coordinates for every cell,
+paired generation, complete feedback-bank and package-map changes,
+invalid-source output preservation, load-only simulation, sequential
+comparison, metadata compatibility and near-miss archival mutations.
+Existing full-map, physical-feedback, preload, bypass and startup suites
+remain the independent behavior oracles.
+
 ### Shared 750 and 2500 decoder generation
 
 The twelve 750 and eight 2500 package/options interfaces now emit compact
