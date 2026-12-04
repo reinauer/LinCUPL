@@ -2883,6 +2883,21 @@ empty fitter record and a complete generated plot. Compatibility bytes,
 including node metadata, are attached by identity; archival files stay
 unchanged. The plot covers all 6234 fuses once.
 
+PAL23S8 emits decoder controls alongside its library image. Register, mux
+and product objects supply the selected output and enable polarity,
+feedback selection, product spans, clock pin and observation source. The
+loader binds the complete live interface before creating private retained
+registers; it allocates their connections from the existing resources.
+Canonical and archival images remain accepted, including reviewed
+metadata differences. Changed live rows, selectors, feedback columns or
+connections require matching regenerated decoder tables.
+
+`devdecode_pal_sequence` checks both generated artifacts, a complete
+feedback-pair reassignment, unchanged outputs after invalid source,
+load-only simulation, sequential comparison and structural admission.
+The model validates feedback coverage and pair ownership rather than
+duplicating the source column assignments in its validator.
+
 Named JEDEC simulation retains all six physical buried registers. An
 unused register has decoded constant-zero D, so a clock establishes its
 state; an ABS file that omits that register still reports unknown state

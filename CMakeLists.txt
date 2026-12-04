@@ -924,6 +924,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devv8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devv8 PROPERTIES TIMEOUT 180)
+    add_test(NAME devdecode_pal_sequence
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_pal_sequence.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devdecode_pal_sequence PROPERTIES TIMEOUT 180)
     add_test(NAME devpal23s8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal23s8.py"
             "$<TARGET_FILE_DIR:cupl>")

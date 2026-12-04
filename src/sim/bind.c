@@ -1836,7 +1836,7 @@ static void bind_observability(void)
 {
     static const uint8_t buried[] = { 26, 24, 22, 21, 23, 25 };
     int control = -1;
-    if (strcmp(g_device_name, "p23s8") || dev_header()[8] != 20 ||
+    if ((g_options & OPT_FUSEMAP) || strcmp(g_device_name, "p23s8") || dev_header()[8] != 20 ||
         rd32(dev_header() + 0x15) != 6234) return;
     for (int i = 0; i < g_nsyms; i++) {
         if (g_cells[i].is_node && g_cells[i].node_type == ROLE_20) {

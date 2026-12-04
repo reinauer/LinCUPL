@@ -58,6 +58,8 @@ muxes likewise generate selector tables, including reserved encodings and
 package-specific hidden-state endpoints. Their ordinary products and controls
 continue to come from `.dl`. Other device families retain their existing
 decoder implementations.
+PAL23S8 supplies separate output, retained-register feedback and buried
+register observation controls from the same hardware objects.
 
 GAL16V8 and GAL20V8 tables additionally supply registered, complex and simple
 mode encodings, per-mode column routing, product-disable bits, AC1 choices,

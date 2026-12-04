@@ -176,6 +176,7 @@ def generate(models):
     from .decoder_feedback import generate as generate_feedback
     from .decoder_v8 import generate as generate_v8
     out.append(generate_v8(models))
-    from . import decoder_pal_controls
+    from . import decoder_pal_controls, decoder_pal_sequence
     out.append(decoder_pal_controls.generate(models))
+    out.append(decoder_pal_sequence.generate(models))
     return '\n'.join(out).encode('ascii') + generate_feedback(models)

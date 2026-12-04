@@ -220,7 +220,7 @@ def main():
             a[offset]=value
             bad=work/'bad.dl';bad.write_bytes(catalog.pack_library([dict(name='p23s8',image=binary.image(records))]))
             text=run('csim',['-fl','-u',bad,'test'],1)
-            assert 'invalid PAL23S8' in text,(offset,text)
+            assert 'generated PAL storage model' in text,(offset,text)
         # Mutations must fail for profile consistency, with a valid map
         # and vector file so no earlier admission error can mask them.
         for mutation in ('missing-cell','duplicate-cell','missing-obs','duplicate-obs',
@@ -241,7 +241,7 @@ def main():
                 struct.pack_into('<I',r,10,6118)
             elif mutation=='connection':records[10][-1][7]=1
             bad=work/'bad.dl';bad.write_bytes(catalog.pack_library([dict(name='p23s8',image=binary.image(records))]))
-            assert 'invalid PAL23S8' in run('csim',['-fl','-u',bad,'test'],1),mutation
+            assert 'generated PAL storage model' in run('csim',['-fl','-u',bad,'test'],1),mutation
     print(f'PAL23S8 JEDEC: {maps} maps, {vectors_checked} vectors, {checks} checks')
 
 

@@ -131,16 +131,16 @@ def compile_model(device):
                           feedback=Feedback(feedback_source, *pair, number), configurable=configurable))
     cells.sort(key=lambda c: -c['pin'])
     buried.sort(key=lambda c: c['node'])
-    expected = [(19,0,8,2,6210,None),(18,9,10,6,6214,25),(17,26,8,14,6218,23),
-                (16,43,12,20,6220,21),(15,76,12,26,6222,22),(14,97,8,34,6224,24),
-                (13,112,10,42,6226,26),(12,123,8,44,6230,None)]
+    expected = [(19,0,8,6210,None),(18,9,10,6214,25),(17,26,8,6218,23),
+                (16,43,12,6220,21),(15,76,12,6222,22),(14,97,8,6224,24),
+                (13,112,10,6226,26),(12,123,8,6230,None)]
     require(len(cells) == 8 and len(buried) == 6, 'invalid output/buried allocation')
     by_node = {b['node']:b for b in buried}
     require(set(by_node) == set(range(21, 27)), 'invalid buried-node allocation')
-    for c,(pin,start,count,column,first,observed) in zip(cells, expected):
+    for c,(pin,start,count,first,observed) in zip(cells, expected):
         require((c['pin'], c['products']['enable'].first_row, c['products']['sum'].first_row,
-                 c['products']['sum'].count, c['feedback'].high_column, c['feedback'].low_column) ==
-                (pin,start,start+1,count,column,column+1), 'invalid output geometry')
+                 c['products']['sum'].count) ==
+                (pin,start,start+1,count), 'invalid output geometry')
         require(c['configurable'] == (pin in (12,13,18,19)), 'invalid configurable output')
         names = ['enable_polarity', 'polarity'] + (['drive', 'feedback'] if c['configurable'] else [])
         require(all(c['selectors'][name].positions == (first+i,) for i,name in enumerate(names)),
@@ -148,10 +148,10 @@ def compile_model(device):
         require(c['observe'] == (symbol('none') if observed is None else observed), 'invalid observation routing')
         if observed is not None:
             c['output'] = SignalMux(control['observation'], c['normal'], expression('not', by_node[observed]['register']))
-    expected_buried = [(21,56,10,22),(22,66,10,24),(23,35,8,18),
-                       (24,89,8,30),(25,20,6,10),(26,106,6,38)]
-    require([(b['node'],b['products']['sum'].first_row,b['products']['sum'].count,
-              b['feedback'].high_column) for b in buried] == expected_buried,
+    expected_buried = [(21,56,10),(22,66,10),(23,35,8),
+                       (24,89,8),(25,20,6),(26,106,6)]
+    require([(b['node'],b['products']['sum'].first_row,b['products']['sum'].count)
+             for b in buried] == expected_buried,
             'invalid buried-register geometry')
     require(all(b['feedback'].low_column == b['feedback'].high_column+1 for b in buried),
             'invalid buried feedback polarity')
