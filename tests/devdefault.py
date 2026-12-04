@@ -175,6 +175,43 @@ def main():
     expected = {entry['name']: entry for entry in old}
     assert len(actual) == len(old) == 660
     assert [(e['name'], e['flags']) for e in actual] == [(e['name'], e['flags']) for e in old]
+    manifest = json.loads((ROOT / 'devices/manifest.json').read_text())
+    generated = {}
+    graph_names, fitter_names = set(), set()
+    registered = {}
+    for category, count in (('hardware', 437), ('fitters', 223)):
+        names = set()
+        for definition in manifest[category]:
+            path = ROOT / 'devices' / definition['file']
+            text = path.read_text()
+            if category == 'hardware':
+                family_models = model.models(syntax.parse(text, str(path)))
+                entries = catalog.entries(binary.library(family_models))
+                graph_names.update(name for description in family_models
+                                   if description['architecture'] == 'native_graph'
+                                   for name in description['variants'])
+            else:
+                entries = catalog.entries(devcompile.compile_text(text, str(path)))
+                fitter_names.update(e['name'] for e in entries)
+            declared = definition['devices']
+            assert len(declared) == len(set(declared))
+            assert {e['name'] for e in entries} == set(declared), path
+            for entry in entries:
+                name = entry['name']
+                assert name not in generated, ('duplicate family provider', name)
+                generated[name] = entry['image']
+                names.add(name)
+        assert len(names) == count, (category, len(names))
+        registered[category] = names
+    assert set(generated) == set(expected)
+    assert len(graph_names) == 99 and graph_names <= registered['hardware']
+    assert fitter_names == registered['fitters']
+    exact_names = graph_names | fitter_names
+    for name in exact_names:
+        assert generated[name] == expected[name]['image'], ('standalone image changed', name)
+    for entry in actual:
+        if entry['name'] in exact_names:
+            assert entry['image'] == generated[entry['name']], ('default image changed', entry['name'])
     shared_models = {h['mnemonic']: h for h in model.models(syntax.parse(
         (ROOT / 'devices/families/pal_shared.dev').read_text()))}
     v8_models = descriptions()
@@ -216,6 +253,8 @@ def main():
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
     assert len(models) == 338
+    assert set(models) == registered['hardware'] - graph_names
+    assert all(image == generated[name] for name, image in models.items())
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -444,11 +483,11 @@ def main():
 
             for entry in actual:
                 device = entry['name']
-                if device not in models:
-                    continue
                 loaded = root / (device + '.image')
                 run('devlib_read_test', [installed, device, loaded], root)
                 assert loaded.read_bytes() == entry['image'], device
+                if device not in models:
+                    continue  # Dedicated graph and fitter suites check their behavior.
                 if device in FAMILIES['prom']:
                     continue  # devprom checks HEX words and ABS on all library paths.
                 pins = catalog.records(entry['image'])[3][0][8]
@@ -641,11 +680,9 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    unchanged = sum(e['name'] not in models and e['image'] == expected[e['name']]['image']
-                    for e in actual)
-    repaired = len(actual) - len(models) - unchanged
-    print(f'PASS: {len(models)} default hardware interfaces, {unchanged} unchanged interfaces, '
-          f'{repaired} reviewed interface changes, metadata and selection checks')
+    print(f'PASS: 437 hardware and 223 fitter entries cover the complete catalog; '
+          f'{len(graph_names)} graph and {len(fitter_names)} fitter images preserve every byte; '
+          f'{len(models)} geometry/behavior fixtures, metadata and selection checks')
 
 
 if __name__ == '__main__':
