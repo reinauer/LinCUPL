@@ -2425,3 +2425,10 @@ buried register omitted from the ABS file has unknown state when observed.
 These rules follow the AMD 1988 data book, pages 5-172, 5-173 and 5-177.
 The regression checks all six physical pairs, output polarity, registered
 and combinational modes, common-control ownership and full JEDEC images.
+
+The fixed registers on pins 14–17 always feed back from the physical pad.
+ABS simulation classifies them as bidirectional, so numeric stimuli can
+drive disabled outputs. This also applies when no OBS equation is present.
+An undriven disabled pad has unknown feedback; enabling the output again
+exposes the retained register state. Numeric stimuli still produce a
+direction mismatch when the output actively drives the pin.

@@ -332,8 +332,10 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     if (g_feedback_sym[sym] == 0) {
         return pin_level;
     }
-    if (c->observe_control >= 0 &&
-        (!registered || (c->number >= 14 && c->number <= 17))) {
+    if ((c->observe_control >= 0 && !registered) ||
+        (!g_vsima && c->node_type == 1 && c->number >= 14 &&
+         c->number <= 17 && strcmp(g_device_name, "p23s8") == 0 &&
+         dev_header()[8] == 20 && rd32(dev_header() + 0x15) == 6234)) {
         /* These PAL23S8 outputs feed back from the selected physical
          * pad. An undriven disabled pad has no known logic level. */
         feedback = pin_level == LV_HIGHZ ?
