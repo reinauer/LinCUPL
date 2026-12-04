@@ -421,6 +421,21 @@ Archival source records remain unchanged. Native byte tests cover malformed
 profile headers, and ABS tests exercise every latch with reset asserted
 across both banks' gate levels.
 
+## PAL10H20G8 PLCC latch gate
+
+The `p1020g8lcc` interface places its first latch gate at physical pin 2,
+matching the AMD 1988 PAL data book, pages 5-382 and 5-384. The archived
+input record and latch-control connection both incorrectly name NC pin 1.
+The interface changes only those two pin fields. The native reader applies
+the same atomic correction to the matching 28-pin, 1,352-fuse description;
+it preserves the separate NC record, all selectors and compatibility data.
+Already corrected or structurally different records remain untouched.
+
+`ecl_g8_plcc_gate` audits every emitted byte, checks the reader's identity
+guards and idempotence, and compares complete DIP/PLCC compiled maps for
+all dedicated inputs and outputs. It also exercises both gates as array
+inputs and rejects all four physical no-connect pins.
+
 ## ECL stored-output polarity selectors
 
 The native reader corrects the eight output-selector pairs in
