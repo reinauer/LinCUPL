@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_IFL_F839 {
+    architecture = native_graph
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 1094 }
+    compiler { revision = 9 family = ifl product_rows = 32 initial_term_capacity = 70 download = jedec }
+    simulation { output_enable_mode = 2 }
+    prom { data_width = 6 }
+    array plane1 { first_fuse = 0 rows = 32 columns = 28 or_columns = 6 }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template combinational1 {
+        parameters = [arg_pin, arg_selector_first_fuse]
+        combinational combinational1 {
+            pin = arg_pin
+            polarity = programmable_positive
+            or_offset = (arg_selector_first_fuse + -1060)
+            selector { first_fuse = arg_selector_first_fuse bits = 1 }
+            allocation { selectable = yes }
+        }
+    }
+    template combinational2 {
+        parameters = [arg_pin, arg_selector_first_fuse]
+        combinational combinational1 {
+            pin = arg_pin
+            polarity = programmable_negative
+            or_offset = (arg_selector_first_fuse + -1060)
+            selector { first_fuse = arg_selector_first_fuse bits = 1 value = 1 }
+            allocation { selectable = yes }
+        }
+    }
+    template link1 {
+        parameters = [arg_endpoint]
+        link link1 { source = cell(logic1) endpoint = pin(arg_endpoint).none }
+    }
+}
+
+device f839 : FAMILY_IFL_F839 {
+    mnemonic = f839
+    signal input1 { pin = 8 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12, input13, input14]
+        arg_pin = [7, 6, 5, 4, 3, 2, 23, 22, 21, 20, 19, 18, 17]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26]
+    }
+    signal signal1 { pin = 1 path = 15 }
+    signal signal2 { pin = 13 path = 15 }
+    signal ground1 { pin = 12 path = ground }
+    signal supply1 { pin = 24 path = supply }
+    cell logic1 {
+        instance use2 : combinational1 { arg_pin = 16 arg_selector_first_fuse = 1088 }
+        instance use3 : combinational2 { arg_pin = 16 arg_selector_first_fuse = 1088 }
+        instance use4 : combinational1 { arg_pin = 15 arg_selector_first_fuse = 1089 }
+        instance use5 : combinational2 { arg_pin = 15 arg_selector_first_fuse = 1089 }
+        instance use6 : combinational1 { arg_pin = 14 arg_selector_first_fuse = 1090 }
+        instance use7 : combinational2 { arg_pin = 14 arg_selector_first_fuse = 1090 }
+        instance use8 : combinational1 { arg_pin = 11 arg_selector_first_fuse = 1091 }
+        instance use9 : combinational2 { arg_pin = 11 arg_selector_first_fuse = 1091 }
+        instance use10 : combinational1 { arg_pin = 10 arg_selector_first_fuse = 1092 }
+        instance use11 : combinational2 { arg_pin = 10 arg_selector_first_fuse = 1092 }
+        instance use12 : combinational1 { arg_pin = 9 arg_selector_first_fuse = 1093 }
+        instance use13 : combinational2 { arg_pin = 9 arg_selector_first_fuse = 1093 }
+        products { polarity = programmable array = plane1 first_row = 0 count = 32 }
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " }
+        step setup_loop1 { operation = setup_loop group = 1 text = " " a = 6 b = 1 d = 1088 }
+        step address1 { operation = address group = 1 }
+        step text1 { operation = text group = 1 text = "POL  " }
+        step text2 { operation = text group = 1 text = "        " }
+        step fuses_forward1 { operation = fuses_forward group = 1 text = "HL" c = 1 d = 6 }
+        step newline1 { operation = newline group = 1 text = " " a = 1 }
+        step end_row1 { operation = end_row group = 1 text = " " }
+        step setup_loop2 { operation = setup_loop group = 2 text = " " a = 8 b = 32 c = 1 }
+        step address2 { operation = address group = 2 a = 1 }
+        step fuses_forward2 { operation = fuses_forward group = 2 text = "0HL-" a = 1 c = 2 d = 28 }
+        step fuses_forward3 { operation = fuses_forward group = 2 text = "A." a = 1 b = 28 c = 1 d = 6 }
+        step newline2 { operation = newline group = 2 text = " " a = 1 }
+        step end_row2 { operation = end_row group = 2 text = " " c = 1 d = 34 }
+        step end1 { operation = end }
+    }
+    net link1 {
+        link link1 { member = 1 source_pin = 1 source = signal(signal1) endpoint = pin(1).extension_20 }
+        link link2 { member = 1 source_pin = 1 source = signal(signal2) endpoint = pin(13).oe_term }
+        instances use14 : link1 { arg_endpoint = [16, 15, 14, 11, 10, 9] }
+    }
+    argument argument1 {  }
+}

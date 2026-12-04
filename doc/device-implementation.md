@@ -2769,3 +2769,35 @@ silently declaring them padding or additional hardware.
 row slicing, both AND/OR layouts, split selectors, zero-origin cells,
 workspace limits, control references and malformed descriptions. It does not
 claim silicon validation or add a generic JEDEC simulation decoder.
+
+### IFL arrays and storage families
+
+The 22 `native_ifl_*.dev` sources cover all 32 IFL catalog entries, including
+their DIP and LCC variants. Whole-cell and control-net templates share the
+register, output-enable and selector structure; array slices derive product
+addresses from row geometry. Package variants retain their distinct pin
+paths and ordered function choices. All source images match their archival
+images byte for byte, including capacities, inactive operands, sentinels and
+plot programs. There are no deliberate binary differences in this cohort.
+
+F502 declares its 16 by 26 clock array separately from the 144 by 160 main
+array. The clock products select alternate literal paths, including internal
+state and dedicated clock inputs. PLD9000 declares 200 shared rows with 190
+AND columns and 100 OR columns; the native compiler accepts the resulting
+290-column row. Its row buffer also covers the maximum 510-column width
+representable by the two independent byte-sized fields.
+
+F501 retains the unresolved product operand range `[13782, 13918)` in a
+bounded compiler address contract because it overlaps the main array ending
+at 13872. This preserves its native placement operands without claiming a
+second overlapping physical fuse array.
+
+`devifl_graph` checks all 32 complete images with the native reader and
+compares six frozen compiler cases per device across default, standalone
+model and archival libraries. These include four expected term-capacity
+rejections. F502 also has independently constructed complete maps for every
+D cell and both literal phases on its two final clock inputs. MAPL128 and
+MAPL144 exercise native ABS output: their JEDEC output still requires the
+separate `mapl2jed` postprocessor. ABS comparison ignores only the copied
+library directory flags and image file offset. Simulation decoder support
+does not change with this source migration.

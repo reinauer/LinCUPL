@@ -1,0 +1,1250 @@
+{
+  "image_sha256": {
+    "f105": "894184bf7bcadc6260984f509a1633ab6bb4d976adc8f17a4335da486c696797",
+    "f167": "febaca09250289b24355379c455b68d8a4df27bd8e0eb01effbd3a1d02c07871",
+    "f167lcc": "33d25dc37209bc904b31aa21bd1c10f4d6afa76e803aa8354268e39f6a79a5fb",
+    "f168": "d6aa1a14452f0da082d3bcec78fbadf17d9a27310ed6aeff5f5a120abc023365",
+    "f168lcc": "fe126130874449de5c7c283cd7b54087fc154ae2ec3c532649b09adeae797d22",
+    "f179": "81ae33a79aefc19086d6bdc88b5962d2122c3db9c864524cdd54a2d030561060",
+    "f179lcc": "72a2b411e7a325ce07e37ef541edb2388933ff342bfc0c2df29e5c36095493a6",
+    "f253": "67931fe9af01cb1bf673ebe95960e2f2e48e4ec0cca2fc6a6e5169a0f305b7c7",
+    "f273": "0757f79791c836e703e912a8578c6e072382cf50af9e485e30d3b62ea8a23265",
+    "f30k12": "8ed045b490d2dcae1d75f2f7d9a6c5921f6de1a1295bce4bf4be9000e8438d93",
+    "f30s16": "a1500956ba3a93470a254f01ab3699412befded76dafabdd8b82cb478cbc0836",
+    "f405": "7bd62f31e4d973675674f02c0f3555d6df9b47ee009e3ef68485fe0dd5514723",
+    "f415": "e69955349dc91169665c7bc6d841ddbf0bfe7713c2ff02d2f955fcb283641cda",
+    "f42va12": "ee75d43540111c6d829a4bf84e5e4be22ae860a12058368231095ad9829fab9f",
+    "f42va12lcc": "e961cfc1892fe8da75106825ac0fb7e90579f7baa23cba9811d8f89d027f7fb3",
+    "f473": "017c4b88dbbaaa65efd284e7ad9922819139ad020de140b8dae2a9bb59636897",
+    "f473lcc": "e3e9de3211c63d294e731aa42e7d6372a28c251746446c1bd9429a079c0a9158",
+    "f501": "e8970210f4735f7e87b366be9ef7ea46ce5e3b0f09834cdf9febaac48bb3f020",
+    "f502": "8ab66c7a803f1cc05f4b2c2185805ffbf6e0228e26a1f5f713ad861d6f2451a0",
+    "f506": "e91576f16d43465c48328c7282f0cddb4845e53916acd26d57104f3534272cd9",
+    "f506lcc": "9fa82e253bde0703761222e0f7ccc34ead9c40288cf4c72203e0a07a7c3f651b",
+    "f507": "9cfdd12a6b3692b9cdde40287f089bf3cfeaeac43e38cde41755d5e25e7fc2d6",
+    "f507lcc": "4ce53ccc796e1239eecb9a9262be430d498c694e745fc753c088a6e580e257b3",
+    "f839": "d3e14a817b95877de75c08a3fa5f56e4ce73d04131e3834d831fdcf1508f1663",
+    "f9800": "a3f890ccecc58a8d5908a8e4e7661e1128970ba8e2ec9c5fdb6c495dbabd9634",
+    "g6001": "5e60fc31e613c73d3353758f0cb743243e09f28af6e54adf672d4d5f84a898e7",
+    "g6001lcc": "89f447cd5902a08d1a4c95229afbad65d84c377f9766cc683ef6a874fb8ba94a",
+    "g6002": "b1bf6fc1b33b74d17fac2f662a7fef2223a6e0a2444693dde20ebcc9d4d546b6",
+    "g6002lcc": "62ba0f126617b6bc1df7b1fbfc83edab3f1cfabb7206c3969531c2a76153d1a8",
+    "mapl128": "b763d9b957bebbeca797770f82bb77776319a548515271fc8bd87af3b979826d",
+    "mapl144": "a38b763191c1de87514772ce354885c2b0c91d2b2822860985f3d4953b42a0cd",
+    "pld9000": "c37738de3dc23c981e08ef9df0bb04c6e644d1c36d539cd5ea0e30fd2483a4c4"
+  },
+  "cases": {
+    "f105": [
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 18=q;q.s=a; q.r=!(a);\n",
+        "sha256": "0377143bb01661d65b6c1c3a045562a84ff2e40bef8dd956c93c225992edca63",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 18=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 20=b;pin 10=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "09fc44e3e54555295d649df6f6b2e75fb1494365e467353a885cc5e391d2f00d",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 20=b;pin 10=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "adfd9c5eddf102ec484859da60e702a3b567240ec1bf477a29d78b3f9f4a3054",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 18=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f105;pin 9=a;pin 20=b;pin 18=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "7454643865a523c8760f561ce607ca23262652a738a3d513f5bc90328516ceac",
+        "format": "jedec",
+        "size": 3553
+      }
+    ],
+    "f167": [
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 15=q;q.s=a; q.r=!(a);\n",
+        "sha256": "6dc2025d101fe6cb6a656d4f177c4243d12e7e4a68905474323c882669320c30",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 15=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "8070fe60cde44b2d52507000ddbf37327faad3cab7a1c5087d359ce727339eb4",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 17=b;pin 9=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "b8e68042ceb83814b713bc1ccfefa839d1c190fad6bbc7114a6ca0082478bdde",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 17=b;pin 9=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "bf4c2e1b273ece80a58c1933ebb348e62401af3aa5d0ea64416f5ed7ba1e3579",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 15=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "8070fe60cde44b2d52507000ddbf37327faad3cab7a1c5087d359ce727339eb4",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167;pin 8=a;pin 17=b;pin 15=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "bb48cba4fee0603a9b80f563800e3b4cd716a1bc7871afac96c323bde61ea536",
+        "format": "jedec",
+        "size": 3361
+      }
+    ],
+    "f167lcc": [
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 17=q;q.s=a; q.r=!(a);\n",
+        "sha256": "6dc2025d101fe6cb6a656d4f177c4243d12e7e4a68905474323c882669320c30",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 17=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "8070fe60cde44b2d52507000ddbf37327faad3cab7a1c5087d359ce727339eb4",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 20=b;pin 10=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "b8e68042ceb83814b713bc1ccfefa839d1c190fad6bbc7114a6ca0082478bdde",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 20=b;pin 10=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "bf4c2e1b273ece80a58c1933ebb348e62401af3aa5d0ea64416f5ed7ba1e3579",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 17=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "8070fe60cde44b2d52507000ddbf37327faad3cab7a1c5087d359ce727339eb4",
+        "format": "jedec",
+        "size": 3361
+      },
+      {
+        "source": "Name fixture;Device f167lcc;pin 9=a;pin 20=b;pin 17=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "bb48cba4fee0603a9b80f563800e3b4cd716a1bc7871afac96c323bde61ea536",
+        "format": "jedec",
+        "size": 3361
+      }
+    ],
+    "f168": [
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 16=q;q.s=a; q.r=!(a);\n",
+        "sha256": "0377143bb01661d65b6c1c3a045562a84ff2e40bef8dd956c93c225992edca63",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 16=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 18=b;pin 8=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "a52f8aa907b3b8a78d6d357fc228746539a6d5fa8d7d48c922a842444a3d1480",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 18=b;pin 8=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "b42b07731d16c79901365b0047b0a076239ad6bfc63a0e34b5cf32b61fb6ab4b",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 16=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168;pin 7=a;pin 18=b;pin 16=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "f92c5c3f54c1deb2d0408b2f110e8e5d7ffaed2a1db276b2b190b75b398e7f82",
+        "format": "jedec",
+        "size": 3553
+      }
+    ],
+    "f168lcc": [
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 18=q;q.s=a; q.r=!(a);\n",
+        "sha256": "0377143bb01661d65b6c1c3a045562a84ff2e40bef8dd956c93c225992edca63",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 18=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 21=b;pin 9=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "a52f8aa907b3b8a78d6d357fc228746539a6d5fa8d7d48c922a842444a3d1480",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 21=b;pin 9=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "b42b07731d16c79901365b0047b0a076239ad6bfc63a0e34b5cf32b61fb6ab4b",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 18=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "5aa7bcae03f50908186e4a48b923f71ffb8960309f215b6022929bec8a0a887c",
+        "format": "jedec",
+        "size": 3553
+      },
+      {
+        "source": "Name fixture;Device f168lcc;pin 8=a;pin 21=b;pin 18=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "f92c5c3f54c1deb2d0408b2f110e8e5d7ffaed2a1db276b2b190b75b398e7f82",
+        "format": "jedec",
+        "size": 3553
+      }
+    ],
+    "f179": [
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 23=q;q=a;\n",
+        "sha256": "1fcc7986de05afa69cc6c15f608cc30925f3757357cc2129734a82d307c85462",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 23=q;q=!a;\n",
+        "sha256": "92dffffa8ce4bb4ab64012833622a047b7bafc44307fdd695a5a90b8831073f6",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 9=b;pin 15=q;q.d=a & b;\n",
+        "sha256": "e873c88efd17b32e9b3a04d17a0570d9e6d03d2b55be8e92f4470c2b5e874079",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 9=b;pin 15=q;q.d=a # b;\n",
+        "sha256": "f1d65ce36306383ebee5f23b59498bc6635ab3991412156c3db7e79e594b9452",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 23=!q;q=a;\n",
+        "sha256": "871157fbb47a477e22441599563ce565d59b253489d17dda4166f2f5fc3f9704",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179;pin 2=a;pin 9=b;pin 22=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "fee3db02b75d4a07a2d793c3981120cd74ff55af62f66d8628f688e24980b3a3",
+        "format": "jedec",
+        "size": 2452
+      }
+    ],
+    "f179lcc": [
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 27=q;q=a;\n",
+        "sha256": "1fcc7986de05afa69cc6c15f608cc30925f3757357cc2129734a82d307c85462",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 27=q;q=!a;\n",
+        "sha256": "92dffffa8ce4bb4ab64012833622a047b7bafc44307fdd695a5a90b8831073f6",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 10=b;pin 17=q;q.d=a & b;\n",
+        "sha256": "e873c88efd17b32e9b3a04d17a0570d9e6d03d2b55be8e92f4470c2b5e874079",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 10=b;pin 17=q;q.d=a # b;\n",
+        "sha256": "f1d65ce36306383ebee5f23b59498bc6635ab3991412156c3db7e79e594b9452",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 27=!q;q=a;\n",
+        "sha256": "871157fbb47a477e22441599563ce565d59b253489d17dda4166f2f5fc3f9704",
+        "format": "jedec",
+        "size": 2452
+      },
+      {
+        "source": "Name fixture;Device f179lcc;pin 2=a;pin 10=b;pin 26=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "fee3db02b75d4a07a2d793c3981120cd74ff55af62f66d8628f688e24980b3a3",
+        "format": "jedec",
+        "size": 2452
+      }
+    ],
+    "f253": [
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 19=q;q=a;\n",
+        "sha256": "e91d56ad1b0fe978acc24c0ad22b0de28ef8865b5a90da186ab1eb9f4a30d71e",
+        "format": "jedec",
+        "size": 2378
+      },
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 19=q;q=!a;\n",
+        "sha256": "5f1aa51ed4165986b2ceedaa78fb0e8a366673ecef8a53f24351b598561700e1",
+        "format": "jedec",
+        "size": 2378
+      },
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 8=b;pin 9=q;q=a & b;\n",
+        "sha256": "2f25078975642cd91c43ce34fa16860bbde6e67ce2b927affd19230b4e7a1a39",
+        "format": "jedec",
+        "size": 2378
+      },
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 8=b;pin 9=q;q=a # b;\n",
+        "sha256": "205bb9730c2d625e1e1ebc347dd1cc1ca9057cb6d9403ce5093daf515a8a907f",
+        "format": "jedec",
+        "size": 2378
+      },
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 19=!q;q=a;\n",
+        "sha256": "f1c2b5e9eb87f4984333dd88d5a8089f930160e8d15d0d9c4b98ba7b1eef7e49",
+        "format": "jedec",
+        "size": 2378
+      },
+      {
+        "source": "Name fixture;Device f253;pin 1=a;pin 8=b;pin 19=q;q=a & !b;\n",
+        "sha256": "9b30ca48eacdc4d51c69765b4f38a0ddcf72852c41ba972bb921a656bc015bc2",
+        "format": "jedec",
+        "size": 2378
+      }
+    ],
+    "f273": [
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 23=q;q=a;\n",
+        "sha256": "9c99f3c3f23a2d30c8fa066ceb537367eff5714ddc2dc4e1103b2cb2f3b7743a",
+        "format": "jedec",
+        "size": 2714
+      },
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 23=q;q=!a;\n",
+        "sha256": "92ddbf60731ae369b4088fbc3c8760d5b897e0c79bcb2baaa0f2d993050271b6",
+        "format": "jedec",
+        "size": 2714
+      },
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 13=b;pin 14=q;q=a & b;\n",
+        "sha256": "cebe6087a6b325f5f9a0766d649651ed41a25dc0914f8cec31e2972cf563f7a6",
+        "format": "jedec",
+        "size": 2714
+      },
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 13=b;pin 14=q;q=a # b;\n",
+        "sha256": "beaaa79b17a29adfc44b00cc03f5fc3a3e25ddf33bb41bab61b7afdc40ac5bdf",
+        "format": "jedec",
+        "size": 2714
+      },
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 23=!q;q=a;\n",
+        "sha256": "161e2e8d8f4e75804f010b9a4e4661401691ffa8d00aeee673783a06e61be06a",
+        "format": "jedec",
+        "size": 2714
+      },
+      {
+        "source": "Name fixture;Device f273;pin 1=a;pin 13=b;pin 23=q;q=a & !b;\n",
+        "sha256": "9526b9d7e2fa91de39fcfbca52de3fd3bfd5ef59ca23a4d17e6a72aa96dcb711",
+        "format": "jedec",
+        "size": 2714
+      }
+    ],
+    "f30k12": [
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 20=q;q.s=a; q.r=!(a);\n",
+        "sha256": "51ae31126bbbeaa1238382ad8c75056a4656669d4bc2d3507a18df6b6eaac6f4",
+        "format": "jedec",
+        "size": 7424
+      },
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 20=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "69c3abe7f3be911a149b94ab7dc8c2cfe24759bcab67132d9cead3f5a9ec1e59",
+        "format": "jedec",
+        "size": 7424
+      },
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 24=b;pin 10=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "4b2fb3dc83d93498c77fe991c51d59bebaa5c0ac11e7c2edec1fcd3b973fed26",
+        "format": "jedec",
+        "size": 7424
+      },
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 24=b;pin 10=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "6d5e4220603a7e87d11a456c06f633e5eaa6880bb98f4386a6c64ec4a89aec32",
+        "format": "jedec",
+        "size": 7424
+      },
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 20=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "69c3abe7f3be911a149b94ab7dc8c2cfe24759bcab67132d9cead3f5a9ec1e59",
+        "format": "jedec",
+        "size": 7424
+      },
+      {
+        "source": "Name fixture;Device f30k12;pin 4=a;pin 24=b;pin 20=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "d89c2f2873fab2f1b95e03f172e52e1f9ad943dc87686cdf151ae6922556bf60",
+        "format": "jedec",
+        "size": 7424
+      }
+    ],
+    "f30s16": [
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 20=q;q.s=a; q.r=!(a);\n",
+        "sha256": "519bbf4fabe32a14981a2f5c115349685fbcf831f6c590fd07bb00fdae1a7359",
+        "format": "jedec",
+        "size": 7236
+      },
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 20=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "01046280e7479a7f0f7d452690c8aee4625f25c4a0c2f5d1a016d80ed61a3290",
+        "format": "jedec",
+        "size": 7236
+      },
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 24=b;pin 10=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "ac4042cefb9f11a601412dcfbaaa5452a68be0975e35e4cb133a83bd97352ec3",
+        "format": "jedec",
+        "size": 7236
+      },
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 24=b;pin 10=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "debe043cab1f01cb4de9c321f397e91c5ccb890cc9acb58bb3d8133635dd5e9d",
+        "format": "jedec",
+        "size": 7236
+      },
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 20=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "01046280e7479a7f0f7d452690c8aee4625f25c4a0c2f5d1a016d80ed61a3290",
+        "format": "jedec",
+        "size": 7236
+      },
+      {
+        "source": "Name fixture;Device f30s16;pin 4=a;pin 24=b;pin 20=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "5b86eb0302bad79f6c3135899c83a3d0c641580ebceba5f9c10f298290de809b",
+        "format": "jedec",
+        "size": 7236
+      }
+    ],
+    "f405": [
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 18=q;q.j=a; q.k=!(a);\n",
+        "sha256": "4d622f7e0a4d7651063706e783cb1de87c55436e87f9b9a24e3b552fc7d23b99",
+        "format": "jedec",
+        "size": 5410
+      },
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 18=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "c01020241ab0572af43bd3700641bf0468f95f4def2285958b534747008004f8",
+        "format": "jedec",
+        "size": 5410
+      },
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 20=b;pin 10=q;q.s=a & b; q.r=!(a & b);\n",
+        "sha256": "58333d140d238dc42da617b7737d6f313400acfb19b96504272d561d490b099e",
+        "format": "jedec",
+        "size": 5410
+      },
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 20=b;pin 10=q;q.s=a # b; q.r=!(a # b);\n",
+        "sha256": "8820b8a98b1a029f5eed79532c8447768cd2b3f383e6268806362e63afa757cc",
+        "format": "jedec",
+        "size": 5410
+      },
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 18=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "c01020241ab0572af43bd3700641bf0468f95f4def2285958b534747008004f8",
+        "format": "jedec",
+        "size": 5410
+      },
+      {
+        "source": "Name fixture;Device f405;pin 9=a;pin 20=b;pin 18=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "857c1af358cbd9be95a61ee897c810993b527e0a9664bdfa8b6cf1803672f439",
+        "format": "jedec",
+        "size": 5410
+      }
+    ],
+    "f415": [
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 10=q;q.j=a; q.k=!(a);\n",
+        "sha256": "bf20f79114e0b0569f768c19318292409e37591fec1a925ae5fee5d082dcef0e",
+        "format": "jedec",
+        "size": 5751
+      },
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 10=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "ecfb1745e675a01bc449229a03844b52e5b5a04599aa1bb5a5364617c924d6f5",
+        "format": "jedec",
+        "size": 5751
+      },
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 9=b;pin 18=q;q.j=a & b; q.k=!(a & b);\n",
+        "sha256": "1cff7d3456f8c0a098d49d04c2fb7754f65fac659bf6110791fc848c9f12482c",
+        "format": "jedec",
+        "size": 5751
+      },
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 9=b;pin 18=q;q.j=a # b; q.k=!(a # b);\n",
+        "sha256": "8cf24d5eba476908e828355f42b4e11b2a6eacf314f6b02ec010ab25994dcaee",
+        "format": "jedec",
+        "size": 5751
+      },
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 10=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "bf20f79114e0b0569f768c19318292409e37591fec1a925ae5fee5d082dcef0e",
+        "format": "jedec",
+        "size": 5751
+      },
+      {
+        "source": "Name fixture;Device f415;pin 20=a;pin 9=b;pin 10=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "90e891ac510cd55ca6988b2a062e14ea4f375db23aba8777bc1cf2ca00cd445a",
+        "format": "jedec",
+        "size": 5751
+      }
+    ],
+    "f42va12": [
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 15=q;q.j=a; q.k=!(a);\n",
+        "sha256": "5aff8fa8df6a04c9c506fb7a9395c1023d41b2a8eb0c0441451691fafffb7cb8",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 15=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "cae795cf0c7a4e376bd5cbb0acc43d65a81f6d4e4bd57d0114eeb487dc260458",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 1=b;pin 11=q;q=a & b;\n",
+        "sha256": "174254e6416d98c47f84af97061269c4dcb8a69d142a700d7030a9208f61ee30",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 1=b;pin 11=q;q=a # b;\n",
+        "sha256": "b485b630903dad1b65db233b145e5469961f7ac8461fdc5776163fb53ba45bdf",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 15=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "cae795cf0c7a4e376bd5cbb0acc43d65a81f6d4e4bd57d0114eeb487dc260458",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12;pin 2=a;pin 1=b;pin 15=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "4cf5f14964e531c9da20233c3b95a8dc3a39472205f38034540aef3c0bf2fa4d",
+        "format": "jedec",
+        "size": 8994
+      }
+    ],
+    "f42va12lcc": [
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 18=q;q.j=a; q.k=!(a);\n",
+        "sha256": "5aff8fa8df6a04c9c506fb7a9395c1023d41b2a8eb0c0441451691fafffb7cb8",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 18=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "cae795cf0c7a4e376bd5cbb0acc43d65a81f6d4e4bd57d0114eeb487dc260458",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 2=b;pin 13=q;q=a & b;\n",
+        "sha256": "174254e6416d98c47f84af97061269c4dcb8a69d142a700d7030a9208f61ee30",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 2=b;pin 13=q;q=a # b;\n",
+        "sha256": "b485b630903dad1b65db233b145e5469961f7ac8461fdc5776163fb53ba45bdf",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 18=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "cae795cf0c7a4e376bd5cbb0acc43d65a81f6d4e4bd57d0114eeb487dc260458",
+        "format": "jedec",
+        "size": 8994
+      },
+      {
+        "source": "Name fixture;Device f42va12lcc;pin 3=a;pin 2=b;pin 18=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "4cf5f14964e531c9da20233c3b95a8dc3a39472205f38034540aef3c0bf2fa4d",
+        "format": "jedec",
+        "size": 8994
+      }
+    ],
+    "f473": [
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 23=q;q=a;\n",
+        "sha256": "30dcb1d7e2a566a19c0ee69844692ee2fc2beca49deb630e04ebf7ae6680659f",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 23=q;q=!a;\n",
+        "sha256": "f77eb2ea09f90409b17e56f33564ffce3738fab462f1cb4535da7374a4b14611",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 11=b;pin 18=q;q=a & b;\n",
+        "sha256": "1757fc1020cf8b8659a15e764d6e512bbc81d75f3ff7829f1291d1f4c10a6921",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 11=b;pin 18=q;q=a # b;\n",
+        "sha256": "8bf027c0cd0dd51fe4ba7d63daa1622633ddd36a8615aa10358f8badb583c63d",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 23=!q;q=a;\n",
+        "sha256": "c6cc4cfa2453dd43672b5ab312031cab3a37d77ee2a50ec222711f88a8e19c8c",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473;pin 1=a;pin 11=b;pin 23=q;q=a & !b;\n",
+        "sha256": "40eda2c120e52ffee99d72e4b8512385f99e0a9ef9d3afb3e81302a6a5fb596d",
+        "format": "jedec",
+        "size": 1499
+      }
+    ],
+    "f473lcc": [
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 27=q;q=a;\n",
+        "sha256": "30dcb1d7e2a566a19c0ee69844692ee2fc2beca49deb630e04ebf7ae6680659f",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 27=q;q=!a;\n",
+        "sha256": "f77eb2ea09f90409b17e56f33564ffce3738fab462f1cb4535da7374a4b14611",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 13=b;pin 21=q;q=a & b;\n",
+        "sha256": "1757fc1020cf8b8659a15e764d6e512bbc81d75f3ff7829f1291d1f4c10a6921",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 13=b;pin 21=q;q=a # b;\n",
+        "sha256": "8bf027c0cd0dd51fe4ba7d63daa1622633ddd36a8615aa10358f8badb583c63d",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 27=!q;q=a;\n",
+        "sha256": "c6cc4cfa2453dd43672b5ab312031cab3a37d77ee2a50ec222711f88a8e19c8c",
+        "format": "jedec",
+        "size": 1499
+      },
+      {
+        "source": "Name fixture;Device f473lcc;pin 1=a;pin 13=b;pin 27=q;q=a & !b;\n",
+        "sha256": "40eda2c120e52ffee99d72e4b8512385f99e0a9ef9d3afb3e81302a6a5fb596d",
+        "format": "jedec",
+        "size": 1499
+      }
+    ],
+    "f501": [
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 40=q;q=a;\n",
+        "sha256": "4a6403a7686ee8756417b7589bb444279724eea2f81021b5c94af1af1e20efbe",
+        "format": "jedec",
+        "size": 15780
+      },
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 40=q;q=!a;\n",
+        "sha256": "a8f088967a0b87bfd38a6a7c3f18c567fda2ac3bc9022c57f727c2b02de031ef",
+        "format": "jedec",
+        "size": 15780
+      },
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 14=b;pin 27=q;q=a # b;\n",
+        "sha256": "9e8261691918618c68fe780e0dfbac470ec73b29f2667d875c09d39721d264d9",
+        "format": "jedec",
+        "size": 15780
+      },
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 40=!q;q=a;\n",
+        "sha256": "a8f088967a0b87bfd38a6a7c3f18c567fda2ac3bc9022c57f727c2b02de031ef",
+        "format": "jedec",
+        "size": 15780
+      },
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 14=b;pin 27=q;q=a & b;\n",
+        "returncode": 1,
+        "diagnostic": "excessive number of product terms"
+      },
+      {
+        "source": "Name fixture;Device f501;pin 41=a;pin 14=b;pin 40=q;q=a & !b;\n",
+        "returncode": 1,
+        "diagnostic": "excessive number of product terms"
+      }
+    ],
+    "f502": [
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 19=q;q=a;\n",
+        "sha256": "5bb36860e077c200f5ae114ae8d42792e2c9c7a7f713b1b50110592088b1e8e8",
+        "format": "jedec",
+        "size": 23464
+      },
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 19=q;q=!a;\n",
+        "sha256": "64a56238ae6e217712f75e8128c7d8b3c3a20f5181e25e70b091e01a232e7ab0",
+        "format": "jedec",
+        "size": 23464
+      },
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 18=b;pin 52=q;q=a & b;\n",
+        "sha256": "4f857c88d3592ecd37b45b28d0ff8918f4a5af8d9edd32ad9d01cc899726c647",
+        "format": "jedec",
+        "size": 23464
+      },
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 19=!q;q=a;\n",
+        "sha256": "64a56238ae6e217712f75e8128c7d8b3c3a20f5181e25e70b091e01a232e7ab0",
+        "format": "jedec",
+        "size": 23464
+      },
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 18=b;pin 52=q;q=a # b;\n",
+        "returncode": 1,
+        "diagnostic": "excessive number of product terms"
+      },
+      {
+        "source": "Name fixture;Device f502;pin 53=a;pin 18=b;pin 19=q;q=a & !b;\n",
+        "returncode": 1,
+        "diagnostic": "excessive number of product terms"
+      }
+    ],
+    "f506": [
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 8=q;q.s=a; q.r=!(a);\n",
+        "sha256": "3501dee83e89d3bfd802b61a1748131cad6044c981f81e5d38b0b7b56ecffc22",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 8=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "497f030385d728015f48b2cc5f31d6c5501ec78046b84b4788bce82d0514f13c",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 18=b;pin 16=q;q=a & b;\n",
+        "sha256": "41652140757eef542f71d7fbe6ed50d419783abd824e21f6df6f68cc0bd52df9",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 18=b;pin 16=q;q=a # b;\n",
+        "sha256": "47c160a6919fd0d121b7e3f9c4a47a6e23cd92a4730d87478c40f5dd3ade4a67",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 8=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "497f030385d728015f48b2cc5f31d6c5501ec78046b84b4788bce82d0514f13c",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506;pin 2=a;pin 18=b;pin 8=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "2d79059bf280eec20240a0aeed4ae0271de348b32e1b824718363711131a0a87",
+        "format": "jedec",
+        "size": 10680
+      }
+    ],
+    "f506lcc": [
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 10=q;q.s=a; q.r=!(a);\n",
+        "sha256": "3501dee83e89d3bfd802b61a1748131cad6044c981f81e5d38b0b7b56ecffc22",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 10=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "497f030385d728015f48b2cc5f31d6c5501ec78046b84b4788bce82d0514f13c",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 21=b;pin 19=q;q=a & b;\n",
+        "sha256": "41652140757eef542f71d7fbe6ed50d419783abd824e21f6df6f68cc0bd52df9",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 21=b;pin 19=q;q=a # b;\n",
+        "sha256": "47c160a6919fd0d121b7e3f9c4a47a6e23cd92a4730d87478c40f5dd3ade4a67",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 10=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "497f030385d728015f48b2cc5f31d6c5501ec78046b84b4788bce82d0514f13c",
+        "format": "jedec",
+        "size": 10680
+      },
+      {
+        "source": "Name fixture;Device f506lcc;pin 3=a;pin 21=b;pin 10=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "2d79059bf280eec20240a0aeed4ae0271de348b32e1b824718363711131a0a87",
+        "format": "jedec",
+        "size": 10680
+      }
+    ],
+    "f507": [
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 8=q;q.s=a; q.r=!(a);\n",
+        "sha256": "5067c4486ab6311d4a49f4b3473638571bcf249275c42d14aa424b63e2f1c0a6",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 8=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "895270a0c6ee362ba1dfe9847ca8d7f5f176cb5adf08674f80f18903e466e459",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 18=b;pin 16=q;q=a & b;\n",
+        "sha256": "0497c1ca5edd02e5d31fa98da7a62ee3f41199f50692aad847c4825f85b61dad",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 18=b;pin 16=q;q=a # b;\n",
+        "sha256": "d66ba8c047d8e2fe20f848a8645860c5473a1545403330a4b96517f00ef1747c",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 8=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "895270a0c6ee362ba1dfe9847ca8d7f5f176cb5adf08674f80f18903e466e459",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507;pin 2=a;pin 18=b;pin 8=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "bdbdfe534b7961a71eb0a54a8f723c515dd36109604a84f32e8087056cd21371",
+        "format": "jedec",
+        "size": 7370
+      }
+    ],
+    "f507lcc": [
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 10=q;q.s=a; q.r=!(a);\n",
+        "sha256": "5067c4486ab6311d4a49f4b3473638571bcf249275c42d14aa424b63e2f1c0a6",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 10=q;q.s=!a; q.r=!(!a);\n",
+        "sha256": "895270a0c6ee362ba1dfe9847ca8d7f5f176cb5adf08674f80f18903e466e459",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 21=b;pin 19=q;q=a & b;\n",
+        "sha256": "0497c1ca5edd02e5d31fa98da7a62ee3f41199f50692aad847c4825f85b61dad",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 21=b;pin 19=q;q=a # b;\n",
+        "sha256": "d66ba8c047d8e2fe20f848a8645860c5473a1545403330a4b96517f00ef1747c",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 10=!q;q.s=a; q.r=!(a);\n",
+        "sha256": "895270a0c6ee362ba1dfe9847ca8d7f5f176cb5adf08674f80f18903e466e459",
+        "format": "jedec",
+        "size": 7370
+      },
+      {
+        "source": "Name fixture;Device f507lcc;pin 3=a;pin 21=b;pin 10=q;q.s=a & !b; q.r=!(a & !b);\n",
+        "sha256": "bdbdfe534b7961a71eb0a54a8f723c515dd36109604a84f32e8087056cd21371",
+        "format": "jedec",
+        "size": 7370
+      }
+    ],
+    "f839": [
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 16=q;q=a;\n",
+        "sha256": "9507aa29027fdc1607590a843b6bc4987e6ac08adbef17f4e1a9ebd0fd582b80",
+        "format": "jedec",
+        "size": 1094
+      },
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 16=q;q=!a;\n",
+        "sha256": "f4a41f0b352c82d91e3b83a61410ebd61843333832a1f849982aa910ec75fdb9",
+        "format": "jedec",
+        "size": 1094
+      },
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 17=b;pin 9=q;q=a & b;\n",
+        "sha256": "96c175cc3ac20cab63daac980a8892609da45d0f9782e547b7d45fe82c7caba7",
+        "format": "jedec",
+        "size": 1094
+      },
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 17=b;pin 9=q;q=a # b;\n",
+        "sha256": "08a04e9377c8ff185ebcc760cb0347373db6b7448e82de0e0e731dfaaa81c595",
+        "format": "jedec",
+        "size": 1094
+      },
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 16=!q;q=a;\n",
+        "sha256": "37a2eca5bfd12a64e8e9351aa54a7961213cb96ed92971d7f9a088464186a5a3",
+        "format": "jedec",
+        "size": 1094
+      },
+      {
+        "source": "Name fixture;Device f839;pin 8=a;pin 17=b;pin 16=q;q=a & !b;\n",
+        "sha256": "599cc52e1b3afef6de97280391fae0d846e680f919e7b222ed04f8843cbb44e8",
+        "format": "jedec",
+        "size": 1094
+      }
+    ],
+    "f9800": [
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 19=q;q.d=a;\n",
+        "sha256": "db855529e97ce4760b3ee407ba870e5fdf9834533d8c9314874f966cfc7a900f",
+        "format": "jedec",
+        "size": 1830
+      },
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 19=q;q.d=!a;\n",
+        "sha256": "ba3285904e2999f44f9d9de83550eca71db90961de9ab26d6499dfc68b2d8373",
+        "format": "jedec",
+        "size": 1830
+      },
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 9=b;pin 11=q;q=a & b;\n",
+        "sha256": "3c221683253d2f30086bfbde5c2bdbdf1ed3e3cd7559bf0f720f806134ca2673",
+        "format": "jedec",
+        "size": 1830
+      },
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 9=b;pin 11=q;q=a # b;\n",
+        "sha256": "ca0cc2ab85fdaef5170ee82a43bb23c35a9239d870e7ee511f5e174d9d48fbc3",
+        "format": "jedec",
+        "size": 1830
+      },
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 19=!q;q.d=a;\n",
+        "sha256": "ff7e6550ab94d868586af65d1f60f89aff9cb84f2f34850cbe075a0201cf32b4",
+        "format": "jedec",
+        "size": 1830
+      },
+      {
+        "source": "Name fixture;Device f9800;pin 1=a;pin 9=b;pin 19=q;q.d=a & !b;\n",
+        "sha256": "3d3679f0222846b1b0fc0c6b494137ff6d0ad8955bc1d9e19d44f27d86b44e74",
+        "format": "jedec",
+        "size": 1830
+      }
+    ],
+    "g6001": [
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 14=q;q=a;\n",
+        "sha256": "5b95b61f6f1d647c01bc852f94745f7736a5a15a35181de14b50b154e48ea1ef",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 14=q;q=!a;\n",
+        "sha256": "c7784eaaaefcb4cf19be0b011d4b91f9bccaf3af3d5471fa842775da5cdec946",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 11=b;pin 23=q;q.d=a & b;\n",
+        "sha256": "399475c40e4eec199433c94d66cd53fee7841a5af6f4f1e68b417b6369239f5d",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 11=b;pin 23=q;q.d=a # b;\n",
+        "sha256": "b452967e645287aa5b63abae4eee044cdcbd5760aa4687a9e995aa03a15916d8",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 14=!q;q=a;\n",
+        "sha256": "8d952c1c4e9e4c41af98745352f814e90813ce879a6f45ec99d659b47173bdbc",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001;pin 1=a;pin 11=b;pin 14=q;q.d=a & !b;\n",
+        "sha256": "8716df39c02a2d3fbf8328b4799738936c96f247e4f4283f85c9d1a2e3653198",
+        "format": "jedec",
+        "size": 8294
+      }
+    ],
+    "g6001lcc": [
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 17=q;q=a;\n",
+        "sha256": "5b95b61f6f1d647c01bc852f94745f7736a5a15a35181de14b50b154e48ea1ef",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 17=q;q=!a;\n",
+        "sha256": "c7784eaaaefcb4cf19be0b011d4b91f9bccaf3af3d5471fa842775da5cdec946",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 13=b;pin 27=q;q.d=a & b;\n",
+        "sha256": "399475c40e4eec199433c94d66cd53fee7841a5af6f4f1e68b417b6369239f5d",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 13=b;pin 27=q;q.d=a # b;\n",
+        "sha256": "b452967e645287aa5b63abae4eee044cdcbd5760aa4687a9e995aa03a15916d8",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 17=!q;q=a;\n",
+        "sha256": "8d952c1c4e9e4c41af98745352f814e90813ce879a6f45ec99d659b47173bdbc",
+        "format": "jedec",
+        "size": 8294
+      },
+      {
+        "source": "Name fixture;Device g6001lcc;pin 2=a;pin 13=b;pin 17=q;q.d=a & !b;\n",
+        "sha256": "8716df39c02a2d3fbf8328b4799738936c96f247e4f4283f85c9d1a2e3653198",
+        "format": "jedec",
+        "size": 8294
+      }
+    ],
+    "g6002": [
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 14=q;q=a;\n",
+        "sha256": "5195a3bebcd42c58a09b7b986599d88d5dce3dfcfef80a311c56c1b59194156f",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 14=q;q=!a;\n",
+        "sha256": "a4181e2b37ee78da242d8bd658fdb18b2f2bbcdfd44004cd606db3003212b24b",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 11=b;pin 23=q;q.d=a & b;\n",
+        "sha256": "a4f99a7460ad82cd64a28c22e9d55ac90f1079df1969826935b76976c40bd4ea",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 11=b;pin 23=q;q.d=a # b;\n",
+        "sha256": "b2a905351c83d2c439622ac03729e9b41a24445f707a5b2fbb7c2d56f77ba11c",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 14=!q;q=a;\n",
+        "sha256": "e4fc730e35e09f66dedc88fd2ac93c0f5c91ca31f251223feff6107498af8bdc",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002;pin 1=a;pin 11=b;pin 14=q;q.d=a & !b;\n",
+        "sha256": "3036897e591945213f27123c826c014f77f917fa64dc3a647f58e6b47705ad9d",
+        "format": "jedec",
+        "size": 8330
+      }
+    ],
+    "g6002lcc": [
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 17=q;q=a;\n",
+        "sha256": "5195a3bebcd42c58a09b7b986599d88d5dce3dfcfef80a311c56c1b59194156f",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 17=q;q=!a;\n",
+        "sha256": "a4181e2b37ee78da242d8bd658fdb18b2f2bbcdfd44004cd606db3003212b24b",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 13=b;pin 27=q;q.d=a & b;\n",
+        "sha256": "a4f99a7460ad82cd64a28c22e9d55ac90f1079df1969826935b76976c40bd4ea",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 13=b;pin 27=q;q.d=a # b;\n",
+        "sha256": "b2a905351c83d2c439622ac03729e9b41a24445f707a5b2fbb7c2d56f77ba11c",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 17=!q;q=a;\n",
+        "sha256": "e4fc730e35e09f66dedc88fd2ac93c0f5c91ca31f251223feff6107498af8bdc",
+        "format": "jedec",
+        "size": 8330
+      },
+      {
+        "source": "Name fixture;Device g6002lcc;pin 2=a;pin 13=b;pin 17=q;q.d=a & !b;\n",
+        "sha256": "3036897e591945213f27123c826c014f77f917fa64dc3a647f58e6b47705ad9d",
+        "format": "jedec",
+        "size": 8330
+      }
+    ],
+    "mapl128": [
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 7=q;q.j=a; q.k=!(a);\n",
+        "sha256": "754f4263076fbde194b193d078c3edc0d1d1d82e8cd767c062f0d7d015352894",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 7=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "28661886929a4d020ca71f9f5ce0d1ac0801ce141d682486ea55341262d17d6d",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 27=b;pin 23=q;q.d=a & b;\n",
+        "sha256": "351d814b8d2196afabd32d1df6c2c43a88de596133ef31339ec16a07b8df4645",
+        "format": "abs",
+        "size": 872
+      },
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 27=b;pin 23=q;q.d=a # b;\n",
+        "sha256": "257aab904934354afb75f3e5d686a60c71876d6c7a456ed2bb563a66df9383c7",
+        "format": "abs",
+        "size": 884
+      },
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 7=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "3a894e1234bd1d803ffd06e2da5920b8431ef6acfc5228b8a1bc56ed57bb7a84",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl128;pin 2=a;pin 27=b;pin 7=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "ffc1d9dc84ac3ab4e47671a66faa2bb00f01bf80a6237a5f575a2a6e7591acf8",
+        "format": "abs",
+        "size": 1128
+      }
+    ],
+    "mapl144": [
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 13=q;q.j=a; q.k=!(a);\n",
+        "sha256": "460ec755855f1abaf17bae54c422b4e16e543b06ffc37f2938f85194b659a50e",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 13=q;q.j=!a; q.k=!(!a);\n",
+        "sha256": "20e048000f7b7579756ee5f35d1c9777683027d6e92cfe115b5a19f217426d38",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 43=b;pin 33=q;q.d=a & b;\n",
+        "sha256": "8e154ea4b296436851c272371ef58c18f0cc098e2cb44148740e56ef7fd29ca7",
+        "format": "abs",
+        "size": 872
+      },
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 43=b;pin 33=q;q.d=a # b;\n",
+        "sha256": "264c2d054cc345e270074afd6a145cf6a5fc43ebdb1540e23d84fee56ccfdd99",
+        "format": "abs",
+        "size": 884
+      },
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 13=!q;q.j=a; q.k=!(a);\n",
+        "sha256": "1384990b5ed44486b04f646e165913b431331622c94b02864987156b874cc409",
+        "format": "abs",
+        "size": 1076
+      },
+      {
+        "source": "Name fixture;Device mapl144;pin 2=a;pin 43=b;pin 13=q;q.j=a & !b; q.k=!(a & !b);\n",
+        "sha256": "7b4517cbc562a208bca0671718f45c9ee2ade4ef5348146037a0edbfedbc5661",
+        "format": "abs",
+        "size": 1128
+      }
+    ],
+    "pld9000": [
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 51=q;q.d=a;\n",
+        "sha256": "a823b16ee58e8163a301ac5d5020dc01e673642578d6be448114b82ecbe43027",
+        "format": "jedec",
+        "size": 58104
+      },
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 51=q;q.d=!a;\n",
+        "sha256": "d82f4a4af3a261597e873be5cc6a1d64011bd380a6330a77b754d6bc780db04e",
+        "format": "jedec",
+        "size": 58104
+      },
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 50=b;pin 100=q;q=a & b;\n",
+        "sha256": "f7534057d0c1337c515ae6ed067a29ef959f522549aee4d54c0485ca82fbcf8f",
+        "format": "jedec",
+        "size": 58104
+      },
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 50=b;pin 100=q;q=a # b;\n",
+        "sha256": "2cb63999e2aa87790f334ce619ae574c1ee0449e488d1846e6ee33476ce62da5",
+        "format": "jedec",
+        "size": 58104
+      },
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 51=!q;q.d=a;\n",
+        "sha256": "dc03ef4d0348638dd11c0e1ebc0c6c54d5ce7ac1c38ca6f5c6c61026695b0b99",
+        "format": "jedec",
+        "size": 58104
+      },
+      {
+        "source": "Name fixture;Device pld9000;pin 6=a;pin 50=b;pin 51=q;q.d=a & !b;\n",
+        "sha256": "8bceddd9fc32c6bb732657ff0be276cf3844a0bb87dfa49360021b6884b352ef",
+        "format": "jedec",
+        "size": 58104
+      }
+    ]
+  }
+}

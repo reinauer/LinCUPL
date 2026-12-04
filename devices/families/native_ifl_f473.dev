@@ -1,0 +1,488 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_IFL_F473 {
+    architecture = native_graph
+    compatibility { attribute_20 = 1 }
+    fuses { count = 1499 }
+    compiler {
+        revision = 3
+        family = ifl
+        product_rows = 24
+        initial_term_capacity = 100
+        extra_symbols = 11
+        download = jedec_and_hl
+    }
+    prom { data_width = 11 }
+    array plane1 { first_fuse = 0 rows = 24 columns = 40 or_columns = 22 }
+    template cell1 {
+        parameters = [arg_control_pin, arg_combinational_pin, arg_combinational_pin2, arg_control_pin2,
+            arg_combinational_pin3, arg_combinational_pin4, arg_control_pin3, arg_combinational_pin5,
+            arg_combinational_pin6, arg_control_pin4, arg_combinational_pin7, arg_combinational_pin8,
+            arg_control_pin5, arg_combinational_pin9, arg_combinational_pin10, arg_control_pin6,
+            arg_combinational_pin11, arg_combinational_pin12, arg_control_pin7, arg_combinational_pin13,
+            arg_combinational_pin14, arg_control_pin8, arg_combinational_pin15, arg_combinational_pin16,
+            arg_control_pin9, arg_combinational_pin17, arg_combinational_pin18, arg_control_pin10,
+            arg_combinational_pin19, arg_combinational_pin20, arg_control_pin11, arg_combinational_pin21,
+            arg_combinational_pin22]
+        cell oe1 {
+            control oe1 {
+                pin = arg_control_pin
+                function = oe
+                polarity = control
+                or_offset = 40
+                allocation { default = preset_output }
+            }
+            combinational combinational1 {
+                pin = arg_combinational_pin
+                polarity = programmable_positive
+                or_offset = 41
+                selector { first_fuse = 1488 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational2 {
+                pin = arg_combinational_pin2
+                polarity = programmable_negative
+                or_offset = 41
+                selector { first_fuse = 1488 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe2 {
+                pin = arg_control_pin2
+                function = oe
+                polarity = control
+                or_offset = 42
+                allocation { default = preset_output }
+            }
+            combinational combinational3 {
+                pin = arg_combinational_pin3
+                polarity = programmable_positive
+                or_offset = 43
+                selector { first_fuse = 1489 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational4 {
+                pin = arg_combinational_pin4
+                polarity = programmable_negative
+                or_offset = 43
+                selector { first_fuse = 1489 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe3 {
+                pin = arg_control_pin3
+                function = oe
+                polarity = control
+                or_offset = 44
+                allocation { default = preset_output }
+            }
+            combinational combinational5 {
+                pin = arg_combinational_pin5
+                polarity = programmable_positive
+                or_offset = 45
+                selector { first_fuse = 1490 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational6 {
+                pin = arg_combinational_pin6
+                polarity = programmable_negative
+                or_offset = 45
+                selector { first_fuse = 1490 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe4 {
+                pin = arg_control_pin4
+                function = oe
+                polarity = control
+                or_offset = 46
+                allocation { default = preset_output }
+            }
+            combinational combinational7 {
+                pin = arg_combinational_pin7
+                polarity = programmable_positive
+                or_offset = 47
+                selector { first_fuse = 1491 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational8 {
+                pin = arg_combinational_pin8
+                polarity = programmable_negative
+                or_offset = 47
+                selector { first_fuse = 1491 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe5 {
+                pin = arg_control_pin5
+                function = oe
+                polarity = control
+                or_offset = 48
+                allocation { default = preset_output }
+            }
+            combinational combinational9 {
+                pin = arg_combinational_pin9
+                polarity = programmable_positive
+                or_offset = 49
+                selector { first_fuse = 1492 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational10 {
+                pin = arg_combinational_pin10
+                polarity = programmable_negative
+                or_offset = 49
+                selector { first_fuse = 1492 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe6 {
+                pin = arg_control_pin6
+                function = oe
+                polarity = control
+                or_offset = 50
+                allocation { default = preset_output }
+            }
+            combinational combinational11 {
+                pin = arg_combinational_pin11
+                polarity = programmable_positive
+                or_offset = 51
+                selector { first_fuse = 1493 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational12 {
+                pin = arg_combinational_pin12
+                polarity = programmable_negative
+                or_offset = 51
+                selector { first_fuse = 1493 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe7 {
+                pin = arg_control_pin7
+                function = oe
+                polarity = control
+                or_offset = 52
+                allocation { default = preset_output }
+            }
+            combinational combinational13 {
+                pin = arg_combinational_pin13
+                polarity = programmable_positive
+                or_offset = 53
+                selector { first_fuse = 1494 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational14 {
+                pin = arg_combinational_pin14
+                polarity = programmable_negative
+                or_offset = 53
+                selector { first_fuse = 1494 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe8 {
+                pin = arg_control_pin8
+                function = oe
+                polarity = control
+                or_offset = 54
+                allocation { default = preset_output }
+            }
+            combinational combinational15 {
+                pin = arg_combinational_pin15
+                polarity = programmable_positive
+                or_offset = 55
+                selector { first_fuse = 1495 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational16 {
+                pin = arg_combinational_pin16
+                polarity = programmable_negative
+                or_offset = 55
+                selector { first_fuse = 1495 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe9 {
+                pin = arg_control_pin9
+                function = oe
+                polarity = control
+                or_offset = 56
+                allocation { default = preset_output }
+            }
+            combinational combinational17 {
+                pin = arg_combinational_pin17
+                polarity = programmable_positive
+                or_offset = 57
+                selector { first_fuse = 1496 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational18 {
+                pin = arg_combinational_pin18
+                polarity = programmable_negative
+                or_offset = 57
+                selector { first_fuse = 1496 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe10 {
+                pin = arg_control_pin10
+                function = oe
+                polarity = control
+                or_offset = 58
+                allocation { default = preset_output }
+            }
+            combinational combinational19 {
+                pin = arg_combinational_pin19
+                polarity = programmable_positive
+                or_offset = 59
+                selector { first_fuse = 1497 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational20 {
+                pin = arg_combinational_pin20
+                polarity = programmable_negative
+                or_offset = 59
+                selector { first_fuse = 1497 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            control oe11 {
+                pin = arg_control_pin11
+                function = oe
+                polarity = control
+                or_offset = 60
+                allocation { default = preset_output }
+            }
+            combinational combinational21 {
+                pin = arg_combinational_pin21
+                polarity = programmable_positive
+                or_offset = 61
+                selector { first_fuse = 1498 bits = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            combinational combinational22 {
+                pin = arg_combinational_pin22
+                polarity = programmable_negative
+                or_offset = 61
+                selector { first_fuse = 1498 bits = 1 value = 1 }
+                allocation { generates_default = yes selectable = yes }
+            }
+            products { polarity = programmable array = plane1 first_row = 0 count = 24 }
+        }
+    }
+    template drawing1 {
+        parameters = []
+        drawing {
+            step begin_hl1 { operation = begin_hl }
+            step setup_loop1 { operation = setup_loop group = 1 text = " " a = 6 b = 1 d = 1488 }
+            step text1 { operation = text group = 1 text = "*POL" }
+            step fuses_forward1 { operation = fuses_forward group = 1 text = "HL" c = 1 d = 10 }
+            step newline1 { operation = newline group = 1 text = " " a = 1 }
+            step end_row1 { operation = end_row group = 1 text = " " }
+            step set1 { operation = set group = 2 text = " " a = 7 }
+            step setup_loop2 { operation = setup_loop group = 2 text = " " a = 8 b = 24 c = 1 }
+            step print_two_digits1 { operation = print_two_digits group = 2 text = "*P  " a = 7 b = 1 }
+            step text2 { operation = text group = 2 text = "*I " }
+            step fuses_reverse1 { operation = fuses_reverse group = 2 text = "0HL-" a = 1 c = 2 d = 22 }
+            step text3 { operation = text group = 2 text = "*BI" }
+            step fuses_reverse2 { operation = fuses_reverse group = 2 text = "0HL-" a = 1 b = 22 c = 2 d = 18 }
+            step text4 { operation = text group = 2 text = "*E" }
+            step fuses_forward2 { operation = fuses_forward group = 2 text = "A." a = 1 b = 60 c = 1 d = 1 }
+            step fuses_forward3 { operation = fuses_forward group = 2 text = "A." a = 1 b = 58 c = 1 d = 1 }
+            step text5 { operation = text group = 2 text = "*D" }
+            step fuses_forward4 { operation = fuses_forward group = 2 text = "A." a = 1 b = 40 c = 1 d = 1 }
+            step fuses_forward5 { operation = fuses_forward group = 2 text = "A." a = 1 b = 42 c = 1 d = 1 }
+            step fuses_forward6 { operation = fuses_forward group = 2 text = "A." a = 1 b = 44 c = 1 d = 1 }
+            step fuses_forward7 { operation = fuses_forward group = 2 text = "A." a = 1 b = 46 c = 1 d = 1 }
+            step fuses_forward8 { operation = fuses_forward group = 2 text = "A." a = 1 b = 48 c = 1 d = 1 }
+            step fuses_forward9 { operation = fuses_forward group = 2 text = "A." a = 1 b = 50 c = 1 d = 1 }
+            step fuses_forward10 { operation = fuses_forward group = 2 text = "A." a = 1 b = 52 c = 1 d = 1 }
+            step fuses_forward11 { operation = fuses_forward group = 2 text = "A." a = 1 b = 54 c = 1 d = 1 }
+            step fuses_forward12 { operation = fuses_forward group = 2 text = "A." a = 1 b = 56 c = 1 d = 1 }
+            step text6 { operation = text group = 2 text = "*O" }
+            step fuses_forward13 { operation = fuses_forward group = 2 text = "A." a = 1 b = 61 c = 1 d = 1 }
+            step fuses_forward14 { operation = fuses_forward group = 2 text = "A." a = 1 b = 59 c = 1 d = 1 }
+            step text7 { operation = text group = 2 text = "*BO" }
+            step fuses_forward15 { operation = fuses_forward group = 2 text = "A." a = 1 b = 41 c = 1 d = 1 }
+            step fuses_forward16 { operation = fuses_forward group = 2 text = "A." a = 1 b = 43 c = 1 d = 1 }
+            step fuses_forward17 { operation = fuses_forward group = 2 text = "A." a = 1 b = 45 c = 1 d = 1 }
+            step fuses_forward18 { operation = fuses_forward group = 2 text = "A." a = 1 b = 47 c = 1 d = 1 }
+            step fuses_forward19 { operation = fuses_forward group = 2 text = "A." a = 1 b = 49 c = 1 d = 1 }
+            step fuses_forward20 { operation = fuses_forward group = 2 text = "A." a = 1 b = 51 c = 1 d = 1 }
+            step fuses_forward21 { operation = fuses_forward group = 2 text = "A." a = 1 b = 53 c = 1 d = 1 }
+            step fuses_forward22 { operation = fuses_forward group = 2 text = "A." a = 1 b = 55 c = 1 d = 1 }
+            step fuses_forward23 { operation = fuses_forward group = 2 text = "A." a = 1 b = 57 c = 1 d = 1 }
+            step newline2 { operation = newline group = 2 text = " " a = 1 }
+            step end_row2 { operation = end_row group = 2 text = " " c = 1 d = 62 }
+            step end1 { operation = end }
+            step begin_fuses1 { operation = begin_fuses }
+            step setup_loop3 { operation = setup_loop group = 5 text = " " a = 6 b = 1 d = 1488 }
+            step address1 { operation = address group = 5 }
+            step text8 { operation = text group = 5 text = "Pol" }
+            step text9 { operation = text group = 5 text = "        " }
+            step text10 { operation = text group = 5 text = "        " }
+            step fuses_forward24 { operation = fuses_forward group = 5 text = "HL" c = 1 d = 10 }
+            step newline3 { operation = newline group = 5 text = " " a = 1 }
+            step end_row3 { operation = end_row group = 5 text = " " }
+            step setup_loop4 { operation = setup_loop group = 6 text = " " a = 8 b = 24 c = 1 }
+            step address2 { operation = address group = 6 a = 1 }
+            step fuses_forward25 { operation = fuses_forward group = 6 text = "0HL-" a = 1 c = 2 d = 22 }
+            step fuses_forward26 { operation = fuses_forward group = 6 text = "0HL-" a = 1 b = 22 c = 2 d = 18 }
+            step fuses_forward27 { operation = fuses_forward group = 6 text = "A." a = 1 b = 40 c = 1 d = 22 }
+            step newline4 { operation = newline group = 6 text = " " a = 1 }
+            step end_row4 { operation = end_row group = 6 text = " " c = 1 d = 62 }
+            step end2 { operation = end }
+        }
+    }
+    template net1 {
+        parameters = [arg_resource, arg_link_endpoint]
+        net arg_resource {
+            link link1 {
+                member = 1
+                compiler_link = yes
+                source = cell(oe1)
+                endpoint = pin(arg_link_endpoint).oe
+            }
+            link link2 { compiler_link = yes source = cell(oe1) endpoint = pin(arg_link_endpoint).none }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template signal_feedback1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+            path = feedback
+        }
+    }
+    template signal_not_connected1 {
+        parameters = [arg_resource, arg_pin]
+        signal arg_resource { pin = arg_pin path = not_connected }
+    }
+}
+
+device f473 : FAMILY_IFL_F473 {
+    mnemonic = f473
+    package { pins = 24 }
+    power { ground = 12 supply = 24 }
+    extension oe1 { name = "oe" function = oe }
+    signal input1 { pin = 1 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11]
+        arg_pin = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+    }
+    instances use2 : signal_feedback1 {
+        arg_resource = [feedback1, feedback2, feedback3, feedback4, feedback5, feedback6, feedback7,
+            feedback8, feedback9]
+        arg_pin = [13, 14, 15, 16, 17, 20, 21, 22, 23]
+        arg_true_column = [22, 24, 26, 28, 30, 32, 34, 36, 38]
+    }
+    signal ground1 { pin = 12 path = ground }
+    signal supply1 { pin = 24 path = supply }
+    instance use3 : cell1 {
+        arg_control_pin = 23
+        arg_combinational_pin = 23
+        arg_combinational_pin2 = 23
+        arg_control_pin2 = 22
+        arg_combinational_pin3 = 22
+        arg_combinational_pin4 = 22
+        arg_control_pin3 = 21
+        arg_combinational_pin5 = 21
+        arg_combinational_pin6 = 21
+        arg_control_pin4 = 20
+        arg_combinational_pin7 = 20
+        arg_combinational_pin8 = 20
+        arg_control_pin5 = 17
+        arg_combinational_pin9 = 17
+        arg_combinational_pin10 = 17
+        arg_control_pin6 = 16
+        arg_combinational_pin11 = 16
+        arg_combinational_pin12 = 16
+        arg_control_pin7 = 15
+        arg_combinational_pin13 = 15
+        arg_combinational_pin14 = 15
+        arg_control_pin8 = 14
+        arg_combinational_pin15 = 14
+        arg_combinational_pin16 = 14
+        arg_control_pin9 = 13
+        arg_combinational_pin17 = 13
+        arg_combinational_pin18 = 13
+        arg_control_pin10 = 19
+        arg_combinational_pin19 = 19
+        arg_combinational_pin20 = 19
+        arg_control_pin11 = 18
+        arg_combinational_pin21 = 18
+        arg_combinational_pin22 = 18
+    }
+    instance use4 : drawing1 {  }
+    instances use5 : net1 {
+        arg_resource = [link1, link2, link3, link4, link5, link6, link7, link8, link9, link10, link11]
+        arg_link_endpoint = [23, 22, 21, 20, 17, 16, 15, 14, 13, 19, 18]
+    }
+    argument argument1 {  }
+}
+
+device f473lcc : FAMILY_IFL_F473 {
+    mnemonic = f473lcc
+    package { pins = 28 drawing_style = 4 }
+    power { ground = 14 supply = 28 }
+    extension oe1 { name = "oe" function = oe }
+    signal input1 { pin = 1 complement_column = 1 }
+    instances use6 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11]
+        arg_pin = [2, 3, 4, 6, 7, 8, 9, 10, 12, 13]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+    }
+    instances use7 : signal_feedback1 {
+        arg_resource = [feedback1, feedback2, feedback3, feedback4, feedback5, feedback6, feedback7,
+            feedback8, feedback9]
+        arg_pin = [15, 16, 17, 18, 20, 23, 24, 26, 27]
+        arg_true_column = [22, 24, 26, 28, 30, 32, 34, 36, 38]
+    }
+    signal ground1 { pin = 14 path = ground }
+    signal supply1 { pin = 28 path = supply }
+    instances use8 : signal_not_connected1 {
+        arg_resource = [not_connected1, not_connected2, not_connected3, not_connected4]
+        arg_pin = [5, 11, 19, 25]
+    }
+    instance use9 : cell1 {
+        arg_control_pin = 27
+        arg_combinational_pin = 27
+        arg_combinational_pin2 = 27
+        arg_control_pin2 = 26
+        arg_combinational_pin3 = 26
+        arg_combinational_pin4 = 26
+        arg_control_pin3 = 24
+        arg_combinational_pin5 = 24
+        arg_combinational_pin6 = 24
+        arg_control_pin4 = 23
+        arg_combinational_pin7 = 23
+        arg_combinational_pin8 = 23
+        arg_control_pin5 = 20
+        arg_combinational_pin9 = 20
+        arg_combinational_pin10 = 20
+        arg_control_pin6 = 18
+        arg_combinational_pin11 = 18
+        arg_combinational_pin12 = 18
+        arg_control_pin7 = 17
+        arg_combinational_pin13 = 17
+        arg_combinational_pin14 = 17
+        arg_control_pin8 = 16
+        arg_combinational_pin15 = 16
+        arg_combinational_pin16 = 16
+        arg_control_pin9 = 15
+        arg_combinational_pin17 = 15
+        arg_combinational_pin18 = 15
+        arg_control_pin10 = 22
+        arg_combinational_pin19 = 22
+        arg_combinational_pin20 = 22
+        arg_control_pin11 = 21
+        arg_combinational_pin21 = 21
+        arg_combinational_pin22 = 21
+    }
+    instance use10 : drawing1 {  }
+    instances use11 : net1 {
+        arg_resource = [link1, link2, link3, link4, link5, link6, link7, link8, link9, link10, link11]
+        arg_link_endpoint = [27, 26, 24, 23, 20, 18, 17, 16, 15, 22, 21]
+    }
+    argument argument1 {  }
+}

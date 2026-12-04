@@ -1,0 +1,1320 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_IFL_F506 {
+    architecture = native_graph
+    compatibility { attribute_4 = 17 attribute_20 = 1 }
+    fuses { count = 10680 }
+    compiler {
+        revision = 6
+        family = ifl
+        extra_nodes_a = 2
+        register_resources = 24
+        clocked_resources = 24
+        product_rows = 98
+        initial_term_capacity = 100
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence {
+        next_function = s
+        next_alternate = r
+        next_count = 2
+        input_function = s
+        input_alternate = r
+        input_count = 2
+    }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 0 rows = 97 columns = 60 or_columns = 50 }
+    template cell1 {
+        parameters = [arg_control_pin, arg_control_pin2, arg_control_pin3, arg_control_pin4,
+            arg_control_pin5, arg_control_pin6, arg_control_pin7, arg_control_pin8]
+        cell oe1 {
+            control oe1 {
+                pin = arg_control_pin
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe2 {
+                pin = arg_control_pin2
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe3 {
+                pin = arg_control_pin3
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe4 {
+                pin = arg_control_pin4
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe5 {
+                pin = arg_control_pin5
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe6 {
+                pin = arg_control_pin6
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe7 {
+                pin = arg_control_pin7
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            control oe8 {
+                pin = arg_control_pin8
+                function = oe
+                polarity = control
+                allocation { default = preset_output }
+            }
+            selection { polarity = negative columns = 1 terms = 1 }
+        }
+    }
+    template cell2 {
+        parameters = [arg_register_pin, arg_register_pin2, arg_combinational_pin, arg_register_pin3,
+            arg_register_pin4, arg_combinational_pin2, arg_register_pin5, arg_register_pin6,
+            arg_combinational_pin3, arg_register_pin7, arg_register_pin8, arg_combinational_pin4,
+            arg_register_pin9, arg_register_pin10, arg_combinational_pin5, arg_register_pin11,
+            arg_register_pin12, arg_combinational_pin6, arg_register_pin13, arg_register_pin14,
+            arg_combinational_pin7, arg_register_pin15, arg_register_pin16, arg_combinational_pin8,
+            arg_register_pin17, arg_register_pin18, arg_combinational_pin9, arg_register_pin19,
+            arg_register_pin20, arg_combinational_pin10, arg_register_pin21, arg_register_pin22,
+            arg_combinational_pin11, arg_register_pin23, arg_register_pin24, arg_combinational_pin12,
+            arg_register_pin25, arg_register_pin26, arg_combinational_pin13, arg_register_pin27,
+            arg_register_pin28, arg_combinational_pin14, arg_register_pin29, arg_register_pin30,
+            arg_combinational_pin15, arg_register_pin31, arg_register_pin32, arg_combinational_pin16,
+            arg_control_pin, arg_combinational_pin17, arg_control_pin2, arg_combinational_pin18,
+            arg_register_pin33, arg_register_pin34, arg_combinational_pin19, arg_register_pin35,
+            arg_register_pin36, arg_combinational_pin20, arg_register_pin37, arg_register_pin38,
+            arg_combinational_pin21, arg_register_pin39, arg_register_pin40, arg_combinational_pin22,
+            arg_register_pin41, arg_register_pin42, arg_combinational_pin23, arg_register_pin43,
+            arg_register_pin44, arg_combinational_pin24, arg_register_pin45, arg_register_pin46,
+            arg_combinational_pin25, arg_register_pin47, arg_register_pin48, arg_combinational_pin26]
+        cell s1 {
+            register s1 {
+                pin = arg_register_pin
+                polarity = positive
+                or_offset = 61
+                type = s
+                allocation { selectable = yes }
+            }
+            register r1 {
+                pin = arg_register_pin2
+                polarity = positive
+                or_offset = 62
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational1 {
+                pin = arg_combinational_pin
+                allocation { sharing = forbidden }
+            }
+            register s2 {
+                pin = arg_register_pin3
+                polarity = positive
+                or_offset = 64
+                type = s
+                allocation { selectable = yes }
+            }
+            register r2 {
+                pin = arg_register_pin4
+                polarity = positive
+                or_offset = 65
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational2 {
+                pin = arg_combinational_pin2
+                allocation { sharing = forbidden }
+            }
+            register s3 {
+                pin = arg_register_pin5
+                polarity = positive
+                or_offset = 66
+                type = s
+                allocation { selectable = yes }
+            }
+            register r3 {
+                pin = arg_register_pin6
+                polarity = positive
+                or_offset = 67
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational3 {
+                pin = arg_combinational_pin3
+                allocation { sharing = forbidden }
+            }
+            register s4 {
+                pin = arg_register_pin7
+                polarity = positive
+                or_offset = 68
+                type = s
+                allocation { selectable = yes }
+            }
+            register r4 {
+                pin = arg_register_pin8
+                polarity = positive
+                or_offset = 69
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational4 {
+                pin = arg_combinational_pin4
+                allocation { sharing = forbidden }
+            }
+            register s5 {
+                pin = arg_register_pin9
+                polarity = positive
+                or_offset = 70
+                type = s
+                allocation { selectable = yes }
+            }
+            register r5 {
+                pin = arg_register_pin10
+                polarity = positive
+                or_offset = 71
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational5 {
+                pin = arg_combinational_pin5
+                allocation { sharing = forbidden }
+            }
+            register s6 {
+                pin = arg_register_pin11
+                polarity = positive
+                or_offset = 72
+                type = s
+                allocation { selectable = yes }
+            }
+            register r6 {
+                pin = arg_register_pin12
+                polarity = positive
+                or_offset = 73
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational6 {
+                pin = arg_combinational_pin6
+                allocation { sharing = forbidden }
+            }
+            register s7 {
+                pin = arg_register_pin13
+                polarity = positive
+                or_offset = 74
+                type = s
+                allocation { selectable = yes }
+            }
+            register r7 {
+                pin = arg_register_pin14
+                polarity = positive
+                or_offset = 75
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational7 {
+                pin = arg_combinational_pin7
+                allocation { sharing = forbidden }
+            }
+            register s8 {
+                pin = arg_register_pin15
+                polarity = positive
+                or_offset = 76
+                type = s
+                allocation { selectable = yes }
+            }
+            register r8 {
+                pin = arg_register_pin16
+                polarity = positive
+                or_offset = 77
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational8 {
+                pin = arg_combinational_pin8
+                allocation { sharing = forbidden }
+            }
+            register s9 {
+                pin = arg_register_pin17
+                polarity = positive
+                or_offset = 78
+                type = s
+                allocation { selectable = yes }
+            }
+            register r9 {
+                pin = arg_register_pin18
+                polarity = positive
+                or_offset = 79
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational9 {
+                pin = arg_combinational_pin9
+                allocation { sharing = forbidden }
+            }
+            register s10 {
+                pin = arg_register_pin19
+                polarity = positive
+                or_offset = 80
+                type = s
+                allocation { selectable = yes }
+            }
+            register r10 {
+                pin = arg_register_pin20
+                polarity = positive
+                or_offset = 81
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational10 {
+                pin = arg_combinational_pin10
+                allocation { sharing = forbidden }
+            }
+            register s11 {
+                pin = arg_register_pin21
+                polarity = positive
+                or_offset = 82
+                type = s
+                allocation { selectable = yes }
+            }
+            register r11 {
+                pin = arg_register_pin22
+                polarity = positive
+                or_offset = 83
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational11 {
+                pin = arg_combinational_pin11
+                allocation { sharing = forbidden }
+            }
+            register s12 {
+                pin = arg_register_pin23
+                polarity = positive
+                or_offset = 84
+                type = s
+                allocation { selectable = yes }
+            }
+            register r12 {
+                pin = arg_register_pin24
+                polarity = positive
+                or_offset = 85
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational12 {
+                pin = arg_combinational_pin12
+                allocation { sharing = forbidden }
+            }
+            register s13 {
+                pin = arg_register_pin25
+                polarity = positive
+                or_offset = 86
+                type = s
+                allocation { selectable = yes }
+            }
+            register r13 {
+                pin = arg_register_pin26
+                polarity = positive
+                or_offset = 87
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational13 {
+                pin = arg_combinational_pin13
+                allocation { sharing = forbidden }
+            }
+            register s14 {
+                pin = arg_register_pin27
+                polarity = positive
+                or_offset = 88
+                type = s
+                allocation { selectable = yes }
+            }
+            register r14 {
+                pin = arg_register_pin28
+                polarity = positive
+                or_offset = 89
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational14 {
+                pin = arg_combinational_pin14
+                allocation { sharing = forbidden }
+            }
+            register s15 {
+                pin = arg_register_pin29
+                polarity = positive
+                or_offset = 90
+                type = s
+                allocation { selectable = yes }
+            }
+            register r15 {
+                pin = arg_register_pin30
+                polarity = positive
+                or_offset = 91
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational15 {
+                pin = arg_combinational_pin15
+                allocation { sharing = forbidden }
+            }
+            register s16 {
+                pin = arg_register_pin31
+                polarity = positive
+                or_offset = 92
+                type = s
+                allocation { selectable = yes }
+            }
+            register r16 {
+                pin = arg_register_pin32
+                polarity = positive
+                or_offset = 93
+                type = r
+                allocation { selectable = yes }
+            }
+            combinational combinational16 {
+                pin = arg_combinational_pin16
+                allocation { sharing = forbidden }
+            }
+            control ca1 {
+                pin = arg_control_pin
+                function = ca
+                polarity = negative
+                or_offset = 60
+                allocation { selectable = yes }
+            }
+            combinational combinational17 {
+                pin = arg_combinational_pin17
+                allocation { sharing = forbidden }
+            }
+            control ca2 {
+                pin = arg_control_pin2
+                function = ca
+                polarity = negative
+                or_offset = 63
+                allocation { selectable = yes }
+            }
+            combinational combinational18 {
+                pin = arg_combinational_pin18
+                allocation { sharing = forbidden }
+            }
+            register s17 {
+                pin = arg_register_pin33
+                polarity = positive
+                or_offset = 94
+                type = s
+                selector { first_fuse = 10672 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r17 {
+                pin = arg_register_pin34
+                polarity = positive
+                or_offset = 95
+                type = r
+                selector { first_fuse = 10672 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational19 {
+                pin = arg_combinational_pin19
+                polarity = positive
+                or_offset = 94
+                selector { first_fuse = 10672 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s18 {
+                pin = arg_register_pin35
+                polarity = positive
+                or_offset = 96
+                type = s
+                selector { first_fuse = 10673 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r18 {
+                pin = arg_register_pin36
+                polarity = positive
+                or_offset = 97
+                type = r
+                selector { first_fuse = 10673 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational20 {
+                pin = arg_combinational_pin20
+                polarity = positive
+                or_offset = 96
+                selector { first_fuse = 10673 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s19 {
+                pin = arg_register_pin37
+                polarity = positive
+                or_offset = 98
+                type = s
+                selector { first_fuse = 10674 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r19 {
+                pin = arg_register_pin38
+                polarity = positive
+                or_offset = 99
+                type = r
+                selector { first_fuse = 10674 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational21 {
+                pin = arg_combinational_pin21
+                polarity = positive
+                or_offset = 98
+                selector { first_fuse = 10674 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s20 {
+                pin = arg_register_pin39
+                polarity = positive
+                or_offset = 100
+                type = s
+                selector { first_fuse = 10675 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r20 {
+                pin = arg_register_pin40
+                polarity = positive
+                or_offset = 101
+                type = r
+                selector { first_fuse = 10675 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational22 {
+                pin = arg_combinational_pin22
+                polarity = positive
+                or_offset = 100
+                selector { first_fuse = 10675 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s21 {
+                pin = arg_register_pin41
+                polarity = positive
+                or_offset = 102
+                type = s
+                selector { first_fuse = 10676 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r21 {
+                pin = arg_register_pin42
+                polarity = positive
+                or_offset = 103
+                type = r
+                selector { first_fuse = 10676 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational23 {
+                pin = arg_combinational_pin23
+                polarity = positive
+                or_offset = 102
+                selector { first_fuse = 10676 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s22 {
+                pin = arg_register_pin43
+                polarity = positive
+                or_offset = 104
+                type = s
+                selector { first_fuse = 10677 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r22 {
+                pin = arg_register_pin44
+                polarity = positive
+                or_offset = 105
+                type = r
+                selector { first_fuse = 10677 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational24 {
+                pin = arg_combinational_pin24
+                polarity = positive
+                or_offset = 104
+                selector { first_fuse = 10677 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s23 {
+                pin = arg_register_pin45
+                polarity = positive
+                or_offset = 106
+                type = s
+                selector { first_fuse = 10678 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r23 {
+                pin = arg_register_pin46
+                polarity = positive
+                or_offset = 107
+                type = r
+                selector { first_fuse = 10678 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational25 {
+                pin = arg_combinational_pin25
+                polarity = positive
+                or_offset = 106
+                selector { first_fuse = 10678 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register s24 {
+                pin = arg_register_pin47
+                polarity = positive
+                or_offset = 108
+                type = s
+                selector { first_fuse = 10679 bits = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            register r24 {
+                pin = arg_register_pin48
+                polarity = positive
+                or_offset = 109
+                type = r
+                selector { first_fuse = 10679 bits = 1 }
+                allocation { selectable = yes }
+            }
+            combinational combinational26 {
+                pin = arg_combinational_pin26
+                polarity = positive
+                or_offset = 108
+                selector { first_fuse = 10679 bits = 1 value = 1 }
+                allocation { sharing = exclusive selectable = yes }
+            }
+            products { polarity = positive array = plane1 first_row = 0 count = 97 }
+        }
+    }
+    template cell3 {
+        parameters = [arg_control_pin, arg_control_pin2, arg_control_pin3, arg_control_pin4,
+            arg_control_pin5, arg_control_pin6, arg_control_pin7, arg_control_pin8]
+        cell oemux1 {
+            control oemux1 {
+                pin = arg_control_pin
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux2 {
+                pin = arg_control_pin2
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux3 {
+                pin = arg_control_pin3
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux4 {
+                pin = arg_control_pin4
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux5 {
+                pin = arg_control_pin5
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux6 {
+                pin = arg_control_pin6
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux7 {
+                pin = arg_control_pin7
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            control oemux8 {
+                pin = arg_control_pin8
+                function = oemux
+                polarity = control
+                pair { first_fuse = 10671 bits = 1 }
+            }
+            selection { polarity = negative columns = 1 terms = 1 }
+        }
+    }
+    template drawing1 {
+        parameters = []
+        drawing {
+            step begin_fuses1 { operation = begin_fuses }
+            step setup_loop1 { operation = setup_loop group = 1 text = " " a = 4 b = 1 c = 5 d = 10670 }
+            step text1 { operation = text group = 1 text = "CLOCK" }
+            step text2 { operation = text group = 1 text = "POLARITY" }
+            step address1 { operation = address group = 1 a = 5 }
+            step fuses_forward1 { operation = fuses_forward group = 1 text = "HL" a = 5 c = 1 d = 1 }
+            step add1 { operation = add group = 1 a = 5 b = 1 }
+            step text3 { operation = text group = 1 text = " OE" }
+            step address2 { operation = address group = 1 a = 5 }
+            step fuses_forward2 { operation = fuses_forward group = 1 text = "A." a = 5 c = 1 d = 1 }
+            step add2 { operation = add group = 1 a = 5 b = 1 }
+            step text4 { operation = text group = 1 text = " OUTPUT" }
+            step text5 { operation = text group = 1 text = "CONFIG" }
+            step address3 { operation = address group = 1 a = 5 }
+            step fuses_forward3 { operation = fuses_forward group = 1 text = "A." a = 5 c = 1 d = 8 }
+            step newline1 { operation = newline group = 1 text = " " a = 1 }
+            step end_row1 { operation = end_row group = 1 text = " " }
+            step set1 { operation = set group = 2 text = " " }
+            step setup_loop2 { operation = setup_loop group = 2 text = " " a = 1 b = 97 c = 2 }
+            step address4 { operation = address group = 2 a = 2 }
+            step fuses_forward4 { operation = fuses_forward group = 2 text = "0HL-" a = 2 c = 2 d = 26 }
+            step fuses_forward5 { operation = fuses_forward group = 2 text = "0HL-" a = 2 b = 26 c = 2 d = 30 }
+            step fuses_forward6 { operation = fuses_forward group = 2 text = "A." a = 2 b = 56 c = 1 d = 1 }
+            step fuses_forward7 { operation = fuses_forward group = 2 text = "0HL-" a = 2 b = 57 c = 2 d = 2 }
+            step fuses_forward8 { operation = fuses_forward group = 2 text = "0.A-" a = 2 b = 59 c = 2 d = 2 }
+            step fuses_forward9 { operation = fuses_forward group = 2 text = "0HL-" a = 2 b = 61 c = 2 d = 2 }
+            step fuses_forward10 { operation = fuses_forward group = 2 text = "A." a = 2 b = 63 c = 1 d = 1 }
+            step fuses_forward11 { operation = fuses_forward group = 2 text = "0HL-" a = 2 b = 64 c = 2 d = 30 }
+            step fuses_forward12 { operation = fuses_forward group = 2 text = "0HL-" a = 2 b = 94 c = 2 d = 16 }
+            step newline2 { operation = newline group = 2 text = " " a = 1 }
+            step end_row2 { operation = end_row group = 2 text = " " c = 2 d = 110 }
+            step end1 { operation = end }
+        }
+    }
+    template net1 {
+        parameters = [arg_link_endpoint, arg_link_endpoint2, arg_link_endpoint3, arg_link_endpoint4,
+            arg_link_endpoint5, arg_link_endpoint6, arg_link_endpoint7, arg_link_endpoint8,
+            arg_link_endpoint9, arg_link_endpoint10, arg_link_endpoint11, arg_link_endpoint12,
+            arg_link_endpoint13, arg_link_endpoint14, arg_link_endpoint15, arg_link_endpoint16,
+            arg_link_endpoint17, arg_link_endpoint18, arg_link_endpoint19, arg_link_endpoint20,
+            arg_link_endpoint21, arg_link_endpoint22, arg_link_endpoint23, arg_link_endpoint24,
+            arg_link_endpoint25, arg_link_endpoint26, arg_link_endpoint27, arg_link_endpoint28,
+            arg_link_endpoint29, arg_link_endpoint30, arg_link_endpoint31, arg_link_endpoint32,
+            arg_link_endpoint33, arg_link_endpoint34, arg_link_endpoint35, arg_link_endpoint36,
+            arg_link_endpoint37, arg_link_endpoint38, arg_link_endpoint39, arg_link_endpoint40,
+            arg_link_endpoint41, arg_link_endpoint42, arg_link_endpoint43, arg_link_endpoint44,
+            arg_link_endpoint45, arg_link_endpoint46, arg_link_endpoint47, arg_link_endpoint48,
+            arg_link_endpoint49, arg_link_endpoint50]
+        net link1 {
+            link link1 {
+                member = 1
+                source_pin = 1
+                source = signal(clock1)
+                endpoint = pin(arg_link_endpoint).ck
+            }
+            link link2 {
+                member = 1
+                source_pin = 1
+                config_value = 1
+                source = signal(clock1)
+                endpoint = pin(arg_link_endpoint2).inverted_clock
+            }
+            link link3 { source = cell(s1) endpoint = pin(arg_link_endpoint3).s }
+            link link4 { source = cell(s1) endpoint = pin(arg_link_endpoint4).r }
+            link link5 { source = cell(s1) endpoint = pin(arg_link_endpoint5).s }
+            link link6 { source = cell(s1) endpoint = pin(arg_link_endpoint6).r }
+            link link7 { source = cell(s1) endpoint = pin(arg_link_endpoint7).s }
+            link link8 { source = cell(s1) endpoint = pin(arg_link_endpoint8).r }
+            link link9 { source = cell(s1) endpoint = pin(arg_link_endpoint9).s }
+            link link10 { source = cell(s1) endpoint = pin(arg_link_endpoint10).r }
+            link link11 { source = cell(s1) endpoint = pin(arg_link_endpoint11).s }
+            link link12 { source = cell(s1) endpoint = pin(arg_link_endpoint12).r }
+            link link13 { source = cell(s1) endpoint = pin(arg_link_endpoint13).s }
+            link link14 { source = cell(s1) endpoint = pin(arg_link_endpoint14).r }
+            link link15 { source = cell(s1) endpoint = pin(arg_link_endpoint15).s }
+            link link16 { source = cell(s1) endpoint = pin(arg_link_endpoint16).r }
+            link link17 { source = cell(s1) endpoint = pin(arg_link_endpoint17).s }
+            link link18 { source = cell(s1) endpoint = pin(arg_link_endpoint18).r }
+            link link19 { source = cell(s1) endpoint = pin(arg_link_endpoint19).s }
+            link link20 { source = cell(s1) endpoint = pin(arg_link_endpoint20).r }
+            link link21 { source = cell(s1) endpoint = pin(arg_link_endpoint21).s }
+            link link22 { source = cell(s1) endpoint = pin(arg_link_endpoint22).r }
+            link link23 { source = cell(s1) endpoint = pin(arg_link_endpoint23).s }
+            link link24 { source = cell(s1) endpoint = pin(arg_link_endpoint24).r }
+            link link25 { source = cell(s1) endpoint = pin(arg_link_endpoint25).s }
+            link link26 { source = cell(s1) endpoint = pin(arg_link_endpoint26).r }
+            link link27 { source = cell(s1) endpoint = pin(arg_link_endpoint27).s }
+            link link28 { source = cell(s1) endpoint = pin(arg_link_endpoint28).r }
+            link link29 { source = cell(s1) endpoint = pin(arg_link_endpoint29).s }
+            link link30 { source = cell(s1) endpoint = pin(arg_link_endpoint30).r }
+            link link31 { source = cell(s1) endpoint = pin(arg_link_endpoint31).s }
+            link link32 { source = cell(s1) endpoint = pin(arg_link_endpoint32).r }
+            link link33 { source = cell(s1) endpoint = pin(arg_link_endpoint33).s }
+            link link34 { source = cell(s1) endpoint = pin(arg_link_endpoint34).r }
+            link link35 { source = cell(s1) endpoint = pin(arg_link_endpoint35).s }
+            link link36 { source = cell(s1) endpoint = pin(arg_link_endpoint36).r }
+            link link37 { source = cell(s1) endpoint = pin(arg_link_endpoint37).s }
+            link link38 { source = cell(s1) endpoint = pin(arg_link_endpoint38).r }
+            link link39 { source = cell(s1) endpoint = pin(arg_link_endpoint39).s }
+            link link40 { source = cell(s1) endpoint = pin(arg_link_endpoint40).r }
+            link link41 { source = cell(s1) endpoint = pin(arg_link_endpoint41).s }
+            link link42 { source = cell(s1) endpoint = pin(arg_link_endpoint42).r }
+            link link43 { source = cell(s1) endpoint = pin(arg_link_endpoint43).s }
+            link link44 { source = cell(s1) endpoint = pin(arg_link_endpoint44).r }
+            link link45 { source = cell(s1) endpoint = pin(arg_link_endpoint45).s }
+            link link46 { source = cell(s1) endpoint = pin(arg_link_endpoint46).r }
+            link link47 { source = cell(s1) endpoint = pin(arg_link_endpoint47).s }
+            link link48 { source = cell(s1) endpoint = pin(arg_link_endpoint48).r }
+            link link49 { source = cell(s1) endpoint = pin(arg_link_endpoint49).s }
+            link link50 { source = cell(s1) endpoint = pin(arg_link_endpoint50).r }
+        }
+    }
+    template net2 {
+        parameters = [arg_resource, arg_link_endpoint]
+        net arg_resource {
+            link link1 {
+                member = 1
+                compiler_link = yes
+                source = cell(oe1)
+                endpoint = pin(arg_link_endpoint).oe
+            }
+            link link2 { compiler_link = yes source = cell(s1) endpoint = pin(arg_link_endpoint).s }
+            link link3 { compiler_link = yes source = cell(s1) endpoint = pin(arg_link_endpoint).r }
+            link link4 { compiler_link = yes source = cell(s1) endpoint = pin(arg_link_endpoint).none }
+        }
+    }
+    template net3 {
+        parameters = [arg_link_endpoint, arg_link_endpoint2, arg_link_endpoint3, arg_link_endpoint4,
+            arg_link_endpoint5, arg_link_endpoint6, arg_link_endpoint7, arg_link_endpoint8,
+            arg_link_endpoint9, arg_link_endpoint10, arg_link_endpoint11, arg_link_endpoint12,
+            arg_link_endpoint13, arg_link_endpoint14, arg_link_endpoint15, arg_link_endpoint16,
+            arg_link_endpoint17, arg_link_endpoint18, arg_link_endpoint19, arg_link_endpoint20,
+            arg_link_endpoint21, arg_link_endpoint22, arg_link_endpoint23, arg_link_endpoint24,
+            arg_link_endpoint25, arg_link_endpoint26]
+        net link10 {
+            link link1 {
+                member = 1
+                source_pin = 1
+                source = signal(signal1)
+                endpoint = pin(arg_link_endpoint).oe_term
+            }
+            link link2 {
+                member = 1
+                source_pin = 1
+                config_value = 1
+                source = signal(supply1)
+                endpoint = pin(arg_link_endpoint2).extension_41
+            }
+            link link3 { source = cell(s1) endpoint = pin(arg_link_endpoint3).s }
+            link link4 { source = cell(s1) endpoint = pin(arg_link_endpoint4).r }
+            link link5 { source = cell(s1) endpoint = pin(arg_link_endpoint5).none }
+            link link6 { source = cell(s1) endpoint = pin(arg_link_endpoint6).s }
+            link link7 { source = cell(s1) endpoint = pin(arg_link_endpoint7).r }
+            link link8 { source = cell(s1) endpoint = pin(arg_link_endpoint8).none }
+            link link9 { source = cell(s1) endpoint = pin(arg_link_endpoint9).s }
+            link link10 { source = cell(s1) endpoint = pin(arg_link_endpoint10).r }
+            link link11 { source = cell(s1) endpoint = pin(arg_link_endpoint11).none }
+            link link12 { source = cell(s1) endpoint = pin(arg_link_endpoint12).s }
+            link link13 { source = cell(s1) endpoint = pin(arg_link_endpoint13).r }
+            link link14 { source = cell(s1) endpoint = pin(arg_link_endpoint14).none }
+            link link15 { source = cell(s1) endpoint = pin(arg_link_endpoint15).s }
+            link link16 { source = cell(s1) endpoint = pin(arg_link_endpoint16).r }
+            link link17 { source = cell(s1) endpoint = pin(arg_link_endpoint17).none }
+            link link18 { source = cell(s1) endpoint = pin(arg_link_endpoint18).s }
+            link link19 { source = cell(s1) endpoint = pin(arg_link_endpoint19).r }
+            link link20 { source = cell(s1) endpoint = pin(arg_link_endpoint20).none }
+            link link21 { source = cell(s1) endpoint = pin(arg_link_endpoint21).s }
+            link link22 { source = cell(s1) endpoint = pin(arg_link_endpoint22).r }
+            link link23 { source = cell(s1) endpoint = pin(arg_link_endpoint23).none }
+            link link24 { source = cell(s1) endpoint = pin(arg_link_endpoint24).s }
+            link link25 { source = cell(s1) endpoint = pin(arg_link_endpoint25).r }
+            link link26 { source = cell(s1) endpoint = pin(arg_link_endpoint26).none }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template signal_register_feedback1 {
+        parameters = [arg_resource, arg_pin, arg_true_column, arg_complement_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = arg_complement_column
+            path = register_feedback
+        }
+    }
+    template control_ckmux1 {
+        parameters = [arg_pin]
+        control ckmux1 {
+            pin = arg_pin
+            function = ckmux
+            polarity = control
+            pair { first_fuse = 10670 bits = 1 }
+        }
+    }
+    template signal_not_connected1 {
+        parameters = [arg_resource, arg_pin]
+        signal arg_resource { pin = arg_pin path = not_connected }
+    }
+}
+
+device f506 : FAMILY_IFL_F506 {
+    mnemonic = f506
+    package { pins = 24 internal_nodes = 16 }
+    power { ground = 12 supply = 24 }
+    extension s1 { name = "s" function = s }
+    extension r1 { name = "r" function = r }
+    extension ca1 { name = "ca" function = ca }
+    extension oe1 { name = "oe" function = oe }
+    extension oemux1 { name = "oemux" function = oemux }
+    extension ckmux1 { name = "ckmux" function = ckmux }
+    signal input1 { pin = 2 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12]
+        arg_pin = [3, 4, 5, 6, 7, 23, 22, 21, 20, 19, 18]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+    }
+    signal signal1 { pin = 17 true_column = 24 complement_column = 25 path = 13 }
+    instances use2 : signal_register_feedback1 {
+        arg_resource = [register_feedback1, register_feedback2, register_feedback3, register_feedback4,
+            register_feedback5, register_feedback6, register_feedback7, register_feedback8,
+            register_feedback9, register_feedback10, register_feedback11, register_feedback12,
+            register_feedback13, register_feedback14, register_feedback15, register_feedback16,
+            register_feedback17, register_feedback18]
+        arg_pin = [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 26, 42, 25, 41]
+        arg_true_column = [26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 57, 59]
+        arg_complement_column = [27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 56, 58, 59]
+    }
+    signal ground1 { pin = 12 path = ground }
+    signal supply1 { pin = 24 path = supply }
+    signal clock1 { pin = 1 path = clock }
+    instance use3 : cell1 {
+        arg_control_pin = 8
+        arg_control_pin2 = 9
+        arg_control_pin3 = 10
+        arg_control_pin4 = 11
+        arg_control_pin5 = 13
+        arg_control_pin6 = 14
+        arg_control_pin7 = 15
+        arg_control_pin8 = 16
+    }
+    cell ckmux1 {
+        instances use4 : control_ckmux1 {
+            arg_pin = [8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+                31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+        }
+        selection { columns = 1 terms = 1 }
+    }
+    instance use5 : cell2 {
+        arg_register_pin = 25
+        arg_register_pin2 = 25
+        arg_combinational_pin = 25
+        arg_register_pin3 = 26
+        arg_register_pin4 = 26
+        arg_combinational_pin2 = 26
+        arg_register_pin5 = 27
+        arg_register_pin6 = 27
+        arg_combinational_pin3 = 27
+        arg_register_pin7 = 28
+        arg_register_pin8 = 28
+        arg_combinational_pin4 = 28
+        arg_register_pin9 = 29
+        arg_register_pin10 = 29
+        arg_combinational_pin5 = 29
+        arg_register_pin11 = 30
+        arg_register_pin12 = 30
+        arg_combinational_pin6 = 30
+        arg_register_pin13 = 31
+        arg_register_pin14 = 31
+        arg_combinational_pin7 = 31
+        arg_register_pin15 = 32
+        arg_register_pin16 = 32
+        arg_combinational_pin8 = 32
+        arg_register_pin17 = 33
+        arg_register_pin18 = 33
+        arg_combinational_pin9 = 33
+        arg_register_pin19 = 34
+        arg_register_pin20 = 34
+        arg_combinational_pin10 = 34
+        arg_register_pin21 = 35
+        arg_register_pin22 = 35
+        arg_combinational_pin11 = 35
+        arg_register_pin23 = 36
+        arg_register_pin24 = 36
+        arg_combinational_pin12 = 36
+        arg_register_pin25 = 37
+        arg_register_pin26 = 37
+        arg_combinational_pin13 = 37
+        arg_register_pin27 = 38
+        arg_register_pin28 = 38
+        arg_combinational_pin14 = 38
+        arg_register_pin29 = 39
+        arg_register_pin30 = 39
+        arg_combinational_pin15 = 39
+        arg_register_pin31 = 40
+        arg_register_pin32 = 40
+        arg_combinational_pin16 = 40
+        arg_control_pin = 41
+        arg_combinational_pin17 = 41
+        arg_control_pin2 = 42
+        arg_combinational_pin18 = 42
+        arg_register_pin33 = 8
+        arg_register_pin34 = 8
+        arg_combinational_pin19 = 8
+        arg_register_pin35 = 9
+        arg_register_pin36 = 9
+        arg_combinational_pin20 = 9
+        arg_register_pin37 = 10
+        arg_register_pin38 = 10
+        arg_combinational_pin21 = 10
+        arg_register_pin39 = 11
+        arg_register_pin40 = 11
+        arg_combinational_pin22 = 11
+        arg_register_pin41 = 13
+        arg_register_pin42 = 13
+        arg_combinational_pin23 = 13
+        arg_register_pin43 = 14
+        arg_register_pin44 = 14
+        arg_combinational_pin24 = 14
+        arg_register_pin45 = 15
+        arg_register_pin46 = 15
+        arg_combinational_pin25 = 15
+        arg_register_pin47 = 16
+        arg_register_pin48 = 16
+        arg_combinational_pin26 = 16
+    }
+    instance use6 : cell3 {
+        arg_control_pin = 8
+        arg_control_pin2 = 9
+        arg_control_pin3 = 10
+        arg_control_pin4 = 11
+        arg_control_pin5 = 13
+        arg_control_pin6 = 14
+        arg_control_pin7 = 15
+        arg_control_pin8 = 16
+    }
+    instance use7 : drawing1 {  }
+    initialize initialize1 { first_fuse = 10670 last_fuse = 10670 }
+    initialize initialize2 { first_fuse = 10671 last_fuse = 10671 }
+    instance use8 : net1 {
+        arg_link_endpoint = 1
+        arg_link_endpoint2 = 1
+        arg_link_endpoint3 = 25
+        arg_link_endpoint4 = 25
+        arg_link_endpoint5 = 26
+        arg_link_endpoint6 = 26
+        arg_link_endpoint7 = 27
+        arg_link_endpoint8 = 27
+        arg_link_endpoint9 = 28
+        arg_link_endpoint10 = 28
+        arg_link_endpoint11 = 29
+        arg_link_endpoint12 = 29
+        arg_link_endpoint13 = 30
+        arg_link_endpoint14 = 30
+        arg_link_endpoint15 = 31
+        arg_link_endpoint16 = 31
+        arg_link_endpoint17 = 32
+        arg_link_endpoint18 = 32
+        arg_link_endpoint19 = 33
+        arg_link_endpoint20 = 33
+        arg_link_endpoint21 = 34
+        arg_link_endpoint22 = 34
+        arg_link_endpoint23 = 35
+        arg_link_endpoint24 = 35
+        arg_link_endpoint25 = 36
+        arg_link_endpoint26 = 36
+        arg_link_endpoint27 = 37
+        arg_link_endpoint28 = 37
+        arg_link_endpoint29 = 38
+        arg_link_endpoint30 = 38
+        arg_link_endpoint31 = 39
+        arg_link_endpoint32 = 39
+        arg_link_endpoint33 = 40
+        arg_link_endpoint34 = 40
+        arg_link_endpoint35 = 8
+        arg_link_endpoint36 = 8
+        arg_link_endpoint37 = 9
+        arg_link_endpoint38 = 9
+        arg_link_endpoint39 = 10
+        arg_link_endpoint40 = 10
+        arg_link_endpoint41 = 11
+        arg_link_endpoint42 = 11
+        arg_link_endpoint43 = 13
+        arg_link_endpoint44 = 13
+        arg_link_endpoint45 = 14
+        arg_link_endpoint46 = 14
+        arg_link_endpoint47 = 15
+        arg_link_endpoint48 = 15
+        arg_link_endpoint49 = 16
+        arg_link_endpoint50 = 16
+    }
+    instances use9 : net2 {
+        arg_resource = [link2, link3, link4, link5, link6, link7, link8, link9]
+        arg_link_endpoint = [8, 9, 10, 11, 13, 14, 15, 16]
+    }
+    instance use10 : net3 {
+        arg_link_endpoint = 17
+        arg_link_endpoint2 = 24
+        arg_link_endpoint3 = 8
+        arg_link_endpoint4 = 8
+        arg_link_endpoint5 = 8
+        arg_link_endpoint6 = 9
+        arg_link_endpoint7 = 9
+        arg_link_endpoint8 = 9
+        arg_link_endpoint9 = 10
+        arg_link_endpoint10 = 10
+        arg_link_endpoint11 = 10
+        arg_link_endpoint12 = 11
+        arg_link_endpoint13 = 11
+        arg_link_endpoint14 = 11
+        arg_link_endpoint15 = 13
+        arg_link_endpoint16 = 13
+        arg_link_endpoint17 = 13
+        arg_link_endpoint18 = 14
+        arg_link_endpoint19 = 14
+        arg_link_endpoint20 = 14
+        arg_link_endpoint21 = 15
+        arg_link_endpoint22 = 15
+        arg_link_endpoint23 = 15
+        arg_link_endpoint24 = 16
+        arg_link_endpoint25 = 16
+        arg_link_endpoint26 = 16
+    }
+    argument argument1 {  }
+}
+
+device f506lcc : FAMILY_IFL_F506 {
+    mnemonic = f506lcc
+    package { pins = 28 drawing_style = 4 internal_nodes = 16 }
+    power { ground = 14 supply = 28 }
+    extension s1 { name = "s" function = s }
+    extension r1 { name = "r" function = r }
+    extension ca1 { name = "ca" function = ca }
+    extension oe1 { name = "oe" function = oe }
+    extension oemux1 { name = "oemux" function = oemux }
+    extension ckmux1 { name = "ckmux" function = ckmux }
+    signal input1 { pin = 3 complement_column = 1 }
+    instances use11 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12]
+        arg_pin = [4, 5, 6, 7, 9, 27, 26, 25, 24, 23, 21]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+    }
+    signal signal1 { pin = 20 true_column = 24 complement_column = 25 path = 13 }
+    instances use12 : signal_register_feedback1 {
+        arg_resource = [register_feedback1, register_feedback2, register_feedback3, register_feedback4,
+            register_feedback5, register_feedback6, register_feedback7, register_feedback8,
+            register_feedback9, register_feedback10, register_feedback11, register_feedback12,
+            register_feedback13, register_feedback14, register_feedback15, register_feedback16,
+            register_feedback17, register_feedback18]
+        arg_pin = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 30, 46, 29, 45]
+        arg_true_column = [26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 57, 59]
+        arg_complement_column = [27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 56, 58, 59]
+    }
+    signal ground1 { pin = 14 path = ground }
+    signal supply1 { pin = 28 path = supply }
+    signal clock1 { pin = 2 path = clock }
+    instances use13 : signal_not_connected1 {
+        arg_resource = [not_connected1, not_connected2, not_connected3, not_connected4]
+        arg_pin = [1, 8, 15, 22]
+    }
+    instance use14 : cell1 {
+        arg_control_pin = 10
+        arg_control_pin2 = 11
+        arg_control_pin3 = 12
+        arg_control_pin4 = 13
+        arg_control_pin5 = 16
+        arg_control_pin6 = 17
+        arg_control_pin7 = 18
+        arg_control_pin8 = 19
+    }
+    cell ckmux1 {
+        instances use15 : control_ckmux1 {
+            arg_pin = [10, 11, 12, 13, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34,
+                35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
+        }
+        selection { columns = 1 terms = 1 }
+    }
+    instance use16 : cell2 {
+        arg_register_pin = 29
+        arg_register_pin2 = 29
+        arg_combinational_pin = 29
+        arg_register_pin3 = 30
+        arg_register_pin4 = 30
+        arg_combinational_pin2 = 30
+        arg_register_pin5 = 31
+        arg_register_pin6 = 31
+        arg_combinational_pin3 = 31
+        arg_register_pin7 = 32
+        arg_register_pin8 = 32
+        arg_combinational_pin4 = 32
+        arg_register_pin9 = 33
+        arg_register_pin10 = 33
+        arg_combinational_pin5 = 33
+        arg_register_pin11 = 34
+        arg_register_pin12 = 34
+        arg_combinational_pin6 = 34
+        arg_register_pin13 = 35
+        arg_register_pin14 = 35
+        arg_combinational_pin7 = 35
+        arg_register_pin15 = 36
+        arg_register_pin16 = 36
+        arg_combinational_pin8 = 36
+        arg_register_pin17 = 37
+        arg_register_pin18 = 37
+        arg_combinational_pin9 = 37
+        arg_register_pin19 = 38
+        arg_register_pin20 = 38
+        arg_combinational_pin10 = 38
+        arg_register_pin21 = 39
+        arg_register_pin22 = 39
+        arg_combinational_pin11 = 39
+        arg_register_pin23 = 40
+        arg_register_pin24 = 40
+        arg_combinational_pin12 = 40
+        arg_register_pin25 = 41
+        arg_register_pin26 = 41
+        arg_combinational_pin13 = 41
+        arg_register_pin27 = 42
+        arg_register_pin28 = 42
+        arg_combinational_pin14 = 42
+        arg_register_pin29 = 43
+        arg_register_pin30 = 43
+        arg_combinational_pin15 = 43
+        arg_register_pin31 = 44
+        arg_register_pin32 = 44
+        arg_combinational_pin16 = 44
+        arg_control_pin = 45
+        arg_combinational_pin17 = 45
+        arg_control_pin2 = 46
+        arg_combinational_pin18 = 46
+        arg_register_pin33 = 10
+        arg_register_pin34 = 10
+        arg_combinational_pin19 = 10
+        arg_register_pin35 = 11
+        arg_register_pin36 = 11
+        arg_combinational_pin20 = 11
+        arg_register_pin37 = 12
+        arg_register_pin38 = 12
+        arg_combinational_pin21 = 12
+        arg_register_pin39 = 13
+        arg_register_pin40 = 13
+        arg_combinational_pin22 = 13
+        arg_register_pin41 = 16
+        arg_register_pin42 = 16
+        arg_combinational_pin23 = 16
+        arg_register_pin43 = 17
+        arg_register_pin44 = 17
+        arg_combinational_pin24 = 17
+        arg_register_pin45 = 18
+        arg_register_pin46 = 18
+        arg_combinational_pin25 = 18
+        arg_register_pin47 = 19
+        arg_register_pin48 = 19
+        arg_combinational_pin26 = 19
+    }
+    instance use17 : cell3 {
+        arg_control_pin = 10
+        arg_control_pin2 = 11
+        arg_control_pin3 = 12
+        arg_control_pin4 = 13
+        arg_control_pin5 = 16
+        arg_control_pin6 = 17
+        arg_control_pin7 = 18
+        arg_control_pin8 = 19
+    }
+    instance use18 : drawing1 {  }
+    initialize initialize1 { first_fuse = 10670 last_fuse = 10670 }
+    initialize initialize2 { first_fuse = 10671 last_fuse = 10671 }
+    instance use19 : net1 {
+        arg_link_endpoint = 2
+        arg_link_endpoint2 = 2
+        arg_link_endpoint3 = 29
+        arg_link_endpoint4 = 29
+        arg_link_endpoint5 = 30
+        arg_link_endpoint6 = 30
+        arg_link_endpoint7 = 31
+        arg_link_endpoint8 = 31
+        arg_link_endpoint9 = 32
+        arg_link_endpoint10 = 32
+        arg_link_endpoint11 = 33
+        arg_link_endpoint12 = 33
+        arg_link_endpoint13 = 34
+        arg_link_endpoint14 = 34
+        arg_link_endpoint15 = 35
+        arg_link_endpoint16 = 35
+        arg_link_endpoint17 = 36
+        arg_link_endpoint18 = 36
+        arg_link_endpoint19 = 37
+        arg_link_endpoint20 = 37
+        arg_link_endpoint21 = 38
+        arg_link_endpoint22 = 38
+        arg_link_endpoint23 = 39
+        arg_link_endpoint24 = 39
+        arg_link_endpoint25 = 40
+        arg_link_endpoint26 = 40
+        arg_link_endpoint27 = 41
+        arg_link_endpoint28 = 41
+        arg_link_endpoint29 = 42
+        arg_link_endpoint30 = 42
+        arg_link_endpoint31 = 43
+        arg_link_endpoint32 = 43
+        arg_link_endpoint33 = 44
+        arg_link_endpoint34 = 44
+        arg_link_endpoint35 = 10
+        arg_link_endpoint36 = 10
+        arg_link_endpoint37 = 11
+        arg_link_endpoint38 = 11
+        arg_link_endpoint39 = 12
+        arg_link_endpoint40 = 12
+        arg_link_endpoint41 = 13
+        arg_link_endpoint42 = 13
+        arg_link_endpoint43 = 16
+        arg_link_endpoint44 = 16
+        arg_link_endpoint45 = 17
+        arg_link_endpoint46 = 17
+        arg_link_endpoint47 = 18
+        arg_link_endpoint48 = 18
+        arg_link_endpoint49 = 19
+        arg_link_endpoint50 = 19
+    }
+    instances use20 : net2 {
+        arg_resource = [link2, link3, link4, link5, link6, link7, link8, link9]
+        arg_link_endpoint = [10, 11, 12, 13, 16, 17, 18, 19]
+    }
+    instance use21 : net3 {
+        arg_link_endpoint = 20
+        arg_link_endpoint2 = 28
+        arg_link_endpoint3 = 10
+        arg_link_endpoint4 = 10
+        arg_link_endpoint5 = 10
+        arg_link_endpoint6 = 11
+        arg_link_endpoint7 = 11
+        arg_link_endpoint8 = 11
+        arg_link_endpoint9 = 12
+        arg_link_endpoint10 = 12
+        arg_link_endpoint11 = 12
+        arg_link_endpoint12 = 13
+        arg_link_endpoint13 = 13
+        arg_link_endpoint14 = 13
+        arg_link_endpoint15 = 16
+        arg_link_endpoint16 = 16
+        arg_link_endpoint17 = 16
+        arg_link_endpoint18 = 17
+        arg_link_endpoint19 = 17
+        arg_link_endpoint20 = 17
+        arg_link_endpoint21 = 18
+        arg_link_endpoint22 = 18
+        arg_link_endpoint23 = 18
+        arg_link_endpoint24 = 19
+        arg_link_endpoint25 = 19
+        arg_link_endpoint26 = 19
+    }
+    argument argument1 {  }
+}
