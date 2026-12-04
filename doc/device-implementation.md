@@ -2351,6 +2351,23 @@ clocking, reset/preset, bypass, both enables, disabled-pad feedback,
 preload and equivalence. Generated, installed and archival libraries are
 checked through compiled ABS and JEDEC simulation.
 
+## PLS157 register-enable banks
+
+The native library reader corrects the reversed enable-bank addresses in
+the `f157` interface. EA controls pins 13 through 16 at fuses 2106/2107;
+EB controls pins 17/18 at fuses 2104/2105. These assignments follow the
+Data I/O *Logic Diagram Package*, September 1990, F157 diagram on printed
+page 49. The correction changes only the first fuse of the six register
+enable records after checking the complete original bank layout. Already
+corrected, incomplete and custom layouts remain unchanged, as do the
+archival device sources.
+
+`devpls157_enable_banks` checks exact reader changes, repeat loading,
+record reordering and malformed-layout guards. Its 96 complete compiler
+maps use explicit initialization fixtures to expose which selector the
+compiler writes. This does not extend the source language's enable modes
+or establish physical programming results.
+
 ## PLS155 shared-array sequencer
 
 `pls155.dev` describes the DIP20 PLS155: four dedicated inputs, eight

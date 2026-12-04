@@ -488,6 +488,45 @@ static void correct_ecl_reset_polarity(uint8_t *image, size_t size)
     }
 }
 
+static void correct_pls157_enable_banks(uint8_t *image, size_t size)
+{
+    unsigned count;
+    uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || h[2] != 10 || h[3] != 20 || h[8] != 20 || h[17] != 3 ||
+        rd32(h + 21) != 2108 || rd16(h + 25) != 6 ||
+        rd16(h + 27) != 6 || rd16(h + 29) != 43) return;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    if (count != 74) return;
+    uint8_t *outputs[6] = {0};
+    unsigned banks = 0, pins = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        unsigned array = rd16(n), pin = rd16(n + 2);
+        if (array != 11 && array != 12) continue;
+        if (n[4] == 14) {
+            unsigned bit = 1u << (array - 11);
+            if ((banks & bit) || pin != 0 || n[5] != 1 ||
+                rd32(n + 10) != 0 || n[27] != 2 ||
+                rd16(n + 31) != 1 || n[36] != 3) return;
+            banks |= bit;
+        } else {
+            if (pin < 13 || pin > 18 || array != (pin < 17 ? 11u : 12u) ||
+                n[4] != 2 || n[5] != 4 || n[6] != 0 || rd16(n + 7) != 0 ||
+                rd32(n + 10) != (pin < 17 ? 2104u : 2106u) || n[27] != 1)
+                return;
+            unsigned bit = 1u << (pin - 13);
+            if (pins & bit) return;
+            outputs[pin - 13] = n;
+            pins |= bit;
+        }
+    }
+    if (banks != 3 || pins != 0x3f) return;
+    /* Data I/O's numbered F157 diagram assigns EA to 2106/2107 and
+     * EB to 2104/2105. Repair only the complete reversed catalog view. */
+    for (unsigned i = 0; i < 6; i++)
+        wr32(outputs[i] + 10, i < 4 ? 2106 : 2104);
+}
+
 static void correct_ecl_storage_selectors(uint8_t *image, size_t size,
                                         unsigned pins, unsigned registers, unsigned function)
 {
@@ -1322,6 +1361,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
             correct_ecl_reset_polarity(image, got);
         }
     }
+    if (strcasecmp(name, "f157") == 0)
+        correct_pls157_enable_banks(image, got);
     if (strcasecmp(name, "p1016ld8") == 0) {
         correct_ecl_storage_selectors(image, got, 24, 8, 28);
     } else if (strcasecmp(name, "p1016ld8lcc") == 0) {
