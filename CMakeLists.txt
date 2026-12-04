@@ -858,6 +858,22 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devv8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devv8 PROPERTIES TIMEOUT 180)
+    add_test(NAME devpal23s8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal23s8.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpal23s8 PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_pal23s8
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal23s8 PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_pal23s8_observability_jedec
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8_observability.py"
+            "$<TARGET_FILE_DIR:cupl>" --jedec)
+    set_tests_properties(csim_pal23s8_observability_jedec PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_pal23s8_hidden_feedback_jedec
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8_hidden_feedback.py"
+            "$<TARGET_FILE_DIR:cupl>" --jedec)
+    set_tests_properties(csim_pal23s8_hidden_feedback_jedec PROPERTIES TIMEOUT 180)
     add_test(NAME devpal32vx10
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal32vx10.py"
                 "$<TARGET_FILE_DIR:cupl>")

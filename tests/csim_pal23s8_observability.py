@@ -40,6 +40,8 @@ def text_level(value):
 
 
 def main():
+    jedec = len(sys.argv) > 2 and sys.argv[2] == "--jedec"
+    mode = "-fl" if jedec else "-l"
     bindir = Path(sys.argv[1]).resolve()
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
@@ -133,14 +135,14 @@ def main():
                 ])
                 header = 'ORDER:clk,a,b,obs,en,q,pad,buried;\nVECTORS:\n'
                 (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
-                output = run('csim', ['-l', '-u', library, 'test'], work)
+                output = run('csim', [mode, '-u', library, 'test'], work)
                 assert len(re.findall(r'^\d{4}:', output, re.M)) == len(vectors)
                 vectors_checked += len(vectors)
                 designs += 1
                 (work / 'test.si').write_text(header + '\n'.join(external_vectors) + '\n')
                 # Every disabled observation pad accepts external drive;
                 # ordinary and explicit .io feedback see the same level.
-                output = run('csim', ['-l', '-u', library, 'test'], work)
+                output = run('csim', [mode, '-u', library, 'test'], work)
                 assert re.findall(r'^\d{4}: (.*)$', output, re.M) == external_vectors
                 errors = re.findall(r'\[(\w+)\]', output)
                 assert errors == ['0026sa'], errors
@@ -148,7 +150,7 @@ def main():
                 wrong = vectors.copy()
                 wrong[5] = wrong[5][:5] + ('H' if wrong[5][5] == 'L' else 'L') + wrong[5][6:]
                 (work / 'test.si').write_text(header + '\n'.join(wrong) + '\n')
-                assert 'user expected' in run('csim', ['-l', '-u', library, 'test'], work, 1)
+                assert 'user expected' in run('csim', [mode, '-u', library, 'test'], work, 1)
 
         # Explicit register feedback observes retained Q while OBS selects
         # buried Q at the pad. The outer two pins remain ordinary outputs.
@@ -187,7 +189,7 @@ def main():
                                    text_level(logical)+text_level(state)+text_level(b))
             header = 'ORDER:clk,a,b,obs,en,q,reg,buried;\nVECTORS:\n'
             (work / 'test.si').write_text(header+'\n'.join(vectors)+'\n')
-            run('csim', ['-l', '-u', library, 'test'], work)
+            run('csim', [mode, '-u', library, 'test'], work)
             designs += 1
             vectors_checked += len(vectors)
 
@@ -217,8 +219,15 @@ def main():
             vectors = ['C001L', '0011'+('X' if observe else 'L'),
                        '00X1'+('X' if observe else 'L'), '0010Z',
                        'C101H', '0011'+('X' if observe else 'H'), '0001H']
+            if jedec and observe:
+                # The map includes constant-zero D for the unused BSR.
+                # Each clock therefore establishes Q=0, unlike missing ABS state.
+                observed = 1-negative
+                vectors[1] = '0011'+text_level(observed)
+                vectors[2] = '00X1'+text_level(mux(None, 0, observed))
+                vectors[5] = '0011'+text_level(observed)
             (work / 'test.si').write_text('ORDER:clk,a,obs,en,q;\nVECTORS:\n'+'\n'.join(vectors)+'\n')
-            run('csim', ['-l', '-u', library, 'test'], work)
+            run('csim', [mode, '-u', library, 'test'], work)
             designs += 1
             vectors_checked += len(vectors)
         print(f'PAL23S8 observation: {designs} maps, {vectors_checked} vectors, {checks} checks')

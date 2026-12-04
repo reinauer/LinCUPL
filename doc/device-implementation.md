@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 332 explicit hardware replacements |
-| `devices/families/*.dev` | 332 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 333 explicit hardware replacements |
+| `devices/families/*.dev` | 333 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 332 entries in place. The other 328 interfaces retain their
+models replace 333 entries in place. The other 327 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,7 +23,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 332 modeled interfaces cover four complementary-output PALs,
+The 333 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -59,7 +59,8 @@ PAL1016RD8/RM4/RD4/LD8/LD4/LM4 add nine ECL storage package models.
 
 PLS103, PLS162 and PLS163 add three single-product gate models.
 
-PAL32VX10 adds two packages; PLS151 adds one bidirectional gate model.
+PAL32VX10 adds two packages; PAL23S8 adds one observation-register model;
+PLS151 adds one bidirectional gate model.
 PLS155 adds one shared-array sequencer model with four JK registers.
 PLS159 adds one shared-array sequencer model with eight JK registers.
 Other special 22V10 modes still use their catalog records.
@@ -563,7 +564,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 105 PAL, IFL and special logic
+Native interface families cover the remaining 104 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -1180,9 +1181,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 332 replacements against
+native merger. `devdefault` independently checks all 333 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 328 fallback images byte for byte. It checks that a family-source
+and all 327 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2574,3 +2575,54 @@ loads, asynchronous controls and physical-product faults. Sequential
 comparison checks all 256 shared arbitrary register preloads and definite
 counterexamples for each register. Floating loads and unstable complement
 loops remain inconclusive. Programming and readback are separate validation.
+
+## PAL23S8 hardware
+
+`pal23s8.dev` describes the DIP20 PAL23S8: a 135-by-46 AND array, eight
+output cells, six buried D registers and 24 selector bits. Four output
+cells select registered or combinational data independently of their
+pad/register feedback choice; the middle four have fixed registered
+outputs and physical-pad feedback. All registers share the pin-1 clock,
+asynchronous reset and synchronous preset. OBS selects inverted buried Q
+on pins 13–18 before the individual output-enable buffer.
+
+The numbered fuse map follows the Data I/O Logic Diagram Package (1990),
+pages 184–185, and the AMD 1988 data book, pages 5-172, 5-173 and 5-177.
+Buried-register identities follow physical observation pads and product
+rows, independently of diagram-local node labels. Every fuse has one
+owner. Generated arrays, selector records, pin functions and control
+connections preserve the existing compiler interface. `p23sv8` is not
+included in this model.
+
+The exact record audit permits only revision 6 to 1, inactive PROM data
+width 8 to 0, product capacity 140 to the physical 135 rows, removal of the
+empty fitter record and a complete generated plot. Compatibility bytes,
+including node metadata, are attached by identity; archival files stay
+unchanged. The plot covers all 6234 fuses once.
+
+Named JEDEC simulation retains all six physical buried registers. An
+unused register has decoded constant-zero D, so a clock establishes its
+state; an ABS file that omits that register still reports unknown state
+when OBS selects it. Silicon power-up is unspecified. Both paths retain
+the catalog simulation convention of raw Q low at startup.
+
+Combinational output with register feedback retains Q separately from
+the live pad. `jedcompare --list-state` identifies those feedback
+registers as R27, R28, R29 and R30 for pads 12, 13, 18 and 19 respectively.
+Names remain stable when only a later cell uses retained feedback.
+Simulation and sequential comparison share the same decoded cells.
+The regression proves equivalent data implementations from configured
+startup and eight shared initial assignments of R28–R30, with other
+registers held at zero. This is a bounded preload check, not an exhaustive
+proof over every fourteen-register initial assignment.
+
+`devpal23s8` checks strict archival deltas, metadata attachment, all fuse
+owners, complete generated plots, 108 independently predicted compiler
+maps across default/model/catalog libraries, both simulation paths and
+128 capacity boundaries. `csim_pal23s8` checks every product row and
+dedicated input literal, output/feedback/OE selector combinations,
+physical and retained feedback, common controls, malformed profiles and
+sequential counterexamples. The observation regression also runs with
+JEDEC input, retaining its separate missing-ABS-state expectation.
+The hidden-feedback regression also runs its 128 compiler maps and
+3,584 vectors through JEDEC simulation, including disabled-pad drive.

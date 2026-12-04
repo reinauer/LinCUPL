@@ -516,6 +516,11 @@ can also control `mux(control, low_source, high_source)`, independently
 of a static fuse selector. PAL32VX10 uses this for output bypass, with
 explicit `synchronous_reset` and `asynchronous_preset` register products.
 Registers name data, clock, type, reset, preset and power-up behavior.
+PAL23S8 additionally distinguishes unspecified silicon `power_up` from
+its explicit `simulation_startup` convention. `observe_node` names a
+buried register selected by the common observation product; output mode,
+polarity, enable polarity and feedback are separate named settings.
+
 Feedback declarations
 identify the source, true/complement columns and node alias. The backend
 assigns the table IDs and connection groups required by `.dl` readers.
