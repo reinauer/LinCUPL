@@ -874,6 +874,9 @@ int eval_latch(int sym, int pass)
     }
     g_reg_before[s[1]] = *state;
     open = latch_open(s[10], s[11]);
+    if (s[13] >= 0) {
+        open = open && latch_open(s[13], 0x1e);
+    }
     if (pass != 0) {
         if (!open) {
             if (!async_controls(state, s[6], s[7], s[12], &unstable)) {
