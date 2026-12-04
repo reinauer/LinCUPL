@@ -1792,6 +1792,38 @@ static void init_all_cells(int pin_from)
     }
 }
 
+/* PAL23S8 OBS replaces six pad drivers with the inverted buried Q.
+ * The common product may be attached to any output or buried register
+ * in the ABS file. An omitted register has no recoverable stored state. */
+static void bind_observability(void)
+{
+    static const uint8_t buried[] = { 26, 24, 22, 21, 23, 25 };
+    int control = -1;
+    if (strcmp(g_device_name, "p23s8") || dev_header()[8] != 20 ||
+        rd32(dev_header() + 0x15) != 6234) return;
+    for (int i = 0; i < g_nsyms; i++) {
+        if (g_cells[i].is_node && g_cells[i].node_type == ROLE_20) {
+            control = i;
+            break;
+        }
+    }
+    if (control < 0) return;
+    for (int i = 0; i < g_nsyms; i++) {
+        cell_t *c = &g_cells[i];
+        if (!c->is_node || c->number < 13 || c->number > 18 ||
+            (c->node_type != 0 && c->node_type != 1)) continue;
+        c->observe_control = control;
+        for (int j = 0; j < g_nsyms; j++) {
+            const cell_t *r = &g_cells[j];
+            if (r->is_node && r->node_type == 1 &&
+                r->number == buried[c->number - 13]) {
+                c->observe_register = r->node_state->s[1];
+                break;
+            }
+        }
+    }
+}
+
 /* Default of cell.true_out by the kind byte of a node record.  Only the
  * first 8 entries are real defaults; the values for kinds 8..31 look
  * arbitrary but are deliberate, as the results for such node records
@@ -1828,6 +1860,7 @@ static void bind_cells_vsima(void)
         int polarity_default;
         c->kind = 0;
         c->bypass_control = -1;
+        c->observe_control = c->observe_register = -1;
         c->bound = 0;
         c->is_node = 0;
         c->pin_type = 0;
@@ -1915,6 +1948,7 @@ void bind_cells(void)
         int bind_node = 1;
         c->kind = 0;
         c->bypass_control = -1;
+        c->observe_control = c->observe_register = -1;
         c->bound = 0;
         c->is_node = 0;
         c->node_state = alloc_tracked(sizeof(cell_state_t), "initialization");
@@ -2005,4 +2039,5 @@ void bind_cells(void)
     }
     init_all_cells(0);
     init_all_cells(1);
+    bind_observability();
 }

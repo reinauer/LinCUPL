@@ -274,6 +274,20 @@ static int bypass_output(int sym, int registered_output)
     return LV_UNKNOWN;
 }
 
+/* Observation changes only the pad path, before its output enable.
+ * Dedicated Q feedback and retained register state remain independent. */
+static int observed_output(int sym, int ordinary)
+{
+    const cell_t *c = &g_cells[sym];
+    if (c->observe_control < 0) return ordinary;
+    int select = g_sig_value[c->observe_control];
+    int observed = c->observe_register < 0 ? LV_UNKNOWN :
+                   invert(g_reg_state[c->observe_register]);
+    if (select == LV_HIGH) return observed;
+    if (select == LV_LOW || ordinary == observed) return ordinary;
+    return LV_UNKNOWN;
+}
+
 /* Drive the pin of node `sym` with `value` (the state of its register if
  * `registered`), and feed the result back into the array. */
 static int drive_output(int sym, int registered, int value, int oe_pin, int oe_term, int oe_second)
@@ -304,7 +318,8 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     }
     int registered_output = out;
     if (registered) out = bypass_output(sym, out);
-    pin_level = buffer_output(sym, out, oe_pin, oe_term, oe_second);
+    pin_level = buffer_output(sym, observed_output(sym, out),
+                              oe_pin, oe_term, oe_second);
     if (s->pin_rec < 0) {
         kind = -1;
     } else if (!g_vsima || (!g_dev_has_class && s->pin != 0)) {
@@ -317,7 +332,13 @@ static int drive_output(int sym, int registered, int value, int oe_pin, int oe_t
     if (g_feedback_sym[sym] == 0) {
         return pin_level;
     }
-    if (registered && c->bypass_control >= 0) {
+    if (c->observe_control >= 0 &&
+        (!registered || (c->number >= 14 && c->number <= 17))) {
+        /* These PAL23S8 outputs feed back from the selected physical
+         * pad. An undriven disabled pad has no known logic level. */
+        feedback = pin_level == LV_HIGHZ ?
+                   vector_level_of_pin(sym, c->number) : pin_level;
+    } else if (registered && c->bypass_control >= 0) {
         /* This output mux leaves the dedicated register path intact,
          * including when OE disables the physical pad. */
         feedback = registered_output;
@@ -937,6 +958,7 @@ int eval_io(int sym, int pass)
             value = invert(value);
         }
     }
+    if (node >= 0) value = observed_output(node, value);
     pin_level = buffer_output(sym, value, s[1], s[2], s[3]);
     feed_back_pin(sym, pin_level);
     g_sig_out[sym] = (uint8_t)pin_level;

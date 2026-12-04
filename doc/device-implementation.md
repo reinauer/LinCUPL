@@ -2413,3 +2413,15 @@ independent raw maps for every input coordinate, sum route, control gate,
 polarity and mode, complement propagation, physical feedback, logical bank
 loading, fault addresses and sequential equivalence counterexamples.
 Hardware programming and readback remain separate validation.
+
+## PAL23S8 observation
+
+ABS simulation of `p23s8` applies the common OBS product to pins 13–18.
+When asserted, each pad selects its associated inverted buried-register
+state before output enable. Stored Q and dedicated register feedback are
+unchanged; physical pin feedback follows the selected pad. An unknown OBS
+value produces a known level only when both candidate levels agree. A
+buried register omitted from the ABS file has unknown state when observed.
+These rules follow the AMD 1988 data book, pages 5-172, 5-173 and 5-177.
+The regression checks all six physical pairs, output polarity, registered
+and combinational modes, common-control ownership and full JEDEC images.
