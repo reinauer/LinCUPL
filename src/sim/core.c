@@ -520,19 +520,29 @@ static void report_unstable(void)
     }
 }
 
-/* Input latches are transparent paths, including between logic levels. */
+/* Latches feeding the array settle between combinational logic levels. */
 static int settle_input_latches(int pass)
 {
     int changed = 0;
     unsigned fuses = rd32(dev_header() + 0x15);
-    if (g_vsima || (fuses != 2226 && fuses != 2443 && fuses != 163164)) return 0;
+    if (g_vsima) return 0;
     for (int i = 0; i < g_nsyms; i++) {
         int type = g_cells[i].pin_type;
-        if (type == 0x18 && fuses != 163164) {
+        if (type == 0x23) {
+            int node = find_feedback_node(i);
+            int source = g_cells[i].pin_state->s[0];
+            /* A feedback alias of an output latch has no separate state. */
+            if (node >= 0 && g_cells[node].node_type == 0x1c) continue;
+            if (source < 0 || source >= g_nsyms ||
+                g_sig_value[source] == LV_NONE) continue;
+            int before = g_reg_state[i];
+            eval_feedback_latch(i, pass);
+            changed |= before != g_reg_state[i];
+        } else if (type == 0x18 && (fuses == 2226 || fuses == 2443)) {
             int before = g_reg_q[i];
             eval_input_latch(i, pass);
             changed |= before != g_reg_q[i];
-        } else if (type == 0x34 && fuses != 2443) {
+        } else if (type == 0x34 && (fuses == 2226 || fuses == 163164)) {
             int before = g_reg_state[i];
             eval_io_latch_sample(i, pass, g_latch_held[i]);
             changed |= before != g_reg_state[i];

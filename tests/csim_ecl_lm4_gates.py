@@ -107,8 +107,8 @@ def main():
             (work / 'test.pld').write_text(body.replace(';', ';\n'))
             run('cupl', ['-am0', '-u', lib, 'test.pld'])
             header = 'ORDER:reset,local,common,a,q;\nVECTORS:\n'
-            rows = ['1001L', '00X1L', '0X01L', '0001H', '00X0H', '0X00H',
-                    '0110H', '0000L', '1XX1L']
+            rows = ['1001L', '00X1X', '0X01X', '0001H', '00X0X', '0X00X',
+                    '0110X', '0000L', '1XX1L']
             (work / 'test.si').write_text(header + '\n'.join(rows) + '\n')
             run('csim', ['-l', '-u', lib, 'test'])
             rows[-1] = '1XX1H'

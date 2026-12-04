@@ -133,9 +133,8 @@ def main():
             (work / 'test.pld').write_text(body.replace(';', ';\n'))
             run('cupl', ['-am0', '-u', archive, 'test.pld'])
             header = 'ORDER:gate,a,q;\nVECTORS:\n'
-            # Unknown gates retain the simulator's existing hold convention;
-            # they are not a claim about uncertain physical latch behavior.
-            (work / 'test.si').write_text(header + 'X0X\n00L\nX1L\n01H\nX0H\n10H\n00L\n')
+            # A present unknown gate merges the held and loaded values.
+            (work / 'test.si').write_text(header + 'X0X\n00L\nX1X\n01H\nX0X\n10X\n00L\n')
             run('csim', ['-l', '-u', archive, 'test'])
             (work / 'test.si').write_text(header + '00L\n01L\n')
             assert 'user expected' in run('csim', ['-l', '-u', archive, 'test'], 1)

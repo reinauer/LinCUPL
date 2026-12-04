@@ -1082,6 +1082,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal19_latches.py"
                 "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_pal19_latches PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_latch_unknown
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_latch_unknown.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_latch_unknown PROPERTIES TIMEOUT 120)
     add_test(NAME csim_ecl_g8_gate
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl_g8_gate.py"
                 "$<TARGET_FILE_DIR:cupl>")

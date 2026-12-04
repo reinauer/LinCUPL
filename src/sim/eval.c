@@ -72,8 +72,11 @@ static int clock_edge_or_low(int clock, int polarity)
     return g_sig_prev[clock] == LV_LOW && g_sig_value[clock] == LV_LOW;
 }
 
-/* Is the latch transparent? */
-static int latch_open(int enable, int polarity)
+enum { LATCH_CLOSED, LATCH_OPEN, LATCH_UNCERTAIN };
+
+/* Missing controls retain their binding's hold policy. A present X or Z
+ * can either open or close the latch; VSIMA keeps its legacy hold rule. */
+static int latch_gate(int enable, int polarity)
 {
     int level;
     if (enable < 0) {
@@ -82,13 +85,16 @@ static int latch_open(int enable, int polarity)
     level = (int8_t)((polarity & SIM_CONTROL_PAD) || g_sig_value[enable] == 0
                     ? g_vec_level[enable] : g_sig_value[enable]);
     polarity &= ~SIM_CONTROL_PAD;
-    if ((polarity == 0x1d || polarity == 0x0f) && level == LV_HIGH) {
-        return 1;
+    if (polarity == 0x1d || polarity == 0x0f) {
+        if (level == LV_HIGH) return LATCH_OPEN;
+        if (level == LV_LOW) return LATCH_CLOSED;
+    } else if (polarity == 0x1e || polarity == 0x27) {
+        if (level == LV_LOW) return LATCH_OPEN;
+        if (level == LV_HIGH) return LATCH_CLOSED;
+    } else {
+        return LATCH_CLOSED;
     }
-    if ((polarity == 0x1e || polarity == 0x27) && level == LV_LOW) {
-        return 1;
-    }
-    return 0;
+    return g_vsima ? LATCH_CLOSED : LATCH_UNCERTAIN;
 }
 
 /* The value a register of `sym` loads from symbol `src`. */
@@ -476,6 +482,20 @@ static int clocked_controls(uint8_t *state, int reset, int preset, int sync_pres
     return 1;
 }
 
+/* Apply each branch's existing control priority before merging an
+ * uncertain gate. Synchronous overrides belong only to the load branch. */
+static void uncertain_latch(uint8_t *state, int held, int sampled,
+                            int reset, int preset, int sync_preset,
+                            int sync_reset, int extra_reset, int *unstable)
+{
+    uint8_t hold = (uint8_t)held;
+    uint8_t load = (uint8_t)sampled;
+    async_controls(&hold, reset, preset, extra_reset, unstable);
+    clocked_controls(&load, reset, preset, sync_preset, sync_reset,
+                     extra_reset);
+    *state = hold == load ? hold : LV_UNKNOWN;
+}
+
 /* vsima: reset and preset active together leave the register undefined. */
 static int both_high_vsima(int reset, int preset)
 {
@@ -557,11 +577,15 @@ int eval_input_latch(int sym, int pass)
         set_input_from_reg(s[1], s[0]);
         return 0;
     }
+    int gate = latch_gate(s[10], s[11]);
     if (both_high_vsima(s[6], s[7])) {
         *q = LV_UNKNOWN;
     } else if (g_dev_is_7c33x && is_high(s[6]) && is_high(s[7])) {
         *q = g_pin_reg_input[s[0]];
-    } else if (!latch_open(s[10], s[11])) {
+    } else if (gate == LATCH_UNCERTAIN && pass > 1) {
+        uncertain_latch(q, *q, g_pin_reg_input[s[0]], s[6], s[7],
+                        s[9], s[8], -1, NULL);
+    } else if (gate != LATCH_OPEN) {
         if (pass != 0) {
             async_controls(q, s[6], s[7], -1, NULL);
         }
@@ -865,20 +889,33 @@ int eval_latch(int sym, int pass)
     const int *s = g_cells[sym].node_state->s;
     uint8_t *state = &g_reg_state[s[1]];
     int unstable = 0;
-    int open;
+    int gate;
     check_node_type(sym, 0x1c, 0x1c, 0x1c, 0x407, VTEXT("lt", "l-type output evaluation"));
     if (both_high_vsima(s[6], s[7])) {
         *state = LV_UNKNOWN;
         g_sig_out[sym] = (uint8_t)drive_output(sym, 1, (int8_t)*state, s[2], s[3], -1);
         return 0;
     }
+    if (g_latch_settling && pass != 0) *state = g_latch_held[s[1]];
     g_reg_before[s[1]] = *state;
-    open = latch_open(s[10], s[11]);
+    gate = latch_gate(s[10], s[11]);
     if (s[13] >= 0) {
-        open = open && latch_open(s[13], 0x1e);
+        int common = latch_gate(s[13], 0x1e);
+        if (gate == LATCH_CLOSED || common == LATCH_CLOSED)
+            gate = LATCH_CLOSED;
+        else if (gate == LATCH_UNCERTAIN || common == LATCH_UNCERTAIN)
+            gate = LATCH_UNCERTAIN;
     }
     if (pass != 0) {
-        if (!open) {
+        if (gate == LATCH_UNCERTAIN) {
+            if (g_latch_settling) {
+                uncertain_latch(state, *state, register_input(sym, s[0]),
+                                s[6], s[7], s[9], s[8], s[12], &unstable);
+            } else {
+                /* Data may still describe the preceding clock phase. */
+                async_controls(state, s[6], s[7], s[12], &unstable);
+            }
+        } else if (gate == LATCH_CLOSED) {
             if (!async_controls(state, s[6], s[7], s[12], &unstable)) {
                 unstable = (int8_t)g_sig_unstable[s[1]];
             }
@@ -996,14 +1033,25 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
         int active;
         s = g_cells[sym].pin_state->s;
         state = &g_reg_state[s[1]];
+        if (pin_type == 0x23 && g_latch_settling && pass != 0)
+            *state = g_latch_held[s[1]];
         if (pin_type == 0x22) {
             active = clock_edge(s[10], s[12]);
         } else if (pin_type == 0x23) {
-            active = latch_open(s[10], s[11]);
+            active = latch_gate(s[10], s[11]);
         } else {
             active = clock_edge(s[10], s[11]);
         }
-        if (!active) {
+        if (pin_type == 0x23 && active == LATCH_UNCERTAIN && pass != 0) {
+            if (g_latch_settling) {
+                int sampled = (int8_t)g_sig_value[s[0]];
+                if (nc->true_out == 0) sampled = invert(sampled);
+                uncertain_latch(state, *state, sampled, s[6], s[7],
+                                s[9], s[8], -1, NULL);
+            } else {
+                async_controls(state, s[6], s[7], -1, NULL);
+            }
+        } else if (!active) {
             if (pass != 0) {
                 async_controls(state, s[6], s[7], pin_type == 0x24 ? s[12] : -1, NULL);
             }
@@ -1139,8 +1187,23 @@ static int eval_io_register(int sym, int pass, int latch)
         value = register_input(sym, s[0]);
     } else {
         value = (int8_t)g_reg_state[s[1]];
-        active = latch ? latch_open(s[9], s[10]) : clock_edge(s[9], s[10]);
-        if (!active) {
+        active = latch ? latch_gate(s[9], s[10]) : clock_edge(s[9], s[10]);
+        if (latch && active == LATCH_UNCERTAIN && pass > 1) {
+            int sampled = io_register_input(sym, s, value);
+            if (sampled == LV_HIGHZ)
+                sampled = vector_level_of_pin(sym, g_cells[sym].number);
+            /* Zero is an unevaluated driver, not a logic-level sample. */
+            if (sampled != 0) {
+                uint8_t next;
+                uncertain_latch(&next, value, sampled, s[5], s[6],
+                                s[8], s[7], s[11], NULL);
+                value = next;
+            } else {
+                uint8_t held = (uint8_t)value;
+                async_controls(&held, s[5], s[6], -1, NULL);
+                value = held;
+            }
+        } else if (!active || (latch && active == LATCH_UNCERTAIN)) {
             if (pass != 0) {
                 if (is_high(s[5])) {
                     value = LV_LOW;
@@ -1172,6 +1235,14 @@ static int eval_io_register(int sym, int pass, int latch)
         return 0;
     }
     pin_level = buffer_output(sym, value, s[2], s[3], s[4]);
+    if (latch && active == LATCH_UNCERTAIN) {
+        /* Buffer uncertainty cannot overwrite the hold/load decision.
+         * In particular, pass zero has not sampled the physical pad. */
+        set_input_value(value, sym);
+        g_reg_state[s[1]] = (uint8_t)value;
+        g_sig_out[sym] = (uint8_t)pin_level;
+        return 0;
+    }
     if (pin_level == LV_HIGHZ) {
         int given = vector_level_of_pin(sym, g_cells[sym].number);
         if (given != LV_HIGH && given != LV_LOW) {
