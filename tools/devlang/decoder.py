@@ -7,8 +7,9 @@ import struct
 FIXED = 0xffffffff
 
 
-def binding(sections):
+def binding(sections, profile='atf'):
     """Runtime-used DL fields, in reader order; see devdecode_binding()."""
+    require(profile in ('common', 'atf'), 'unknown decoder binding profile')
     h = sections[3][0]
     data = bytearray(h[8:10] + h[17:19] + h[21:28] + h[46:51] + h[61:67])
     data.extend(struct.pack('<BI', 6, len(sections[6])))
@@ -16,14 +17,14 @@ def binding(sections):
     for row in sections[6]:
         p = bytearray(row)
         p[9] = 0
-        if p[4] == 36:
+        if profile == 'atf' and p[4] == 36:
             p[11] = 0
         if not p[11]:
             p[10] = 0
             p[12:16] = bytes(4)
-        if h[8] == 24 and int.from_bytes(h[21:25], 'little') == 14435 and p[2:9] == bytes([20,0,0,23,27,54,54]):
+        if profile == 'atf' and h[8] == 24 and int.from_bytes(h[21:25], 'little') == 14435 and p[2:9] == bytes([20,0,0,23,27,54,54]):
             p[8] = 55
-        if not p[4] and p[5] in (2, 3, 19):
+        if profile == 'atf' and not p[4] and p[5] in (2, 3, 19):
             p[:2] = bytes(2)
             unordered.append(p)
             continue
@@ -43,7 +44,7 @@ def binding(sections):
             n[22:26] = bytes(4)
         if n[4] == 14:
             n[2] = n[3] = n[5] = 0
-        if n[4] == 3:
+        if profile == 'atf' and n[4] == 3:
             unordered.append(n)
             continue
         data.extend(n)

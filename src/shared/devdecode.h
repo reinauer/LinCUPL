@@ -12,6 +12,12 @@ typedef struct {
     uint8_t bits, value;
 } devdecode_select_t;
 
+/* A pin-controlled power option and its disconnected logic columns. */
+typedef struct {
+    devdecode_select_t option;
+    uint8_t pin, high, low;
+} devdecode_power_t;
+
 typedef struct {
     uint32_t first;
     uint16_t rows;
@@ -51,10 +57,19 @@ typedef struct {
 extern const devdecode_device_t lincupl_decoders[];
 extern const size_t lincupl_decoder_count;
 
+typedef enum {
+    DEVDECODE_BINDING_COMMON,
+    DEVDECODE_BINDING_ATF
+} devdecode_profile_t;
+
 /* Admission checks are structural, not authentication of library data.
  * Section storage, plots and compiler-only workspace fields are excluded. */
 uint64_t devdecode_binding(const uint8_t *header, const uint8_t *pins,
                           unsigned npins, const uint8_t *nodes,
                           unsigned nnodes, const uint8_t *links,
                           unsigned nlinks);
+uint64_t devdecode_binding_profile(const uint8_t *header, const uint8_t *pins,
+                                  unsigned npins, const uint8_t *nodes,
+                                  unsigned nnodes, const uint8_t *links,
+                                  unsigned nlinks, devdecode_profile_t profile);
 #endif
