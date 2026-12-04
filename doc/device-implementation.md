@@ -1055,6 +1055,51 @@ continue to check all three modes. Explicitly forcing a different fixed
 mode now fails before producing vectors, instead of reporting misleading
 results after a mode warning.
 
+### Shared VP8 and PALCE16V8HD decoder generation
+
+The 12 VP8 and eight HD interfaces add 15 fixed-mode entries to the shared
+V8 decoder. Their validated models supply mode-dependent physical routes,
+product-disable positions, buffer selectors and D/T selections. HD latch
+objects also supply bypass selectors, gate pins and transparency levels.
+The native loader uses these values when selecting cell functions, building
+buffer terms, binding stored inputs and identifying sequential control pins.
+No descriptor pointer is added to persistent simulation state.
+
+VP8 source descriptions now state that complex mode ignores AC1 and name
+the two center cells whose simple-input encoding remains unresolved. These
+rules replace fixed C fuse offsets without changing accepted fuse maps.
+The complete default DL library remains byte-for-byte unchanged.
+
+All nine fixed VP8 archival interfaces remain accepted. `g20vp8ms` uses
+the same ordered connection groups numbered from one instead of zero;
+the loader recognizes that exact 34-record group sequence before shifting
+it. Group equality and every endpoint remain checked. A nonuniform change
+fails admission. No general connection sorting or exclusion is applied.
+
+The registered DIP HD archive (`g16v8hms`) also remains accepted. Five older
+HD views fail admission because their latch wiring differs from the model:
+
+| Interface | Live difference |
+|---|---|
+| `g16v8hma` | Stale latch-enable/input lines; missing clock/OE latch endpoints. |
+| `g16v8hs` | The latch-enable link names the registered-mode line rather than the simple-mode line. |
+| `g16v8hmslcc` | Eight missing output-latch endpoints and a different registered I/O-feedback kind. |
+| `g16v8hmalcc` | Stale latch-enable/input lines and eight missing latch endpoints. |
+| `g16v8hslcc` | Stale latch-enable/input lines and 14 missing latch endpoints. |
+
+The two DIP combinational archives also retain an inactive register-reset
+attribute. These records stay available in the archival catalogs, while all
+six corrected fixed views and both automatic views are supported by the
+installed hardware library. Missing live latch bindings are not normalized
+as metadata.
+
+`devdecode_buffered` checks independent numeric cell and latch coordinates,
+package-map changes reflected in both DL connections and C latch gates,
+canonical/default/archive admission, renamed interfaces, inactive metadata,
+and malformed live selectors or endpoints. Existing raw-JEDEC suites cover
+every cell, buffer state, mode, D/T choice and latch route, including mixed
+saved sequential contexts and unknown-control behavior.
+
 The GAL20VP8 PLCC package mapping follows the manufacturer's
 [GAL20VP8 data sheet](https://www.latticesemi.com/api/document/download?id=116),
 pages 1, 5, 7 and 9. `gal20vp8_pins` compares every generated record with

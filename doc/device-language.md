@@ -10,9 +10,9 @@ A reference `.dl` is an optional comparison input.
 The normal CMake build generates `share/lincupl/lincupl.dl` in the build
 directory and installs it under `<prefix>/share/lincupl`. Its sources are
 listed by `devices/manifest.json`. The same compilation also generates C
-decoder tables for the 750, 2500, GAL16V8/GAL20V8, PEEL and PAL22VP10
-families from those validated hardware
-objects. `csim -f` and `jedcompare` use these tables through their shared
+decoder tables for the 750, 2500, GAL16V8/GAL20V8, VP8, PALCE16V8HD,
+PEEL and PAL22VP10 families from those validated hardware objects.
+`csim -f` and `jedcompare` use these tables through their shared
 JEDEC loader. Python is needed at build time only. To compile manually:
 
 ```sh
@@ -64,6 +64,10 @@ mode encodings, per-mode column routing, product-disable bits, AC1 choices,
 global clock/output-enable pins and CP controls. Automatic interfaces select
 their fixed-mode descriptions before admission. All 34 automatic/fixed
 interfaces use 24 fixed-mode decoder entries, including the PLCC package.
+The VP8 and PALCE16V8HD families add 15 fixed-mode entries for their 20
+interfaces. Their tables supply output-buffer selectors, HD D/T controls,
+input/feedback latch bypass and gate routing, and the declared VP8 mode
+boundaries. All package-specific routes come from the same model as the DL.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 
@@ -71,8 +75,9 @@ The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive
 metadata may differ. Live input columns, selectors, product geometry,
 connection records and simulation attributes must agree. The implementation
-document lists the narrow archival compatibility rules and two archival
-interfaces whose live feedback columns differ from the model. V8 admission
+document lists the narrow archival compatibility rules and the rejected
+archival interfaces whose live feedback or latch connections differ from
+the model. V8 admission
 retains its existing archival compatibility through narrowly checked simple
 input/feedback and CP pin repairs. A forced fixed mode that disagrees with
 the JEDEC selector is rejected before simulation.
@@ -678,10 +683,13 @@ option variants through inheritance. GAL20V8 also supplies a PLCC28 map.
 `gal16vp8` and `gal20vp8` use the same mode, product and register model,
 with their own power pins and mode-dependent input routes. Each cell adds a
 `buffer` selector (`totem_pole = 1`, `open_drain = 0`) and the output refers
-to it with `buffer = buffer`. GAL20VP8 supplies a PLCC28 pin map. The
-simple-mode input selector is documented only for the outer six cells;
-center-cell AC1=1 remains unverified. The compiler retains unused-cell
-catalog defaults, while the JEDEC decoder rejects that unverified setting.
+to it with `buffer = buffer`. GAL20VP8 supplies a PLCC28 pin map.
+`mode_behavior` states `complex = always_combinational`, so AC1 does not
+change complex-mode output selection. Its `unresolved_simple_inputs` list
+names the two center cells in reference-package numbering. AC1=1 on those
+cells remains unverified. The compiler retains unused-cell catalog defaults,
+while the JEDEC decoder rejects that setting. The generated table derives
+both boundaries from this block rather than fixed selector addresses.
 
 `palce16v8hd` shares this V8 geometry and mode lowering. Its `power` block
 lists all ground and supply pins in DIP24 coordinates; a PLCC28 `pin_map`
@@ -707,7 +715,11 @@ belongs to an array column pair, whose source comes from `pin_columns`
 for the selected mode. This describes the alternate simple-mode feedback
 paths without assigning a latch to the wrong physical output. Both banks
 generate `.lq` aliases; feedback-capable outputs also get `.iol`. The
-backend derives their connection lines from the selected pin routes.
+backend derives their connection lines from the selected pin routes. The
+same validated latch objects generate decoder bypass selectors and mapped
+gate pins. The JEDEC loader checks the native latch bindings, selects stored
+or direct inputs from these selectors, and includes the declared gate in
+sequential comparisons whenever a selected latch uses it.
 
 The `gal16z8` profile adds ispGAL16Z8 DIP24 and PLCC28 pin maps. It keeps
 serial programming pins separate from the power and ordinary input lists:

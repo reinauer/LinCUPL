@@ -133,11 +133,11 @@ static const struct {
     { 1671, 0, "g20xv10", 0 },
     { 1631, 0, "g20xv10", 0 },
     { 7848, 0, "p26v12", 0 },
-    { 2202, 0, "g16vp8", 2128 },
-    { 2714, 28, "g20vp8lcc", 2640 },
-    { 2714, 0, "g20vp8", 2640 },
-    { 2226, 28, "g16v8hlcc", 2128 },
-    { 2226, 0, "g16v8h", 2128 },
+    { 2202, 0, "g16vp8", 0 },
+    { 2714, 28, "g20vp8lcc", 0 },
+    { 2714, 0, "g20vp8", 0 },
+    { 2226, 28, "g16v8hlcc", 0 },
+    { 2226, 0, "g16v8h", 0 },
     { 2707, 28, "g20v8cplcc", 0 },
     { 2707, 28, "g20v8lcc", 0 }, /* extra option fuse cleared */
     { 2706, 28, "g20v8lcc", 0 },
@@ -237,7 +237,7 @@ static struct {
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
     int isp16z8;               /* programming-only tri-state control fuse */
-    unsigned vp;               /* GAL VP8 AND-plane size, zero for other parts */
+    int vp;                    /* GAL VP8 output-buffer controls */
     int pal26;                 /* independent output/feedback and clock muxes */
     int pal20x;                 /* two two-product sums XORed into D */
     int pal20xrp;               /* two-plus-six product sums XORed into D */
@@ -764,6 +764,28 @@ static const devdecode_v8_route_t *v8_route(const devdecode_v8_t *d, unsigned pi
     return NULL;
 }
 
+static int v8_buffered(void)
+{
+    return g_jed.v8 && g_jed.v8->cell_count &&
+           g_jed.v8->cells[0].buffer.first != UINT32_MAX;
+}
+
+static int v8_latched(void)
+{
+    return g_jed.v8 && g_jed.v8->route_count &&
+           g_jed.v8->routes[0].latch_bypass.first != UINT32_MAX;
+}
+
+static int v8_unresolved_input(void)
+{
+    if (!g_jed.v8 || g_jed.v8->mode != DEVDECODE_V8_SIMPLE) return 0;
+    for (unsigned i = 0; i < g_jed.v8->cell_count; i++) {
+        const devdecode_v8_cell_t *c = &g_jed.v8->cells[i];
+        if (c->unresolved_input && !model_choice(c->simple_output)) return 1;
+    }
+    return 0;
+}
+
 static unsigned v8_interface_pins(const devdecode_v8_t *d, uint8_t *pins)
 {
     unsigned count = dev_section_count(DEV_SEC_PINS);
@@ -839,6 +861,24 @@ static void admit_v8_model(void)
     const devdecode_v8_t *named = v8_named(g_device_name);
     uint8_t *pins = alloc_tracked(dev_section_count(DEV_SEC_PINS) * DEV_PIN_REC_SIZE,
                                  "V8 interface admission");
+    unsigned nlinks = dev_section_count(SEC_CONNECTIONS);
+    size_t link_size = nlinks * CONN_SIZE;
+    uint8_t *links = alloc_tracked(link_size, "V8 interface connections");
+    memcpy(links, dev_section(SEC_CONNECTIONS), link_size);
+    /* This registered view numbered the same ordered groups from one.
+     * Binding compares group equality, never its absolute identifier. */
+    if (!strcasecmp(g_device_name, "g20vp8ms") && nlinks == 34) {
+        int shifted = 1;
+        for (unsigned i = 0; i < nlinks; i++) {
+            unsigned expected = i < 9 ? 1 : i < 18 ? 2 : 3 + (i - 18) / 2;
+            if (rd16(links + i * CONN_SIZE + 7) != expected) shifted = 0;
+        }
+        if (shifted)
+            for (unsigned i = 0; i < nlinks; i++) {
+                uint8_t *group = links + i * CONN_SIZE + 7;
+                wr16(group, (uint16_t)(rd16(group) - 1));
+            }
+    }
     for (size_t i = 0; i < lincupl_v8_decoder_count; i++) {
         const devdecode_v8_t *d = &lincupl_v8_decoders[i];
         if ((named && named != d) || d->fuses != fuses || d->pins != dev_header()[HDR_PINS] ||
@@ -847,18 +887,24 @@ static void admit_v8_model(void)
         unsigned count = v8_interface_pins(d, pins);
         uint64_t binding = devdecode_binding_profile(dev_header(), pins, count,
             dev_section(DEV_SEC_NODES), dev_section_count(DEV_SEC_NODES),
-            dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+            links, nlinks, DEVDECODE_BINDING_COMMON);
         if (d->binding != binding) continue;
         if (!model_choice(d->mode_select)) fatal_error(ERR_JEDEC_MODE, g_device_name);
         size_t old_size = device_image_size(), pin_size = count * DEV_PIN_REC_SIZE;
-        uint8_t *image = alloc_tracked(old_size + pin_size, "V8 interface view");
+        uint8_t *image = alloc_tracked(old_size + pin_size + link_size, "V8 interface view");
         memcpy(image, g_dev_rec, old_size);
         memcpy(image + old_size, pins, pin_size);
+        memcpy(image + old_size + pin_size, links, link_size);
+        wr32(image + SEC_CONNECTIONS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)(old_size + pin_size));
         wr32(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)old_size);
         wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)count);
-        use_device_image(image, old_size + pin_size);
+        use_device_image(image, old_size + pin_size + link_size);
         free_tracked(pins);
+        free_tracked(links);
         g_jed.v8 = d;
+        if (v8_unresolved_input())
+            fatal_error(ERR_JEDEC_DEVICE, "VP8 simple-mode center AC1=1 is not supported");
+        g_jed.vp = v8_buffered() && !v8_latched();
         g_jed.ptd_fuse = d->product_enable.first;
         g_jed.power = d->power.option.first == UINT32_MAX ? NULL : &d->power;
         return;
@@ -1461,7 +1507,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     uint32_t fuses = rd32(hdr + HDR_FUSES);
     /* A rejected source-file candidate must not retain its enable pin. */
     g_jed.global_enable = 0;
-    g_jed.vp = fuses == 2202 ? 2048 : fuses == 2714 ? 2560 : 0;
+    g_jed.vp = v8_buffered() && !v8_latched();
     g_jed.fixed_pal = fuses != 0 &&
                       (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
     g_jed.pal22xp10 = fuses == 3970 &&
@@ -1538,8 +1584,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     }
     /* The documented simple-mode center outputs use AC1=0. The
      * behavior of their AC1=1 encodings has not been established. */
-    if (g_jed.vp && fuse(g_jed.vp + 144) && !fuse(g_jed.vp + 145) &&
-        (fuse(g_jed.vp + 75) || fuse(g_jed.vp + 76))) {
+    if (v8_unresolved_input()) {
         *code = ERR_JEDEC_DEVICE;
         snprintf(text, text_size, "VP8 simple-mode center AC1=1 is not supported");
         return 0;
@@ -1571,13 +1616,13 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = g_jed.pal32;
             break;
         case NT_TOGGLE:
-            ok = atf_family() != 0 || fuses == 2226;
+            ok = atf_family() != 0 || v8_latched();
             break;
         case NT_ENABLE_SELECT:
             ok = fuses == 1671 || g_jed.palg || g_jed.pal18u8;
             break;
         case NT_BUFFER:
-            ok = fuses == 2226 || g_jed.vp;
+            ok = v8_buffered();
             break;
         case NT_CLOCK: case NT_CLOCK_ENABLE: case NT_CLOCK_SELECT:
             ok = atf_family() != 0 ||
@@ -1611,6 +1656,19 @@ static void load_jed_device(const char *name)
     static const char *const suffixes[] = { "", "ms", "ma", "s", "lcc", "mslcc", "malcc", "slcc" };
     load_device_entry(name);
     g_jed.v8 = v8_named(name);
+    /* A renamed standalone interface can use the same hardware. This
+     * candidate supplies capabilities only; admission still checks its
+     * complete live structure before any design is built. */
+    if (!g_jed.v8 && strncasecmp(name, "g16z8", 5))
+        for (size_t i = 0; i < lincupl_v8_decoder_count; i++) {
+            const devdecode_v8_t *d = &lincupl_v8_decoders[i];
+            if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
+                model_choice(d->mode_select) &&
+                (d->power.option.first == UINT32_MAX || model_choice(d->power.option))) {
+                g_jed.v8 = d;
+                break;
+            }
+        }
     g_jed.isp16z8 = 0;
     if (strncasecmp(name, "g16z8", 5) != 0 || rd32(dev_header() + HDR_FUSES) != 2195)
         return;
@@ -1871,7 +1929,7 @@ static void collect_pins(void)
     g_jed.npins = dev_header()[HDR_PINS];
     g_jed.nsignals = g_jed.npins;
     g_jed.atf = atf_family();
-    g_jed.hd = g_jed.nfuses == 2226;
+    g_jed.hd = v8_latched();
     g_jed.gal20x = rd32(dev_header() + HDR_FUSES) == 1671;
     if (g_jed.gal20x) {
         /* Apply the silicon model even with an older device library. */
@@ -1985,6 +2043,15 @@ static void collect_pins(void)
             *c = (column_t){ .true_col = r->high, .comp_col = r->low,
                             .pin = r->pin, .sym = -1 };
             g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
+            if (r->latch_bypass.first != UINT32_MAX) {
+                int gate = g_jed.pins[r->latch_gate].in_rec;
+                int source = g_jed.pins[r->pin].stored_rec;
+                if (gate < 0 || source < 0 || dev_pin(gate)[PIN_KIND] != 21 ||
+                    !r->transparent || dev_pin(source)[11] != r->latch_bypass.bits ||
+                    rd32(dev_pin(source) + PIN_SELECT_FUSE) != r->latch_bypass.first ||
+                    dev_pin(source)[10] == r->latch_bypass.value)
+                    fatal_error(ERR_JEDEC_DEVICE, "generated V8 latch controls differ from library");
+            }
         }
     }
     if (g_jed.power_pin) {
@@ -2150,13 +2217,16 @@ static void configure_v8_macrocells(void)
         const devdecode_v8_cell_t *c = &d->cells[i];
         jpin_t *pin = &g_jed.pins[c->pin];
         int registered = d->mode == DEVDECODE_V8_REGISTERED && model_choice(c->registered);
-        int node = model_node(c->pin, registered ? NT_REGISTER : NT_COMBINATORIAL,
+        int d_type = c->register_d.first == UINT32_MAX ? c->register_d.value :
+                     model_choice(c->register_d);
+        int type = d_type ? NT_REGISTER : NT_TOGGLE;
+        int node = model_node(c->pin, registered ? type : NT_COMBINATORIAL,
                               model_choice(c->polarity) ? 7 : 6);
         pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
         model_array(pin->array, registered || d->mode == DEVDECODE_V8_SIMPLE ?
                     c->registered_terms : c->combinational_terms);
         if ((d->mode == DEVDECODE_V8_SIMPLE && !model_choice(c->simple_output)) ||
-            (d->mode == DEVDECODE_V8_COMPLEX && model_choice(c->registered)))
+            (d->mode == DEVDECODE_V8_COMPLEX && !d->complex_always && model_choice(c->registered)))
             continue;
         pin->node = (int16_t)node;
         if (!registered && d->mode != DEVDECODE_V8_SIMPLE) {
@@ -2193,13 +2263,6 @@ static void configure_macrocells(void)
         if (g_jed.ra10 && (n[NODE_TYPE] == NT_COMBINATORIAL) != ra10_bypass(i))
             continue;
         pin = &g_jed.pins[number];
-        /* HD D/T records select SL5; SL0 independently bypasses the FF. */
-        if (g_jed.hd && n[NODE_TYPE] != NT_COMBINATORIAL) {
-            uint32_t polarity = rd32(n + NODE_ROW_FUSE);
-            if (polarity < 2048 || polarity >= 2056)
-                fatal_error(ERR_JEDEC_DEVICE, "invalid HD polarity selector");
-            if (fuse(2120 + polarity - 2048)) continue;
-        }
         if (pin->array < 0) {
             pin->array = (int16_t)rd16(n + NODE_ARRAY);
         }
@@ -2221,10 +2284,7 @@ static void configure_macrocells(void)
         if (n[NODE_ROW_WIDTH] != 0 && actual != (selection & 255)) {
             continue;
         }
-        /* VP8 complex mode uses AC0 alone; its per-cell AC1 bits do
-         * not change the output or feedback configuration. */
-        int vp_complex = g_jed.vp && fuse(g_jed.vp + 144) && fuse(g_jed.vp + 145);
-        if (!vp_complex && n[NODE_CFG_BITS] != 0 &&
+        if (n[NODE_CFG_BITS] != 0 &&
             fuse_bits(rd32(n + NODE_CFG_FUSE), n[NODE_CFG_BITS]) != n[NODE_CFG_VALUE]) {
             continue;
         }
@@ -3089,8 +3149,12 @@ static void build_symbols(void)
             continue;
         if ((g_jed.pal23 || g_jed.pls || g_jed.pal32 || g_jed.atf || g_jed.pal26 || g_jed.peel || g_jed.palg == 18 || g_jed.v5000) && registered_node(pin->node))
             used = SYMF_INPUT;
-        int latched = (g_jed.hd || g_jed.v5000 || g_jed.pal19) && used && pin->stored_rec >= 0 &&
-                      !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE));
+        const devdecode_v8_route_t *route = g_jed.v8 ? v8_route(g_jed.v8, p) : NULL;
+        int latched = used && pin->stored_rec >= 0 &&
+            (route && route->latch_bypass.first != UINT32_MAX ?
+             !model_choice(route->latch_bypass) :
+             (g_jed.v5000 || g_jed.pal19) &&
+             !fuse(rd32(dev_pin(pin->stored_rec) + PIN_SELECT_FUSE)));
         if (latched) g_jed.input_storage = 1;
         if (pin->node < 0) {
             pin->sym = (int16_t)add_symbol(pin->name, "", p, kind, used | low,
@@ -3367,7 +3431,13 @@ static frame_t *build_frame(int array)
         }
         if (split && r + 1 == split) used[0] |= 2;
         if (buffer_select) {
-            int value = fuse(first);
+            int value = -1;
+            for (unsigned i = 0; i < g_jed.v8->cell_count; i++) {
+                const devdecode_v8_cell_t *c = &g_jed.v8->cells[i];
+                if (c->buffer.first == first) value = model_choice(c->buffer);
+            }
+            if (value < 0)
+                fatal_error(ERR_JEDEC_DEVICE, "output buffer is absent from generated V8 model");
             bit_set(used + 1, value);
             bit_set(high + 1, value);
             continue;
@@ -4751,6 +4821,13 @@ void jedec_truth_pins(sim_truth_t *table)
                                     (g_jed.npins == 28 ? 5 : 4);
     for (int p = 1; p <= g_jed.npins; p++) {
         const jpin_t *pin = &g_jed.pins[p];
+        int latch_control = g_jed.input_storage && p == input_control;
+        if (g_jed.hd) {
+            latch_control = 0;
+            for (unsigned i = 0; i < g_jed.v8->route_count; i++)
+                if (g_jed.input_storage && g_jed.v8->routes[i].latch_gate == p)
+                    latch_control = 1;
+        }
         if (pin->node >= 0) {
             table->role[p] = registered_node(pin->node) ?
                              SIM_PIN_REGISTER : SIM_PIN_OUTPUT;
@@ -4769,7 +4846,7 @@ void jedec_truth_pins(sim_truth_t *table)
                   p == (g_jed.npins == 28 ? 11 : 9) ||
                   p == (g_jed.npins == 28 ? 19 : 16))) ||
                 (p == 13 && strcasecmp(g_device_name, "p1016lm4") == 0) ||
-                (g_jed.input_storage && p == input_control)) {
+                latch_control) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }
         }

@@ -21,7 +21,7 @@ def compile_model(device):
               'inputs', 'outputs', 'global_clock', 'global_enable', 'mode'),
           ('power', 'array', 'pin_columns', 'setting', 'signature', 'product_disable',
            'mode_devices', 'pin_map', 'power_down') + (('latch_bank',) if hd else ()) +
-          (('programming',) if isp else ()))
+          (('programming',) if isp else ()) + (('mode_behavior',) if vp else ()))
     architecture = atom(d.fields['architecture'])
     require(architecture in ('gal16v8', 'gal20v8', 'palce16v8hd', 'gal16vp8', 'gal20vp8', 'gal16z8'), 'unsupported V8 architecture')
     wide = architecture in ('gal20v8', 'gal20vp8')
@@ -128,7 +128,15 @@ def compile_model(device):
                 all(type(p) is int for p in pins) and set(pins) == expected,
                 f'{name}: column sources must cover the available inputs and feedback')
         routes[name] = {pin: (2 * i, 2 * i + 1) for i, pin in enumerate(pins)}
-    latches = {}
+    complex_always, unresolved_simple_inputs = False, []
+    if vp:
+        behavior = d.one('mode_behavior')
+        shape(behavior, ('complex', 'unresolved_simple_inputs'))
+        expect(behavior, dict(complex='always_combinational',
+                              unresolved_simple_inputs=outputs[3:5]))
+        complex_always = True
+        unresolved_simple_inputs = behavior.fields['unresolved_simple_inputs']
+    latches, latch_controls = {}, {}
     if hd:
         require([b.name for b in d.all('latch_bank')] == ['inputs', 'feedback'],
                 'PALCE16V8HD requires input and feedback latch banks')
@@ -143,6 +151,7 @@ def compile_model(device):
             for s in selectors:
                 owners.claim(s.positions, f'{name} latch bypass')
             latches[name] = dict(zip(sources, selectors))
+            latch_controls[name] = (bank.fields['enable'], bank.fields['transparent'])
     alternatives = {}
     prefer_complex_feedback = False
     if mode == 'automatic':
@@ -256,7 +265,8 @@ def compile_model(device):
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, fuses=d.fields['fuses'],
                 variants={mnemonic: ()}, package=package, reference_pins=npins, enable_pin=enable_pin,
                 power_down=power_down, programming=programming, prefer_complex_feedback=prefer_complex_feedback,
-                grounds=grounds, supplies=supplies, latches=latches,
+                grounds=grounds, supplies=supplies, latches=latches, latch_controls=latch_controls,
+                complex_always=complex_always, unresolved_simple_inputs=unresolved_simple_inputs,
                 array=array, cells=cells, columns=routes, mode=mode, mode_selector=selector,
                 global_clock=d.fields['global_clock'], global_enable=d.fields['global_enable'],
                 alternatives=alternatives, signature=signature.fields, disable=disable.fields,

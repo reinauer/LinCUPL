@@ -38,6 +38,11 @@ family GAL16VP8 {
         simple = 1
     }
 
+    mode_behavior {
+        complex = always_combinational
+        unresolved_simple_inputs = [14, 16]
+    }
+
     signature {
         first_fuse = 2056
         bits = 64
@@ -71,8 +76,6 @@ family GAL16VP8 {
             registered = 0
             combinational = 1
             simple_output = 0
-            # The input setting is documented for the six outer cells.
-            # Center-cell AC1=1 remains unverified and is not simulated.
             simple_input = 1
         }
         setting buffer {

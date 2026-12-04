@@ -394,6 +394,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME devdecode_v8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_v8.py" "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdecode_v8 PROPERTIES TIMEOUT 300)
+    add_test(NAME devdecode_buffered
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_buffered.py" "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devdecode_buffered PROPERTIES TIMEOUT 300)
     add_test(NAME devcompare
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompare.py")
     add_test(NAME devcatalog

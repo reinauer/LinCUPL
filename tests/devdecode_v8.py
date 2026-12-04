@@ -82,10 +82,10 @@ def tables(text):
             text, re.S):
         arrays[name] = literal('{' + body + '}')
     result = {}
-    for row in re.findall(r'^    (\{"g(?:16|20)v8[^\n]+),$', text, re.M):
+    for row in re.findall(r'^    (\{"g(?:16|20)v(?:p)?8[^\n]+),$', text, re.M):
         row = re.sub(r'\b(v8_(?:cells|routes)_\d+)\b', r'"\1"', row)
         values = literal(row)
-        keys = ('name', 'fuses', 'binding', 'pins', 'mode', 'mode_select',
+        keys = ('name', 'fuses', 'binding', 'pins', 'mode', 'complex_always', 'mode_select',
                 'product_enable', 'clock', 'enable', 'enable_active', 'power',
                 'cell_count', 'route_count', 'cells', 'routes')
         assert len(values) == len(keys), values
@@ -107,6 +107,7 @@ def check_table(name, description, image):
     p = lambda pin: physical(name, pin)
     assert description['pins'] == (28 if name.endswith('lcc') else 24 if wide else 20)
     assert description['mode'] == MODES.index(mode)
+    assert description['complex_always'] == 0
     assert description['fuses'] == base + 146 + ('cp' in name)
     assert description['mode_select'] == [base + 144, 2, dict(registered=2, complex=3, simple=1)[mode]]
     assert description['product_enable'] == [base + 80, 1, 1]
@@ -122,17 +123,17 @@ def check_table(name, description, image):
         'complex': [2, 1, 3, 18, 4, 17, 5, 16, 6, 15, 7, 14, 8, 13, 9, 11],
         'simple': [2, 1, 3, 19, 4, 18, 5, 17, 6, 14, 7, 13, 8, 12, 9, 11],
     })[mode]
-    assert description['routes'] == [[p(pin), 2 * i, 2 * i + 1] for i, pin in enumerate(columns)]
+    assert description['routes'] == [[p(pin), 2 * i, 2 * i + 1, [4294967295, 0, 0], 0, 0] for i, pin in enumerate(columns)]
     parts = catalog.records(image)
     arrays = {(u32(n, 10), u16(n, 31), n[27]) for n in parts[7] if n[4] == 14}
     for i, cell in enumerate(description['cells']):
         first = 8 * i * width
         assert cell == [p(last - i), [base + i, 1, 1], [base + 72 + i, 1, 0],
                         [base + 72 + i, 1, 0], [first, 8, width], [first + width, 7, width],
-                        [first, 1, width], 1, 1]
+                        [first, 1, width], 1, 1, [4294967295, 0, 1], [4294967295, 0, 0], 0]
         for product in ([cell[4]] if mode == 'simple' else cell[5:7] if mode == 'complex' else cell[4:7]):
             assert tuple(product) in arrays, (name, cell[0], product)
-    for pin, high, low in description['routes']:
+    for pin, high, low, *_ in description['routes']:
         if 'cp' in name and pin == p(4):
             continue  # The selected option reserves this pair for power-down.
         assert any(u16(r, 2) == pin and r[7:9] == bytes([high, low]) for r in parts[6]), (name, pin)

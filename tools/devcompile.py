@@ -45,7 +45,7 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
     if decoder_models is not None:
         decoder_models.extend(m for m in descriptions if m['architecture'] in
                               ('atf750c', 'atf2500', 'peel', 'pal22vp10',
-                               'gal16v8', 'gal20v8'))
+                               'gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8', 'palce16v8hd'))
     return library(descriptions)
 
 

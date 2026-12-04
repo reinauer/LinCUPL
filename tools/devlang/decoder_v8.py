@@ -27,7 +27,7 @@ def interface_binding(model):
 
 def generate(models):
     selected = [m for m in models if m['variants'] and
-                m['architecture'] in ('gal16v8', 'gal20v8') and m['mode'] != 'automatic']
+                m['architecture'] in ('gal16v8', 'gal20v8', 'gal16vp8', 'gal20vp8', 'palce16v8hd') and m['mode'] != 'automatic']
     out = ['#include "devdecode_v8.h"', '']
     cell_sets, route_sets, devices = {}, {}, []
     for model in selected:
@@ -37,10 +37,25 @@ def generate(models):
                        products(c['products']['registered']), products(c['products']['combinational']),
                        products(c['products']['output_enable']),
                        inverted(c['feedback']['registered'], symbol('state.q')),
-                       inverted(c['output']['registered'], symbol('state.q')))
+                       inverted(c['output']['registered'], symbol('state.q')),
+                       selector(c['register_type'], 'd') if 'register_type' in c else (FIXED, 0, 1),
+                       selector(c['buffer'], 'totem_pole') if 'buffer' in c else (FIXED, 0, 0),
+                       int(c['pin'] in model['unresolved_simple_inputs']))
                       for c in model['cells'])
-        routes = tuple((package.number(pin), high, low)
-                       for pin, (high, low) in model['columns'][mode].items())
+        routes = []
+        for pin, (high, low) in model['columns'][mode].items():
+            bank = 'inputs' if pin in model['latches'].get('inputs', {}) else 'feedback'
+            source = pin if bank == 'inputs' else high
+            bypass = model['latches'].get(bank, {}).get(source)
+            gate, transparent = 0, 0
+            if bypass:
+                enable, level = model['latch_controls'][bank]
+                gate = package.number(call(enable, 'pin', 1)[0])
+                transparent = int(level == symbol('high'))
+            routes.append((package.number(pin), high, low,
+                           selector(bypass, 'bypass') if bypass else (FIXED, 0, 0),
+                           gate, transparent))
+        routes = tuple(routes)
         if cells not in cell_sets:
             index = len(cell_sets)
             cell_sets[cells] = index
@@ -61,6 +76,7 @@ def generate(models):
         enable_pin = package.number(call(enable, 'pin', 1)[0])
         signature = interface_binding(model)
         fields = (package.pins, ('registered', 'complex', 'simple').index(mode),
+                  int(model['complex_always']),
                   selector(model['mode_selector'], mode),
                   (disable['first_fuse'], 1, disable['enabled']),
                   clock, enable_pin, 1 - inverted(model['global_enable'], enable),
