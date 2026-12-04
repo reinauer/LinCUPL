@@ -40,6 +40,7 @@
 #include "devdecode_pal_async.h"
 #include "devdecode_xv.h"
 #include "devdecode_plane.h"
+#include "devdecode_m16.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -269,6 +270,7 @@ static struct {
     const devdecode_pal_controls_t *pal_controls; /* load-time control model */
     const devdecode_pal_sequence_t *pal_sequence;
     const devdecode_pal_async_t *pal_async;
+    const devdecode_m16_t *m16_decoder;
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -354,6 +356,57 @@ static unsigned fuse_bits(uint32_t first, int count)
     return value;
 }
 
+static const devdecode_m16_t *m16_named(const char *name)
+{
+    for (size_t i = 0; i < lincupl_m16_decoder_count; i++)
+        if (!strcasecmp(name, lincupl_m16_decoders[i].name))
+            return &lincupl_m16_decoders[i];
+    return NULL;
+}
+
+static unsigned m16_choice(const devdecode_m16_select_t *s)
+{
+    unsigned value = 0;
+    for (unsigned i = 0; i < s->bits; i++)
+        value |= fuse(s->positions[i]) << i;
+    return value;
+}
+
+static int m16_selected(const devdecode_m16_select_t *s)
+{
+    return s->bits && m16_choice(s) == s->value;
+}
+
+static const devdecode_m16_cell_t *m16_cell(unsigned pin)
+{
+    const devdecode_m16_t *d = g_jed.m16_decoder;
+    for (unsigned i = 0; d && i < d->cell_count; i++)
+        if (d->cells[i].pin == pin) return &d->cells[i];
+    fatal_error(ERR_JEDEC_DEVICE, "missing generated M16V8 cell");
+}
+
+static const devdecode_m16_bank_t *m16_bank(unsigned pin, unsigned array)
+{
+    const devdecode_m16_cell_t *c = m16_cell(pin);
+    const devdecode_m16_bank_t *banks[] = { &c->combinational, &c->registered, &c->enable };
+    for (unsigned i = 0; i < 3; i++)
+        if (banks[i]->products.rows && banks[i]->array == array) return banks[i];
+    fatal_error(ERR_JEDEC_DEVICE, "missing generated M16V8 product bank");
+}
+
+static int m16_mode_matches(const devdecode_m16_t *d)
+{
+    for (unsigned i = 0; i < d->fixed_count; i++)
+        for (uint32_t f = d->fixed[i].first; f <= d->fixed[i].last; f++)
+            if (fuse(f) != d->fixed[i].value) return 0;
+    for (unsigned i = 0; i < d->cell_count; i++) {
+        const devdecode_m16_cell_t *c = &d->cells[i];
+        if (c->allowed_output_choices &&
+            !(c->allowed_output_choices & (1u << m16_choice(&c->output_active)))) return 0;
+    }
+    return 1;
+}
+
 /* ATV5000 product terms occupy separate regional and universal banks.
  * Keep physical row addresses while using the ordinary cell evaluator. */
 enum {
@@ -404,9 +457,9 @@ static uint32_t array_row(const uint8_t *a, int row, int *width)
         *width = g_jed.vrows[array].width[row];
         return g_jed.vrows[array].first[row];
     }
-    if (g_jed.m16) *width = 32;
+    if (g_jed.m16) *width = g_jed.m16_decoder->literal_columns;
     if (g_jed.pla) *width -= a[NODE_OR_WIDTH];
-    int stride = g_jed.m16 ? 48 : a[NODE_ROW_WIDTH];
+    int stride = g_jed.m16 ? g_jed.m16_decoder->row_stride : a[NODE_ROW_WIDTH];
     return rd32(a + NODE_ROW_FUSE) + (uint32_t)(row * stride);
 }
 
@@ -1034,6 +1087,20 @@ static void admit_pal_sequence(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL storage model");
 }
 
+static void admit_m16_model(void)
+{
+    if (!g_jed.m16) return;
+    const devdecode_m16_t *d = m16_named(g_device_name);
+    uint64_t binding = devdecode_binding_profile(dev_header(), dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    if (!d || d->binding != binding || d->fuses != rd32(dev_header() + HDR_FUSES) ||
+        d->pins != dev_header()[HDR_PINS])
+        fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated M16V8 model");
+    g_jed.m16_decoder = d;
+}
+
 static void admit_pal_async(void)
 {
     if (!g_jed.pal32 && !g_jed.ra10) return;
@@ -1443,14 +1510,11 @@ static int product_matches(const uint8_t *array, devdecode_products_t products)
 static int selected_array(const uint8_t *a)
 {
     if (g_jed.m16) {
-        unsigned pin = rd16(a + NODE_NUMBER);
-        if (pin < 12 || pin > 19) return 0;
-        unsigned mc = 19 - pin;
-        int registered = g_jed.m16 == 3 && fuse(3096 + mc);
-        if (g_jed.m16 == 1 && fuse(3096 + mc)) return 0;
-        if (g_jed.m16 == 2 && mc != 0 && mc != 7 && !fuse(3104 + mc)) return 0;
-        return g_jed.m16 == 1 ||
-               (rd16(a + NODE_MAX_TERMS) == 8) == registered;
+        unsigned pin = rd16(a + NODE_NUMBER), array = rd16(a + NODE_ARRAY);
+        const devdecode_m16_cell_t *c = m16_cell(pin);
+        if (c->registered.products.rows && array == c->registered.array)
+            return m16_selected(&c->registered_active);
+        return m16_selected(&c->output_active);
     }
     if (!g_jed.gal20x) return 1;
     const devdecode_xv_cell_t *cell = xv_array_cell(a);
@@ -1527,7 +1591,8 @@ static int node_row_connected(const uint8_t *a, int node, int row)
         int width;
         uint32_t first = array_row(a, row, &width);
         uint32_t column = rd32(dev_node(node) + NODE_OR_FUSE);
-        if (column < 32 || column >= 48)
+        const devdecode_m16_cell_t *c = m16_cell(rd16(a + NODE_NUMBER));
+        if (column != c->combinational_column && column != c->registered_column)
             fatal_error(ERR_JEDEC_DEVICE, "invalid M16V8 OR column");
         return !fuse(first + column);
     }
@@ -1607,20 +1672,8 @@ static int mode_fuses_match(void)
     int count = dev_section_count(SEC_INIT);
     int atf = atf_family();
     unsigned fuses = rd32(dev_header() + HDR_FUSES);
-    if (fuses == 3136 && dev_header()[HDR_TYPE] == 7) {
-        /* F2 is fixed in all three catalog modes. F4 selects registered
-         * routing; otherwise F3/F5 distinguish simple and complex I/O.
-         * Polarity and per-cell output selection remain writable. */
-        unsigned f0 = fuse_bits(3072, 8), f2 = fuse_bits(3088, 8);
-        unsigned f3 = fuse_bits(3096, 8), f4 = fuse_bits(3104, 8);
-        unsigned f5 = fuse_bits(3112, 8);
-        if (f2 != 255) return 0;
-        if (dev_section_count(DEV_SEC_PINS) && dev_pin(0)[PIN_KIND] == PIN_KIND_CLOCK)
-            return f4 == 255 && f5 == 255;
-        if (dev_section_count(SEC_CONNECTIONS))
-            return f0 == 255 && f3 == 0 && !(f4 & 0x81) && f5 == 255;
-        return f0 == 255 && f4 == 0 && f3 == f5 && !(f3 & 0x18);
-    }
+    const devdecode_m16_t *m16 = g_jed.m16_decoder;
+    if (m16) return m16_mode_matches(m16);
     /* These initializers choose writable feedback defaults, not a
      * different device interface. All feedback modes share one view. */
     if (fuses == 2617 || fuses == 3193 || fuses == 2689 || fuses == 2696 ||
@@ -1788,10 +1841,9 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.steering = g_jed.plane ? (g_jed.plane->exclusive ? 1 : 2) : 0;
     g_jed.ecl_g8 = g_jed.plane && g_jed.plane->gated;
     if (g_jed.ecl_g8) g_jed.ecl_latch = 1;
-    g_jed.m16 = fuses == 3136 && hdr[HDR_TYPE] == 7 ?
-                strcasecmp(device, "m16v8as") == 0 ? 1 :
-                strcasecmp(device, "m16v8ac") == 0 ? 2 :
-                strcasecmp(device, "m16v8ar") == 0 ? 3 : 0 : 0;
+    const devdecode_m16_t *m16 = m16_named(device);
+    g_jed.m16 = m16 && fuses == m16->fuses && hdr[HDR_PINS] == m16->pins &&
+                hdr[HDR_TYPE] == 7 ? m16->mode : 0;
     g_jed.palg = palg_family(device);
     if (fuses != (g_jed.palg == 18 ? 2624 : 3990)) g_jed.palg = 0;
     g_jed.pal18u8 = fuses == 2688 && strcasecmp(device, "p18u8") == 0;
@@ -1896,6 +1948,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 static void load_jed_device(const char *name)
 {
     load_device_entry(name);
+    g_jed.m16_decoder = m16_named(name);
     g_jed.v8 = v8_named(name);
     g_jed.gal20x = xv_candidate(name);
     g_jed.plane = plane_candidate(name);
@@ -2097,35 +2150,39 @@ static void configure_power_down(void)
     configure_model_power(power);
 }
 
-/* The catalog's 64 product rows interleave 32 AND and 16 OR fuses.
- * Only the first 32 bits are inputs. Store the physical stride in the
- * loaded arrays so fault addresses retain their original numbering. */
+/* Retain the physical row stride for fault addresses while exposing only
+ * the model's literal columns to product evaluation. */
 static void prepare_m16(void)
 {
+    const devdecode_m16_t *d = g_jed.m16_decoder;
     for (int i = 0; i < node_count(); i++) {
         uint8_t *a = (uint8_t *)dev_node(i);
         if (a[NODE_TYPE] != NT_ARRAY) continue;
-        unsigned first = rd32(a + NODE_ROW_FUSE), terms = rd16(a + NODE_MAX_TERMS);
-        if (first % 48 || first >= 3072 || terms > (3072 - first) / 48 ||
-            !terms || (a[NODE_OR_WIDTH] != 0 && a[NODE_OR_WIDTH] != 16) ||
-            a[NODE_ROW_WIDTH] + a[NODE_OR_WIDTH] != 48)
+        const devdecode_m16_bank_t *b = m16_bank(rd16(a + NODE_NUMBER), rd16(a + NODE_ARRAY));
+        if (rd32(a + NODE_ROW_FUSE) != b->products.first ||
+            rd16(a + NODE_MAX_TERMS) != b->products.rows ||
+            a[NODE_ROW_WIDTH] != b->literal_columns || a[NODE_OR_WIDTH] != b->or_columns)
             fatal_error(ERR_JEDEC_DEVICE, "invalid M16V8 row geometry");
-        a[NODE_ROW_WIDTH] = 48;
+        a[NODE_ROW_WIDTH] = d->row_stride;
     }
-    /* Decode the routing described by the catalog. Do not silently
-     * accept an additional OR connection outside its cell's row group. */
-    for (unsigned r = 0; r < 64; r++) {
-        unsigned first = r * 48, mc = r / 8;
-        int dead = 0;
-        for (unsigned c = 0; c < 32; c += 2)
-            if (!fuse(first + c) && !fuse(first + c + 1)) dead = 1;
-        if (dead) continue;
-        int output = g_jed.m16 == 2 ? mc == 0 || mc == 7 || fuse(3104 + mc) : 1;
-        int oe = g_jed.m16 != 1 && r % 8 == 0 && output &&
-                 (g_jed.m16 != 3 || !fuse(3096 + mc));
-        for (unsigned c = 32; c < 48; c++)
-            if ((oe || (c != 32 + mc && c != 40 + mc)) && !fuse(first + c))
-                fatal_error(ERR_JEDEC_FILE, "M16V8 routing outside the catalog row group");
+    /* An active row may connect either sum of its own cell. OE terms
+     * consume the complete physical row and require disconnected sums. */
+    for (unsigned i = 0; i < d->cell_count; i++) {
+        const devdecode_m16_cell_t *c = &d->cells[i];
+        for (unsigned r = 0; r < c->rows; r++) {
+            uint32_t first = c->first_fuse + r * d->row_stride;
+            int dead = 0;
+            for (unsigned j = 0; j < d->input_count; j++)
+                if (!fuse(first + d->inputs[j].high) && !fuse(first + d->inputs[j].low)) dead = 1;
+            if (dead) continue;
+            const devdecode_products_t *enable = &c->enable.products;
+            int oe = m16_selected(&c->output_active) && enable->rows &&
+                     first >= enable->first && first - enable->first < enable->rows * d->row_stride;
+            for (unsigned column = d->literal_columns; column < d->row_stride; column++)
+                if ((oe || (column != c->combinational_column && column != c->registered_column)) &&
+                    !fuse(first + column))
+                    fatal_error(ERR_JEDEC_FILE, "M16V8 routing outside the catalog row group");
+        }
     }
 }
 
@@ -2334,7 +2391,7 @@ static void scan_arrays(void)
         if (a[NODE_TYPE] != NT_ARRAY || !selected_array(a)) {
             continue;
         }
-        width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
+        width = g_jed.m16 ? g_jed.m16_decoder->literal_columns : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
         terms = (int)rd16(a + NODE_MAX_TERMS);
         const devdecode_plane_bank_t *bank = plane_bank(a);
         if (g_jed.plane && a[NODE_OR_WIDTH] &&
@@ -2363,8 +2420,9 @@ static void scan_arrays(void)
                 fuse_bits(row + (uint32_t)width, a[NODE_OR_WIDTH]) ==
                     ((1u << a[NODE_OR_WIDTH]) - 1)) continue;
             if (g_jed.m16 && a[NODE_OR_WIDTH]) {
-                unsigned mc = 19 - rd16(a + NODE_NUMBER);
-                unsigned column = (g_jed.m16 == 3 && fuse(3096 + mc) ? 32 : 40) + mc;
+                const devdecode_m16_cell_t *c = m16_cell(rd16(a + NODE_NUMBER));
+                unsigned column = m16_selected(&c->registered_active) ?
+                                  c->registered_column : c->combinational_column;
                 if (fuse(row + column)) continue;
             }
             if (bank && bank->routing.columns) {
@@ -3607,7 +3665,7 @@ static frame_t *build_frame(int array)
     const uint8_t *a = array_record(array);
     frame_t *f = alloc_tracked(sizeof(*f), "initialization");
     uint32_t first = rd32(a + NODE_ROW_FUSE);
-    int width = g_jed.m16 ? 32 : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
+    int width = g_jed.m16 ? g_jed.m16_decoder->literal_columns : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
@@ -5051,6 +5109,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_pal_controls();
         admit_pal_sequence();
         admit_pal_async();
+        admit_m16_model();
     }
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
@@ -5116,6 +5175,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.pal_controls = NULL;
     g_jed.pal_sequence = NULL;
     g_jed.pal_async = NULL;
+    g_jed.m16_decoder = NULL;
     define_pld_fields();
     if (source_names) {
         print_summary(jed_name);

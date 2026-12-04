@@ -52,7 +52,9 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
                                   'pal_g', 'pal26v12', 'pal18n8', 'pal23s8',
                                   'pal18p8', 'pal18u8', 'pal32vx10', 'ra8', 'ra10',
                                   'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18',
-                                  'pal_shared', 'pal_steering'})
+                                  'pal_shared', 'pal_steering'} or
+                              (m['architecture'] == 'native_graph' and m['mnemonic'] in
+                               ('m16v8a', 'm16v8as', 'm16v8ac', 'm16v8ar')))
     return library(descriptions)
 
 

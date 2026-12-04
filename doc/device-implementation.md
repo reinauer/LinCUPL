@@ -3159,6 +3159,24 @@ complete cells and control nets, including arithmetic for repeated row and
 selector locations. M16V8 output-enable products use the all-literal view
 of their shared interleaved rows.
 
+M16V8 also generates its JEDEC decoder tables from those validated
+declarations. Named arrays and product slices determine the physical row
+stride, literal width, cell row groups and OR-bank columns. Output and
+register alternatives provide the mode selectors; configuration defaults
+outside writable controls, product rows and the signature define the fixed
+mode bits. The simple mode's separated selector bits remain explicit.
+Both output-bank views are retained even when one mode uses only one bank,
+so an extra OR connection cannot silently route a term into another cell.
+
+The three fixed modes are checked against their generated live-data
+bindings before decoding. The automatic interface resolves to those modes;
+selecting only that interface for a standalone library does not include its
+alias targets. Decoder pointers are used only during loading. The existing
+`csim_m16v8` raw-map oracle covers the interleaved rows, input phases,
+registers, disabled pads, faults and sequential comparison. `devdecode_m16`
+checks source-coupled generation, full archival-image admission, metadata
+compatibility, changed-wiring rejection and load-only simulation/proofs.
+
 There are no emitted-image differences for these 33 entries: all section
 records, priorities, workspace capacities, initialization and formatting
 programs match their archival descriptions. EP1200 retains the unusual

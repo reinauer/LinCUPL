@@ -178,10 +178,11 @@ def generate(models):
     from .decoder_generic import generate as generate_generic
     out.append(generate_v8(models))
     out.append(generate_generic(models))
-    from . import decoder_pal_controls, decoder_pal_sequence, decoder_pal_async
+    from . import decoder_pal_controls, decoder_pal_sequence, decoder_pal_async, decoder_m16
     out.append(decoder_pal_controls.generate(models))
     out.append(decoder_pal_sequence.generate(models))
     out.append(decoder_pal_async.generate(models))
+    out.append(decoder_m16.generate(models))
     from .decoder_pls import generate as generate_pls
     from .decoder_plc import generate as generate_plc
     out.append(generate_plc(models))

@@ -495,7 +495,7 @@ def compile_model(device):
         require(valid, f'{resource_name}: OR offset exceeds its native addressing span')
     require(all(len(rows) <= 65535 for rows in sections), 'native graph exceeds DL table limits')
     return dict(name=device.name, architecture='native_graph', mnemonic=name,
-                variants={name: ()}, graph=graph, sections=sections)
+                variants={name: ()}, graph=graph, sections=sections, declarations=d.children)
 
 
 def sections(model, options):
