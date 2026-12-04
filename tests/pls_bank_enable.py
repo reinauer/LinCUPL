@@ -117,9 +117,8 @@ def main():
             order = 'clk,a,b,enable,' + ','.join(f'q{i}' for i in range(len(pins)))
             (work / 'test.si').write_text('ORDER:' + order + ';\nVECTORS:\n' +
                                          '\n'.join(vectors) + '\n')
-            # PLS157 has no JEDEC decoder yet; its entire emitted map is
-            # independently checked above and its ABS path is exercised.
-            for flags in (('-l',) if name == 'f157' else ('-l', '-fl')):
+            # Check the compiled equation and decoded fuse-map paths.
+            for flags in ('-l', '-fl'):
                 run('csim', [flags, '-u', library, 'test'])
                 vectors_count += len(vectors)
 
@@ -189,7 +188,7 @@ def main():
                     vectors.append(f'0{a}{b}{enable}Z'+('HL'[a] if on else 'Z'))
                 (work / 'test.si').write_text('ORDER:clk,a,b,enable,q0,pad;\nVECTORS:\n'+
                                              '\n'.join(vectors)+'\n')
-                for flags in (('-l',) if name == 'f157' else ('-l', '-fl')):
+                for flags in ('-l', '-fl'):
                     run('csim', [flags, '-u', default, 'test'])
                     vectors_count += len(vectors)
 
@@ -203,7 +202,7 @@ def main():
             maps += 1
             (work / 'test.si').write_text(f'ORDER:clk,a,enable,q{sibling};\n'
                                          'VECTORS:\n000Z\n100Z\n011Z\n111Z\n')
-            for flags in (('-l',) if name == 'f157' else ('-l', '-fl')):
+            for flags in ('-l', '-fl'):
                 run('csim', [flags, '-u', default, 'test'])
                 vectors_count += 4
             for flags in ('-am0', '-jm0', '-jam2'):

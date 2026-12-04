@@ -61,6 +61,7 @@ FAMILIES = {
     'pal32vx10': {'p32vx10', 'p32vx10lcc'},
     'pls151': {'f151'},
     'pls155': {'f155'},
+    'pls157': {'f157'},
     'pls159': {'f159'},
     'pal_complementary': {'p16c1', 'p20c1', 'p20c1lcc', 'p20c1mlcc'},
     'pal18pu': {'p18p8', 'p18u8'},
@@ -214,7 +215,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 335
+    assert len(models) == 336
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -599,8 +600,8 @@ def main():
                     p = h['package'].number
                     body = (f'Name test; Device {device}; pin {p(1)}=clk; pin {p(2)}=a; '
                             f'pin {p(h["cells"][0]["pin"])}=q; q.d=a;')
-                if device in ('f155', 'f159'):
-                    pin = 14 if device == 'f155' else 12
+                if device in ('f155', 'f157', 'f159'):
+                    pin = {'f155': 14, 'f157': 13, 'f159': 12}[device]
                     body = f'Name test;Device {device};pin 1=clk;pin 2=a;pin 11=disable;pin {pin}=q;q.d=a;'
                     vectors = 'ORDER:clk,a,disable,q;\nVECTORS:\nC00L\nC10H\n000H\nC00L\n'
                 maps = []

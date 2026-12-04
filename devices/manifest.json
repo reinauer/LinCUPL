@@ -15,6 +15,10 @@
       "devices": ["f155"]
     },
     {
+      "file": "families/pls157.dev",
+      "devices": ["f157"]
+    },
+    {
       "file": "families/pls159.dev",
       "devices": ["f159"]
     },
