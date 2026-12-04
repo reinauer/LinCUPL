@@ -759,10 +759,21 @@ static void prepare_plc(void)
 static int atf_family(void)
 {
     uint32_t count = rd32(dev_header() + HDR_FUSES);
-    if (count == 14394 || count == 14435 || count == 14504)
-        return 750;
-    if (count == 71648 || count == 71745 || count == 71816)
-        return 2500;
+    for (size_t i = 0; i < lincupl_decoder_count; i++)
+        if (lincupl_decoders[i].fuses == count)
+            return lincupl_decoders[i].family;
+    return 0;
+}
+
+static int atf_option_fuse(uint32_t count, uint32_t first)
+{
+    for (size_t i = 0; i < lincupl_decoder_count; i++) {
+        const devdecode_device_t *d = &lincupl_decoders[i];
+        if (d->fuses == count &&
+            ((d->power_down.bits && first == d->power_down.first) ||
+             (d->keeper.bits && first == d->keeper.first)))
+            return 1;
+    }
     return 0;
 }
 
@@ -1695,8 +1706,7 @@ static int mode_fuses_match(void)
         /* ATF2500 initializers also contain writable macrocell defaults.
          * Only the C revisions' feedback and pin-keeper options select
          * library variants. Signature and reserved bits do not. */
-        if (atf && !((atf == 750 && (first == 14499 || first == 14500)) ||
-                     (atf == 2500 && first == 71745)))
+        if (atf && !atf_option_fuse(fuses, first))
             continue;
         if (first == rd32(init + 4) && first < g_jed.nfuses && fuse(first) != init[8]) {
             return 0;
