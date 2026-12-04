@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 330 explicit hardware replacements |
-| `devices/families/*.dev` | 330 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 331 explicit hardware replacements |
+| `devices/families/*.dev` | 331 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 330 entries in place. The other 330 interfaces retain their
+models replace 331 entries in place. The other 329 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,7 +23,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 330 modeled interfaces cover four complementary-output PALs,
+The 331 modeled interfaces cover four complementary-output PALs,
 two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -61,6 +61,7 @@ PLS103, PLS162 and PLS163 add three single-product gate models.
 
 PAL32VX10 adds two packages; PLS151 adds one bidirectional gate model.
 PLS155 adds one shared-array sequencer model with four JK registers.
+PLS159 adds one shared-array sequencer model with eight JK registers.
 Other special 22V10 modes still use their catalog records.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
 without hardware replacements. The individual source catalogs are retained
@@ -1096,9 +1097,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 330 replacements against
+native merger. `devdefault` independently checks all 331 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 330 fallback images byte for byte. It checks that a family-source
+and all 329 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an
@@ -2432,3 +2433,43 @@ drive disabled outputs. This also applies when no OBS equation is present.
 An undriven disabled pad has unknown feedback; enabling the output again
 exposes the retained register state. Numeric stimuli still produce a
 direction mismatch when the output actively drives the pin.
+
+## PLS159 shared-array sequencer
+
+`pls159.dev` describes the original DIP20 PLS159: four dedicated inputs,
+four bidirectional combinatorial pads and eight JK registers in two banks.
+The Signetics 1987 PLD Data Book, pages 4-47 through 4-56, supplies the
+logic and programming tables. The Data I/O 1990 Logic Diagram Package,
+page 50, independently labels the selected fuse coordinates:
+bank A (pins 12-15) uses fuses 2104-2105, and bank B (pins 16-19) uses
+2106-2107. The 32 shared 54-fuse logic rows and eleven 33-fuse control
+products account for every literal and routing crosspoint. Register mode
+bits occupy 2092-2099; the four combinatorial polarities occupy 2100-2103.
+The complement generation fuse is 2091. All 2,108 fuses have explicit owners.
+
+Each four-register bank has dedicated preset, reset and load products.
+The model retains preset priority, rising-edge JK storage, inverted-Q
+outputs, internal raw-Q feedback and physical-pad loading. It reuses the
+PLS155 array and register abstractions without changing PLS155 images.
+The original PLS159 does not specify a power-up state; the retained low
+startup is a simulation convention. No guarantee from later part variants
+is implied. Electrical diagnostic preload voltages remain outside logical
+simulation. Ambiguous clocked controls remain conservatively unknown.
+
+The reviewed archival differences are revision 19 to 1, initial term
+workspace 70 to 43, zero inactive PROM width and removal of the empty fitter
+argument. Record order and all other bytes, including attached metadata,
+remain unchanged. Generated plots cover every fuse, include the FC link
+at 2091, and distinguish unconditional bank enable (`.`) from disable (`-`).
+The archival H/L plot omits that FC link and interchanges those two glyphs;
+the archival source is preserved.
+
+`devpls159` checks exact record deltas, metadata attachment, malformed
+models, complete compiler maps, both plot formats, shared and control
+product capacity, and ABS/JEDEC behavior through default, standalone and
+archival libraries. `csim_pls159` independently checks every row, literal,
+sum and control route, both register modes, bank enables, physical feedback,
+loads, asynchronous controls and physical-product faults. Sequential
+comparison checks all 256 shared arbitrary register preloads and definite
+counterexamples for each register. Floating loads and unstable complement
+loops remain inconclusive. Programming and readback are separate validation.

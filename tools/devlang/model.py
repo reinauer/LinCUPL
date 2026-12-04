@@ -317,7 +317,7 @@ def compile_model(device):
     if architecture == 'pal_ecl_sum':
         from .pal_ecl_sum import compile_model as lower
         return lower(device)
-    if architecture == 'pls155':
+    if architecture in ('pls155', 'pls159'):
         from .pls155 import compile_model as lower
         return lower(device)
     if architecture == 'pls151':

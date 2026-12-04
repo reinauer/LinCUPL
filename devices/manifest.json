@@ -11,6 +11,10 @@
       "devices": ["f155"]
     },
     {
+      "file": "families/pls159.dev",
+      "devices": ["f159"]
+    },
+    {
       "file": "families/pal32vx10.dev",
       "devices": ["p32vx10", "p32vx10lcc"]
     },
