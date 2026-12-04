@@ -31,8 +31,9 @@ typedef struct {
 #include "jedsum.h"
 
 #define MAX_CELLS 24
-#define ROW_BUF 256
-#define ROW_MAX 200             /* widest product-term row blow_term() accepts */
+/* AND and OR widths are independent byte-sized device fields. */
+#define ROW_MAX (2 * UINT8_MAX)
+#define ROW_BUF ROW_MAX
 
 static cell_template_t s_cells[MAX_CELLS];   /* working copy of the cell table */
 static int s_ncells;
