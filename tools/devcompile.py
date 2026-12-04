@@ -14,7 +14,7 @@ from devlang.compare import compare_libraries
 from devlang import catalog, interface, fitter
 
 
-def compile_text(text, filename='<input>', devices=None):
+def compile_text(text, filename='<input>', devices=None, *, decoder_models=None):
     tree = parse(text, filename)
     if any(d.fields.get('architecture') == symbol('external_fitter') for d in tree.children):
         entries = fitter.compile_tree(tree)
@@ -42,10 +42,12 @@ def compile_text(text, filename='<input>', devices=None):
             raise Error(f'unknown device selection: {", ".join(sorted(missing))}')
         for m in descriptions:
             m['variants'] = {name: options for name, options in m['variants'].items() if name in devices}
+    if decoder_models is not None:
+        decoder_models.extend(m for m in descriptions if m['architecture'] in ('atf750c', 'atf2500'))
     return library(descriptions)
 
 
-def hardware_entries(source, definitions, entries, selected, *, complete=False):
+def hardware_entries(source, definitions, entries, selected, *, complete=False, decoder_models=None):
     """Replace explicitly selected catalog entries in their original slots."""
     if not isinstance(definitions, list) or not definitions:
         raise Error('hardware replacements require a nonempty list')
@@ -79,7 +81,7 @@ def hardware_entries(source, definitions, entries, selected, *, complete=False):
                device.fields.get('architecture') == symbol('external_fitter')
                for device in tree.children):
             raise Error('hardware replacement must use a hardware description')
-        compiled = catalog.entries(compile_text(text, str(path), wanted))
+        compiled = catalog.entries(compile_text(text, str(path), wanted, decoder_models=decoder_models))
         if complete and {entry['name'] for entry in compiled} != wanted:
             raise Error('hardware registration did not generate every selected device')
         for entry in compiled:
@@ -204,7 +206,7 @@ def complete_catalog(source, manifest, available):
         raise Error('complete catalog has no generated provider: ' + ', '.join(sorted(missing)))
 
 
-def directory_entries(source, selected, depth=0, hardware=True, declared=None):
+def directory_entries(source, selected, depth=0, hardware=True, declared=None, decoder_models=None):
     """Compile ordered catalogs, preserving first-match precedence in sets."""
     if depth > 16:
         raise Error('catalog nesting exceeds 16')
@@ -235,7 +237,7 @@ def directory_entries(source, selected, depth=0, hardware=True, declared=None):
             path = source / child
             if path.resolve().parent != source.resolve() or not path.is_dir():
                 raise Error('catalog must be a child directory')
-            for entry in directory_entries(path, selected, depth + 1, hardware, available):
+            for entry in directory_entries(path, selected, depth + 1, hardware, available, decoder_models):
                 if entry['name'] not in seen:
                     entries.append(entry)
                     seen.add(entry['name'])
@@ -246,7 +248,7 @@ def directory_entries(source, selected, depth=0, hardware=True, declared=None):
                 complete_catalog(source, manifest, available)
             if manifest['hardware'] or not complete:
                 entries = hardware_entries(source, manifest['hardware'], entries, selected,
-                                           complete=complete)
+                                           complete=complete, decoder_models=decoder_models)
             reserved = {n for d in manifest['hardware'] for n in d['devices']}
             if format_name.endswith(('-4', '-5')):
                 if manifest['fitters'] or not complete:
@@ -282,10 +284,10 @@ def directory_entries(source, selected, depth=0, hardware=True, declared=None):
     return entries
 
 
-def compile_directory(source, devices=None, *, hardware=True):
+def compile_directory(source, devices=None, *, hardware=True, decoder_models=None):
     """The manifest preserves native lookup order and duplicate mnemonics."""
     selected = set(devices or [])
-    entries = directory_entries(source, selected, hardware=hardware)
+    entries = directory_entries(source, selected, hardware=hardware, decoder_models=decoder_models)
     missing = selected - {e['name'] for e in entries}
     if missing:
         raise Error(f'unknown device selection: {", ".join(sorted(missing))}')
@@ -319,24 +321,30 @@ def main():
                         help='compile a directory without its hardware replacements')
     parser.add_argument('--compare', type=Path, help='compare generated devices against this DL library')
     parser.add_argument('--report', type=Path, help='write the binary comparison as JSON (requires --compare)')
+    parser.add_argument('--decoder-output', type=Path, help='also emit C decoder tables from the same models')
     args = parser.parse_args()
     if args.report and not args.compare:
         parser.error('--report requires --compare')
     try:
+        decoder_models = [] if args.decoder_output else None
         imported = args.source.is_dir()
         if args.catalog_only and not imported:
             parser.error('--catalog-only requires a catalog directory')
         if imported:
-            data = compile_directory(args.source, args.device, hardware=not args.catalog_only)
+            data = compile_directory(args.source, args.device, hardware=not args.catalog_only,
+                                     decoder_models=decoder_models)
         else:
             source = args.source.read_text(encoding='utf-8')
             imported = any('representation' in d.fields for d in parse(source).children)
-            data = compile_text(source, str(args.source), args.device)
+            data = compile_text(source, str(args.source), args.device, decoder_models=decoder_models)
         compare = catalog.compare_libraries if imported else compare_libraries
         report = compare(data, args.compare.read_bytes()) if args.compare else None
         # Validate before opening the destination, and never truncate a
         # source library or previous output by accident.
         outputs = [(args.output, data)]
+        if args.decoder_output:
+            from devlang.decoder import generate
+            outputs.append((args.decoder_output, generate(decoder_models)))
         if args.report:
             outputs.append((args.report, (json.dumps(report, indent=2) + '\n').encode('utf-8')))
         write_outputs(outputs)

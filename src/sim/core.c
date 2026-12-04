@@ -113,15 +113,20 @@ void sim_reset(void)
     g_power_hold = NULL;
 }
 
-int sim_power_down_symbol(void)
+static int power_down_symbol(void)
 {
-    unsigned fuses = rd32(dev_header() + 0x15);
-    if (fuses != 2195 && fuses != 2707 && fuses != 5893) return -1;
     for (int i = 0; i < g_nsyms; i++) {
         if (g_syms[i].pin_rec >= 0 && dev_pin(g_syms[i].pin_rec)[PIN_KIND] == PIN_KIND_POWER_DOWN)
             return i;
     }
     return -1;
+}
+
+int sim_power_down_symbol(void)
+{
+    unsigned fuses = rd32(dev_header() + 0x15);
+    if (fuses != 2195 && fuses != 2707 && fuses != 5893) return -1;
+    return power_down_symbol();
 }
 
 int vector_is_preload(void)
@@ -139,7 +144,7 @@ static void init_levels(void)
 {
     jed150x_powerup();
     const uint8_t *hdr = dev_header();
-    int pd = sim_power_down_symbol();
+    int pd = (g_options & OPT_FUSEMAP) ? power_down_symbol() : sim_power_down_symbol();
     /* An omitted PD column keeps the device awake, like an omitted OE
      * keeps its outputs enabled. Explicit X remains indeterminate. */
     if (pd >= 0) g_vec_level[pd] = LV_LOW;
@@ -977,6 +982,18 @@ void simulate_vector(void)
     apply_vector();
     if (g_sim_on) {
         int clocked;
+        /* A reserved control is not an ordinary input. Only evaluate its
+         * active mode until the device's sleep behavior is modeled. */
+        if ((g_options & OPT_FUSEMAP) && pd < 0) {
+            int control = power_down_symbol();
+            if (control >= 0 && g_vec_level[control] != LV_LOW) {
+                char detail[96];
+                snprintf(detail, sizeof(detail),
+                         "power-down behavior is not modeled; keep P%u low",
+                         (unsigned)g_syms[control].pin);
+                fatal_error(ERR_JEDEC_DEVICE, detail);
+            }
+        }
         if (pd >= 0 && !g_preload && g_vec_level[pd] != LV_LOW) {
             /* No ordinary input or clock reaches the sleeping logic.
              * Keep buffered levels, including Z, and clock history. The

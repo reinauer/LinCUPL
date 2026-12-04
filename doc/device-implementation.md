@@ -971,6 +971,55 @@ designs. The ATF2500C user row retains its initialized-one behavior; it is
 not exposed as the compiler's part-number signature. Undocumented compatibility
 fuses keep explicit defaults without an inferred circuit function.
 
+### Shared 750 and 2500 decoder generation
+
+The twelve 750 and eight 2500 package/options interfaces now emit compact
+decoder tables from the same validated hardware objects used to emit `.dl`.
+The default build produces both artifacts in one compiler invocation; the
+library images are unchanged. The generated tables supply product geometry,
+routing masks, feedback columns, register types, global/product clock
+selection, package pins and keeper/power-down encodings. Both JEDEC simulation
+and equivalence use the same loader. This removes the separate C routing
+tables without adding runtime Python or persistent decoder state.
+
+Admission checks live library fields in reader order, including selector
+operands and startup/preload attributes. It omits reviewed inactive operands,
+unused width annotations and array pin annotations. Power/NC rows retain
+their physical roles but need not retain compiler line IDs or ordering.
+Shared preset rows may be reordered because their array/pin/function keys
+are unique; regression tests check that premise. Read-only `.tfb` operands
+are ignored, as is the duplicated complemented column in the unused T-view
+of DIP `v750b` pin 20: its preceding D-view supplies the feedback binding.
+No other live feedback-column changes are excluded.
+
+Eighteen of the twenty archival interfaces are admitted after those rules
+and existing reader repairs. Archival `v750cppk` and `v750clcc` are rejected
+because their live feedback columns contain the reversals described above.
+Their generated interfaces work normally. All eight 2500 archival variants
+are admitted; both C keeper packages receive the same buried-function repair
+as the other enhanced interfaces.
+Metadata-only custom libraries remain accepted; a changed hardware contract
+requires regenerating both the library and the decoder and rebuilding tools.
+
+The ATF750C EXT control is DIP pin 4 or PLCC pin 5. Its option encoding and
+low active level follow the
+[ATF750C compiler release notes](https://www.mikrocontroller.net/attachment/596806/Release_Notes2.pdf#page=3).
+The available description does not define asserted sleep/wake state changes,
+so JEDEC simulation rejects high, X or Z and sequential equivalence cannot
+prove that case. An omitted control is low, including exported JEDEC test
+vectors; the older ABS path has no corresponding reserved pin symbol.
+The ATF2500 registered routing table lists `00`, `10` and `11`, but no `01`
+source ([device data sheet, page 10](https://ww1.microchip.com/downloads/en/DeviceDoc/doc0777.pdf#page=10)).
+The generated decoder rejects that undefined encoding instead of assuming
+a four-term source. Independent raw-fuse tests cover the admitted routes.
+
+`devdecoders` checks paired generation, package/cell coordinates, legal input
+and feedback changes reaching both artifacts, malformed model rejection and
+output preservation on failure. It exercises default, standalone and archival
+libraries, metadata-only edits and rejected live-geometry edits through both
+consumers. Existing raw-JEDEC, D/T, feedback, clock and sequential suites remain
+independent checks of the model and its generated representation.
+
 The GAL20VP8 PLCC package mapping follows the manufacturer's
 [GAL20VP8 data sheet](https://www.latticesemi.com/api/document/download?id=116),
 pages 1, 5, 7 and 9. `gal20vp8_pins` compares every generated record with

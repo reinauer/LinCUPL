@@ -29,6 +29,7 @@
 #include "jedread.h"
 #include "strutil.h"
 #include "atv5000.h"
+#include "devdecode.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -256,7 +257,8 @@ static struct {
     int pla;                   /* Shared PLA AND/OR planes */
     int m16;                   /* M16V8: 1 simple, 2 complex, 3 registered */
     int input_storage;         /* selected input paths need their control pin */
-    int power_pin;             /* CP input reserved by the option fuse */
+    int power_pin;             /* input reserved by the option fuse */
+    const devdecode_device_t *decoder; /* immutable, used only while loading */
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -680,6 +682,75 @@ static int atf_family(void)
     if (count == 71648 || count == 71745 || count == 71816)
         return 2500;
     return 0;
+}
+
+static void admit_atf_model(void)
+{
+    int family = atf_family();
+    if (!family) return;
+    uint64_t binding = devdecode_binding(dev_header(), dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS));
+    int named = 0;
+    for (size_t i = 0; i < lincupl_decoder_count; i++)
+        if (!strcasecmp(lincupl_decoders[i].name, g_device_name)) named = 1;
+    for (size_t i = 0; i < lincupl_decoder_count; i++) {
+        const devdecode_device_t *d = &lincupl_decoders[i];
+        if (d->family != family) continue;
+        if (named && strcasecmp(d->name, g_device_name)) continue;
+        if (d->power_down.first != UINT32_MAX &&
+            fuse_bits(d->power_down.first, d->power_down.bits) != d->power_option) continue;
+        if (d->keeper.first != UINT32_MAX &&
+            fuse_bits(d->keeper.first, d->keeper.bits) != d->keeper_option) continue;
+        if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
+            d->binding == binding) {
+            g_jed.decoder = d;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated ATF model");
+}
+
+static int model_choice(devdecode_select_t selector)
+{
+    return selector.first != UINT32_MAX &&
+           fuse_bits(selector.first, selector.bits) == selector.value;
+}
+
+static const devdecode_register_t *model_register(unsigned pin)
+{
+    if (!g_jed.decoder) return NULL;
+    for (unsigned i = 0; i < g_jed.decoder->cell_count; i++) {
+        const devdecode_cell_t *c = &g_jed.decoder->cells[i];
+        if (pin == c->pin || pin == c->reg[0].pin) return &c->reg[0];
+        if (pin == c->reg[1].pin) return &c->reg[1];
+    }
+    return NULL;
+}
+
+/* The option removes the logic input from the compiler contract. Add a
+ * reserved simulator input, retaining its physical columns for validation.
+ * Its asserted behavior is deliberately not inferred from other devices. */
+static void prepare_atf_power(void)
+{
+    const devdecode_device_t *d = g_jed.decoder;
+    if (!d || !model_choice(d->power_down)) return;
+    size_t old_size = device_image_size();
+    unsigned count = dev_section_count(DEV_SEC_PINS);
+    size_t size = old_size + (count + 1) * 16;
+    uint8_t *image = alloc_tracked(size, "ATF power-down input");
+    memcpy(image, g_dev_rec, old_size);
+    uint8_t *pins = image + old_size;
+    memcpy(pins, dev_section(DEV_SEC_PINS), count * 16);
+    uint8_t *p = pins + count * 16;
+    memset(p, 0, 16);
+    wr16(p + PIN_NUMBER, d->power_pin);
+    p[PIN_KIND] = PIN_KIND_POWER_DOWN;
+    wr32(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 8, (uint32_t)old_size);
+    wr16(image + DEV_SEC_PINS * DL_SECTION_HEADER_SIZE + 4, (uint16_t)(count + 1));
+    use_device_image(image, size);
+    g_jed.power_pin = d->power_pin;
 }
 
 static int registered_node(int node)
@@ -1743,8 +1814,9 @@ static void collect_pins(void)
         if (g_jed.ncolumns >= MAX_COLUMNS)
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
         column_t *c = &g_jed.columns[g_jed.ncolumns];
-        unsigned column = g_jed.nfuses == 5893 ? 12 : 8;
-        *c = (column_t){ .true_col = column, .comp_col = column + 1,
+        unsigned column = g_jed.decoder ? g_jed.decoder->power_high : g_jed.nfuses == 5893 ? 12 : 8;
+        unsigned complement = g_jed.decoder ? g_jed.decoder->power_low : column + 1;
+        *c = (column_t){ .true_col = column, .comp_col = complement,
                         .pin = (uint16_t)g_jed.power_pin, .sym = -1 };
         g_jed.pins[g_jed.power_pin].column = (int16_t)g_jed.ncolumns++;
     }
@@ -2288,134 +2360,90 @@ static int atf_node(int number, int type)
     return -1;
 }
 
-static int node_config_matches(const uint8_t *n)
+static int model_node(unsigned pin, int type, int polarity)
 {
-    return !n[NODE_CFG_BITS] ||
-           fuse_bits(rd32(n + NODE_CFG_FUSE), n[NODE_CFG_BITS]) == n[NODE_CFG_VALUE];
+    for (int i = 0; i < node_count(); i++) {
+        const uint8_t *n = dev_node(i);
+        if (rd16(n + NODE_NUMBER) == pin && n[NODE_TYPE] == type &&
+            (polarity < 0 || n[NODE_POLARITY] == polarity)) return i;
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "generated ATF model lacks a library function");
+    return -1;
+}
+
+static void model_array(int array, devdecode_products_t products)
+{
+    const uint8_t *a = array_record(array);
+    if (!a || rd32(a + NODE_ROW_FUSE) != products.first ||
+        rd16(a + NODE_MAX_TERMS) != products.rows || a[NODE_ROW_WIDTH] != products.columns)
+        fatal_error(ERR_JEDEC_DEVICE, "generated ATF product binding differs from library");
 }
 
 static void configure_atf(void)
 {
-    /* Register records contain routing selectors as well as D/T bits.
-     * Routing a sum away from the pin never removes the flip-flop. */
-    for (int p = 1; p <= g_jed.nsignals; p++) {
-        jpin_t *pin = &g_jed.pins[p];
-        for (int i = 0; i < node_count(); i++) {
-            const uint8_t *n = dev_node(i);
-            int type = n[NODE_TYPE];
-            unsigned value, wanted, mask;
-            if ((int)rd16(n + NODE_NUMBER) != p ||
-                (type != NT_COMBINATORIAL && type != NT_REGISTER && type != NT_TOGGLE))
-                continue;
-            if (p > g_jed.npins && type == NT_COMBINATORIAL)
-                continue;
-            if (!node_config_matches(n))
-                continue;
-            value = fuse_bits(rd32(n + NODE_ROW_FUSE), n[NODE_ROW_WIDTH]);
-            wanted = rd16(n + NODE_SEL_VALUE);
-            mask = (1u << n[NODE_ROW_WIDTH]) - 1;
-            if (p <= g_jed.npins) {
-                if (g_jed.atf == 750)
-                    mask &= ~2u;  /* independent or combined sums */
-                else if (n[NODE_ROW_WIDTH] == 4)
-                    mask &= ~3u;  /* ATF2500's shared rows */
-            } else if (g_jed.atf == 2500 || rd32(n + NODE_ROW_FUSE) < 14394) {
-                mask = 0;
-            }
-            if ((value & mask) != (wanted & mask))
-                continue;
-            /* D records of the physical pin do not constrain its T bit. */
-            if (pin->node < 0 || type == NT_TOGGLE) {
-                pin->node = (int16_t)i;
-                pin->array = (int16_t)rd16(n + NODE_ARRAY);
+    const devdecode_device_t *d = g_jed.decoder;
+    for (unsigned i = 0; i < d->cell_count; i++) {
+        const devdecode_cell_t *c = &d->cells[i];
+        int combinational = model_choice(c->output);
+        int primary_type = model_choice(c->reg[0].type) ? NT_TOGGLE : NT_REGISTER;
+        int secondary_type = model_choice(c->reg[1].type) ? NT_TOGGLE : NT_REGISTER;
+        int numbers[3] = {c->pin, c->reg[0].pin, c->reg[1].pin};
+        int types[3] = {combinational ? NT_COMBINATORIAL : primary_type, primary_type, secondary_type};
+        for (int role = 0; role < 3; role++) {
+            jpin_t *pin = &g_jed.pins[numbers[role]];
+            pin->node = (int16_t)model_node(numbers[role], types[role],
+                                          role ? -1 : model_choice(c->polarity) ? 7 : 6);
+            pin->array = (int16_t)rd16(dev_node(pin->node) + NODE_ARRAY);
+        }
+        jpin_t *pin = &g_jed.pins[c->pin], *alias = &g_jed.pins[c->reg[0].pin];
+        model_array(pin->array, c->products);
+        model_array(alias->array, c->reg[0].data);
+        model_array(g_jed.pins[c->reg[1].pin].array, c->reg[1].data);
+        unsigned route = fuse_bits(c->routing.first, c->routing.bits);
+        unsigned index = ((unsigned)(secondary_type == NT_TOGGLE) * 2 + combinational);
+        index = (index << c->routing.bits) | route;
+        if (c->row_masks[index] == UINT32_MAX)
+            fatal_error(ERR_JEDEC_FILE, "ATF routing encoding is not defined by the device model");
+        g_jed.row_mask[pin->array] = c->row_masks[index];
+        if (c->bypass_modes & (1u << route)) {
+            jpin_t *secondary = &g_jed.pins[c->reg[1].pin];
+            ((uint8_t *)dev_node(secondary->node))[NODE_TYPE] = NT_COMBINATORIAL;
+        }
+        pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
+        if (pin->enable < 0) fatal_error(ERR_JEDEC_DEVICE, "missing ATF output enable");
+        model_array(rd16(dev_node(pin->enable) + NODE_ARRAY), c->enable);
+        if (!combinational) {
+            if (!array_rows(rd16(dev_node(pin->enable) + NODE_ARRAY))) {
+                alias->array = pin->array;
+                pin->node = pin->enable = -1;
+            } else {
+                alias->alias = c->pin;
+                alias->node = -1;
             }
         }
-    }
-    for (int p = 1; p <= g_jed.npins; p++) {
-        jpin_t *pin = &g_jed.pins[p];
-        const uint8_t *n, *a;
-        unsigned mode, mask;
-        int alias = -1, buried = -1;
-        uint32_t config;
-        if (pin->node < 0)
-            continue;
-        n = dev_node(pin->node);
-        a = array_record(pin->array);
-        config = rd32(n + NODE_ROW_FUSE);
-        if (g_jed.atf == 2500 && n[NODE_ROW_WIDTH] == 2)
-            config -= 2;
-        mode = fuse_bits(config, g_jed.atf == 750 ? 3 : 4);
-        for (int q = g_jed.npins + 1; q <= g_jed.nsignals; q++) {
-            jpin_t *other = &g_jed.pins[q];
-            const uint8_t *b = array_record(other->array);
-            if (other->node < 0 || !b)
-                continue;
-            if (pin->reg_rec >= 0 && other->column >= 0 &&
-                (g_jed.columns[other->column].true_col == dev_pin(pin->reg_rec)[PIN_TRUE_COL] ||
-                 g_jed.columns[other->column].comp_col == dev_pin(pin->reg_rec)[PIN_TRUE_COL]))
-                alias = q;
-            else if (rd32(b + NODE_ROW_FUSE) == rd32(a + NODE_ROW_FUSE) +
-                     (uint32_t)(a[NODE_ROW_WIDTH] * (g_jed.atf == 750 ? rd16(a + NODE_MAX_TERMS) / 2 : 8)))
-                buried = q;
-        }
-        if (g_jed.atf == 750) {
-            int count = rd16(a + NODE_MAX_TERMS);
-            mask = (1u << ((mode & 2) ? count / 2 : count)) - 1;
-        } else {
-            unsigned routing = mode & 3;
-            mask = routing == 2 ? 0xfff : routing == 1 ? 0x00f : 0x0ff;
-            if (routing == 3) {
-                /* S0=S1=1 feeds D/T2 back to the array. S5 also selects
-                 * whether a combinational pin includes its four rows. */
-                int t = buried < 0 ? -1 : atf_node(buried, NT_TOGGLE);
-                int s5 = t >= 0 && fuse(rd32(dev_node(t) + NODE_CFG_FUSE));
-                mask = (mode & 4) ? (s5 ? 0xf0f : 0x00f) : 0x0ff;
-                if (buried >= 0) {
-                    /* This is a private, normalized device image. The
-                     * compiler entry only offers registered equations
-                     * for this node, but the hardware has a bypass. */
-                    uint8_t *b = g_dev_rec + (dev_node(g_jed.pins[buried].node) - g_dev_rec);
-                    b[NODE_TYPE] = NT_COMBINATORIAL;
+        for (unsigned role = 0; role < 3; role++) {
+            jpin_t *state = &g_jed.pins[numbers[role]];
+            const devdecode_register_t *r = &c->reg[role == 2];
+            if (!registered_node(state->node)) continue;
+            state->reset = (int16_t)related_node(state->node, NT_RESET);
+            state->preset = (int16_t)related_node(state->node, NT_PRESET);
+            state->clock = (int16_t)model_node(numbers[role], NT_CLOCK, -1);
+            if (state->reset < 0 || state->preset < 0)
+                fatal_error(ERR_JEDEC_DEVICE, "missing ATF register control");
+            model_array(rd16(dev_node(state->reset) + NODE_ARRAY), r->reset);
+            model_array(rd16(dev_node(state->preset) + NODE_ARRAY), r->preset);
+            model_array(rd16(dev_node(state->clock) + NODE_ARRAY), r->clock_terms);
+            if (model_choice(r->clock)) {
+                if (r->clock_gated) {
+                    g_jed.gated_clock[rd16(dev_node(state->clock) + NODE_ARRAY)] = r->clock_pin;
+                } else {
+                    state->clock_select = (int16_t)model_node(numbers[role], NT_CLOCK_SELECT, -1);
+                    g_jed.gated_clock[rd16(dev_node(state->clock_select) + NODE_ARRAY)] = r->clock_pin;
                 }
             }
         }
-        g_jed.row_mask[pin->array] = (uint16_t)mask;
-        pin->enable = (int16_t)related_node(pin->node, NT_ENABLE);
-        if (alias >= 0 && registered_node(pin->node)) {
-            jpin_t *other = &g_jed.pins[alias];
-            if (pin->enable >= 0 && array_rows(rd16(dev_node(pin->enable))) == 0) {
-                /* A buried use of FF1 can use the pin's larger sum. */
-                other->array = pin->array;
-                pin->node = -1;
-                pin->enable = -1;
-            } else {
-                other->alias = (int16_t)p;
-                other->node = -1;
-            }
-        }
-    }
-    for (int p = 1; p <= g_jed.nsignals; p++) {
-        jpin_t *pin = &g_jed.pins[p];
-        if (pin->node < 0)
-            continue;
-        if (registered_node(pin->node)) {
-            pin->reset = (int16_t)related_node(pin->node, NT_RESET);
-            pin->preset = (int16_t)related_node(pin->node, NT_PRESET);
-            pin->clock = (int16_t)atf_node(p, NT_CLOCK);
-            if (g_jed.atf == 2500) {
-                int ce = atf_node(p, NT_CLOCK_ENABLE);
-                if (ce >= 0 && fuse_bits(rd32(dev_node(ce) + NODE_ROW_FUSE), 1))
-                    g_jed.gated_clock[rd16(dev_node(ce) + NODE_ARRAY)] = 1;
-            } else {
-                int ck = atf_node(p, NT_CLOCK_SELECT);
-                if (ck >= 0 && fuse(rd32(dev_node(ck) + NODE_PAIR_FUSE)))
-                    pin->clock_select = (int16_t)ck;
-            }
-        }
-        if (p <= g_jed.npins && pin->enable >= 0 &&
-            !array_rows(rd16(dev_node(pin->enable))) && !registered_node(pin->node)) {
+        if (pin->node >= 0 && combinational && !array_rows(rd16(dev_node(pin->enable))))
             pin->node = pin->enable = -1;
-        }
     }
 }
 
@@ -2933,6 +2961,11 @@ static void build_symbols(void)
                         col->inverted = dev_node(pin->node)[5] == 6;
                 } else col->sym = pin->sym;
             } else if (g_jed.atf || g_jed.pal32) {
+                const devdecode_register_t *reg = model_register(p);
+                if (p == g_jed.power_pin && col->pin == p) {
+                    col->sym = pin->sym;
+                    continue;
+                }
                 if (pin->alias >= 0)
                     continue;
                 if (pin->in_rec >= 0 &&
@@ -2942,16 +2975,19 @@ static void build_symbols(void)
                     col->sym = pin->io_sym >= 0 ? pin->io_sym : pin->sym;
                     col->inverted = dev_pin(pin->in_rec)[PIN_TRUE_COL] != col->true_col;
                 }
+                int high = reg ? reg->high : pin->reg_rec >= 0 ? dev_pin(pin->reg_rec)[PIN_TRUE_COL] : -1;
                 if (pin->reg_rec >= 0 &&
-                    (dev_pin(pin->reg_rec)[PIN_TRUE_COL] == col->true_col ||
-                     dev_pin(pin->reg_rec)[PIN_TRUE_COL] == col->comp_col) &&
+                    (high == col->true_col || high == col->comp_col) &&
                     (p > g_jed.npins || registered_node(pin->node))) {
+                    if (reg && !((col->true_col == reg->high && col->comp_col == reg->low) ||
+                                 (col->comp_col == reg->high && col->true_col == reg->low)))
+                        fatal_error(ERR_JEDEC_DEVICE, "generated ATF feedback columns differ from library");
                     col->sym = pin->sym;
-                    col->inverted = dev_pin(pin->reg_rec)[PIN_TRUE_COL] != col->true_col;
-                    /* The 750 array sees raw Q. Undo both output polarity
+                    col->inverted = high != col->true_col;
+                    /* The model feeds back raw Q. Undo output polarity
                      * and the library's feedback inversion applied by the
                      * shared register model, including original revisions. */
-                    if (g_jed.atf == 750 && p <= g_jed.npins) {
+                    if (reg && p <= g_jed.npins) {
                         const uint8_t *node = dev_node(pin->node);
                         col->inverted ^= (node[5] == 6) != (node[6] != 0);
                     }
@@ -3113,7 +3149,7 @@ static frame_t *build_frame(int array)
             continue;
         }
         if (clock_select) {
-            int clock = global_clock_symbol();
+            int clock = g_jed.decoder ? g_jed.pins[g_jed.gated_clock[array]].sym : global_clock_symbol();
             if (g_jed.pal26) {
                 for (int p = 1; p <= g_jed.nsignals; p++) {
                     int n = g_jed.pins[p].clock_select;
@@ -3157,7 +3193,8 @@ static frame_t *build_frame(int array)
         }
         if ((g_jed.atf && g_jed.gated_clock[array]) ||
             (g_jed.v5000 && g_jed.vrows[array].clock_pin)) {
-            int clock = g_jed.v5000 ? g_jed.pins[g_jed.vrows[array].clock_pin].sym : global_clock_symbol();
+            int clock = g_jed.v5000 ? g_jed.pins[g_jed.vrows[array].clock_pin].sym :
+                        g_jed.decoder ? g_jed.pins[g_jed.gated_clock[array]].sym : global_clock_symbol();
             if (bit_test(used + 1, clock) && !bit_test(high + 1, clock)) {
                 /* The row contains !CLK as well as the clock gate. */
                 bit_set(used + 1, 0);
@@ -4401,6 +4438,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     int atf150x = jed150x_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, design);
     if (atf150x) g_pld.use_names = jed150x_same_package(g_pld.device);
     else choose_device(jed_name, !source_names);
+    if (!atf150x) admit_atf_model();
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
     /* option j adds the vectors to the file that was read */
@@ -4423,6 +4461,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.steering == 1 && g_jed.nfuses != 1352)
         ((uint8_t *)dev_header())[0x31] = 1;
     if (!atf150x) configure_power_down();
+    prepare_atf_power();
     collect_pins();
     if (g_jed.pal23) validate_pal23s8();
     if (atf150x) {

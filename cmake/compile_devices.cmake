@@ -2,12 +2,25 @@
 get_filename_component(_out_dir "${OUT}" DIRECTORY)
 file(MAKE_DIRECTORY "${_out_dir}")
 file(REMOVE "${OUT}.tmp")
+set(_decoder_args)
+if(DEFINED DECODER)
+    get_filename_component(_decoder_dir "${DECODER}" DIRECTORY)
+    file(MAKE_DIRECTORY "${_decoder_dir}")
+    file(REMOVE "${DECODER}.tmp")
+    list(APPEND _decoder_args --decoder-output "${DECODER}.tmp")
+endif()
 execute_process(
-    COMMAND "${PYTHON}" "${COMPILER}" "${SOURCE}" -o "${OUT}.tmp"
+    COMMAND "${PYTHON}" "${COMPILER}" "${SOURCE}" -o "${OUT}.tmp" ${_decoder_args}
     RESULT_VARIABLE _result OUTPUT_VARIABLE _log ERROR_VARIABLE _log
 )
 if(NOT _result EQUAL 0)
     file(REMOVE "${OUT}.tmp")
+    if(DEFINED DECODER)
+        file(REMOVE "${DECODER}.tmp")
+    endif()
     message(FATAL_ERROR "Device compilation failed:\n${_log}")
 endif()
 file(RENAME "${OUT}.tmp" "${OUT}")
+if(DEFINED DECODER)
+    file(RENAME "${DECODER}.tmp" "${DECODER}")
+endif()

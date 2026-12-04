@@ -205,6 +205,14 @@ def compile_atf750c(device):
             routing = cell.one('routing', mode)
             shape(routing, ('primary', 'secondary'))
             expect(routing, dict(primary=primary, secondary='sum(second_half)'))
+        # Keep the validated routing as hardware objects for every backend.
+        def sum_products(expression):
+            return ('sum', *(products[atom(name)] for name in call(expression, 'sum',
+                            len(expression.args) - 1)))
+        routing = {role: Mux(selectors['term_routing'], {
+            choice: sum_products(cell.one('routing', choice).fields[role])
+            for choice in selectors['term_routing'].choices})
+            for role in ('primary', 'secondary')}
         register_fuses, registers = [], {}
         for name in ('primary', 'secondary'):
             reg = cell.one('register', name)
@@ -218,7 +226,7 @@ def compile_atf750c(device):
                 expect(clk, dict(edge='rising', source=f'clock_{name}'))
                 shape(typ, ('fixed',))
                 expect(typ, dict(fixed='d'))
-                registers[name] = Register(name, reg.fields['data'],
+                registers[name] = Register(name, routing[name],
                     FixedClock(products[f'clock_{name}']), 'd',
                     products[f'reset_{name}'], logic.product(presets[1]), 'low')
                 continue
@@ -233,7 +241,7 @@ def compile_atf750c(device):
                 register_fuses.append(b.fields['select_fuse'])
             clock_selector = Selector((clk.fields['select_fuse'],),
                                       {key: clk.fields[key] for key in ('product_term', 'global_pin')})
-            registers[name] = Register(name, reg.fields['data'],
+            registers[name] = Register(name, routing[name],
                 Mux(clock_selector, dict(product_term=products[f'clock_{name}'],
                                         global_pin=d.fields['global_clock'])),
                 Selector((typ.fields['select_fuse'],), {key: typ.fields[key] for key in ('d', 't')}),
@@ -267,7 +275,8 @@ def compile_atf750c(device):
         cells.append(dict(pin=pin, start=start, terms=2 * half, config=config, clock=clock0,
                           primary=aliases[0], secondary=aliases[1],
                           q0=columns_pair[0], q1=columns_pair[1], products=products,
-                          selectors=selectors, registers=registers, feedbacks=feedbacks))
+                          selectors=selectors, registers=registers, feedbacks=feedbacks,
+                          routing=routing))
     require(sorted(c['pin'] for c in cells) == list(range(14, 24)), 'duplicate or missing output cell')
     require(sorted(c[k] for c in cells for k in ('primary', 'secondary')) == list(range(25, 45)),
             'duplicate or missing register alias')

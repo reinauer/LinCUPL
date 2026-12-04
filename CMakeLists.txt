@@ -137,6 +137,7 @@ endif()
 # absolute file as text (for the GUI), the runtime of the compiler phases
 # and the simulator
 set(LINCUPL_SHARED_SOURCES
+    src/shared/devdecode.c
     src/fit150x/dev_tables.c
     src/shared/absdump.c
     src/shared/cfile.c
@@ -313,17 +314,19 @@ add_custom_target(lincupl_data ALL
 )
 
 set(LINCUPL_MERGED_DL "${LINCUPL_BUILD_SHARE_DIR}/lincupl.dl")
+set(LINCUPL_DECODERS "${CMAKE_BINARY_DIR}/generated/device_decoders.c")
 file(GLOB_RECURSE _device_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/devices/*.dev"
     "${CMAKE_CURRENT_SOURCE_DIR}/devices/*.json")
 file(GLOB _device_compiler CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/devlang/*.py")
 add_custom_command(
-    OUTPUT "${LINCUPL_MERGED_DL}"
+    OUTPUT "${LINCUPL_MERGED_DL}" "${LINCUPL_DECODERS}"
     COMMAND "${CMAKE_COMMAND}" "-DPYTHON=${Python3_EXECUTABLE}"
             "-DCOMPILER=${CMAKE_CURRENT_SOURCE_DIR}/tools/devcompile.py"
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/devices"
             "-DOUT=${LINCUPL_MERGED_DL}"
+            "-DDECODER=${LINCUPL_DECODERS}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/compile_devices.cmake"
     DEPENDS ${_device_sources} ${_device_compiler}
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/devcompile.py"
@@ -331,14 +334,21 @@ add_custom_command(
     COMMENT "Compiling lincupl.dl from device descriptions"
     VERBATIM
 )
-add_custom_target(lincupl_dl ALL DEPENDS "${LINCUPL_MERGED_DL}")
+add_custom_target(lincupl_dl ALL DEPENDS "${LINCUPL_MERGED_DL}" "${LINCUPL_DECODERS}")
+target_sources(lincupl_shared PRIVATE "${LINCUPL_DECODERS}")
+add_dependencies(lincupl_shared lincupl_dl)
 add_dependencies(lincupl_data lincupl_dl)
 foreach(_tgt IN ITEMS cupl csim cbld backpin cfitr jedcompare ${LINCUPL_FIT150X_PROGRAMS} lincupl linsim)
     if(TARGET ${_tgt})
         add_dependencies(${_tgt} lincupl_data)
     endif()
 endforeach()
-install(FILES "${LINCUPL_MERGED_DL}" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl")
+set(_device_install_depends)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+    list(APPEND _device_install_depends BUILD_DEPENDS lincupl_dl)
+endif()
+install(FILES "${LINCUPL_MERGED_DL}" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl"
+        ${_device_install_depends})
 
 # Help pages of the GUI programs (doc/help): staged into
 # ${LINCUPL_BUILD_SHARE_DIR}/help, with the Qt Help files made from them
@@ -371,6 +381,9 @@ target_compile_options(v8_power_seq_test PRIVATE ${_cli_warn_flags})
 if(Python3_EXECUTABLE)
     add_test(NAME devcompile
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompile.py")
+    add_test(NAME devdecoders
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecoders.py" "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devdecoders PROPERTIES TIMEOUT 300)
     add_test(NAME devcompare
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompare.py")
     add_test(NAME devcatalog
@@ -1139,6 +1152,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_750_extensions.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_750_extensions PROPERTIES TIMEOUT 600)
+    add_test(NAME csim_750_power
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_750_power.py"
+                "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_750_power PROPERTIES TIMEOUT 180)
     add_test(NAME csim_atf750_alias
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_atf750_alias.py"
                 "$<TARGET_FILE_DIR:cupl>")

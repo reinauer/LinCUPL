@@ -9,7 +9,10 @@ A reference `.dl` is an optional comparison input.
 
 The normal CMake build generates `share/lincupl/lincupl.dl` in the build
 directory and installs it under `<prefix>/share/lincupl`. Its sources are
-listed by `devices/manifest.json`. To compile manually:
+listed by `devices/manifest.json`. The same compilation also generates C
+decoder tables for the 750 and 2500 families from those validated hardware
+objects. `csim -f` and `jedcompare` use these tables through their shared
+JEDEC loader. Python is needed at build time only. To compile manually:
 
 ```sh
 python3 tools/devcompile.py devices -o /tmp/lincupl.dl
@@ -18,6 +21,7 @@ python3 tools/devcompile.py devices/Atmel -o /tmp/Atmel.dl
 python3 tools/devcompile.py devices/cupl -o /tmp/cupl.dl
 python3 tools/devcompile.py devices/Atmel/v750c.dev -o /tmp/v750c.dl
 python3 tools/devcompile.py devices/families/atf750c.dev -o /tmp/atf750-family.dl
+python3 tools/devcompile.py devices -o /tmp/lincupl-decoder.dl --decoder-output /tmp/device_decoders.c
 ```
 
 `--device mnemonic` selects entries and may be repeated. `--compare file.dl`
@@ -26,7 +30,8 @@ reports raw-byte identity separately from canonical record equality;
 status 1 and still writes the compiled library and report. Invalid input or a missing
 reference entry fails before output is created. Existing output/report files
 are never overwritten. The CMake build uses a temporary file and replaces
-its generated library only after successful compilation.
+its generated library and decoder source only after both have been generated
+successfully. A failed build does not mark the pair up to date.
 
 The console labels the comparison mode, also returned as `comparison_mode`
 in JSON. `normalized_hardware` uses reviewed rules for named interfaces:
@@ -40,6 +45,37 @@ therefore remains comparable without assuming an architecture repair.
 The default library includes deliberate hardware-model differences. Use
 `--catalog-only` when comparing the combined catalog with a source library;
 this option disables family replacements without changing catalog order.
+
+## Shared JEDEC decoder models
+
+For the 750 and 2500 families, one validated model supplies both the compiler
+library and the decoder's package pins, product slices, routing choices,
+register feedback columns, D/T selections, clock sources and option fuses.
+Routing expressions determine the product-row masks; the C loader does not
+maintain a second table of routing equations. Other device families retain
+their existing decoder implementations.
+
+The loader checks the selected `.dl` interface against the generated model
+before decoding. Revision text, workspace capacities and reviewed inactive
+metadata may differ. Live input columns, selectors, product geometry,
+connection records and simulation attributes must agree. The implementation
+document lists the narrow archival compatibility rules and two archival
+interfaces whose live feedback columns differ from the model.
+
+To change hardware behavior, edit the family `.dev` description and rebuild:
+the build regenerates both artifacts together. A standalone custom `.dl`
+with different hardware also requires rebuilding the tools with its matching
+generated decoder tables. `--decoder-output` writes C source for that build;
+it does not install a runtime-loadable decoder. A mismatching library is
+rejected with `device library does not match generated ATF model`.
+
+ATF750C EXT descriptions include the power-down option and reserved control
+pin. JEDEC simulation supports the active level, low; an omitted control is
+also held low. Asserted or unknown power-down is unsupported, because the
+sleep/wake register, output and clock behavior is not established by the
+description. Sequential comparison reports an inconclusive result when it
+encounters that case. ATF2500 registered routing `01` is likewise rejected:
+the hardware model defines no source for that encoding.
 
 ## Fitter families
 

@@ -54,6 +54,7 @@ def main():
             assert d['record_count_delta'] == 0
             assert d['different_bytes'] == 6, d
     runs = 0
+    rejected_archival_decodes = 0
     same, different, diagnostics, variant_consistency = Counter(), Counter(), 0, 0
     mismatch_cases = []
     with tempfile.TemporaryDirectory(prefix='devcompile-library-') as tmp:
@@ -118,17 +119,28 @@ def main():
                         if 'vectors' in variant:
                             (directory / 'test.si').write_text(variant['vectors'])
                             for flags in ('-l', '-fl'):
+                                if label == 'original' and device == 'v750cppk' and flags == '-fl':
+                                    # This archive has reversed live feedback
+                                    # columns. Keep testing its compiler/ABS
+                                    # behavior, but require explicit rejection
+                                    # by the decoder for the corrected model.
+                                    message = run('csim', [flags, '-u', lib, 'test'], directory, 1)
+                                    assert 'device library does not match generated ATF model' in message
+                                    rejected_archival_decodes += 1
+                                    result.append(None)
+                                    continue
                                 run('csim', [flags, '-u', lib, 'test'], directory)
                                 result.append(vector_lines((directory / 'test.so').read_text()))
                     results.append(result)
                 if 'diagnostic' in variant:
                     diagnostics += 1
-                if results[0] == results[1]:
+                if all(a == b for a, b in zip(results[0], results[1]) if a is not None):
                     same[device] += 1
                 else:
                     different[device] += 1
                     assert device == 'v750cppk', (path.name, number, device)
-                    assert results[0][1:] == results[1][1:], 'unexpected simulation-vector change'
+                    assert all(a == b for a, b in zip(results[0][1:], results[1][1:])
+                               if a is not None), 'unexpected simulation-vector change'
                     mismatch_cases.append(dict(case=path.stem, variant=number, device=device,
                                                changed_fuses=sum(a != b for a, b in zip(results[0][0], results[1][0]))))
                 # Option bits cannot change register-feedback logic. For
@@ -160,11 +172,13 @@ def main():
 
     assert not any(different[n] for n in ('v750c', 'v750cext', 'v750cextppk'))
     assert different['v750cppk'] > 0
+    assert rejected_archival_decodes > 0
     report = dict(reference=str(reference), binary_comparison=comparison,
                   equal_design_cases=dict(same), differing_design_cases=dict(different),
                   matching_diagnostic_cases=diagnostics, variant_consistency_checks=variant_consistency,
                   mismatches=mismatch_cases, compiler_simulator_reader_runs=runs,
-                  independent_mapping_audit=independent_result, fuse_plot_equal=True)
+                  independent_mapping_audit=independent_result, fuse_plot_equal=True,
+                  rejected_archival_decodes=rejected_archival_decodes)
     report['connection_fuses'] = connection_fuses
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')

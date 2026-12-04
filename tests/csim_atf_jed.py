@@ -60,6 +60,16 @@ def main():
             run('cupl', [flags, '-u', library, 'test.pld'], directory)
             expected = simulate(directory, vectors, '-lj')
             exported = jedec_vectors((directory / 'test.jed').read_text())
+            if device.startswith('v750cext'):
+                # The fuse decoder exposes the reserved PD input. Its
+                # documented functional-test level is low; an omitted
+                # ABS symbol formerly exported that pin as don't-care.
+                pd = 5 if device.endswith('lcc') else 4
+                def active_power(match):
+                    values = match[2]
+                    assert values[pd - 1] == 'X'
+                    return match[1] + values[:pd - 1] + '0' + values[pd:]
+                exported = re.sub(r'(\*V\d+\s+)([01XHLZCN]+)', active_power, exported)
             (directory / 'test.abs').unlink()
             assert simulate(directory, vectors, '-lfj') == expected, directory.name
             assert jedec_vectors((directory / 'test.jed').read_text()) == exported, directory.name
