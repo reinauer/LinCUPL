@@ -2005,6 +2005,15 @@ void bind_cells(void)
                 c->kind = 3;
                 c->fed_back = 1;
             }
+            if (t == 1 && c->number >= 14 && c->number <= 17 &&
+                strcmp(g_device_name, "p23s8") == 0 &&
+                dev_header()[8] == 20 && rd32(dev_header() + 0x15) == 6234) {
+                /* Fixed PAL23S8 registers share their pads with array
+                 * inputs. ABS assigns D and pin references to separate
+                 * symbols, but numeric vectors still drive this pad. */
+                c->kind = 3;
+                c->fed_back = 1;
+            }
             if (g_args[7][0] == '1') {
                 /* mode selected by the 8th phase argument ("1": virtual device) */
                 if (((s->flags & 0x20) && !(s->flags & 0x10)) || (!(s->flags & 0x20) && (s->flags & 0x10))) {

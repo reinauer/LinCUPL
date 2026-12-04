@@ -138,15 +138,12 @@ def main():
                 vectors_checked += len(vectors)
                 designs += 1
                 (work / 'test.si').write_text(header + '\n'.join(external_vectors) + '\n')
-                # Fixed middle outputs have no explicit .io extension;
-                # their ABS direction checker rejects numeric stimuli.
-                # Still require the independently predicted physical
-                # feedback, with no unrelated diagnostic accepted.
-                status = int(pin not in (13, 18))
-                output = run('csim', ['-l', '-u', library, 'test'], work, status)
+                # Every disabled observation pad accepts external drive;
+                # ordinary and explicit .io feedback see the same level.
+                output = run('csim', ['-l', '-u', library, 'test'], work)
                 assert re.findall(r'^\d{4}: (.*)$', output, re.M) == external_vectors
                 errors = re.findall(r'\[(\w+)\]', output)
-                assert errors == ['0026sa'] + ['0021sa'] * (6 if status else 0), errors
+                assert errors == ['0026sa'], errors
                 vectors_checked += len(external_vectors)
                 wrong = vectors.copy()
                 wrong[5] = wrong[5][:5] + ('H' if wrong[5][5] == 'L' else 'L') + wrong[5][6:]
