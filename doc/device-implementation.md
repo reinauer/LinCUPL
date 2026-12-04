@@ -996,6 +996,22 @@ tables. `devdecode_pal_controls` checks paired generation, actual clock-pin
 and feedback-column source changes, malformed models, archival libraries
 and nearby structural mutations. Existing raw-map and state tests remain
 independent geometry and behavior oracles.
+### Library-driven decoder capabilities
+
+The 22V10, 26CV12, 24V10, PAL18V8 and fixed/polarity PAL models emit a
+144-entry capability table. It replaces handwritten name, package and
+fuse-count lists for those interfaces. The same model supplies optional
+signature boundaries, 22V10 CP pin/column coordinates and PAL19 input-storage
+control pins. Opaque PAL18V8 signature storage remains mandatory.
+
+Ordinary products, selectors, feedback and control links for these families
+already come from `.dl`; they do not need a second hardware graph or a whole
+image binding. Custom libraries may change those directly consumed fields.
+Generated package/control metadata must still agree: an older ordinary CP
+input role can be reserved only if its physical columns match the model.
+`devdecode_generic` checks all entries, paired CP package remapping, custom
+input-column behavior and the pre-existing catalog admission cases. This
+refactor does not extend the scope of physical-device validation.
 
 ### Shared 750 and 2500 decoder generation
 

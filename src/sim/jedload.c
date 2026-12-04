@@ -36,6 +36,7 @@
 #include "devdecode_pal_sequence.h"
 #include "devdecode_pls.h"
 #include "devdecode_plc.h"
+#include "devdecode_generic.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -110,7 +111,7 @@ enum {
  * one, by the number of fuses, in the order they are tried; ptd_fuse is the
  * first product term disable fuse.  The PLCC package of the GAL20V8 and the
  * GAL22V10 has 28 pins and counts them differently: its devices are for a
- * file that says so (QP28). */
+ * file that says so (QP28). Zero fuse counts use generated metadata. */
 static const struct {
     uint32_t fuses;
     uint8_t pins;               /* only for a file with this QP field; 0: for any */
@@ -121,7 +122,7 @@ static const struct {
     { 2624, 0, "p18g8", 0 },
     { 3136, 0, "m16v8a", 0 },
     { 3120, 0, "m16v8a", 0 },
-    { 2752, 0, "p18v8", 0 },
+    { 0, 0, "p18v8", 0 },
     { 3616, 28, "p22rx8lcc", 0 },
     { 3616, 0, "p22rx8", 0 },
     { 2617, 0, "f16v8d", 0 },
@@ -146,12 +147,9 @@ static const struct {
     { 2707, 28, "g20v8lcc", 0 }, /* extra option fuse cleared */
     { 2706, 28, "g20v8lcc", 0 },
     { 2706, 28, "g20v8alcc", 0 },
-    { 5893, 28, "g22v10cplcc", 0 },
-    { 5893, 28, "g22v10lcc", 0 }, /* extra option fuse cleared */
-    { 3942, 0, "g24v10", 0 },
-    { 3862, 0, "g24v10", 0 },
-    { 5892, 28, "g22v10lcc", 0 },
-    { 5828, 28, "g22v10lcc", 0 },
+    { 0, 28, "g22v10cplcc", 0 },
+    { 0, 28, "g22v10lcc", 0 },
+    { 0, 0, "g24v10", 0 },
     { 2194, 0, "g16v8", 0 },
     { 2194, 0, "g16v8a", 0 },
     { 2195, 0, "g16v8cp", 0 },
@@ -160,12 +158,9 @@ static const struct {
     { 2707, 0, "g20v8", 0 },
     { 2706, 0, "g20v8", 0 },
     { 2706, 0, "g20v8a", 0 },    /* Atmel.dl has the simple mode only as g20v8as */
-    { 5893, 0, "g22v10cp", 0 },
-    { 5893, 0, "g22v10", 0 },
-    { 5892, 0, "g22v10", 0 },
-    { 5828, 0, "g22v10", 0 },       /* 22V10 without the 64 signature fuses */
-    { 6432, 0, "g26cv12", 0 },
-    { 6368, 0, "g26cv12", 0 },
+    { 0, 0, "g22v10cp", 0 },
+    { 0, 0, "g22v10", 0 },
+    { 0, 0, "g26cv12", 0 },
     { 14394, 28, "v750lcc", 0 },
     { 14435, 28, "v750blcc", 0 },
     { 14504, 28, "v750clcc", 0 },
@@ -773,6 +768,35 @@ static int model_choice(devdecode_select_t selector)
 {
     return selector.first != UINT32_MAX &&
            fuse_bits(selector.first, selector.bits) == selector.value;
+}
+
+static const devdecode_generic_t *generic_named(const char *name)
+{
+    for (size_t i = 0; i < lincupl_generic_decoder_count; i++)
+        if (!strcasecmp(lincupl_generic_decoders[i].name, name))
+            return &lincupl_generic_decoders[i];
+    return NULL;
+}
+
+static const devdecode_power_t *generic_power(uint32_t fuses, unsigned pins)
+{
+    for (size_t i = 0; i < lincupl_generic_decoder_count; i++) {
+        const devdecode_generic_t *d = &lincupl_generic_decoders[i];
+        if (d->fuses == fuses && d->pins == pins && d->power.option.first != UINT32_MAX)
+            return &d->power;
+    }
+    return NULL;
+}
+
+static int family_fuses_match(size_t index, uint32_t fuses, int map)
+{
+    if (k_families[index].fuses) return k_families[index].fuses == fuses;
+    const devdecode_generic_t *d = generic_named(k_families[index].device);
+    if (!d) return 0;
+    if (fuses == d->fuses || (d->signature_first && fuses == d->signature_first)) return 1;
+    const devdecode_power_t *power = map ? generic_power(fuses, d->pins) : NULL;
+    return power && power->option.first == d->fuses && fuses == d->fuses + 1 &&
+           !model_choice(power->option);
 }
 
 static const devdecode_v8_t *v8_named(const char *name)
@@ -1430,7 +1454,8 @@ static int mode_fuses_match(void)
     if (fuses == 163164 || g_jed.pls) return 1;
     /* The 22V10 CP interface reserves PD even in catalogs that omit its
      * initializer. A cleared option must select the ordinary input view. */
-    if (rd32(dev_header() + HDR_FUSES) == 5893 && !fuse(5892))
+    const devdecode_power_t *power = generic_power(fuses, dev_header()[HDR_PINS]);
+    if (power && !model_choice(power->option))
         return 0;
     /* The P-series V views fix two bits per output after the AND
      * plane. Their data-plane initializers remain writable. */
@@ -1464,14 +1489,19 @@ static int extra_power_down_disabled(uint32_t fuses)
         if (power->option.first == fuses && g_jed.nfuses == fuses + 1 &&
             !model_choice(power->option)) return 1;
     }
-    return fuses == 5892 && g_jed.nfuses == fuses + 1 && !fuse(fuses);
+    const devdecode_power_t *power = generic_power(g_jed.nfuses, dev_header()[HDR_PINS]);
+    return power && power->option.first == fuses && g_jed.nfuses == fuses + 1 &&
+           !model_choice(power->option);
 }
 
 /* L/H variants have identical fuse geometry and no polarity selector.
  * Accept named maps, but never infer their output polarity from QF. */
 static int simple_pal_fuses(uint32_t fuses)
 {
-    return fuses == 320 || fuses == 384 || fuses == 448 || fuses == 512;
+    for (size_t i = 0; i < lincupl_generic_decoder_count; i++)
+        if ((lincupl_generic_decoders[i].flags & DEVDECODE_GENERIC_SIMPLE) &&
+            lincupl_generic_decoders[i].fuses == fuses) return 1;
+    return 0;
 }
 
 /* The P catalog interfaces add independent output-polarity fuses.
@@ -1484,47 +1514,14 @@ static uint32_t polarity_pal_fuses(const char *device)
     if (strcasecmp(device, "f163") == 0) return 225;
     if (strcasecmp(device, "f151") == 0 && dev_header()[HDR_PINS] == 20)
         return 564;
+    const devdecode_generic_t *d = generic_named(device);
+    if (d && (d->flags & DEVDECODE_GENERIC_POLARITY)) return d->fuses;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
-        { "p10p8", 328 }, { "p12p6", 390 },
-        { "p14p4", 452 }, { "p16p2", 514 },
-        { "p12p10", 490 }, { "p12p10lcc", 490 },
-        { "p14p8", 568 }, { "p14p8lcc", 568 },
-        { "p16p6", 646 }, { "p16p6lcc", 646 },
-        { "p18p4", 724 }, { "p18p4lcc", 724 },
-        { "p20p2", 642 }, { "p20p2lcc", 642 },
         { "p10p8v", 664 }, { "p12p6v", 786 },
-        { "p14p4v", 908 }, { "p16p2v", 1030 },
-        { "p22p10a", 3970 }, { "p22p10alcc", 3970 }
+        { "p14p4v", 908 }, { "p16p2v", 1030 }
     };
     for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
         if (strcasecmp(device, parts[i].name) == 0) return parts[i].fuses;
-    return 0;
-}
-
-/* RP interfaces fix the register allocation but select output polarity.
- * Older eight-output entries and enhanced ten-output entries have distinct
- * maps; their names are never interchangeable even at the same pin count. */
-static uint32_t pal_rp_fuses(const char *device)
-{
-    if (strcasecmp(device, "p16p8") == 0 ||
-        strcasecmp(device, "p16rp4") == 0 ||
-        strcasecmp(device, "p16rp6") == 0 ||
-        strcasecmp(device, "p16rp8") == 0)
-        return 2056;
-    static const struct { const char *name; uint32_t fuses; } parts[] = {
-        { "p20p8", 2568 },
-        { "p20rp4", 2568 }, { "p20rp6", 2568 }, { "p20rp8", 2568 },
-        { "p20rp4a", 3450 }, { "p20rp6a", 3370 },
-        { "p20rp8a", 3290 }, { "p20rp10a", 3210 },
-        { "p20xrp4", 3450 }, { "p20xrp6", 3370 },
-        { "p20xrp8", 3290 }, { "p20xrp10", 3210 }
-    };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
-        size_t n = strlen(parts[i].name);
-        if (strncasecmp(device, parts[i].name, n) == 0 &&
-            (device[n] == '\0' || strcasecmp(device + n, "lcc") == 0))
-            return parts[i].fuses;
-    }
     return 0;
 }
 
@@ -1545,51 +1542,13 @@ static int ecl_storage_package(const char *device)
 
 static uint32_t fixed_pal_fuses(const char *device)
 {
+    const devdecode_generic_t *d = generic_named(device);
+    if (d && (d->flags & DEVDECODE_GENERIC_FIXED)) return d->fuses;
     if (strcasecmp(device, "p1016p4") == 0 || strcasecmp(device, "p1016p8") == 0 ||
-        strcasecmp(device, "p16p4c") == 0 || strcasecmp(device, "p16p8c") == 0)
-        return 2056;
-    static const struct { const char *name; uint32_t fuses; } wide[] = {
-        { "p12l10", 480 }, { "p14l8", 560 }, { "p16l6", 640 },
-        { "p18l4", 720 }, { "p20l2", 640 }, { "p20l10", 1600 },
-        { "p20c1", 640 },
-        { "p20x4", 1600 }, { "p20x8", 1600 }, { "p20x10", 1600 }
-    };
-    for (size_t i = 0; i < sizeof(wide) / sizeof(wide[0]); i++) {
-        size_t len = strlen(wide[i].name);
-        if (strncasecmp(device, wide[i].name, len) == 0 &&
-            (device[len] == '\0' || strcasecmp(device + len, "lcc") == 0 ||
-             strcasecmp(device + len, "mlcc") == 0))
-            return wide[i].fuses;
-    }
-    if (strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0 ||
-        ecl_storage_package(device))
-        return 2056;
-    if (strcasecmp(device, "p6l16") == 0)
-        return 192;
-    if (strcasecmp(device, "p8l14") == 0)
-        return 224;
-    if (strcasecmp(device, "p24l10") == 0 || strcasecmp(device, "p24r4") == 0 ||
-        strcasecmp(device, "p24r8") == 0 || strcasecmp(device, "p24r10") == 0)
-        return 3840;
-    if (strcasecmp(device, "p16h8") == 0 || strcasecmp(device, "p16ld8") == 0 ||
-        strcasecmp(device, "p16hd8") == 0)
-        return 2048;
-    if (strncasecmp(device, "p16", 3) != 0 && strncasecmp(device, "p20", 3) != 0 &&
-        strncasecmp(device, "p19", 3) != 0)
-        return 0;
-    if (strncasecmp(device + 3, "l8", 2) != 0 &&
-        strncasecmp(device + 3, "r4", 2) != 0 &&
-        strncasecmp(device + 3, "r6", 2) != 0 &&
-        strncasecmp(device + 3, "r8", 2) != 0)
-        return 0;
-    if (device[2] == '9')
-        return (strncasecmp(device + 5, "r", 1) == 0 ||
-                strncasecmp(device + 5, "t", 1) == 0) &&
-               (device[6] == '\0' || strcasecmp(device + 6, "lcc") == 0) ? 2443 : 0;
-    if (device[1] == '1')
-        return device[5] == '\0' || strcasecmp(device + 5, "alcc") == 0 ? 2048 : 0;
-    return device[5] == '\0' || strcasecmp(device + 5, "lcc") == 0 ||
-           strcasecmp(device + 5, "mlcc") == 0 ? 2560 : 0;
+        strcasecmp(device, "p16p4c") == 0 || strcasecmp(device, "p16p8c") == 0 ||
+        strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0 ||
+        ecl_storage_package(device)) return 2056;
+    return 0;
 }
 
 /* Names select the fixed register allocation and package pin map. */
@@ -1664,23 +1623,27 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
 {
     const uint8_t *hdr = dev_header();
     uint32_t fuses = rd32(hdr + HDR_FUSES);
+    const devdecode_generic_t *generic = generic_named(device);
+    if (generic && (generic->fuses != fuses || generic->pins != hdr[HDR_PINS])) {
+        *code = ERR_JEDEC_DEVICE;
+        snprintf(text, text_size, "%s", device);
+        return 0;
+    }
     /* A rejected source-file candidate must not retain its enable pin. */
     g_jed.global_enable = 0;
     g_jed.vp = v8_buffered() && !v8_latched();
     g_jed.fixed_pal = fuses != 0 &&
-                      (fuses == fixed_pal_fuses(device) || fuses == pal_rp_fuses(device));
-    g_jed.pal22xp10 = fuses == 3970 &&
-                      (strcasecmp(device, "p22xp10") == 0 ||
-                       strcasecmp(device, "p22xp10lcc") == 0);
+                      fuses == fixed_pal_fuses(device);
+    g_jed.pal22xp10 = generic && (generic->flags & DEVDECODE_GENERIC_XP);
     if (ecl_storage_package(device) && hdr[HDR_PINS] != ecl_storage_package(device))
         g_jed.fixed_pal = 0;
     g_jed.ecl_latch = g_jed.fixed_pal &&
         (strcasecmp(device, "p1016ld8") == 0 || strcasecmp(device, "p1016lm4") == 0 ||
          strcasecmp(device, "p1016ld8lcc") == 0 ||
          strcasecmp(device, "p1016ld4lcc") == 0);
-    g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
-    g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
-    g_jed.pal20xrp = g_jed.fixed_pal && strncasecmp(device, "p20xrp", 6) == 0;
+    g_jed.pal19 = generic && (generic->flags & DEVDECODE_GENERIC_INPUT_STORAGE);
+    g_jed.pal20x = generic && (generic->flags & DEVDECODE_GENERIC_XOR);
+    g_jed.pal20xrp = generic && (generic->flags & DEVDECODE_GENERIC_XRP);
     g_jed.ra10 = fuses != 0 && fuses == ra10_fuses(device);
     if (strcasecmp(device, "p16ra8") == 0 &&
         (fuses != 2056 || hdr[HDR_PINS] != 20)) {
@@ -1733,7 +1696,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
          ((strcasecmp(device, "f173lcc") == 0 && hdr[HDR_PINS] == 28) && fuses == 2178));
     if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
     if (g_jed.pla && fuses == 1544) g_jed.global_enable = 17;
-    int known = g_jed.pal23 || g_jed.pls || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
+    int known = generic || g_jed.pal23 || g_jed.pls || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
     int ok = g_jed.pls || hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
@@ -1750,7 +1713,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     }
     g_jed.ptd_fuse = 0;
     for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]); i++) {
-        if (k_families[i].fuses == fuses) {
+        if (family_fuses_match(i, fuses, 0)) {
             known = 1;
             g_jed.ptd_fuse = k_families[i].ptd_fuse;
         }
@@ -1914,7 +1877,8 @@ static void choose_device(const char *jed_name, int strict)
         int found = g_jed.device[0] != '\0' &&
                     try_device(g_jed.device, jed_name, entry, &code, text, sizeof(text)) && mode_fuses_match();
         for (size_t i = 0; i < sizeof(k_families) / sizeof(k_families[0]) && !found; i++) {
-            if (k_families[i].fuses != g_jed.nfuses || (k_families[i].pins != 0 && k_families[i].pins != g_jed.qp)) {
+            if (!family_fuses_match(i, g_jed.nfuses, 1) ||
+                (k_families[i].pins != 0 && k_families[i].pins != g_jed.qp)) {
                 continue;
             }
             found = try_device(k_families[i].device, jed_name, entry, &code, text, sizeof(text)) &&
@@ -1990,8 +1954,8 @@ static void configure_model_power(const devdecode_power_t *power)
     fatal_error(ERR_JEDEC_DEVICE, "generated power-down control differs from library");
 }
 
-/* The 22V10 CP option still uses its legacy input view. Generated models
- * supply both the reserved package pin and its disconnected columns. */
+/* Older CP libraries may retain the ordinary input role. Check its live
+ * columns before reserving the generated control pin. */
 static void configure_power_down(void)
 {
     if (g_jed.power || g_jed.v8) {
@@ -1999,9 +1963,9 @@ static void configure_power_down(void)
         return;
     }
     if (g_jed.isp16z8) return;
-    if (g_jed.nfuses != 5893 || !fuse(g_jed.nfuses - 1))
-        return;
-    g_jed.power_pin = dev_header()[HDR_PINS] == 28 ? 5 : 4;
+    const devdecode_power_t *power = generic_power(g_jed.nfuses, dev_header()[HDR_PINS]);
+    if (!power || !model_choice(power->option)) return;
+    g_jed.power_pin = power->pin;
     int found = 0;
     for (int i = 0; i < dev_section_count(DEV_SEC_PINS); i++) {
         uint8_t *rec = (uint8_t *)dev_pin(i);
@@ -2010,6 +1974,9 @@ static void configure_power_down(void)
             fatal_error(ERR_JEDEC_DEVICE, "invalid power-down pin");
         }
         if (pin == (unsigned)g_jed.power_pin) {
+            if (rec[PIN_KIND] != PIN_KIND_POWER_DOWN &&
+                (rec[PIN_TRUE_COL] != power->high || rec[PIN_COMP_COL] != power->low))
+                fatal_error(ERR_JEDEC_DEVICE, "generated power-down columns differ from library");
             rec[4] = 40;
             rec[PIN_KIND] = PIN_KIND_POWER_DOWN;
             rec[PIN_TRUE_COL] = rec[PIN_COMP_COL] = 0;
@@ -2017,6 +1984,7 @@ static void configure_power_down(void)
         }
     }
     if (!found) fatal_error(ERR_JEDEC_DEVICE, "missing power-down pin");
+    configure_model_power(power);
 }
 
 /* The catalog's 64 product rows interleave 32 AND and 16 OR fuses.
@@ -2219,10 +2187,11 @@ static void collect_pins(void)
         if (g_jed.ncolumns >= MAX_COLUMNS)
             fatal_error(ERR_JEDEC_DEVICE, g_device_name);
         column_t *c = &g_jed.columns[g_jed.ncolumns];
-        unsigned column = g_jed.power ? g_jed.power->high :
-                          g_jed.decoder ? g_jed.decoder->power_high : g_jed.nfuses == 5893 ? 12 : 8;
+        if (!g_jed.power && !g_jed.decoder)
+            fatal_error(ERR_JEDEC_DEVICE, "missing generated power-down model");
+        unsigned column = g_jed.power ? g_jed.power->high : g_jed.decoder->power_high;
         unsigned complement = g_jed.power ? g_jed.power->low :
-                              g_jed.decoder ? g_jed.decoder->power_low : column + 1;
+                              g_jed.decoder->power_low;
         *c = (column_t){ .true_col = column, .comp_col = complement,
                         .pin = (uint16_t)g_jed.power_pin, .sym = -1 };
         g_jed.pins[g_jed.power_pin].column = (int16_t)g_jed.ncolumns++;
@@ -4963,7 +4932,8 @@ void jedec_truth_pins(sim_truth_t *table)
     if (jed150x_active()) { jed150x_truth_pins(table); return; }
     table->npins = (unsigned)g_jed.npins;
     snprintf(table->device, sizeof(table->device), "%s", g_device_name);
-    int input_control = g_jed.pal19 ? (g_jed.npins == 28 ? 17 : 14) :
+    const devdecode_generic_t *generic = generic_named(g_device_name);
+    int input_control = generic && generic->input_control ? generic->input_control :
                                     (g_jed.npins == 28 ? 5 : 4);
     for (int p = 1; p <= g_jed.npins; p++) {
         const jpin_t *pin = &g_jed.pins[p];

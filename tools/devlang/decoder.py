@@ -175,7 +175,9 @@ def generate(models):
     out.extend(['};', f'const size_t lincupl_decoder_count = {len(devices)};', ''])
     from .decoder_feedback import generate as generate_feedback
     from .decoder_v8 import generate as generate_v8
+    from .decoder_generic import generate as generate_generic
     out.append(generate_v8(models))
+    out.append(generate_generic(models))
     from . import decoder_pal_controls, decoder_pal_sequence
     out.append(decoder_pal_controls.generate(models))
     out.append(decoder_pal_sequence.generate(models))
