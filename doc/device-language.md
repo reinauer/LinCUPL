@@ -1213,11 +1213,16 @@ cell sum19 {
 `combinational`, `register` and `control` children describe the consumers of a
 cell's products. Registers name their state function with `type`; controls
 name a function such as `oe`, `ar` or `ck`. A `selection` child describes a
-fixed selector resource rather than an AND array. Selector declarations
+fixed selector resource rather than an AND array. F502 clock products
+instead use `input_view = alternate` on their physical product allocation;
+the native writer selects the alternate literal view for these rows. Selector declarations
 separate their bit count, value and first fuse. A selector's optional `gap`
 skips addresses after its first bit, so a split encoding does not need a
 packed numeric operand. `configuration` describes additional fixed bits;
-`pair` describes bits selected by the source of a control net. Inactive
+`pair` describes bits selected by the source of a control net. An output
+`or_offset` selects a column relative to its product bank: interleaved
+arrays count from the start of the whole row, and separate arrays count
+from the OR row. A placement-only group is `allocation { group = ... }`. Inactive
 zero-width operands are retained without assigning them physical fuses.
 
 `allocation` states compiler placement policy: `sharing`, `default`,

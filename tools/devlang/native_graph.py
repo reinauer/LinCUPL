@@ -25,6 +25,7 @@ class Resource:
 
 @dataclass
 class Fabric:
+    mnemonic: str = ''
     arrays: dict = field(default_factory=dict)
     cell_origin: int = 1
     signals: dict = field(default_factory=dict)
@@ -33,6 +34,7 @@ class Fabric:
     products: list = field(default_factory=list)
     choices: list = field(default_factory=list)
     routes: list = field(default_factory=list)
+    or_offsets: list = field(default_factory=list)
     def declare(self, kind, name):
         domain = {'signal': self.signals, 'cell': self.cells, 'net': self.nets}[kind]
         if name not in domain:
@@ -187,14 +189,17 @@ DEFAULTS = {'none': 0, 'preset_inverse_output': 1, 'preset_output': 2,
 SHARING = {'independent': 0, 'exclusive': 1, 'forbidden': 2,
            'fixed_selector': 3, 'compiler_mode4': 4, 'compiler_mode8': 8,
            'compiler_mode255': 255}
+REGISTER_TYPES = ('d', 's', 'r', 'j', 'k', 't', 'l', 'inverted_latch',
+                  'd_special', 'd_enabled', 'dq', 'lq')
 
 
 def allocation(block):
     values = subfields(block, 'allocation', ('default', 'generates_default', 'sharing',
-                       'selectable', 'term_limit', 'split_after', 'alternate_step'))
+                       'selectable', 'term_limit', 'split_after', 'alternate_step', 'group'))
     aliases = {'default': 'default_rule', 'generates_default': 'has_default',
                'sharing': 'sharing_mode', 'selectable': 'active', 'term_limit': 'max_terms',
-               'split_after': 'split_terms', 'alternate_step': 'alternate_step'}
+               'split_after': 'split_terms', 'alternate_step': 'alternate_step',
+               'group': 'first_or_fuse'}
     result = {}
     for key, value in values.items():
         if key in ('default', 'sharing'):
@@ -212,7 +217,7 @@ def node(block, cell, graph, fuses):
     if product:
         require(block.name is None, 'products must not have a name')
         allowed = ('pin', 'first_fuse', 'columns', 'terms', 'polarity', 'address_space',
-                   'array', 'first_row', 'count', 'view')
+                   'array', 'first_row', 'count', 'view', 'input_view')
         aliases = {'first_fuse': 'first_row_fuse', 'columns': 'row_width', 'terms': 'max_terms'}
         fields['function'] = symbol('array')
         if block.kind == 'selection':
@@ -221,26 +226,41 @@ def node(block, cell, graph, fuses):
         require(block.kind in ('combinational', 'register', 'control') and
                 isinstance(block.name, (str, type(None))),
                 'cell requires product banks and named output choices')
-        allowed = ('pin', 'polarity', 'invert')
+        allowed = ('pin', 'polarity', 'invert', 'or_offset')
         aliases = {'type': 'function'}
         if block.kind == 'register':
             allowed += ('type',)
-            require(block.fields.get('type') in tuple(symbol(k) for k in
-                    ('d', 's', 'r', 'j', 'k', 't', 'l', 'inverted_latch',
-                     'd_special', 'd_enabled', 'dq', 'lq')),
+            require(block.fields.get('type') in tuple(symbol(k) for k in REGISTER_TYPES),
                     'register requires a supported state function')
         elif block.kind == 'control':
             allowed += ('function',)
             require('function' in block.fields, 'control requires its function')
+            function_field = next(f for f in catalog.FIELDS[7] if f.name == 'function')
+            function = int.from_bytes(function_field.encode(block.fields['function']), 'little')
+            state_functions = {n for n, label in catalog.EXTENSIONS.items() if label in REGISTER_TYPES}
+            require(function not in {0, 14, *state_functions},
+                    'control cannot declare products, a combinational output or a register')
         else:
             fields['function'] = symbol('none')
     require(block.parent is None and set(block.fields) <= set(allowed),
             f'{block.kind}: unsupported hardware fields')
-    require(all(c.kind in ('selector', 'or_plane', 'configuration', 'pair', 'compatibility', 'allocation')
+    children = ('selector', 'configuration', 'pair', 'compatibility', 'allocation')
+    if product:
+        children += ('or_plane',)
+    require(all(c.kind in children
                 for c in block.children), f'{block.kind}: unknown encoding declaration')
     for key, value in block.fields.items():
-        if key not in ('address_space', 'array', 'first_row', 'count', 'view'):
+        if key not in ('address_space', 'array', 'first_row', 'count', 'view', 'or_offset', 'input_view'):
             fields[aliases.get(key, key)] = value
+    if 'input_view' in block.fields:
+        require(block.kind == 'products' and graph.mnemonic == 'f502' and
+                block.fields['input_view'] == symbol('alternate'),
+                'alternate product input views are defined only for the F502 clock array')
+        fields['sharing_mode'] = 3
+    if 'or_offset' in block.fields:
+        offset = number(block.fields['or_offset'], 1 << 32, 'OR offset')
+        fields['first_or_fuse'] = offset
+        graph.or_offsets.append((cell.name, offset))
     if 'array' in block.fields:
         require(product and not {'first_fuse', 'columns', 'terms', 'address_space'} & set(block.fields),
                 'products use either a shared array or explicit selection geometry')
@@ -262,6 +282,7 @@ def node(block, cell, graph, fuses):
             fields['or_width'] = 0
     else:
         require(not {'first_row', 'count', 'view'} & set(block.fields), 'product rows require a named array')
+        require(block.kind != 'products', 'products require a named physical or compiler array')
     if product:
         require('selector' not in [c.kind for c in block.children],
                 'product geometry cannot contain an output selector')
@@ -300,7 +321,7 @@ def compile_model(device):
             'native graph requires architecture and mnemonic')
     name = catalog.bare_name(d.fields['mnemonic'], 'mnemonic')
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', name), 'invalid graph mnemonic')
-    graph = Fabric()
+    graph = Fabric(mnemonic=name)
     allowed = {*catalog.ATTRIBUTES, 'array', 'signal', 'cell', 'net', 'compiler_workspace', 'drawing',
                'extension', 'fitter_extension', 'initialize', 'argument', 'alternative',
                'compiler_address_space'}
@@ -340,6 +361,7 @@ def compile_model(device):
     header = sections[3][0]
     require(header[:2] != bytes(2), 'compiler revision cannot be zero')
     require(header[17] != 9, 'external-fitter interfaces require their own family model')
+    require(header[19] in (0, 1), 'default fuse state must be binary')
     fuses = AddressSpace(int.from_bytes(header[21:25], 'little'))
     require(fuses.fuses, 'native graph requires a nonempty fuse map')
     contracts = set()
@@ -385,11 +407,11 @@ def compile_model(device):
     for block in d.children:
         if block.kind in ('signal', 'cell', 'net'):
             resource = graph.declare(block.kind, block.name)
+            require(block.parent is None, 'graph resources do not use inheritance')
             if block.fields.get('reserve') == symbol('yes'):
                 require(block.fields == {'reserve': symbol('yes')} and not block.children,
                         'reserved graph resources must not carry hardware')
                 continue
-            require(block.parent is None, 'graph resources do not use inheritance')
             if block.kind == 'signal':
                 require(set(block.fields) <= {'pin', 'path', 'view', 'state', 'true_column', 'complement_column'} and
                         'pin' in block.fields and all(c.kind == 'selector' for c in block.children),
@@ -442,8 +464,35 @@ def compile_model(device):
         elif block.kind in direct:
             table = direct[block.kind]
             index, fields = catalog.TABLES[table]
-            sections[index].append(record(table, flat(block, {f.name for f in fields}, name=True)))
+            values = flat(block, {f.name for f in fields}, name=True)
+            if block.kind == 'initialize':
+                first, last = values.get('first_fuse', 0), values.get('last_fuse', 0)
+                require(type(first) is int and type(last) is int and
+                        0 <= first <= last < fuses.fuses and values.get('value', 0) in (0, 1),
+                        'initialization must assign a binary value within the physical fuse map')
+            sections[index].append(record(table, values))
     require(sections[6] and sections[7], 'native graph requires signal paths and logic cells')
+    if header[17] in (1, 2):
+        for resource_name, row in graph.products:
+            first = int.from_bytes(row[14:18], 'little')
+            count = int.from_bytes(row[31:33], 'little')
+            require(not row[28] or first + count * row[28] <= fuses.fuses,
+                    f'{resource_name}: separate OR clear span exceeds the physical fuse map')
+    # An output OR operand is an offset into the selected bank, not an
+    # absolute fuse address. Separate-plane writers advance by OR width;
+    # interleaved writers address it relative to the whole physical row.
+    for resource_name, offset in graph.or_offsets:
+        candidates = [r for r in graph.cells[resource_name].views if r[4] == binary.ARRAY and r[28]]
+        require(candidates, f'{resource_name}: OR offset requires a programmable OR bank')
+        valid = False
+        for row in candidates:
+            count = int.from_bytes(row[31:33], 'little')
+            if header[17] in (0, 1, 2):
+                first = int.from_bytes(row[14:18], 'little')
+                valid |= count > 0 and first + (count - 1) * row[28] + offset < fuses.fuses
+            else:
+                valid |= row[27] <= offset < row[27] + row[28]
+        require(valid, f'{resource_name}: OR offset exceeds its native addressing span')
     require(all(len(rows) <= 65535 for rows in sections), 'native graph exceeds DL table limits')
     return dict(name=device.name, architecture='native_graph', mnemonic=name,
                 variants={name: ()}, graph=graph, sections=sections)

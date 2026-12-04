@@ -2755,7 +2755,10 @@ Ordered resource views preserve first-match behavior, including when reusable
 fragments reopen a cell or control net.
 
 The backend distinguishes interleaved AND/OR rows from the separate planes
-used by native writer modes 0, 1 and 2. Split macrocell encodings store their
+used by native writer modes 0, 1 and 2. Output OR operands are relative
+column offsets; placement-only group operands remain separate. F502 clock
+products use an alternate literal view of their physical AND array,
+although their native placement mode matches the fixed-selector code. Split macrocell encodings store their
 low-bit pattern and address gap separately; the gap is the distance skipped
 after the first selector bit, not a source-pin number. Compiler-only address
 ranges require bounded, documented contracts and are excluded from physical

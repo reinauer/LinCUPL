@@ -103,6 +103,11 @@ def main():
         'or_layout = separate', 'or_layout = interleaved')
     interleaved = compile_source(interleaved_source)
     assert struct.unpack_from('<I', interleaved[7][0], 10)[0] == 18
+    or_output_source = interleaved_source.replace('pin = output_pin type = d',
+                                                 'pin = output_pin type = d or_offset = 16')
+    or_entries = catalog.entries(devcompile.compile_text(or_output_source))
+    assert [e['name'] for e in or_entries] == ['graph']
+    assert struct.unpack_from('<I', catalog.records(or_entries[0]['image'])[7][1], 14)[0] == 16
     literal = compile_source(interleaved_source.replace('first_row = 1 count = 2',
                                                         'first_row = 1 count = 2 view = all_literals'))
     assert literal[7][0][27:29] == bytes([18, 0])
@@ -154,6 +159,17 @@ device child : graph {
         ('architecture = native_graph', 'architecture = native_graph unexpected = 1'),
         ('compiler_workspace { arrays = 7 signals = 9 }', 'compiler { array_slots = 7 }'),
         ('array logic {', 'array overlap { first_fuse = 16 rows = 1 columns = 16 } array logic {'),
+        ('function = ar', 'function = array'),
+        ('function = ar', 'function = 14'),
+        ('function = ar', 'function = dq'),
+        ('function = ar', 'function = lq'),
+        ('cell clear19 {', 'cell clear19 { combinational invalid { pin = 19 or_offset = 1 }'),
+        ('pin = 19 function = ar', 'pin = 19 function = ar or_plane { first_fuse = 4294967295 columns = 200 }'),
+        ('signal unused { reserve = yes }', 'signal unused : bad { reserve = yes }'),
+        ('fuses { count = 80 }', 'fuses { count = 80 default = 2 }'),
+        ('mnemonic = graph', 'mnemonic = graph initialize { first_fuse = 0 last_fuse = 80 }'),
+        ('mnemonic = graph', 'mnemonic = graph initialize { first_fuse = 20 last_fuse = 19 }'),
+        ('mnemonic = graph', 'mnemonic = graph initialize { first_fuse = 0 last_fuse = 1 value = 255 }'),
     ]
     for before, after in malformed:
         source = SOURCE
@@ -171,7 +187,13 @@ device child : graph {
                    separate_source.replace('or_layout = separate', 'or_layout = interleaved'),
                    interleaved_source.replace('or_layout = interleaved', 'or_layout = separate'),
                    SOURCE.replace('mnemonic = graph',
-                                  'mnemonic = graph compiler_workspace { cell_origin = 2 }'))
+                                  'mnemonic = graph compiler_workspace { cell_origin = 2 }'),
+                   or_output_source.replace('or_offset = 16', 'or_offset = 18'),
+                   or_output_source.replace('or_offset = 16', 'or_offset = 4294967295'),
+                   separate_source.replace('first_row = 1 count = 2',
+                     'first_row = 1 count = 2 or_plane { first_fuse = 78 }'),
+                   separate_source.replace('first_row = 1 count = 2',
+                     'first_row = 1 count = 2 or_plane { first_fuse = 4294967295 }'))
     for source in bad_addressing:
         try:
             compile_source(source)
