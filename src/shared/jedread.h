@@ -19,8 +19,9 @@
  * from its start) or without ETX (read to its end), a QF field that is
  * missing or 0 (the number of fuses is then the highest fuse listed + 1)
  * and fields this reader has no use for (N notes, G security fuse, P and V
- * test vectors and anything else), which are skipped.  The transmission
- * checksum is not looked at.
+ * test vectors and anything else), which are skipped. Transmission
+ * checksum status is recorded without changing admission; callers can
+ * request validation with jed_check_transmission.
  *
  * What is checked: every fuse must have a state (from an L field or the F
  * field), no L field may reach beyond QF, a C field must match the fuse map,
@@ -38,6 +39,15 @@ extern "C" {
 
 #define JED_MAX_FUSES 4000000UL     /* a QF or fuse number above this is an error */
 
+typedef enum {
+    JED_TRANSMISSION_ABSENT,
+    JED_TRANSMISSION_DISABLED,     /* 0000 explicitly disables checking */
+    JED_TRANSMISSION_VALID,
+    JED_TRANSMISSION_MISMATCH,
+    JED_TRANSMISSION_MALFORMED,
+    JED_TRANSMISSION_UNFRAMED      /* nonzero value without STX and ETX */
+} jed_transmission_status_t;
+
 typedef struct {
     unsigned long nfuses;       /* number of fuses */
     unsigned char *fuses;       /* nfuses states, 0 or 1 */
@@ -47,6 +57,9 @@ typedef struct {
     int has_etx;
     int has_checksum;           /* the file has a C field */
     unsigned checksum;          /* fuse checksum of the map */
+    jed_transmission_status_t transmission_status;
+    unsigned transmission_checksum; /* trailer value, if well formed */
+    unsigned transmission_computed; /* raw sum, valid with STX and ETX */
     char *design;               /* the design specification in front of the
                                  * first field, line ends as "\n" */
 } jed_map_t;
@@ -54,6 +67,12 @@ typedef struct {
 /* Read a JEDEC file from its current position.  Returns 1 and the map in
  * *map (to be released with jed_free), or 0 and the reason as text in err. */
 int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size);
+/* Accept absent or disabled transmission checksums. Otherwise require a
+ * four-hex-digit trailer and complete framing, and verify the raw sum.
+ * ASCII whitespace and one final DOS Ctrl-Z may follow the trailer;
+ * whitespace may also separate it from ETX. Returns 1 on success or 0
+ * with a diagnostic in err. This does not change the fuse map. */
+int jed_check_transmission(const jed_map_t *map, char *err, size_t err_size);
 void jed_free(jed_map_t *map);
 
 #ifdef __cplusplus

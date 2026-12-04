@@ -18,7 +18,8 @@ static void usage(FILE *out)
                  "Show fuse counts, checksums, framing and design text.\n"
                  "--diff compares fuse states, ignoring text and record order.\n"
                  "--limit bounds listed differences (default 64; 0: summary only).\n"
-                 "The transmission checksum and non-fuse records are not checked.\n"
+                 "Nonzero transmission checksums are verified; absent or 0000 are unchecked.\n"
+                 "Security settings, notes and test vectors are not interpreted.\n"
                  "Exit status: 0 success/equal, 1 different fuses, 2 error.\n");
 }
 
@@ -46,9 +47,42 @@ static int read_map(const char *path, jed_map_t *map)
     }
     ok = jed_read(fp, map, error, sizeof(error));
     fclose(fp);
+    if (ok)
+        ok = jed_check_transmission(map, error, sizeof(error));
     if (!ok)
         fprintf(stderr, "jedinspect: %s: %s\n", path, error);
     return ok;
+}
+
+static void transmission_json(const jed_map_t *map)
+{
+    int verified = map->transmission_status == JED_TRANSMISSION_VALID;
+    int absent = map->transmission_status == JED_TRANSMISSION_ABSENT;
+    printf(",\"transmission_checksum_checked\":%s,\"transmission_checksum_status\":\"%s\","
+           "\"transmission_checksum\":", verified ? "true" : "false",
+           verified ? "verified" : absent ? "absent" : "disabled");
+    if (absent)
+        printf("null");
+    else
+        printf("\"%04X\"", map->transmission_checksum);
+    printf(",\"transmission_checksum_computed\":");
+    if (map->has_stx && map->has_etx)
+        printf("\"%04X\"", map->transmission_computed);
+    else
+        printf("null");
+}
+
+static void transmission_text(const jed_map_t *map)
+{
+    if (map->transmission_status == JED_TRANSMISSION_VALID) {
+        printf("Transmission checksum: %04X (verified)\n", map->transmission_checksum);
+    } else {
+        printf("Transmission checksum: %s (not checked",
+               map->transmission_status == JED_TRANSMISSION_ABSENT ? "absent" : "0000; disabled");
+        if (map->has_stx && map->has_etx)
+            printf("; computed %04X", map->transmission_computed);
+        printf(")\n");
+    }
 }
 
 /* Escape bytes outside ASCII too: design text need not be UTF-8. */
@@ -130,18 +164,21 @@ int main(int argc, char **argv)
         json_string(path);
         printf(",\"fuses\":%lu,\"pins\":%u,\"zeros\":%lu,\"ones\":%lu,"
                "\"checksum\":\"%04X\",\"checksum_present\":%s,"
-               "\"stx\":%s,\"etx\":%s,\"transmission_checksum_checked\":false,\"design\":",
+               "\"stx\":%s,\"etx\":%s",
                map.nfuses, map.pins, map.nfuses - ones, ones, map.checksum,
                map.has_checksum ? "true" : "false", map.has_stx ? "true" : "false",
                map.has_etx ? "true" : "false");
+        transmission_json(&map);
+        printf(",\"design\":");
         json_string(map.design ? map.design : "");
     } else {
         printf("File: %s\nFuses: %lu (%lu zero, %lu one)\nPins (QP): %u\n"
-               "Fuse checksum: %04X (%s)\nFraming: STX %s, ETX %s\n"
-               "Transmission checksum: not checked\nDesign: ",
+               "Fuse checksum: %04X (%s)\nFraming: STX %s, ETX %s\n",
                path, map.nfuses, map.nfuses - ones, ones, map.pins, map.checksum,
                map.has_checksum ? "verified" : "computed; no C field",
                map.has_stx ? "present" : "absent", map.has_etx ? "present" : "absent");
+        transmission_text(&map);
+        printf("Design: ");
         design_text(map.design ? map.design : "");
     }
     if (range) {
@@ -162,9 +199,12 @@ int main(int argc, char **argv)
         if (json) {
             printf(",\"comparison\":{\"file\":");
             json_string(other);
-            printf(",\"fuses\":%lu,\"differences\":[", rhs.nfuses);
+            printf(",\"fuses\":%lu", rhs.nfuses);
+            transmission_json(&rhs);
+            printf(",\"differences\":[");
         } else {
             printf("Compare: %s (%lu fuses)\n", other, rhs.nfuses);
+            transmission_text(&rhs);
         }
         for (unsigned long i = 0; i < length; i++) {
             int a = state(&map, i), b = state(&rhs, i);

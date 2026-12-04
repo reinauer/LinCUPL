@@ -16,16 +16,35 @@ jedinspect --json --diff revised.jed --limit 16 design.jed
 
 The summary includes the fuse count, counts of zero and one bits, QP pin
 count (zero if absent), calculated fuse checksum, presence of a C field,
-STX/ETX framing, and design text. `--fuses START:COUNT` prints a range of
+STX/ETX framing, transmission checksum status, and design text.
+`--fuses START:COUNT` prints a range of
 zero-based fuse addresses. A zero bit is an intact link; a one is a blown
 link. No device library is needed, so inspection works for any architecture
 within the shared reader's limit of 4,000,000 fuses.
 
 The reader verifies a C field when present, checks fuse bounds and missing
 states, and refuses a file with neither ETX nor a fuse checksum. It accepts
-the same formatting variations as csim. It does not check the transmission
-checksum or interpret security settings, notes or test vectors. Inspection
-does not establish that a map implements a valid device configuration.
+the same fuse-record formatting variations as csim. The inspector additionally
+verifies a nonzero transmission checksum. A missing checksum is accepted and
+reported as absent; `0000` disables verification and is reported as disabled.
+A nonzero checksum requires both STX and ETX. Security settings, notes and
+test vectors are not interpreted. Inspection does not establish that a map
+implements a valid device configuration.
+
+The transmission checksum is the low 16 bits of the sum of the stored bytes
+from STX through ETX, inclusive, with each byte's parity bit excluded. Line
+endings are counted as stored: CR LF contributes two bytes, and LF alone
+contributes one. This follows the [Data I/O transmission checksum
+definition](https://deramp.com/downloads/mfe_archive/060-Standards%20and%20Specifications/Hex%20Data%20Formats/Translation%20Formats.pdf#page=34).
+The trailer must contain exactly four contiguous ASCII hexadecimal digits.
+ASCII whitespace may separate it from ETX and follow it; one final DOS
+Ctrl-Z is also accepted. Empty or whitespace-only trailers, optionally ending
+in Ctrl-Z, are absent. Partial digits, extra digits, embedded NULs, or other
+trailing text are malformed and rejected, including after `0000`.
+
+These transmission checks apply to `jedinspect`, including both inputs to
+`--diff`. The shared reader records the status without rejecting a map:
+`csim` and `jedcompare` retain their existing fuse-data admission rules.
 
 `--diff` compares fuse states and lengths, including signature bits. It
 ignores design text, QP and record formatting. Missing fuses in a shorter
@@ -39,6 +58,14 @@ prints only the count. The total count always covers the complete maps.
 bytes in strings are escaped as `\u00XX`, preserving byte values even for
 design text that is not UTF-8. Text output escapes non-ASCII and control
 bytes in the design heading, except tabs and newlines.
+
+Both the main JSON object and `comparison` include
+`transmission_checksum_status` (`verified`, `disabled` or `absent`),
+`transmission_checksum` (the recorded hexadecimal value or `null`), and
+`transmission_checksum_computed` (the calculated value or `null` without
+complete framing). `transmission_checksum_checked` is true only for a
+verified nonzero checksum. Invalid input produces a diagnostic and no JSON
+object, as for a bad fuse checksum.
 
 Exit status is 0 for successful inspection or equal fuse maps, 1 for
 different fuse maps, and 2 for invalid arguments, malformed input or an

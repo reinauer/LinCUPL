@@ -158,6 +158,79 @@ static unsigned fuse_checksum(const unsigned char *fuses, unsigned long nfuses)
     return jedsum_fuses_value(&sum);
 }
 
+static int trailer_space(unsigned char c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v';
+}
+
+static void read_transmission(jed_map_t *map, const char *start,
+                              const char *end, const char *file_end)
+{
+    if (!map->has_etx) {
+        return;
+    }
+    if (map->has_stx) {
+        map->transmission_computed = jedsum_bytes(0, start - 1, (size_t)(end - start + 2));
+    }
+    const char *p = end + 1;
+    while (p < file_end && trailer_space((unsigned char)*p)) {
+        p++;
+    }
+    if (p == file_end || (p + 1 == file_end && *p == JED_CTRL_Z)) {
+        return;
+    }
+    map->transmission_status = JED_TRANSMISSION_MALFORMED;
+    unsigned value = 0;
+    for (unsigned i = 0; i < 4; i++) {
+        if (p == file_end) {
+            return;
+        }
+        int c = upper((unsigned char)*p++);
+        if (c >= '0' && c <= '9') {
+            value = value * 16 + (unsigned)(c - '0');
+        } else if (c >= 'A' && c <= 'F') {
+            value = value * 16 + (unsigned)(c - 'A' + 10);
+        } else {
+            return;
+        }
+    }
+    while (p < file_end && trailer_space((unsigned char)*p)) {
+        p++;
+    }
+    if (p < file_end && *p == JED_CTRL_Z) {
+        p++;
+    }
+    if (p != file_end) {
+        return;
+    }
+    map->transmission_checksum = value;
+    if (value == 0) {
+        map->transmission_status = JED_TRANSMISSION_DISABLED;
+    } else if (!map->has_stx) {
+        map->transmission_status = JED_TRANSMISSION_UNFRAMED;
+    } else {
+        map->transmission_status = value == map->transmission_computed ?
+                                  JED_TRANSMISSION_VALID : JED_TRANSMISSION_MISMATCH;
+    }
+}
+
+int jed_check_transmission(const jed_map_t *map, char *err, size_t err_size)
+{
+    switch (map->transmission_status) {
+    case JED_TRANSMISSION_ABSENT:
+    case JED_TRANSMISSION_DISABLED:
+    case JED_TRANSMISSION_VALID:
+        return 1;
+    case JED_TRANSMISSION_MISMATCH:
+        return jed_fail(err, err_size, "the transmission checksum is %04X, but the trailer says %04X",
+                        map->transmission_computed, map->transmission_checksum);
+    case JED_TRANSMISSION_UNFRAMED:
+        return jed_fail(err, err_size, "a nonzero transmission checksum requires STX and ETX");
+    default:
+        return jed_fail(err, err_size, "malformed transmission checksum: expected four hexadecimal digits after ETX");
+    }
+}
+
 void jed_free(jed_map_t *map)
 {
     if (map != NULL) {
@@ -201,6 +274,7 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size)
             end = p;
         }
     }
+    read_transmission(map, start, end, text + len);
 
     for (p = start; ok && p < end; ) {
         const char *field = p;

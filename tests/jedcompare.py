@@ -87,6 +87,20 @@ def main():
         assert base.read_bytes() != redundant.read_bytes()
         assert '4 combinations' in compare(base, redundant)
         compare(base, redundant, '--max-inputs', '1', code=2)
+        # Inspector transmission validation is opt-in at the reader API:
+        # existing simulation and equivalence admission stays permissive.
+        damaged = root / 'transmission.jed'
+        damaged.with_suffix('.si').write_text('ORDER:P2,P23;\nVECTORS:\n0L\n1H\n')
+        original = base.read_bytes()
+        body = original[:original.index(3) + 1]
+        raw_sum = sum(c & 127 for c in body[body.index(2):]) & 65535
+        wrong = 1 if raw_sum != 1 else 2
+        for data in (body + f'{wrong:04X}'.encode(), body + b'123',
+                     body + b'0000 extra', body.replace(b'\x02', b'', 1) + b'1234'):
+            damaged.write_bytes(data)
+            run('jedinspect', damaged, code=2)
+            compare(base, damaged)
+            run('csim', '-fl', '-u', library, damaged.with_suffix(''))
         compare(base, compile_map('y = !a;'), code=1)
         compare(compile_map("y = 'b'0;"), compile_map("y = 'b'1;"), code=1)
         compare(compile_map("y = 'b'0;"), compile_map("y = 'b'0;"), '--max-inputs', '0')
