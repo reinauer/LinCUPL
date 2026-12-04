@@ -4,6 +4,7 @@ from . import binary
 from .decoder import FIXED, binding, initializer, products, selector
 from .hardware import FixedClock, Mux, Products, Register, require
 from .syntax import Expr, symbol
+from .model import call
 import copy
 
 PAD, QBAR, SUM = range(3)
@@ -85,6 +86,25 @@ def describe(model):
                 feedback_select = selector(mux.selector, 'automatic')
                 paths.extend(feedback_path(mux.sources[choice]) for choice in ('opposite', 'automatic'))
             paths = tuple(paths)
+        elif architecture in ('pal18p8', 'pal18u8'):
+            source = cell['output'].sources['normal']
+            polarity = selector(cell['output'].selector, 'normal')
+            enable = products(cell['enable'])
+            feedback_select = ABSENT
+            if isinstance(source, Mux):
+                reg = source.sources['registered']
+                require(isinstance(reg, Register) and isinstance(reg.clock, FixedClock),
+                        'PAL universal output requires its physical-clock register')
+                registered = selector(source.selector, 'registered')
+                clock_pins = (package.number(reg.clock.source),) * 2
+                oe = cell['output_enable']
+                global_enable = selector(oe.selector, 'global_pin')
+                enable_pin = package.number(call(call(oe.sources['global_pin'], 'inverted', 1)[0], 'pin', 1)[0])
+                paths = tuple(feedback_path(feedback.source.sources[choice])
+                              for choice in ('combinational', 'combinational', 'registered', 'registered'))
+            else:
+                require(source == cell['products'], 'PAL combinational output requires its sum')
+                paths = (feedback_path(feedback.source),) * 4
         else:
             require(architecture == 'pal18n8', 'unsupported PAL control architecture')
             feedback_select = selector(feedback.source.selector, 'sum')
@@ -98,6 +118,11 @@ def describe(model):
 
 def model_binding(model):
     sections = binary.sections(model, ())
+    if model['architecture'] in ('pal18p8', 'pal18u8'):
+        sections = copy.deepcopy(sections)
+        header = bytearray(sections[3][0])
+        header[9] = 0  # Inactive PROM address width.
+        sections[3] = [header]
     if model['architecture'] == 'pal18n8':
         # This interface has no connection groups. Compiler line numbers
         # do not bind signals; the pin and extension identify each view.
@@ -113,10 +138,10 @@ def model_binding(model):
 
 def generate(models):
     selected = [m for m in models if m['variants'] and
-                m['architecture'] in ('pal_g', 'pal26v12', 'pal18n8')]
+                m['architecture'] in ('pal_g', 'pal26v12', 'pal18n8', 'pal18p8', 'pal18u8')]
     out = ['#include "devdecode_pal_controls.h"', '']
     devices = []
-    families = {'pal_g': 1, 'pal26v12': 2, 'pal18n8': 3}
+    families = {'pal_g': 1, 'pal26v12': 2, 'pal18n8': 3, 'pal18p8': 4, 'pal18u8': 4}
     for index, model in enumerate(selected):
         cells = describe(model)
         out.append(f'static const devdecode_pal_cell_t pal_cells_{index}[] = {{')

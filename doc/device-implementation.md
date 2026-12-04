@@ -973,8 +973,8 @@ fuses keep explicit defaults without an inferred circuit function.
 
 ### Shared PAL feedback and control generation
 
-The five PAL18G8/PAL20G10 interfaces, PAL26V12 and PAL18N8 emit decoder
-controls alongside their unchanged library images. The generated cells
+The five PAL18G8/PAL20G10 interfaces, PAL26V12, PAL18N8 and PAL18P8/U8 emit
+decoder controls alongside their unchanged library images. The generated cells
 carry physical output and clock pins, data and enable products, selector
 positions and encodings, feedback columns and feedback-source choices.
 Register and mux objects determine those choices. G-series reconstruction
@@ -984,8 +984,13 @@ N8 keeps the raw product observable independently of the output inverter
 and enable. Generated data is used while loading; runtime state contains
 only the resulting simulator signals, terms and connections.
 
-All seven archival interfaces remain admitted after the existing reader
-repairs. The N8 interface has no connection groups: its compiler line IDs
+PAL18U8 selects product or global-pin output enable from its generated
+mux and resolves output mode and polarity without fixed configuration
+banks in the C loader. PAL18P8 uses the same generated polarity path.
+
+All nine archival interfaces remain admitted after the existing reader
+repairs. Inactive PROM address metadata does not constrain PAL18P8/U8.
+The N8 interface has no connection groups: its compiler line IDs
 and ordering of distinct pin/extension views do not bind runtime signals.
 Its signature therefore orders those views by physical pin and extension
 and replaces compiler IDs with the pin number. Duplicate or changed views,

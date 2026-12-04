@@ -77,7 +77,8 @@ The decoder builds the complete hardware view from these objects regardless
 of the selected compiler view.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
-G-series PALs, PAL26V12 and PAL18N8 also generate independent output,
+G-series PALs, PAL26V12, PAL18N8 and PAL18P8/U8 also generate independent
+output,
 feedback and clock choices, package pins and product spans. The loader
 uses these controls while preserving ordinary library-driven equations.
 PLS155/157/159 also lower retained product, routed-sum, logic and selector

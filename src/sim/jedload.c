@@ -975,6 +975,8 @@ static void admit_pal_controls(void)
 {
     unsigned family = g_jed.palg ? DEVDECODE_PAL_G :
                       g_jed.pal18n8 ? DEVDECODE_PAL_N8 :
+                      g_jed.pal18u8 || (rd32(dev_header() + HDR_FUSES) == 2600 &&
+                          !strcasecmp(g_device_name, "p18p8")) ? DEVDECODE_PAL_PU :
                       rd32(dev_header() + HDR_FUSES) == 7848 ? DEVDECODE_PAL26 : 0;
     if (!family) return;
     const uint8_t *pins = dev_section(DEV_SEC_PINS);
@@ -991,7 +993,10 @@ static void admit_pal_controls(void)
         qsort(ordered, count, DEV_PIN_REC_SIZE, pal_n8_pin_order);
         pins = ordered;
     }
-    uint64_t binding = devdecode_binding_profile(dev_header(), pins,
+    uint8_t header[152];
+    memcpy(header, dev_header(), sizeof(header));
+    if (family == DEVDECODE_PAL_PU) header[9] = 0;
+    uint64_t binding = devdecode_binding_profile(header, pins,
             dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
             dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
             dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
@@ -1225,11 +1230,12 @@ static void prepare_pal18u8(void)
                     break;
                 }
             }
-            if (pin < 12 || pin > 19)
-                fatal_error(ERR_JEDEC_DEVICE, "missing PAL18U8 enable owner");
-            int pin_enable = fuse(2680 + 19 - pin);
+            const devdecode_pal_cell_t *cell = pal_control(pin);
+            if (!cell || cell->global_enable.first == UINT32_MAX || cell->enable_active != 0)
+                fatal_error(ERR_JEDEC_DEVICE, "missing PAL universal enable owner");
+            int pin_enable = model_choice(cell->global_enable);
             if ((c[5] == NT_ENABLE) == pin_enable) continue;
-            if (pin_enable) g_jed.global_enable = 11;
+            if (pin_enable) g_jed.global_enable = cell->enable_pin;
         }
         uint8_t *target = links + nc++ * CONN_SIZE;
         memcpy(target, c, CONN_SIZE);
@@ -2438,6 +2444,14 @@ static void configure_macrocells(void)
             pin->array = (int16_t)rd16(n + NODE_ARRAY);
         }
         if (pin->node >= 0) {
+            continue;
+        }
+        if (g_jed.pal_controls && g_jed.pal_controls->family == DEVDECODE_PAL_PU) {
+            const devdecode_pal_cell_t *cell = pal_control((unsigned)number);
+            if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated PAL universal cell");
+            if ((n[NODE_TYPE] == NT_REGISTER) == model_choice(cell->registered) &&
+                n[NODE_POLARITY] == (model_choice(cell->polarity) ? 7 : 6))
+                pin->node = (int16_t)i;
             continue;
         }
         const devdecode_pal_async_cell_t *storage = pal_async_cell((unsigned)number);

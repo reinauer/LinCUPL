@@ -21,7 +21,7 @@ from csim_pal20g10 import PACKAGES
 from csim_pal26 import CELLS
 
 FIXED = [4294967295, 0, 0]
-NAMES = {'pal_g': {'p18g8', *PACKAGES}, 'pal26v12': {'p26v12'}, 'pal18n8': {'p18n8'}}
+NAMES = {'pal_g': {'p18g8', *PACKAGES}, 'pal26v12': {'p26v12'}, 'pal18n8': {'p18n8'}, 'pal18pu': {'p18p8', 'p18u8'}}
 
 
 def u16(row, offset):
@@ -40,7 +40,7 @@ def tables(text):
     cells = {name: literal('{' + body + '}') for name, body in re.findall(
         r'static const devdecode_pal_cell_t (pal_cells_\d+)\[\] = \{\n(.*?)\n\};', text, re.S)}
     result = {}
-    for row in re.findall(r'^    (\{"p(?:18g|20g|26v|18n)[^\n]+),$', text, re.M):
+    for row in re.findall(r'^    (\{"p(?:18g|20g|26v|18n|18p|18u)[^\n]+),$', text, re.M):
         row = re.sub(r'\b(pal_cells_\d+)\b', r'"\1"', row)
         name, fuses, binding, family, pins, count, group = literal(row)
         assert count == len(cells[group]) and name not in result
@@ -74,6 +74,16 @@ def reference(name, description, image):
                         [7836 + index, 1, 1], [7824 + index, 1, 1], [4, 1], 0, 0,
                         4 * index + 6, 4 * index + 7, [1, 0, 0, 1]]
             assert len(description['cells']) == 12
+        elif name in ('p18p8', 'p18u8'):
+            universal = name == 'p18u8'
+            column = 2 + 4 * index if universal else [32, 6, 10, 14, 18, 22, 26, 34][index]
+            expected = [19 - index, [(9 * index + 1) * 36, 8, 36], [9 * index * 36, 1, 36],
+                        [2664 + index, 1, 0] if universal else FIXED,
+                        [(2672 if universal else 2592) + index, 1, 1],
+                        [2680 + index, 1, 1] if universal else FIXED, FIXED, FIXED,
+                        [1, 1] if universal else [0, 0], 11 if universal else 0, 0,
+                        column, column + 1, [0, 0, 1, 1] if universal else [0, 0, 0, 0]]
+            assert len(description['cells']) == 8
         else:
             expected = [19 - index, [36 * index, 1, 36], [0, 0, 0],
                         FIXED, FIXED, FIXED, [288 + index, 1, 1], FIXED,
@@ -133,13 +143,13 @@ def main():
             selected_dl, selected_c, _ = generate(ROOT / 'devices', work / 'selected', [selected])
             assert images(selected_dl.read_bytes()).keys() == {selected}
             assert tables(selected_c.read_text()) == {selected: descriptions[selected]}
-            if architecture in ('pal_g', 'pal18n8'):
+            if architecture in ('pal_g', 'pal18n8', 'pal18pu'):
                 changed_source = work / 'changed.dev'
                 if architecture == 'pal_g':
                     changed_text = text.replace('pin_map = [1..20]', 'pin_map = [2, 1, 3..20]', 1)
                 else:
-                    changed_text = text.replace('feedback_column = 6 ', '__COLUMN__ ').replace(
-                        'feedback_column = 10 ', 'feedback_column = 6 ').replace('__COLUMN__ ', 'feedback_column = 10 ')
+                    changed_text = re.sub(r'feedback_column = (6|10)(?=\s)',
+                        lambda match: 'feedback_column = ' + ('10' if match[1] == '6' else '6'), text)
                 assert changed_text != text
                 changed_source.write_text(changed_text)
                 changed_dl, changed_c, _ = generate(changed_source, work / 'changed')
@@ -160,6 +170,13 @@ def main():
                         pins = catalog.records(changed_images[name])[6]
                         assert any(u16(p, 2) == 19 and p[7:9] == bytes([10, 11]) for p in pins)
                         assert any(u16(p, 2) == 18 and p[7:9] == bytes([6, 7]) for p in pins)
+                    elif name in ('p18p8', 'p18u8'):
+                        expected['cells'][1][11:13], expected['cells'][2][11:13] = [10, 11], [6, 7]
+                        expected['binding'] = changed_tables[name]['binding']
+                        assert expected['binding'] != description['binding']
+                        pins = catalog.records(changed_images[name])[6]
+                        assert any(u16(p, 2) == 18 and p[7:9] == bytes([10, 11]) for p in pins)
+                        assert any(u16(p, 2) == 17 and p[7:9] == bytes([6, 7]) for p in pins)
                     assert changed_tables[name] == expected, name
             invalid = work / 'invalid.dev'
             invalid.write_text(text.replace('columns = ', 'columns = 1 + ', 1))
@@ -192,6 +209,8 @@ def main():
                 parts = catalog.records(entries[name]['image'])
                 metadata = copy.deepcopy(parts)
                 metadata[3][0][0] ^= 1
+                if name in ('p18p8', 'p18u8'):
+                    metadata[3][0][9] = 7
                 for n in metadata[7]:
                     n[26] ^= 0x5a
                 if name == 'p18n8':

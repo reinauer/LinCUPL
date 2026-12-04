@@ -64,7 +64,9 @@ def main():
                 assert reg.asynchronous_reset.first_row==72 and reg.synchronous_preset.first_row==73 and reg.power_up=='low'
                 assert isinstance(source,Mux) and source.sources==dict(registered=reg,combinational=c['products'])
                 assert c['feedback'].source.sources==dict(registered='inverted(state.q)',combinational=f'pin_level({19-mc})')
-                assert c['output_enable'].sources==dict(product_term=c['enable'],global_pin='inverted(pin(11))')
+                assert c['output_enable'].sources==dict(product_term=c['enable'],
+                    global_pin=syntax.Expr('call',(syntax.symbol('inverted'),
+                        syntax.Expr('call',(syntax.symbol('pin'),11)))))
             else:assert source==c['products'] and c['register'] is None and c['feedback'].source==f'pin_level({19-mc})'
         # Reordered archival nodes and distinctive metadata must attach by
         # resource identity; preserving values cannot depend on row order.

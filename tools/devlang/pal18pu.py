@@ -89,9 +89,11 @@ def compile_model(device):
             shape(reg, ('data', 'clock', 'edge', 'type', 'asynchronous_reset', 'synchronous_preset', 'power_up'))
             expect(reg, dict(data='sum', clock='device.global_clock', edge='rising', type='d',
                              asynchronous_reset='device.asynchronous_reset', synchronous_preset='device.synchronous_preset', power_up='low'))
-            register = Register('state', total, FixedClock(1), 'd', array.product(72), array.product(73), 'low')
+            register = Register('state', total, FixedClock(call(d.fields['global_clock'], 'pin', 1)[0]), 'd',
+                                array.product(call(d.fields['asynchronous_reset'], 'product', 2)[1]),
+                                array.product(call(d.fields['synchronous_preset'], 'product', 2)[1]), 'low')
             source = Mux(selectors['mode'], dict(registered=register, combinational=total))
-            enabled = Mux(selectors['enable_source'], dict(product_term=enable, global_pin='inverted(pin(11))'))
+            enabled = Mux(selectors['enable_source'], dict(product_term=enable, global_pin=d.fields['global_enable']))
             expect(fb, dict(source='mode', registered='inverted(state.q)', combinational=f'pin_level({pin})'))
             feedback = Mux(selectors['mode'], dict(registered='inverted(state.q)', combinational=f'pin_level({pin})'))
         else:
@@ -109,8 +111,7 @@ def compile_model(device):
         expected = dict(polarity=(2672 if universal else 2592)+mc)
         if universal: expected.update(mode=2664+mc, enable_source=2680+mc)
         require({k:s.positions[0] for k,s in c['selectors'].items()} == expected, 'invalid physical selector order')
-        high = 2+4*mc if universal else [32,6,10,14,18,22,26,34][mc]
-        require((c['feedback'].high_column,c['feedback'].low_column) == (high,high+1), 'invalid feedback columns')
+        require(c['feedback'].low_column == c['feedback'].high_column+1, 'invalid feedback columns')
     owners.complete()
     return dict(name=device.name, architecture=architecture, mnemonic=mnemonic, variants={mnemonic: ()},
                 fuses=d.fields['fuses'], package=package, array=array, cells=cells, columns=columns,
