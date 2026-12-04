@@ -1196,56 +1196,51 @@ int eval_io_d(int sym, int pass)
     return eval_io_register(sym, pass, 0);
 }
 
+/* Specialized I/O latches are sampled only by settle(), against the state
+ * held at the start of that phase. Ordinary pin passes only propagate it. */
+int eval_io_latch_sample(int sym, int pass, int held)
+{
+    const int *s = g_cells[sym].pin_state->s;
+    int source = s[0];
+    const cell_t *cell = &g_cells[source];
+    int pad = g_sig_out[source];
+    unsigned fuses = rd32(dev_header() + 0x15);
+    int registered = cell->node_type == 1 || cell->node_type == 0x1b;
+    if (fuses == 163164 && cell->node_state && registered) {
+        const int *n = cell->node_state->s;
+        int value = g_reg_state[n[1]];
+        if (!cell->true_out) value = invert(value);
+        pad = buffer_output(source, value, n[2], n[3], n[4]);
+    }
+    /* HD's registered view taps Q before the output buffer. Its
+     * combinational view and ATV5000 sample the physical pad. */
+    int value = fuses == 2226 && registered ? invert(g_reg_state[source]) : pad;
+    int sampled = value != LV_NONE;
+    if (value == LV_HIGHZ) value = vector_level_of_pin(sym, cell->number);
+    if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
+    if (pass != 0 && sampled) {
+        int enable = s[9] < 0 ? LV_UNKNOWN : g_vec_level[s[9]];
+        int open = fuses == 163164 ? LV_LOW : LV_HIGH;
+        int closed = fuses == 163164 ? LV_HIGH : LV_LOW;
+        if (enable == closed) value = held;
+        else if (enable != open && held != value) value = LV_UNKNOWN;
+        g_reg_state[sym] = (uint8_t)value;
+    }
+    value = g_reg_state[sym];
+    /* ATV5000 ABS equations use declaration polarity; fuse arrays use pads. */
+    if (fuses == 163164 && !(g_options & OPT_FUSEMAP) &&
+        (g_syms[sym].flags & 0x10)) value = invert(value);
+    set_input_value(value, sym);
+    g_sig_out[sym] = (uint8_t)pad;
+    return 0;
+}
+
 int eval_io_latch(int sym, int pass)
 {
+    unsigned fuses = rd32(dev_header() + 0x15);
     check_pin_type(sym, 0x34, 0x407, VTEXT("iol", "iol feedback evaluation"));
-    if (!g_vsima && rd32(dev_header() + 0x15) == 163164) {
-        const int *s = g_cells[sym].pin_state->s;
-        int source = s[0];
-        const cell_t *cell = &g_cells[source];
-        int pad = g_sig_out[source];
-        /* The feedback latch samples the physical pad, independently of
-         * the flip-flop that continues to drive the output buffer. */
-        if (cell->node_state && (cell->node_type == 1 || cell->node_type == 0x1b)) {
-            const int *n = cell->node_state->s;
-            int value = g_reg_state[n[1]];
-            if (!cell->true_out) value = invert(value);
-            pad = buffer_output(source, value, n[2], n[3], n[4]);
-        }
-        int value = pad == LV_HIGHZ ? vector_level_of_pin(sym, cell->number) : pad;
-        if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
-        if (pass != 0) {
-            int enable = s[9] < 0 ? LV_UNKNOWN : g_vec_level[s[9]];
-            if (enable == LV_LOW) g_reg_state[sym] = (uint8_t)value;
-            else if (enable != LV_HIGH && g_reg_state[sym] != value)
-                g_reg_state[sym] = LV_UNKNOWN;
-        }
-        value = g_reg_state[sym];
-        /* ABS equations use declaration polarity; fuse arrays use pads. */
-        if (!(g_options & OPT_FUSEMAP) && (g_syms[sym].flags & 0x10))
-            value = invert(value);
-        set_input_value(value, sym);
-        g_sig_out[sym] = (uint8_t)pad;
-        return 0;
-    }
-    if (!g_vsima && rd32(dev_header() + 0x15) == 2226) {
-        const int *s = g_cells[sym].pin_state->s;
-        int source = s[0];
-        int type = g_cells[source].node_type;
-        int value = type == 1 || type == 0x1b ? invert(g_reg_state[source]) : g_sig_out[source];
-        if (value == LV_HIGHZ) value = vector_level_of_pin(sym, g_cells[sym].number);
-        if (value != LV_LOW && value != LV_HIGH) value = LV_UNKNOWN;
-        if (pass != 0) {
-            int enable = s[9] < 0 ? LV_UNKNOWN : g_vec_level[s[9]];
-            if (enable == LV_HIGH) g_reg_state[sym] = (uint8_t)value;
-            else if (enable != LV_LOW && g_reg_state[sym] != value) g_reg_state[sym] = LV_UNKNOWN;
-        }
-        /* This latch feeds the array; the output buffer remains driven by
-         * the selected register or combinational sum, not the held value. */
-        g_sig_out[sym] = g_sig_out[source];
-        set_input_value(g_reg_state[sym], sym);
-        return 0;
-    }
+    if (!g_vsima && (fuses == 163164 || fuses == 2226))
+        return eval_io_latch_sample(sym, 0, g_reg_state[sym]);
     return eval_io_register(sym, pass, 1);
 }
 

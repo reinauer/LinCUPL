@@ -218,6 +218,7 @@ static void clear_vector_state(void)
 /* Back to the power-up state. */
 void reset_simulation(void)
 {
+    g_latch_settling = 0;
     memset(g_in_unknown, 0, (size_t)g_row_words * sizeof(uint16_t));
     init_levels();
     clear_vector_state();
@@ -232,6 +233,7 @@ void sim_allocate(void)
 {
     static const char *const what = "initialization";
     size_t n = g_nsyms;
+    g_latch_settling = 0;
     size_t rows = (size_t)g_total_rows;
     g_row_value = alloc_tracked(rows, what);
     g_row_stable = alloc_tracked(rows, what);
@@ -246,6 +248,7 @@ void sim_allocate(void)
     g_sig_hiz = alloc_tracked(n, what);
     g_sig_unstable = alloc_tracked(n, what);
     g_reg_before = alloc_tracked(n, what);
+    g_latch_held = alloc_tracked(n, what);
     g_vec_level = alloc_tracked(n, what);
     g_feedback_sym = alloc_tracked(n * sizeof(uint16_t), what);
     g_sig_is_clock = alloc_tracked(n, what);
@@ -491,12 +494,17 @@ static int eval_outputs(const term_entry_t *t, int pass)
     int changed = 0;
     for (int i = 0; i < g_nsyms; i++) {
         if (bit_test(g_term_outputs, i)) {
+            int before = g_sig_value[i], pad = g_sig_out[i];
             combine_rows(t, i);
             if (eval_node_cell(i, pass) < 1) {
                 mark_undefined_feedback(i, 0x409);
             } else {
                 changed = 1;
             }
+            /* A newly computed control or upstream pad can invalidate a
+             * sample even when its dependency flags already look stable. */
+            if (g_latch_settling &&
+                (before != g_sig_value[i] || pad != g_sig_out[i])) changed = 1;
         }
     }
     return changed;
@@ -517,16 +525,16 @@ static int settle_input_latches(int pass)
 {
     int changed = 0;
     unsigned fuses = rd32(dev_header() + 0x15);
-    if (g_vsima || (fuses != 2226 && fuses != 2443)) return 0;
+    if (g_vsima || (fuses != 2226 && fuses != 2443 && fuses != 163164)) return 0;
     for (int i = 0; i < g_nsyms; i++) {
         int type = g_cells[i].pin_type;
-        if (type == 0x18) {
+        if (type == 0x18 && fuses != 163164) {
             int before = g_reg_q[i];
             eval_input_latch(i, pass);
             changed |= before != g_reg_q[i];
-        } else if (type == 0x34) {
+        } else if (type == 0x34 && fuses != 2443) {
             int before = g_reg_state[i];
-            eval_io_latch(i, pass);
+            eval_io_latch_sample(i, pass, g_latch_held[i]);
             changed |= before != g_reg_state[i];
         }
     }
@@ -539,6 +547,10 @@ static void settle(int pass)
 {
     if (jed150x_active()) { jed150x_step(pass); return; }
     int twice = dev_header()[0x11] == 3;
+    /* Each clock phase starts from its acquired state. Re-evaluation of an
+     * uncertain gate must not merge against an earlier transient sample. */
+    g_latch_settling = !g_vsima;
+    if (g_latch_settling) memcpy(g_latch_held, g_reg_state, g_nsyms);
     memset(g_fb_undefined, 0, g_plane_words * sizeof(uint16_t));
     settle_input_latches(pass);
     for (int iteration = 0;; ) {
@@ -566,9 +578,11 @@ static void settle(int pass)
             int errors = g_error_count;
             report_unstable();
             if (g_error_count == errors) report_error(ERR_UNSTABLE, "internal feedback");
+            g_latch_settling = 0;
             return;
         }
     }
+    g_latch_settling = 0;
 }
 
 /* -------------------------------------------------------------------------

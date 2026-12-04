@@ -427,6 +427,8 @@ SIM_EXTERN uint8_t *g_vec_level;    /* level given in the test vector */
 SIM_EXTERN uint8_t *g_sig_is_clock; /* 1 if the symbol clocks a register */
 SIM_EXTERN uint8_t *g_sig_saved;    /* g_sig_value at the end of the last vector */
 SIM_EXTERN uint8_t *g_reg_before;   /* register state before the evaluation */
+SIM_EXTERN uint8_t *g_latch_held;   /* scratch: held latch state for one settling phase */
+SIM_EXTERN int g_latch_settling;   /* held snapshot is valid during native settle */
 SIM_EXTERN uint8_t *g_node_level;   /* level in front of the output buffer */
 SIM_EXTERN uint8_t *g_power_hold;   /* scratch: g_nsyms values, then g_nsyms outputs */
 SIM_EXTERN uint16_t *g_feedback_sym; /* per symbol, index of the symbol it feeds */
@@ -581,6 +583,7 @@ int eval_feedback_t(int sym, int pass);
 int eval_counter(int sym, int pass);
 int eval_io_d(int sym, int pass);
 int eval_io_latch(int sym, int pass);
+int eval_io_latch_sample(int sym, int pass, int held);
 int eval_io_t(int sym, int pass);
 int eval_none(int sym, int pass);
 /* cell_t.kind of a symbol */
