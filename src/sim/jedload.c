@@ -244,6 +244,7 @@ static struct {
     int pal22vp10;              /* combinational mode always feeds back the pad */
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int ecl_latch;             /* named low-enable ECL storage profiles */
+    int ecl_g8;                /* bypassable ECL latches with two gate banks */
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
     int pal18n8;               /* NAND cells with pad or raw-product feedback */
@@ -1161,7 +1162,8 @@ static uint32_t fixed_pal_fuses(const char *device)
 static uint32_t steering_pal_fuses(const char *device)
 {
     if (strcasecmp(device, "p1020p8") == 0 ||
-        strcasecmp(device, "p1020p8lcc") == 0)
+        strcasecmp(device, "p1020p8lcc") == 0 ||
+        strcasecmp(device, "p1020g8") == 0 || strcasecmp(device, "p1020g8lcc") == 0)
         return 1352;
     static const struct { const char *name; uint32_t fuses; } parts[] = {
         { "p20s10", 3322 }, { "p20rs4", 3330 },
@@ -1256,6 +1258,14 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     /* The RS4 MLCC catalog includes eight bits beyond its steering map. */
     int rs4_trailer = strcasecmp(device, "p20rs4mlcc") == 0 && fuses == 3338;
     g_jed.steering = steering_fuses && (fuses == steering_fuses || rs4_trailer);
+    int ecl_g8 = strcasecmp(device, "p1020g8") == 0 ||
+                 strcasecmp(device, "p1020g8lcc") == 0;
+    if (ecl_g8) {
+        unsigned pins = strcasecmp(device, "p1020g8lcc") == 0 ? 28 : 24;
+        if (hdr[HDR_PINS] != pins) g_jed.steering = 0;
+        g_jed.ecl_latch = g_jed.steering != 0;
+    }
+    g_jed.ecl_g8 = ecl_g8 && g_jed.steering;
     if (fuses != 0 && fuses == sharing_pal_fuses(device)) g_jed.steering = 2;
     g_jed.m16 = fuses == 3136 && hdr[HDR_TYPE] == 7 ?
                 strcasecmp(device, "m16v8as") == 0 ? 1 :
@@ -1975,6 +1985,18 @@ static void configure_macrocells(void)
             pin->off_enable = pin->enable;
             pin->node = pin->enable = -1;
             continue;
+        }
+        if (g_jed.ecl_g8 && registered) {
+            uint32_t selector = rd32(n + NODE_ROW_FUSE);
+            if (selector < 1280 || selector >= 1288)
+                fatal_error(ERR_JEDEC_DEVICE, "invalid ECL G8 bypass selector");
+            int gate = selector < 1284 ? (g_jed.npins == 28 ? 2 : 1) :
+                                        (g_jed.npins == 28 ? 16 : 13);
+            int column = g_jed.pins[gate].column;
+            if (column < 0)
+                fatal_error(ERR_JEDEC_DEVICE, "missing ECL G8 latch gate");
+            /* A gate is a proof input even if no product references it. */
+            g_jed.columns[column].used = 1;
         }
         if (registered) {
             /* a reset or preset term that is always false is left out, as

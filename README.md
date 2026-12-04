@@ -67,7 +67,7 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 333 interfaces; catalog descriptions supply the other 327
+models supply 335 interfaces; catalog descriptions supply the other 325
 mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under
 `<prefix>/share/lincupl`; no library download is required.
 
@@ -212,6 +212,10 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   including register reset, clock, enables and feedback. Specify the
   device name in the heading or on the command line. `jedcompare` supports
   combinational and sequential analysis of these maps.
+- ECL PAL10H20G8 DIP24/PLCC28 maps (`p1020g8`, `p1020g8lcc`) support
+  shared product steering, low-transparent latch banks, combinational
+  bypass and physical output feedback. Sequential comparison accepts
+  explicit or symbolic preload states; startup is unknown.
 - ECL PAL10H20P8 maps (`p1020p8`, `p1020p8lcc`) support DIP24 and
   PLCC28 numbering. Each pair shares eight terms through mutually
   exclusive routing. Polarity and physical output feedback are decoded;
