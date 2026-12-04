@@ -1096,7 +1096,8 @@ static uint32_t pal_rp_fuses(const char *device)
 static int ecl_storage_package(const char *device)
 {
     if (strcasecmp(device, "p1016rd8") == 0 || strcasecmp(device, "p1016rm4") == 0 ||
-        strcasecmp(device, "p1016rd4") == 0 || strcasecmp(device, "p1016ld8") == 0)
+        strcasecmp(device, "p1016rd4") == 0 || strcasecmp(device, "p1016ld8") == 0 ||
+        strcasecmp(device, "p1016lm4") == 0)
         return 24;
     if (strcasecmp(device, "p1016rd8lcc") == 0 || strcasecmp(device, "p1016rd4lcc") == 0 ||
         strcasecmp(device, "p1016ld8lcc") == 0 || strcasecmp(device, "p1016ld4lcc") == 0)
@@ -1235,7 +1236,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     if (ecl_storage_package(device) && hdr[HDR_PINS] != ecl_storage_package(device))
         g_jed.fixed_pal = 0;
     g_jed.ecl_latch = g_jed.fixed_pal &&
-        (strcasecmp(device, "p1016ld8") == 0 || strcasecmp(device, "p1016ld8lcc") == 0 ||
+        (strcasecmp(device, "p1016ld8") == 0 || strcasecmp(device, "p1016lm4") == 0 ||
+         strcasecmp(device, "p1016ld8lcc") == 0 ||
          strcasecmp(device, "p1016ld4lcc") == 0);
     g_jed.pal19 = g_jed.fixed_pal && fuses == 2443;
     g_jed.pal20x = g_jed.fixed_pal && fuses == 1600 && strncasecmp(device, "p20x", 4) == 0;
@@ -4212,6 +4214,7 @@ void jedec_truth_pins(sim_truth_t *table)
                  (p == (g_jed.npins == 28 ? 2 : 1) ||
                   p == (g_jed.npins == 28 ? 11 : 9) ||
                   p == (g_jed.npins == 28 ? 19 : 16))) ||
+                (p == 13 && strcasecmp(g_device_name, "p1016lm4") == 0) ||
                 (g_jed.input_storage && p == input_control)) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }

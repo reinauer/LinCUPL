@@ -178,7 +178,7 @@ def main():
                        '00011' + masked, '0' + dest_clock + '11' + masked,
                        '00001H' + 'LH'[1 ^ phase], '10000' + masked]
             design(body, expected, 'reset,lc,rc,disable,a,q,r', vectors)
-        for alias in ('p1016rm4lcc', 'p1016lm4', 'p1016et6'):
+        for alias in ('p1016rm4lcc', 'p1016lm4lcc', 'p1016et6'):
             alias_library = root / (alias + '.dl')
             entry = next(e for e in catalog.entries(data) if e['name'] == 'p1016rd8')
             alias_library.write_bytes(catalog.pack_library([dict(entry, name=alias)]))
