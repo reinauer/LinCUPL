@@ -455,6 +455,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8_pin_direction.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_pal23s8_pin_direction PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_pal23s8_hidden_feedback
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal23s8_hidden_feedback.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal23s8_hidden_feedback PROPERTIES TIMEOUT 120)
     add_test(NAME csim_pal22xp10
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal22xp10.py"
             "$<TARGET_FILE_DIR:cupl>")

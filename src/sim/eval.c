@@ -1024,7 +1024,18 @@ static int eval_feedback_register(int sym, int pass, int pin_type, int node_type
             }
         }
     }
-    if (nc->true_fb == 1) {
+    int true_feedback = nc->true_fb;
+    if (!g_vsima && !(g_options & OPT_FUSEMAP) && pin_type == 0x22 &&
+        nc->node_type == 0 &&
+        (nc->number == 12 || nc->number == 13 ||
+         nc->number == 18 || nc->number == 19) &&
+        strcmp(g_device_name, "p23s8") == 0 &&
+        dev_header()[8] == 20 && rd32(dev_header() + 0x15) == 6234) {
+        /* The retained register feeds Q-bar into the array independently
+         * of the combinational output's polarity and physical pad. */
+        true_feedback = 0;
+    }
+    if (true_feedback == 1) {
         g_reg_q[s[1]] = g_reg_state[s[1]];
     } else {
         g_reg_q[s[1]] = (uint8_t)invert((int8_t)g_reg_state[s[1]]);
