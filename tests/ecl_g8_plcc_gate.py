@@ -45,7 +45,13 @@ def main():
     env.pop('LIBCUPL', None)
     names = ('p1020g8', 'p1020g8lcc')
     archive_data = devcompile.compile_directory(ROOT / 'devices', names, hardware=False)
-    originals = {e['name']: e['image'] for e in catalog.entries(archive_data)}
+    # Isolate this pin repair from the separately audited output-mode repair.
+    from ecl_g8_output_modes import corrected_modes
+    entries = catalog.entries(archive_data)
+    for entry in entries:
+        entry['image'] = binary.image(corrected_modes(catalog.records(entry['image'])))
+    archive_data = catalog.pack_library(entries)
+    originals = {e['name']: e['image'] for e in entries}
     defaults = {e['name']: e['image'] for e in catalog.entries(library.read_bytes())}
     assert defaults[names[0]] == originals[names[0]]
     check_ecl_g8_gate_records(defaults[names[1]], originals[names[1]])

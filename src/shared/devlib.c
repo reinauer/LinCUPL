@@ -609,6 +609,70 @@ static void correct_pls157_enable_banks(uint8_t *image, size_t size)
         wr32(outputs[i] + 10, i < 4 ? 2106 : 2104);
 }
 
+/* PAL10H20G8 selector 0 retains the latch; selector 1 bypasses it. */
+static void correct_ecl_g8_output_modes(uint8_t *image, size_t size, unsigned pins)
+{
+    static const unsigned dip[] = {4, 5, 7, 8, 17, 18, 20, 21};
+    static const unsigned lcc[] = {5, 6, 9, 10, 20, 21, 24, 25};
+    const unsigned *outputs = pins == 24 ? dip : lcc;
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h) != 2 || h[2] != pins / 2 || h[3] != pins ||
+        rd16(h + 8) != pins || h[17] != 1 || rd32(h + 21) != 1352 ||
+        rd16(h + 25) != 8 || rd16(h + 27) != 8 || rd16(h + 29) != 32 ||
+        rd16(h + 39) != 5) return;
+    uint8_t *nodes = image_records(image, size, 7, 39, &count);
+    if (count != 20) return;
+    unsigned arrays = 0, selectors = 0;
+    for (unsigned i = 0; i < count; i++) {
+        const uint8_t *n = nodes + 39 * i;
+        unsigned bank = rd16(n), pin = rd16(n + 2);
+        uint8_t expected[39] = {0};
+        if (bank < 1 || bank > 4) return;
+        wr16(expected, bank);
+        if (n[4] == 14) {
+            unsigned bit = 1u << (bank - 1);
+            if (arrays & bit) return;
+            arrays |= bit;
+            expected[4] = 14;
+            expected[5] = 1;
+            wr32(expected + 10, 320 * (bank - 1));
+            wr32(expected + 14, 1288 + 16 * (bank - 1));
+            expected[27] = 40;
+            expected[28] = 2;
+            wr16(expected + 31, 8);
+        } else {
+            unsigned side = pin == outputs[2 * bank - 1];
+            unsigned cell = 2 * (bank - 1) + side;
+            if (pin != outputs[cell] || (n[5] != 6 && n[5] != 7)) return;
+            unsigned bypass = n[5] == 6;
+            unsigned bit = 1u << (2 * cell + bypass);
+            if (selectors & bit) return;
+            selectors |= bit;
+            wr16(expected + 2, pin);
+            expected[4] = 28;
+            expected[5] = n[5];
+            wr16(expected + 7, bypass);
+            wr32(expected + 10, 1280 + cell);
+            wr32(expected + 14, side);
+            expected[27] = 1;
+            expected[35] = 1;
+            expected[37] = 1;
+        }
+        /* Retain the compatibility byte without treating it as geometry. */
+        expected[26] = n[26];
+        if (memcmp(n, expected, sizeof(expected)) != 0) return;
+    }
+    if (arrays != 0xf || selectors != 0xffff) return;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *n = nodes + 39 * i;
+        if (n[4] == 28) {
+            if (n[5] == 6) n[4] = 0;
+            n[5] = 2;
+        }
+    }
+}
+
 static void correct_ecl_storage_selectors(uint8_t *image, size_t size,
                                         unsigned pins, unsigned registers, unsigned function)
 {
@@ -1414,6 +1478,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     }
     if (strcasecmp(name, "p1020g8lcc") == 0)
         correct_ecl_g8_plcc_gate(image, got);
+    if (strcasecmp(name, "p1020g8") == 0 || strcasecmp(name, "p1020g8lcc") == 0)
+        correct_ecl_g8_output_modes(image, got, strcasecmp(name, "p1020g8lcc") == 0 ? 28 : 24);
     if (strcasecmp(name, "g16z8slcc") == 0)
         correct_gal16z8_simple_input(image, got);
     if (strcasecmp(name, "g16v8hma") == 0 || strcasecmp(name, "g16v8hmalcc") == 0) {
