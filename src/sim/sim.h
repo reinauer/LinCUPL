@@ -468,6 +468,8 @@ typedef struct cell {
     int16_t fed_back;
     int clock_enable;      /* CE equation symbol, or -1 for unconditional clocking */
     int bypass_control;    /* PAL32VX10 output bypass product, or -1 */
+    int observe_control;   /* PAL23S8 common observation product, or -1 */
+    int observe_register;  /* associated buried register symbol, or -1 */
     int buffer_control;    /* output-buffer selector symbol, -1 for totem pole */
     int register_alias;    /* next ABS alias receiving raw Q, or 0 for none */
     int *prom_enables;      /* declared PROM enable symbols, all must be high */
