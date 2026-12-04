@@ -392,6 +392,7 @@ struct cuplc_state {
 
     /* fuse map */
     int map_built;
+    int pls_bank_enables[2];        /* explicit selector choices, -1 if omitted */
     int is_prom_like;               /* device type 0xff (p14r21) */
     uint8_t *fuses;                 /* one bit per fuse */
     size_t fuses_size;
@@ -508,6 +509,7 @@ const char *header_string(int index);
 #define v2500b_assign_alias_rows cuplc_v2500b_assign_alias_rows
 #define max5_set_needed     cuplc_max5_set_needed
 #define build_fuse_map      cuplc_build_fuse_map
+#define check_pls_bank_enables cuplc_check_pls_bank_enables
 #define write_jedec         cuplc_write_jedec
 #define jed_reset           cuplc_jed_reset
 #define row_state           cuplc_row_state
@@ -569,6 +571,7 @@ void ep312_assign_terms(void);
 void v2500b_assign_alias_rows(void);
 void max5_set_needed(int pin, int nterms);
 void build_fuse_map(void);
+void check_pls_bank_enables(void);
 void write_jedec(void);
 void write_fuse_row(const uint8_t *row, uint32_t fuse, int count);
 int read_fuse_row(uint8_t *row, uint32_t fuse, int count);

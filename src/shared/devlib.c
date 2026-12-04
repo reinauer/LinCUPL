@@ -5,6 +5,44 @@
 #include <string.h>
 #include "devlib.h"
 
+int dl_pls_sequencer_registers(const char *name, const uint8_t *header)
+{
+    if (header[8] != 20 || header[0x11] != 3 ||
+        rd32(header + 0x15) != 2108) return 0;
+    if (strcasecmp(name, "f155") == 0) return 4;
+    if (strcasecmp(name, "f157") == 0) return 6;
+    if (strcasecmp(name, "f159") == 0) return 8;
+    return 0;
+}
+
+int dl_pls_bank_enable_fuse(const char *name, const uint8_t *header,
+                            unsigned pin)
+{
+    int registers = dl_pls_sequencer_registers(name, header);
+    if (registers == 4 && pin >= 14 && pin <= 17)
+        return pin < 16 ? 2104 : 2106;
+    if (registers == 6 && pin >= 13 && pin <= 18)
+        return pin < 17 ? 2106 : 2104;
+    if (registers == 8 && pin >= 12 && pin <= 19)
+        return pin < 16 ? 2104 : 2106;
+    return -1;
+}
+
+int dl_pls_bank_enable_node(const char *name, const uint8_t *header,
+                            const uint8_t *node, const uint8_t *array)
+{
+    int fuse = dl_pls_bank_enable_fuse(name, header, rd16(node + 2));
+    if (fuse < 0 || node[4] != 2 || node[5] != 4 || node[0x1b] != 1 ||
+        node[0x24] != 0 ||
+        rd16(node + 7) != 0 || rd32(node + 10) != (unsigned)fuse)
+        return -1;
+    if (rd16(array) != rd16(node) || rd16(array + 2) != 0 ||
+        array[4] != 14 || array[5] != 1 || rd32(array + 10) != 0 ||
+        array[0x1b] != 2 || rd16(array + 0x1f) != 1 || array[0x24] != 3)
+        return -1;
+    return fuse;
+}
+
 int dl_read_header(FILE *fp, uint8_t *header)
 {
     if (fread(header, DL_HEADER_SIZE, 1, fp) == 0) {

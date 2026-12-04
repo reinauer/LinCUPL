@@ -478,6 +478,17 @@ static void check_input(const node_t *n, const symbol_t *sym, int right_side, in
         return;
     }
     unsigned ext = dev_u8(dev_nodefn(expand_cur_sym->node_fn, NODEFN_EXT));
+    if (ext == 2 && expand_cur_sym->out_fn >= 0 &&
+        dev_u16(dev_pinfn(sym->pin_fn, PINFN_PIN)) == 11 &&
+        dev_u8(dev_pinfn(sym->pin_fn, PINFN_TYPE)) == 9 &&
+        dl_pls_bank_enable_node(expand_device_name,
+            expand_dev + dev_info(0),
+            expand_dev + dev_nodefn(expand_cur_sym->node_fn, 0),
+            expand_dev + dev_nodefn(expand_cur_sym->out_fn, 0)) >= 0) {
+        /* The fuse-map phase admits only the physical active-low input
+         * or a constant after Boolean minimization. */
+        return;
+    }
     int clocked = 0;
     switch (dev_u8(dev_pinfn(sym->pin_fn, PINFN_TYPE))) {
     case 0: case 7: case 0x0b: case 0x0c: case 0x0d: case 0x0e:

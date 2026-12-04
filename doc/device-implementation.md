@@ -2426,8 +2426,18 @@ archival device sources.
 `devpls157_enable_banks` checks exact reader changes, repeat loading,
 record reordering and malformed-layout guards. Its 96 complete compiler
 maps use explicit initialization fixtures to expose which selector the
-compiler writes. This does not extend the source language's enable modes
-or establish physical programming results.
+compiler writes.
+
+For PLS155, PLS157 and PLS159 register banks, a source `.oe` equation can
+select always enabled, always disabled or the active-low dedicated input
+on pin 11. Constants and expressions reduced to those choices are
+supported; other expressions are rejected. The input's declaration
+polarity is respected. All explicit requests for a bank must agree, and
+one member's request also controls members with omitted `.oe` equations.
+An entirely omitted bank retains its library initialization. B-pad enable
+products remain independent. `pls_bank_enable` checks complete emitted
+maps, shared-bank consistency, ABS simulation and, for PLS155/159, JEDEC
+simulation. These checks do not establish physical programming results.
 
 ## PLS155 shared-array sequencer
 

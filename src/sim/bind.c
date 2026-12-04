@@ -952,6 +952,26 @@ static int *pin_slots(int sym)
  * device's fixed connections. */
 static void bind_output_enable(int sym, int owner, int *oe_pin, int *oe_term)
 {
+    if (!g_vsima && !(g_options & OPT_FUSEMAP)) {
+        int fuse = dl_pls_bank_enable_fuse(g_device_name, dev_header(),
+                                           g_cells[owner].number);
+        if (fuse >= 0) {
+            for (int i = 0; i < g_nsyms; i++) {
+                const sym_t *s = &g_syms[i];
+                if (s->node_rec < 0 || !(s->flags & 0x40)) continue;
+                for (int n = 0; n < dev_section_count(7); n++) {
+                    if (dl_pls_bank_enable_node(g_device_name, dev_header(),
+                            dev_node(s->node_rec), dev_node(n)) == fuse) {
+                        /* An explicit member controls the entire bank,
+                         * including members whose .oe was omitted. */
+                        *oe_pin = i;
+                        *oe_term = -1;
+                        return;
+                    }
+                }
+            }
+        }
+    }
     int node = find_other_node(owner, 0x2b);
     if (node < 0) {
         *oe_pin = find_related(owner, ROLE_OE_PIN);

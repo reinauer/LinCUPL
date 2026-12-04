@@ -99,7 +99,7 @@ def main():
 
         # Start each selector at one to make its actual compiler write
         # visible. No production input or output records are altered.
-        # Explicit OE references select the native bank's pin-controlled
+        # Explicit OE constants select the native bank's always-enabled
         # configuration, independently of the initialization fixture.
         fixtures = []
         for label, source in [('archive', before), ('corrected', expected)]:
@@ -122,7 +122,7 @@ def main():
             bits[52 - 2 * (pin - 13)] = 0
             bits[2091] = 1
             bits[2104:2108] = [1] * 4
-            bits[ENABLE_FIRST[pin]] = 0
+            bits[ENABLE_FIRST[pin]:ENABLE_FIRST[pin] + 2] = [1, 0]
             assert fuses(work / 'test.jed') == bits, (custom.name, pin, source, inverse)
             maps += 1
     print(f'PASS: {maps} PLS157 compiler maps and {checks} bank/reader checks')

@@ -798,6 +798,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pls_async.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(csim_pls_async PROPERTIES TIMEOUT 120)
+    add_test(NAME pls_bank_enable
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pls_bank_enable.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(pls_bank_enable PROPERTIES TIMEOUT 120)
     add_test(NAME devpls155
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpls155.py"
                 "$<TARGET_FILE_DIR:cupl>")

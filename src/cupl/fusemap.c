@@ -1525,6 +1525,8 @@ static int process_device(void)
     rebuild_output_table();
     assign_or_arrays();
     check_complementary_outputs();
+    /* Check each explicit selector before shared covers are merged. */
+    check_pls_bank_enables();
     if (g.dev_ep312) {
         ep312_assign_terms();
     }
