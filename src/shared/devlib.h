@@ -82,6 +82,16 @@ size_t dl_read_image(FILE *fp, uint8_t *image, size_t size);
  * dl_read_image() remains the raw reader for library copying/editing. */
 size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size_t size);
 
+/* Register count for an exact native PLS sequencer profile, or zero. */
+int dl_pls_sequencer_registers(const char *name, const uint8_t *header);
+
+/* First fuse of a PLS sequencer register bank's two-bit enable selector,
+ * or -1 for another device/pin. The node form also checks the OE record. */
+int dl_pls_bank_enable_fuse(const char *name, const uint8_t *header,
+                            unsigned pin);
+int dl_pls_bank_enable_node(const char *name, const uint8_t *header,
+                            const uint8_t *node, const uint8_t *array);
+
 static inline uint32_t dl_image_size(const uint8_t *entry)
 {
     return rd32(entry + DL_ENTRY_LENGTH);

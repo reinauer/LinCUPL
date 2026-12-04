@@ -1461,6 +1461,67 @@ static int xl_is_buried(const or_array_t *oa)
     return (e == '@' || e == 0) && node8(node, NODE_B25) != 0;
 }
 
+/* These shared enables are selectors, not product-term arrays. Reduce
+ * each explicit equation to its values at physical pin 11 low and high. */
+static int pls_bank_enable_choice(const equation_t *eq)
+{
+    unsigned values = 0;
+    for (int t = 0; t < eq->nterms; t++) {
+        const uint16_t *care = TERM_CARE(eq, t);
+        const uint16_t *val = TERM_VAL(eq, t);
+        if ((care[0] & TERM_DELETED) || term_is_false(care, val)) continue;
+        unsigned term = 3;
+        for (int i = 2; i < eq->nvars; i++) {
+            if (!term_bit(care, i)) continue;
+            const symbol_t *s = &g.syms[i];
+            if (s->pin_index < 0 || pin16(s->pin_index, PIN_NUMBER) != 11 ||
+                pin8(s->pin_index, PIN_KIND) != 9) return -1;
+            int high = term_bit(val, i) ^ ((s->flags & SYMF_INVERTED) != 0);
+            term &= high ? 2 : 1;
+        }
+        values |= term;
+    }
+    /* Code 1 is always enabled, 2 follows /OE, and 3 is disabled. */
+    return values == 3 ? 1 : values == 1 ? 2 : values == 0 ? 3 : -1;
+}
+
+void check_pls_bank_enables(void)
+{
+    int bad = 0;
+    g.pls_bank_enables[0] = g.pls_bank_enables[1] = -1;
+    for (int i = 0; i < g.nsyms; i++) {
+        const symbol_t *s = &g.syms[i];
+        if (s->eq == NULL || s->node_index < 0 || s->or_index < 0) continue;
+        int fuse = dl_pls_bank_enable_node(g.device_name, attr_ptr(0),
+                            node_rec(s->node_index), node_rec(s->or_index));
+        if (fuse < 0) continue;
+        int choice = pls_bank_enable_choice(s->eq);
+        if (choice < 0) {
+            report_symbol_error(ERR_NOT_SUPPORTED, s);
+            bad = 1;
+            continue;
+        }
+        int bank = (fuse - 2104) / 2;
+        if (g.pls_bank_enables[bank] >= 0 &&
+            g.pls_bank_enables[bank] != choice) {
+            report_symbol_error(ERR_PINNODE_CONFLICT, s);
+            bad = 1;
+            continue;
+        }
+        g.pls_bank_enables[bank] = choice;
+    }
+    if (bad) abort_phase();
+}
+
+static void set_pls_bank_enables(void)
+{
+    for (int bank = 0; bank < 2; bank++) {
+        if (g.pls_bank_enables[bank] >= 0)
+            set_fuse_bits(2104 + 2 * bank,
+                          (unsigned)g.pls_bank_enables[bank], 2);
+    }
+}
+
 /* Build the fuse map of the device (once per design) */
 void build_fuse_map(void)
 {
@@ -1514,6 +1575,7 @@ void build_fuse_map(void)
             row_state.text_mode = 0;
         }
     }
+    set_pls_bank_enables();
     set_input_pin_fuses();
     atf2500_default_clocks();
     if (g.dev_v2500b) {

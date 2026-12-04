@@ -653,11 +653,16 @@ static void bad_test_value(const order_t *o, int index)
     set_input_unknown(index);
 }
 
-/* ATV5000 ABS terms retain logical variable polarity. Pin and clock
+/* These ABS inputs retain logical variable polarity. Pin and clock
  * levels remain physical; only the equation input plane needs conversion. */
 static void set_vector_input_value(int value, int sym)
 {
-    if (strcmp(g_device_name, "v5000") == 0 && !(g_options & OPT_FUSEMAP) &&
+    int pls_enable = !g_vsima && g_syms[sym].pin_rec >= 0 &&
+        rd16(dev_pin(g_syms[sym].pin_rec) + 2) == 11 &&
+        dev_pin(g_syms[sym].pin_rec)[PIN_KIND] == 9 &&
+        dl_pls_sequencer_registers(g_device_name, dev_header()) != 0;
+    if ((strcmp(g_device_name, "v5000") == 0 || pls_enable) &&
+        !(g_options & OPT_FUSEMAP) &&
         (g_syms[sym].flags & 0x10)) {
         value = k_invert_level[value & 7];
     }
