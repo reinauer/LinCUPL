@@ -67,13 +67,17 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 338 interfaces; catalog descriptions supply the other 322
-mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under
-`<prefix>/share/lincupl`; no library download is required.
+families supply 437 native/PROM interfaces, and fitter families supply 223
+external-fitter contracts. These cover all 660 selected catalog entries;
+the default manifest rejects missing family descriptions. `cmake --install`
+installs it under `<prefix>/share/lincupl`; no library download is required.
 
 The complete catalog sources remain in `devices/Atmel/` and `devices/cupl/`,
-with hardware models in `devices/families/`. `devices/manifest.json` selects
-the default replacements. See the [language reference](doc/device-language.md)
+with hardware models in `devices/families/` and fitter contracts in
+`devices/fitters/`. The latter describe the compiler's exchange with a fitter;
+they do not supply additional fitting programs or physical fuse decoders.
+`devices/manifest.json` selects the default families. See the
+[language reference](doc/device-language.md)
 and [implementation notes](doc/device-implementation.md) for compilation,
 validation and deliberate differences.
 

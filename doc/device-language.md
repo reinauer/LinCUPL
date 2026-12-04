@@ -39,7 +39,7 @@ Neither mode treats reserved record bytes as padding. A custom mnemonic
 therefore remains comparable without assuming an architecture repair.
 The default library includes deliberate hardware-model differences. Use
 `--catalog-only` when comparing the combined catalog with a source library;
-this option disables hardware replacements without changing catalog order.
+this option disables family replacements without changing catalog order.
 
 ## Fitter families
 
@@ -47,8 +47,10 @@ this option disables hardware replacements without changing catalog order.
 program. `devices/fitters/*.dev` share capabilities, package mappings and
 exchange settings across package, speed and programming options. These
 sources compile independently and are selected by the `fitters` list in
-catalog-set format 4. The optional `interfaces` directory remains supported
-for descriptions using the interface representation.
+catalog-set formats 4 and 5. The default format-5 manifest registers all
+223 fitter contracts alongside 437 native/PROM hardware descriptions.
+These contracts retain the input expected by fitting programs; they do not
+implement additional fitters or establish physical fuse maps.
 
 A capability declares the views available for one terminal. A port group
 expands that capability for each pin, in order:
@@ -285,12 +287,16 @@ of named options such as `tool_header`, `copy_tt2` and `short_labels`.
 Compilation does not invoke a fitter. Plot rows contain named instructions
 and numeric interpreter operands, not encoded byte strings.
 
-## Reusable interface families
+## Legacy interface representation
 
 `representation = interface` describes compiler resources with named
-references and reusable declarations. Use it for interfaces that do not yet
-have a physical architecture backend, including external-fitter ports.
-It retains the full library schema and does not infer silicon behavior.
+references and reusable declarations. The parser remains available for
+existing source files and catalog-set formats 3 and 4. The default catalog
+uses hardware families and external-fitter contracts instead; it has no
+interface-source directory. New native descriptions can use the named
+array, cell and routing model described under Native logic graphs below.
+The legacy profile retains the full library schema without inferring
+silicon behavior.
 
 ```text
 format = 1
@@ -356,13 +362,14 @@ not execute arbitrary code or invoke external fitters.
 ## Hardware representation
 
 Hardware devices declare `architecture`, `mnemonic`, package information,
-arrays, configuration choices and macrocell templates. Supported backends
-are `pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`,
+arrays, configuration choices and macrocell templates. Backends include
+`pal_simple`, `pal_polarity`, `pal_fixed`, `pal24`, `pal19`,
 `pal20rp`, `pal20rp_enhanced`, `pal20x`, `pal20xrp`, `pal16rp`,
 `pal22xp10`, `gal16v8`, `gal20v8`, `palce16v8hd`, `atf750`,
 `gal22v10` and `atf2500`; `pal_ecl_register` adds the split-clock
-ECL D-register profile.
-complete examples are in
+ECL D-register profile. `native_graph` supplies shared arrays, typed logic
+and control cells, literal paths and named routing for additional native
+compiler architectures. Complete examples are in
 [`devices/families/`](../devices/families/).
 
 `pal_ecl_complementary` describes PLCC28 ECL sums with paired true and
@@ -747,6 +754,15 @@ duplicating the hardware topology.
 
 ## Catalog manifests
 
+The default `devices/manifest.json` uses `lincupl-device-catalog-set-5`.
+It lists the `Atmel` and `cupl` catalogs in precedence order, then registers
+437 native/PROM descriptions under `hardware` and 223 external-fitter
+contracts under `fitters`. Every selected catalog mnemonic must have exactly
+one family registration. Missing descriptions are errors; there is no
+archival-image fallback or `interfaces` field in this format. Catalogs still
+supply lookup order, directory flags and the compatibility metadata described
+below. `--catalog-only` explicitly builds the archival catalog instead.
+
 A `lincupl-device-catalog-1` manifest lists `.dev` files, mnemonics and active
 directory flags in lookup order. Files must be inside that catalog directory.
 Duplicate mnemonics remain separate entries; `cupl/p16l8__2.dev` retains the
@@ -756,7 +772,7 @@ inputs.
 A `lincupl-device-catalog-set-1` manifest lists child catalog directories in
 precedence order. The first occurrence of each mnemonic wins.
 
-The hardware replacement form uses `lincupl-device-catalog-set-2`. It first selects
+The older partial-replacement form uses `lincupl-device-catalog-set-2`. It first selects
 `Atmel` before `cupl`, producing 660 entries from the 709 catalog descriptions,
 then replaces explicitly listed mnemonics with hardware descriptions:
 
@@ -784,7 +800,7 @@ are mapped explicitly where the archive names a neighbouring pin or bank. Missin
 ambiguous metadata matches are errors. All hardware fields come from the
 family model, including its documented corrections.
 
-Version `lincupl-device-catalog-set-3` additionally requires an `interfaces`
+Legacy version `lincupl-device-catalog-set-3` additionally requires an `interfaces`
 field naming a direct child directory. Each JSON file there registers one
 interface source with `{"file": "family.dev", "devices": ["mnemonic"]}`.
 Its device list must exactly match the source's concrete devices. Registrations
@@ -799,7 +815,9 @@ source must describe exactly its registered devices using
 `architecture = external_fitter`, and may replace only an external-fitter
 catalog entry. Its full image is retained without hardware metadata merging.
 Hardware, fitter and interface registrations cannot overlap. Catalog-only
-compilation disables all three kinds.
+compilation disables all three kinds. Format 5 retains the hardware and
+fitter rules, removes the legacy interface-directory option, and requires
+complete coverage of the selected catalogs.
 
 See [implementation and deliberate differences](device-implementation.md)
 for comparison rules and validation boundaries.

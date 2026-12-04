@@ -6,16 +6,18 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 338 explicit hardware replacements |
-| `devices/families/*.dev` | 338 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence; every entry has a family registration |
+| `devices/families/*.dev` | 437 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
+| `devices/fitters/*.dev` | 223 external-fitter interfaces | Compiler exchange contracts with exact archival images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs, hardware-family files and registered interface families. Hardware
-models replace 338 entries in place. The other 322 interfaces retain their
-catalog images except for the reviewed connection, feedback, startup and
-package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
-directory flags are unchanged. Registration files
-in `devices/interfaces` select the reusable interface sources. The build
+catalogs and registered hardware and fitter families. The format-5 manifest
+requires all 660 entries to come from those family descriptions; missing
+registrations fail instead of falling back to archival device images.
+Catalogs retain lookup order, directory flags and reviewed compatibility
+metadata. Hardware models include the connection, feedback, startup and
+package repairs below; ATV5000 supplies the missing internal-node records.
+The default catalog has no `devices/interfaces` directory. The build
 needs no binary device library or target executable, including
 when cross-compiling. Source/manifests and compiler changes trigger rebuilding.
 Optional supporting data cannot overwrite the generated default library.
@@ -23,7 +25,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 338 modeled interfaces cover four complementary-output PALs,
+The 437 native/PROM interfaces include four complementary-output PALs,
 two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -64,9 +66,15 @@ PLS151 adds one bidirectional gate model.
 PLS155 adds one shared-array sequencer model with four JK registers.
 PLS157 adds one mixed-control sequencer model with six JK registers.
 PLS159 adds one shared-array sequencer model with eight JK registers.
-Other special 22V10 modes still use their catalog records.
+The final native migration covers all 101 previously separate interfaces:
+two PAL12P10 packages reuse the large-polarity PAL backend, and 34 PAL,
+32 IFL and 33 special-logic interfaces use named native graphs. These include
+the special 22V10 modes. Their graph descriptions preserve every archival
+image byte while deriving resource identities from named declarations.
+Explicit compiler address contracts retain unresolved placement operands;
+catalog coverage does not assert a complete physical interpretation of them.
 `devcompile.py devices --catalog-only` builds the combined archival catalog
-without hardware replacements. The individual source catalogs are retained
+without family replacements. The individual source catalogs are retained
 in full and still compile independently.
 
 ## External-fitter family contracts
@@ -284,8 +292,8 @@ every map bit while labeling both outputs of each shared sum.
 maps, native reader idempotence, plots and capacity boundaries. Independent
 numbered raw maps exercise every product row and input phase against both
 complementary outputs and check combinational equivalence. The archival
-files remain unchanged. The older PAL1012C4 interface is not part of this
-conversion.
+files remain unchanged. The older PAL1012C4 interface uses the separate
+`native_pal_p1012.dev` graph description.
 
 ## PAL1016PE8 expanded ECL sums
 
@@ -355,7 +363,7 @@ bank controls are pins 11 and 19, and the output mask is pin 16. Geometry,
 controls and pin maps follow pages 465, 469-470 and the numbered diagrams
 on pages 473, 475, 477 and 479 of the [National 1986 Programmable Logic
 Design Guide](https://bitsavers.trailing-edge.com/components/national/_dataBooks/1986_National_Programmable_Logic_Design_Guide.pdf).
-The model does not infer the remaining LM4 or ET6 interfaces.
+LM4 uses the separate multiple-gate model; ET6 uses its own native graph.
 
 Generated records include the separately reviewed reset, selector and
 pre-storage polarity corrections described below. Additional differences
@@ -624,34 +632,39 @@ independently assembled maps for every product, route, input, polarity,
 register control and feedback path. These are software validation results,
 not physical-device measurements.
 
-## Reusable compiler interfaces
+## Family coverage and legacy inputs
 
-The interface profile assigns signal, product and connection identifiers
-from named resource registries. Templates share repeated pin functions and
-complete product/control groups; family inheritance shares common declarations
-across package and option variants. Workspace sizes use registry lengths
-where that matches the established ABI. Explicit capacity overrides remain
-where the existing interface uses a different convention.
+Hardware families derive compiler resources from arrays, cells and routing.
+Templates share complete product/control groups and ordered signal views;
+inheritance shares declarations across package and option variants.
+Workspace sizes follow the generated resources where that matches the
+native ABI. Explicit capacity overrides retain other allocation conventions.
 
-Native interface families cover the remaining 99 PAL, IFL and special logic
+The `native_graph` families cover 99 PAL, IFL and special-logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
 preserve the archival images, including discrepancies between pin annotations,
-workspace capacities and physical counts, except for the reviewed
-repairs and ATV5000 additions below.
+workspace capacities and physical counts. Unresolved physical interpretations
+remain explicit compiler contracts rather than being discarded or assigned
+invented fuse ownership.
 
 PROM hardware descriptions cover all fourteen address/data-width combinations,
 with the reviewed generic-memory differences above. The fixed value 131072
 in inactive fuse-address fields remains a binary-interface marker, not a
 physical memory address.
 
-Every interface source compiles independently. `devinterfaces` checks all
-members of each converted group, every retained image byte, reviewed additions,
-directory order and flags, subset selection, and native-reader output
-against the archival descriptions.
-These checks establish compiler-interface compatibility; they do not establish
-silicon-level correctness or add an unsupported fitter/simulator architecture.
+Every family source compiles independently. `devdefault` checks complete
+family registration, lookup order, metadata and default selection.
+`devpal_graph`, `devifl_graph` and `devnative_logic` check every native graph
+image byte and native-reader output against the archival descriptions, plus
+complete compiler outputs. These checks establish compiler compatibility;
+simulation and physical-device validation retain their stated per-family
+boundaries.
+
+The `representation = interface` parser remains available for existing
+input files. Catalog-set formats 3 and 4 can still register those inputs;
+the format-5 default manifest uses only hardware and fitter families.
 
 External-fitter descriptions cover all 223 selected interfaces. They retain
 ports, internal resource declarations, extension aliases, option lists,
@@ -878,7 +891,7 @@ are reported.
 
 Reports identify that mode as `normalized_hardware`. Mnemonics without a
 reviewed rule use `strict_records`, also used for catalog comparisons.
-That fallback retains compatibility metadata, inactive PROM operands and
+Strict comparison retains compatibility metadata, inactive PROM operands and
 all records in equality, including empty fitter arguments. It excludes
 only section storage metadata and bytes after text terminators; it does
 not infer native reader repairs. The console also names the comparison
@@ -892,8 +905,8 @@ bytes to check strict mismatch reports and the existing reference lookup.
 | PAL20RA10 startup | Set all four package interfaces to raw-register reset low. The polarity XOR precedes the register, so enabled physical outputs initially read high for either programmed polarity. The reader applies the same startup correction to archival libraries. |
 | PAL20RP hardware models | Use revision 1 and derive term-workspace capacity from populated rows, with physical-order pin IDs and complete generated plots. Order registered polarity choices consistently before the inactive combinational alias. Remove unused `io` names from DIP RP4A/RP6A and unused `oe` names from RP10A packages; neither has matching function resources. Their equations are rejected through both library paths. Preserve every other normalized record, including the reviewed startup and pin corrections. |
 | Enhanced PAL20RP4/6/8/10 A variants | Model the polarity XOR before D and reset raw Q low, so all registered pins start high. The reader applies the same two simulation attributes to archival libraries; fuse maps are unchanged. |
-| PAL20XRP4/6/8/10 DIP/LCC | Apply the polarity XOR before D and reset raw Q low, so registered pins initially drive high for both programmed polarities. Correct only these two simulation attributes in the interface sources and archival reader; fuse maps are unchanged. |
-| PAL20XRP4 DIP/LCC | Connect the third combinational output, DIP pin 21 or LCC pin 25, to its own enable array 5 and data array 6. The previous connections incorrectly selected the preceding output's data array and this output's enable array, also leaving the enable fuse row disabled when no OE equation was supplied. Repair these exact endpoints in both interface sources and the archival reader. |
+| PAL20XRP4/6/8/10 DIP/LCC | Apply the polarity XOR before D and reset raw Q low, so registered pins initially drive high for both programmed polarities. Correct only these two simulation attributes in the family descriptions and archival reader; fuse maps are unchanged. |
+| PAL20XRP4 DIP/LCC | Connect the third combinational output, DIP pin 21 or LCC pin 25, to its own enable array 5 and data array 6. The previous connections incorrectly selected the preceding output's data array and this output's enable array, also leaving the enable fuse row disabled when no OE equation was supplied. Repair these exact endpoints in both family descriptions and the archival reader. |
 | PAL20G10 28-pin packages | Connect the clock group to the ten D arrays, not their adjacent OE arrays. The reader applies the same endpoint correction to archival libraries. |
 | PLC16V8/PLC20V8 hardware descriptions | Generate all six views from one shared family, retaining the automatic mode-selection policies. Emit revision 1, clear inactive PROM width and omit the empty fitter argument. The automatic PLC20V8 body uses the fixed view's AC2 input selector. Generate all 72 rows at width 36/44 and print each polarity, two-bit mode and shared control fuse in the plot. |
 | PLC16V8/PLC20V8 startup | Model the XOR before D and raw-Q reset to zero. All registered outputs start high regardless of their programmed polarity. The reader applies these simulation settings to archival libraries too. |
@@ -911,7 +924,7 @@ bytes to check strict mismatch reports and the existing reference lookup.
 | PAL24L10 and PAL24R10 | Correct the swapped power pins: VCC is pin 7 and ground is pin 21. Update both attributes and pin-function records; the reader applies the same correction to archival libraries. |
 | PAL20RSP8 DIP and LCC | Replace the duplicated penultimate-register endpoint in both clock and output-enable groups with the last register (DIP pin 15, LCC pin 18). The reader applies the same correction to archival libraries; all other connection bytes are retained. |
 | Simple PAL, all eight L/H interfaces | Use revision 1, clear the inactive PROM width and omit empty fitter arguments. Generate line IDs in package order and initialize the expandable term workspace with 16 entries instead of 40. Fuse columns, output polarity and product allocations are unchanged. |
-| Large polarity PALs, eight DIP/LCC interfaces | Generate package-order pin IDs and complete plots. Use revision 1, remove inactive PROM width and empty fitter arguments, and size the initial workspace to 20 rows or PAL20P2's 16 rows. PAL18P4's four negative output views use the generated active-output marker; their previous zero markers have no feedback or extension-pair consumer. All other record bytes retain their catalog values. |
+| Large polarity PALs, ten DIP/LCC interfaces | Generate package-order pin IDs and complete plots. Use revision 1, remove inactive PROM width and empty fitter arguments, and size the initial workspace to 20 rows or PAL20P2's 16 rows. PAL18P4's four negative output views use the generated active-output marker; their previous zero markers have no feedback or extension-pair consumer. All other record bytes retain their catalog values. |
 | PAL16L2/H2 | Remove the unused line-ID gap; input slots become 19 instead of 20, including the sentinel and both power pins. |
 | PAL14H4 | Set the array polarity annotation to positive, matching its output record. Only the output record controls the physical polarity. |
 | Programmable-polarity PAL, four ordinary P interfaces | Use revision 1 and sixteen term-workspace entries, assign input IDs in package order and omit empty fitter arguments. PAL16P2 uses nineteen input slots including the sentinel and power pins. Generate both polarity choices from one selector per output and print every array and polarity fuse. All other normalized records match the catalogs. |
@@ -1130,19 +1143,19 @@ combinations, compiled ABS/JEDEC behavior, constants, mode rejection and
 equivalence counterexamples. These checks establish consistency with the
 catalog encoding; they are not physical programming validation.
 
-The larger PAL14P8, PAL16P6, PAL18P4 and PAL20P2 descriptions add DIP24
-and LCC28 packages. Their dedicated sums and pin maps follow the same
+The larger PAL12P10, PAL14P8, PAL16P6, PAL18P4 and PAL20P2 descriptions
+share DIP24 and LCC28 package maps. Their dedicated sums and pin maps follow the same
 MMI databook, printed pages 15-11 and 15-12. Rows occupy the packed AND
 plane, followed by one polarity bit per output. Lattice's PALTOGAL 3.12
 conversion preserves those bits and their output order in GAL20V8 maps;
 zero selects an inverted sum and one selects a noninverted sum. This
 programming-format check covers zero, all-one and individual selector
-masks. PAL12P10 remains a catalog interface because its encoding has not
-yet received the same independent confirmation.
+masks. PAL12P10 uses the same family backend, with its complete map and
+package validation described under PAL12P10 dedicated sums below.
 
 `devpal_large_p` audits every raw record byte after exact compatibility
 metadata transfer. It checks complete fuse ownership, package wiring,
-544 independently predicted literal maps, full-capacity sums, overflow
+independently predicted literal maps for all ten packages, full-capacity sums, overflow
 rejection and every plotted address, label and bit. Both library paths
 produce the same compiled maps and ABS/JEDEC behavior. For PAL18P4,
 expansion binds the first positive view, whose activity marker is already
@@ -1250,17 +1263,20 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 338 replacements against
-their hardware models, all compatibility values against their catalogs,
-and all 322 fallback images byte for byte. It checks that a family-source
-edit changes the default image, that malformed replacements fail, and that
-the built library requires no native reader repairs for modeled entries.
-For every modeled interface it compares default compilation against an
-explicit family library and checks ABS vectors, plus JEDEC vectors for
-supported map sizes.
+native merger. `devdefault` checks all 437 native/PROM descriptions against
+their family models and compatibility values against their catalogs. Fitter
+coverage compares all 223 contracts byte for byte. Complete registration,
+lookup order and default selection cover all 660 entries without archival
+fallback. Tests reject missing or malformed registrations and verify that a
+family-source edit changes the default image. Native graph regressions audit
+all 99 complete images and compare compiler output through standalone,
+default and archival libraries. Per-family tests also check ABS vectors and
+JEDEC vectors where a decoder is implemented; catalog coverage alone does
+not extend simulation support.
+
 `devsequence` checks generic state-machine declarations against explicit
 register-type declarations, registered `OUT` clauses, and expected simulation
-vectors. It exercises both source catalogs and all 48 registered hardware
+vectors. It exercises both source catalogs and its 48 registered-device
 interfaces without requiring reference binaries.
 
 Family tests check complete fuse ownership, selector encodings, package
@@ -1875,7 +1891,7 @@ The PAL20X4, PAL20X8 and PAL20X10 package interfaces initialize raw Q low,
 so their fixed negative output buffers drive high before the first clock.
 This follows the [AMD PAL Device Data Book (1988), p. 5-113](https://bitsavers.org/components/amd/_dataBooks/1988_AMD_PAL_Device_Data_Book.pdf).
 Previously the simulation attribute was unknown and ABS vectors saw X
-until the first clock edge. The interface sources now declare low startup.
+until the first clock edge. The family descriptions declare low startup.
 The reader applies the same correction to the nine named archival entries
 only when their package, fuse count, register counts and split-XOR arrays
 match. Other image bytes, including compatibility metadata, remain intact;
@@ -2214,8 +2230,9 @@ the four-output subset uses those pads as dedicated inputs. Both models
 name the negative supply and all three positive supply pins explicitly.
 The numbered rows, selectors and pin connections follow the
 [National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf),
-pages 2-227, 2-230, 2-247 and 2-250. The LCC aliases retain their catalog
-representations pending package-specific primary evidence.
+pages 2-227, 2-230, 2-247 and 2-250. The LCC aliases use the separate
+`native_pal_p16.dev` graph descriptions, retaining their archival package
+assignments without deriving a new pin map from the DIP diagrams.
 
 The four-output subset has 32 product rows beginning at fuse 512 and
 selectors 2050-2053. Its unused address ranges retain zero values in the
@@ -2801,6 +2818,9 @@ MAPL144 exercise native ABS output: their JEDEC output still requires the
 separate `mapl2jed` postprocessor. ABS comparison ignores only the copied
 library directory flags and image file offset. Simulation decoder support
 does not change with this source migration.
+
+### Native logic arrays and package views
+
 The 33 native logic interfaces in `native_logic_*.dev` use shared physical
 or compiler array geometry, named product slices, state-function alternatives
 and package-specific signal paths. These cover the EP families, F48N22,
@@ -2825,3 +2845,17 @@ complete compiler maps and diagnostics across all three libraries. Its
 cases cover input literals, physical and buried output functions, polarity
 choices and constant equations. Existing `csim_m16v8` coverage separately
 checks independently constructed maps, simulation and sequential behavior.
+
+### Native PAL arrays and control cells
+
+The eleven `native_pal_*.dev` sources cover 34 PAL interfaces with shared
+literal arrays, product slices, complete cell and control-net templates, and
+package views. All 34 emitted images match their archival images byte for
+byte, including ordered function choices, workspace capacities and plot
+programs. P7C330, P7C331 and P7C332 allocate their global output-enable cell
+at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
+
+`devpal_graph` checks 498 frozen complete JEDEC maps and 12 expected
+term-capacity rejections across archival, standalone and default libraries.
+The source migration preserves native compiler behavior and does not extend
+JEDEC decoder coverage.
