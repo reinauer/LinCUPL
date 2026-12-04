@@ -190,6 +190,50 @@ static void correct_v8h_simple_input(uint8_t *image, size_t size)
     }
 }
 
+/* PAL10H20G8 PLCC pin 2 is the first latch gate; pin 1 is NC. */
+static void correct_ecl_g8_plcc_gate(uint8_t *image, size_t size)
+{
+    unsigned count;
+    const uint8_t *h = image_records(image, size, 3, 152, &count);
+    if (count != 1 || rd16(h) != 2 || h[2] != 14 || h[3] != 28 ||
+        rd16(h + 8) != 28 || h[10] != 8 || h[11] != 4 || h[17] != 1 ||
+        rd32(h + 21) != 1352 || rd16(h + 25) != 8 || rd16(h + 27) != 8 ||
+        rd16(h + 29) != 32 || rd16(h + 39) != 5)
+        return;
+    uint8_t *pins = image_records(image, size, 6, 16, &count);
+    if (count != 28) return;
+    uint8_t *gate = NULL;
+    unsigned nc_count = 0;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = pins + 16 * i;
+        if (rd16(p + 2) == 2) return;
+        if (rd16(p) == 2 && rd16(p + 2) == 1 && !p[4] && p[5] == 12 &&
+            !p[6] && p[7] == 2 && p[8] == 3 && !p[10] && !p[11] &&
+            !rd32(p + 12)) {
+            if (gate) return;
+            gate = p;
+        }
+        if (rd16(p) == 25 && rd16(p + 2) == 1 && !p[4] && p[5] == 19 &&
+            !p[6] && !p[7] && !p[8] && !p[10] && !p[11] && !rd32(p + 12))
+            nc_count++;
+    }
+    uint8_t *links = image_records(image, size, 10, 13, &count);
+    if (count != 10 || !gate || nc_count != 1) return;
+    uint8_t *link = NULL;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *p = links + 13 * i;
+        if (rd16(p) == 2 && rd16(p + 2) == 1 && !p[4] && p[5] == 29 &&
+            !p[6] && rd16(p + 7) == 1 && p[9] == 1 && p[10] == 1 &&
+            !p[11] && !p[12]) {
+            if (link) return;
+            link = p;
+        }
+    }
+    if (!link) return;
+    wr16(gate + 2, 2);
+    wr16(link + 2, 2);
+}
+
 static void correct_gal16z8_simple_input(uint8_t *image, size_t size)
 {
     unsigned count;
@@ -1330,6 +1374,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
     if (strcasecmp(name, "g16v8hslcc") == 0) {
         correct_v8h_simple_input(image, got);
     }
+    if (strcasecmp(name, "p1020g8lcc") == 0)
+        correct_ecl_g8_plcc_gate(image, got);
     if (strcasecmp(name, "g16z8slcc") == 0)
         correct_gal16z8_simple_input(image, got);
     if (strcasecmp(name, "g16v8hma") == 0 || strcasecmp(name, "g16v8hmalcc") == 0) {

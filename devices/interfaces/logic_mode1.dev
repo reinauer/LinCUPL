@@ -2526,7 +2526,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
     }
     extension extension1 { name = "l" function = l }
     instance input1 : input_unspecified_1 { arg_signal = input1 arg_pin = 3 arg_high = 0 arg_low = 1 }
-    instance input2 : input_clock_input_1 { arg_signal = clock_input1 arg_pin = 1 arg_high = 2 arg_low = 3 }
+    instance input2 : input_clock_input_1 { arg_signal = clock_input1 arg_pin = 2 arg_high = 2 arg_low = 3 }
     instance input3 : input_unspecified_1 { arg_signal = input2 arg_pin = 4 arg_high = 4 arg_low = 5 }
     instance input4 : input_feedback_1 { arg_signal = feedback1 arg_pin = 5 arg_high = 6 arg_low = 7 }
     instance input5 : input_unspecified_1 { arg_signal = input3 arg_pin = 11 arg_high = 8 arg_low = 9 }
@@ -2690,7 +2690,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
     instance plot86 : plot_newline_1 { arg_group = 4 arg_text = " " }
     instance plot87 : plot_end_row_1 { arg_group = 4 arg_d = 40 }
     plot_step plot88 { operation = end }
-    instance link1 : link_1 { arg_source = product(l2) arg_pin = 1 arg_group = link1 }
+    instance link1 : link_1 { arg_source = product(l2) arg_pin = 2 arg_group = link1 }
     instances link2 : link_2 {
         arg_source = [product(l1), product(l1), product(l2), product(l2)]
         arg_pin = [5, 6, 9, 10]
