@@ -3148,6 +3148,21 @@ separate `mapl2jed` postprocessor. ABS comparison ignores only the copied
 library directory flags and image file offset. Simulation decoder support
 does not change with this source migration.
 
+### Native P-series mode constraints
+
+The PAL10P8V, PAL12P6V, PAL14P4V and PAL16P2V interfaces generate their
+fixed mode constraints from their native-fabric declarations. Physical
+arrays and polarity selectors identify the writable fuses; initialization
+fields outside those regions supply the required mode encodings. Product,
+polarity and mode fields must cover the entire fuse map. The decoder uses
+the generated device identity and conditions, and checks the loaded live
+library records before using their product and polarity descriptions.
+The four archival images remain byte-identical. `devdecode_pal_v` checks
+paired generation, changed mode encodings, archival and metadata admission,
+live-record rejection and load-only simulation/equivalence; the existing
+`csim_pal_polarity` oracle independently covers every product/literal pair,
+output-polarity combination and fixed-mode rejection.
+
 ### Native logic arrays and package views
 
 The 33 native logic interfaces in `native_logic_*.dev` use shared physical

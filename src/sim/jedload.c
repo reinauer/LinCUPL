@@ -41,6 +41,7 @@
 #include "devdecode_xv.h"
 #include "devdecode_plane.h"
 #include "devdecode_m16.h"
+#include "devdecode_pal_v.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -271,6 +272,7 @@ static struct {
     const devdecode_pal_sequence_t *pal_sequence;
     const devdecode_pal_async_t *pal_async;
     const devdecode_m16_t *m16_decoder;
+    const devdecode_pal_v_t *pal_v_decoder;
     uint16_t row_mask[512];    /* selected sum-term rows, indexed by array */
     uint8_t gated_clock[512];  /* AND the product clock with the global pin */
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
@@ -354,6 +356,14 @@ static unsigned fuse_bits(uint32_t first, int count)
         value |= (unsigned)fuse(first + (uint32_t)i) << i;
     }
     return value;
+}
+
+static const devdecode_pal_v_t *pal_v_named(const char *name)
+{
+    for (size_t i = 0; i < lincupl_pal_v_decoder_count; i++)
+        if (!strcasecmp(name, lincupl_pal_v_decoders[i].name))
+            return &lincupl_pal_v_decoders[i];
+    return NULL;
 }
 
 static const devdecode_m16_t *m16_named(const char *name)
@@ -1104,6 +1114,19 @@ static void admit_pal_sequence(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL storage model");
 }
 
+static void admit_pal_v_model(void)
+{
+    const devdecode_pal_v_t *d = g_jed.pal_v_decoder;
+    if (!d) return;
+    uint64_t binding = devdecode_binding_profile(dev_header(), dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    if (d->binding != binding || d->fuses != rd32(dev_header() + HDR_FUSES) ||
+        d->pins != dev_header()[HDR_PINS])
+        fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL V model");
+}
+
 static void admit_m16_model(void)
 {
     if (!g_jed.m16) return;
@@ -1697,6 +1720,13 @@ static int mode_fuses_match(void)
     unsigned fuses = rd32(dev_header() + HDR_FUSES);
     const devdecode_m16_t *m16 = g_jed.m16_decoder;
     if (m16) return m16_mode_matches(m16);
+    const devdecode_pal_v_t *pal_v = g_jed.pal_v_decoder;
+    if (pal_v) {
+        for (unsigned i = 0; i < pal_v->mode_count; i++)
+            for (uint32_t f = pal_v->mode[i].first; f <= pal_v->mode[i].last; f++)
+                if (fuse(f) != pal_v->mode[i].value) return 0;
+        return 1;
+    }
     /* These initializers choose writable feedback defaults, not a
      * different device interface. All feedback modes share one view. */
     if (fuses == 2617 || fuses == 3193 || fuses == 2689 || fuses == 2696 ||
@@ -1708,13 +1738,8 @@ static int mode_fuses_match(void)
     const devdecode_power_t *power = generic_power(fuses, dev_header()[HDR_PINS]);
     if (power && !model_choice(power->option))
         return 0;
-    /* The P-series V views fix two bits per output after the AND
-     * plane. Their data-plane initializers remain writable. */
-    unsigned polarity_array = fuses == 664 ? 640 : fuses == 786 ? 768 :
-                              fuses == 908 ? 896 : fuses == 1030 ? 1024 : 0;
     for (int i = 0; i < count; i++, init += INIT_SIZE) {
         uint32_t first = rd32(init);
-        if (polarity_array && first < polarity_array) continue;
         /* ATF2500 initializers also contain writable macrocell defaults.
          * Only the C revisions' feedback and pin-keeper options select
          * library variants. Signature and reserved bits do not. */
@@ -1761,16 +1786,12 @@ static int simple_pal_fuses(uint32_t fuses)
  * PAL22P10A has ten eight-term sums, each with its own enable row. */
 static uint32_t polarity_pal_fuses(const char *device)
 {
+    const devdecode_pal_v_t *pal_v = pal_v_named(device);
+    if (pal_v) return pal_v->fuses;
     if (strcasecmp(device, "f151") == 0 && dev_header()[HDR_PINS] == 20)
         return 564;
     const devdecode_generic_t *d = generic_named(device);
     if (d && (d->flags & DEVDECODE_GENERIC_POLARITY)) return d->fuses;
-    static const struct { const char *name; uint32_t fuses; } parts[] = {
-        { "p10p8v", 664 }, { "p12p6v", 786 },
-        { "p14p4v", 908 }, { "p16p2v", 1030 }
-    };
-    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
-        if (strcasecmp(device, parts[i].name) == 0) return parts[i].fuses;
     return 0;
 }
 
@@ -1966,6 +1987,7 @@ static void load_jed_device(const char *name)
 {
     load_device_entry(name);
     g_jed.m16_decoder = m16_named(name);
+    g_jed.pal_v_decoder = pal_v_named(name);
     g_jed.v8 = v8_named(name);
     g_jed.gal20x = xv_candidate(name);
     g_jed.plane = plane_candidate(name);
@@ -5095,6 +5117,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_pal_sequence();
         admit_pal_async();
         admit_m16_model();
+        admit_pal_v_model();
     }
     prepare_plane_rows();
     /* RM4 ORs a common clock with each register bank's local clock. */
@@ -5161,6 +5184,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.pal_sequence = NULL;
     g_jed.pal_async = NULL;
     g_jed.m16_decoder = NULL;
+    g_jed.pal_v_decoder = NULL;
     define_pld_fields();
     if (source_names) {
         print_summary(jed_name);

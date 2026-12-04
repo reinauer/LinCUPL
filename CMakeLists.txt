@@ -1286,6 +1286,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_m16.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devdecode_m16 PROPERTIES TIMEOUT 180)
+    add_test(NAME devdecode_pal_v
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_pal_v.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devdecode_pal_v PROPERTIES TIMEOUT 180)
     add_test(NAME csim_pal18n8_abs_feedback
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal18n8_abs_feedback.py"
                 "${CMAKE_BINARY_DIR}/bin")

@@ -101,6 +101,8 @@ PAL32VX10 and RA8/RA10 generate register aliases, feedback columns,
 polarity and asynchronous product controls from the model.
 M16V8 uses validated native-fabric declarations for physical row spans,
 input columns, OR-bank routing, mode constraints and split selectors.
+PAL10P8V, PAL12P6V, PAL14P4V and PAL16P2V generate their fixed mode
+constraints after excluding writable product and polarity fields.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive
