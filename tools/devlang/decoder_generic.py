@@ -6,7 +6,8 @@ from .syntax import symbol
 ARCHITECTURES = {
     'gal22v10', 'gal26cv12', 'gal24', 'pal18v8', 'pal_simple', 'pal_polarity',
     'pal_fixed', 'pal24', 'pal19', 'pal_complementary', 'pal16rp', 'pal20rp',
-    'pal20rp_enhanced', 'pal20x', 'pal20xrp', 'pal22xp10', 'pal22p10',
+    'pal20rp_enhanced', 'pal20x', 'pal20xrp', 'pal22xp10', 'pal22p10', 'pal22rx8',
+    'pls103', 'pls162', 'pls163',
 }
 
 
@@ -25,7 +26,7 @@ def generate(models):
                     'pal20rp_enhanced', 'pal20x', 'pal20xrp') or (
                     arch == 'pal_complementary' and len(m['package'].physical) == 24):
             flags |= 2
-        if arch in ('pal_polarity', 'pal22p10'):
+        if arch in ('pal_polarity', 'pal22p10', 'pls103', 'pls162', 'pls163'):
             flags |= 4
         if arch == 'pal19':
             flags |= 8
@@ -35,6 +36,9 @@ def generate(models):
             flags |= 32
         if arch == 'pal22xp10':
             flags |= 64
+        if arch == 'pal22rx8':
+            flags |= 128
+        enable = m['package'].number(m['enable']) if arch in ('pls103', 'pls162', 'pls163') else 0
         pd = m.get('power_down')
         power = (((pd['fuse'], 1, pd['value']), m['package'].number(pd['pin']),
                   *m['columns'][pd['pin']]) if pd else ((FIXED, 0, 0), 0, 0, 0))
@@ -48,7 +52,7 @@ def generate(models):
             # The one-product NAND profile uses the ordinary sum decoder;
             # its input views are not fixed-PAL placeholder records.
             capabilities = 0 if name == 'p16n8' else flags
-            out.append(f'    {{"{name}", {m["fuses"]}, {tail}, {m["package"].pins}, {capabilities}, {control}, '
+            out.append(f'    {{"{name}", {m["fuses"]}, {tail}, {m["package"].pins}, {capabilities}, {control}, {enable}, '
                        + initializer(power) + '},')
             count += 1
     if not count:

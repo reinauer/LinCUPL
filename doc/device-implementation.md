@@ -1003,11 +1003,14 @@ and nearby structural mutations. Existing raw-map and state tests remain
 independent geometry and behavior oracles.
 ### Library-driven decoder capabilities
 
-The 22V10, 26CV12, 24V10, PAL18V8 and fixed/polarity PAL models emit a
-144-entry capability table. It replaces handwritten name, package and
+The 22V10, 26CV12, 24V10, PAL18V8, PAL22RX8, fixed/polarity PAL and
+single-product PLS models emit a 149-entry capability table. It replaces
+handwritten name, package and
 fuse-count lists for those interfaces. The same model supplies optional
 signature boundaries, 22V10 CP pin/column coordinates and PAL19 input-storage
-control pins. Opaque PAL18V8 signature storage remains mandatory.
+control pins. PAL22RX8 supplies the split-XOR and asynchronous-preset
+capabilities; PLS103/162/163 supply their declared shared enable pins.
+Opaque PAL18V8 signature storage remains mandatory.
 
 Ordinary products, selectors, feedback and control links for these families
 already come from `.dl`; they do not need a second hardware graph or a whole

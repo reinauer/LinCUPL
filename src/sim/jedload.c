@@ -125,8 +125,8 @@ static const struct {
     { 3136, 0, "m16v8a", 0 },
     { 3120, 0, "m16v8a", 0 },
     { 0, 0, "p18v8", 0 },
-    { 3616, 28, "p22rx8lcc", 0 },
-    { 3616, 0, "p22rx8", 0 },
+    { 0, 28, "p22rx8lcc", 0 },
+    { 0, 0, "p22rx8", 0 },
     { 2617, 0, "f16v8d", 0 },
     { 3193, 0, "f20v8d", 0 },
     { 2689, 0, "f18v8zd", 0 },
@@ -1589,12 +1589,17 @@ static int extra_power_down_disabled(uint32_t fuses)
 
 /* L/H variants have identical fuse geometry and no polarity selector.
  * Accept named maps, but never infer their output polarity from QF. */
-static int simple_pal_fuses(uint32_t fuses)
+static int generic_fuse_capability(uint32_t fuses, unsigned flag)
 {
     for (size_t i = 0; i < lincupl_generic_decoder_count; i++)
-        if ((lincupl_generic_decoders[i].flags & DEVDECODE_GENERIC_SIMPLE) &&
+        if ((lincupl_generic_decoders[i].flags & flag) &&
             lincupl_generic_decoders[i].fuses == fuses) return 1;
     return 0;
+}
+
+static int simple_pal_fuses(uint32_t fuses)
+{
+    return generic_fuse_capability(fuses, DEVDECODE_GENERIC_SIMPLE);
 }
 
 /* The P catalog interfaces add independent output-polarity fuses.
@@ -1602,9 +1607,6 @@ static int simple_pal_fuses(uint32_t fuses)
  * PAL22P10A has ten eight-term sums, each with its own enable row. */
 static uint32_t polarity_pal_fuses(const char *device)
 {
-    if (strcasecmp(device, "f103") == 0) return 297;
-    if (strcasecmp(device, "f162") == 0) return 165;
-    if (strcasecmp(device, "f163") == 0) return 225;
     if (strcasecmp(device, "f151") == 0 && dev_header()[HDR_PINS] == 20)
         return 564;
     const devdecode_generic_t *d = generic_named(device);
@@ -1723,7 +1725,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         return 0;
     }
     /* A rejected source-file candidate must not retain its enable pin. */
-    g_jed.global_enable = 0;
+    g_jed.global_enable = generic ? generic->enable : 0;
     g_jed.vp = v8_buffered() && !v8_latched();
     g_jed.fixed_pal = fuses != 0 &&
                       fuses == fixed_pal_fuses(device);
@@ -1737,6 +1739,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal19 = generic && (generic->flags & DEVDECODE_GENERIC_INPUT_STORAGE);
     g_jed.pal20x = generic && (generic->flags & DEVDECODE_GENERIC_XOR);
     g_jed.pal20xrp = generic && (generic->flags & DEVDECODE_GENERIC_XRP);
+    /* Preserve library-driven compatible XOR interfaces with other names. */
+    g_jed.pal22rx8 = generic_fuse_capability(fuses, DEVDECODE_GENERIC_RX);
     g_jed.ra10 = fuses != 0 && fuses == ra10_fuses(device);
     if (strcasecmp(device, "p16ra8") == 0 &&
         (fuses != 2056 || hdr[HDR_PINS] != 20)) {
@@ -1770,10 +1774,6 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.pal32 = fuses == 9738 &&
         ((strcasecmp(device, "p32vx10") == 0 && hdr[HDR_PINS] == 24) ||
          (strcasecmp(device, "p32vx10lcc") == 0 && hdr[HDR_PINS] == 28));
-    if (polarity_pal && (fuses == 297 || fuses == 165 || fuses == 225)) {
-        if (hdr[HDR_PINS] != (fuses == 297 ? 28 : 24)) polarity_pal = 0;
-        else g_jed.global_enable = fuses == 297 ? 19 : fuses == 165 ? 15 : 17;
-    }
     g_jed.pal18n8 = fuses == 304 && strcasecmp(device, "p18n8") == 0;
     g_jed.pls = 0;
     if (hdr[HDR_TYPE] == 3 && fuses == 2108 && hdr[HDR_PINS] == 20) {
@@ -1825,7 +1825,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = g_jed.ra10;
             break;
         case NT_ASYNC_PRESET:
-            ok = fuses == 3616 || g_jed.ra10 || g_jed.pal32;
+            ok = g_jed.pal22rx8 || g_jed.ra10 || g_jed.pal32;
             break;
         case NT_SYNC_RESET: case NT_BYPASS:
             ok = g_jed.pal32;
@@ -2140,7 +2140,6 @@ static void collect_pins(void)
     g_jed.atf = atf_family();
     g_jed.hd = v8_latched();
     g_jed.pal26 = g_jed.nfuses == 7848;
-    g_jed.pal22rx8 = g_jed.nfuses == 3616;
     g_jed.peel = g_jed.feedback_decoder != NULL;
     memset(g_jed.row_mask, 0xff, sizeof(g_jed.row_mask));
     g_jed.ncolumns = 0;

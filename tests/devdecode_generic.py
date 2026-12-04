@@ -37,7 +37,7 @@ def main():
     assert generated == library.read_bytes()
     entries = {e['name']: e for e in catalog.entries(generated)}
     tables = descriptors(decoder.generate(models).decode())
-    assert len(tables) == 144 and tables['p16n8'][3] == 0
+    assert len(tables) == 149 and tables['p16n8'][3] == 0
     for name, fields in tables.items():
         header = catalog.records(entries[name]['image'])[3][0]
         assert fields[0] == struct.unpack_from('<I', header, 21)[0]
@@ -45,9 +45,14 @@ def main():
         if fields[1] and header[61]:
             assert fields[1] == struct.unpack_from('<I', header, 62)[0]
             assert fields[1] + header[61] == fields[0]
-    assert tables['g22v10cp'] == [5893, 0, 24, 0, 0, [[5892, 1, 1], 4, 12, 13]]
-    assert tables['g22v10cplcc'] == [5893, 0, 28, 0, 0, [[5892, 1, 1], 5, 12, 13]]
+    assert tables['g22v10cp'] == [5893, 0, 24, 0, 0, 0, [[5892, 1, 1], 4, 12, 13]]
+    assert tables['g22v10cplcc'] == [5893, 0, 28, 0, 0, 0, [[5892, 1, 1], 5, 12, 13]]
     assert tables['p19r8r'][4] == 14 and tables['p19r8rlcc'][4] == 17
+    assert tables['p22rx8'][:6] == [3616, 0, 24, 128, 0, 0]
+    assert tables['p22rx8lcc'][:6] == [3616, 0, 28, 128, 0, 0]
+    for name, count, pins, enable in (('f103', 297, 28, 19),
+                                      ('f162', 165, 24, 15), ('f163', 225, 24, 17)):
+        assert tables[name][:6] == [count, 0, pins, 4, 0, enable]
     assert tables['p18v8'][1] == 0  # Opaque storage is not an optional signature.
     source = (ROOT / 'devices/families/gal22v10.dev').read_text()
     # The package map determines the CP endpoint in both generated outputs.
@@ -118,7 +123,7 @@ def main():
                 result = run('csim', ['-fl', '-u', custom, name, 'test'], work, int(bad))
                 if bad:
                     assert 'generated power-down columns differ from library' in result
-    print(f'PASS: 144 model capabilities, CP package mutation and {checks} runtime checks')
+    print(f'PASS: 149 model capabilities, CP package mutation and {checks} runtime checks')
 
 
 if __name__ == '__main__':

@@ -11,7 +11,8 @@ enum {
     DEVDECODE_GENERIC_INPUT_STORAGE = 8,
     DEVDECODE_GENERIC_XOR = 16,
     DEVDECODE_GENERIC_XRP = 32,
-    DEVDECODE_GENERIC_XP = 64
+    DEVDECODE_GENERIC_XP = 64,
+    DEVDECODE_GENERIC_RX = 128
 };
 
 /* Ordinary products and controls are already represented by the library.
@@ -20,7 +21,7 @@ typedef struct {
     const char *name;
     uint32_t fuses;
     uint32_t signature_first; /* optional trailing signature, zero if absent */
-    uint8_t pins, flags, input_control;
+    uint8_t pins, flags, input_control, enable;
     devdecode_power_t power;
 } devdecode_generic_t;
 
