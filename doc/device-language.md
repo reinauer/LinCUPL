@@ -83,7 +83,10 @@ also supply physical package routes and global clock/disable pins.
 Shared PAL and ECL bank tables supply the product slices, OR routing
 matrices, exclusive or shared connection policy, output selectors and
 package literal routes. Latch-gate pins and register startup come from the
-same validated declarations.
+same validated declarations. PLA tables additionally carry interleaved
+AND/OR row strides, global or product output enables, and PLS151
+input/output direction choices. The simulator uses physical strides for
+fault addresses and AND widths for literal evaluation.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12, PAL18N8 and PAL18P8/U8 also generate independent

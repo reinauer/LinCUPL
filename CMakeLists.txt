@@ -415,6 +415,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME devdecode_generic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_generic.py" "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdecode_generic PROPERTIES TIMEOUT 300)
+    add_test(NAME devdecode_pla
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_pla.py" "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(devdecode_pla PROPERTIES TIMEOUT 300)
     add_test(NAME devdecode_plane
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_plane.py" "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devdecode_plane PROPERTIES TIMEOUT 300)

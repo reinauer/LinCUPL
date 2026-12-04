@@ -3234,3 +3234,26 @@ Compiling those modified models moves exactly the expected two JEDEC
 literal bits. Existing raw-map suites cover shared and exclusive routing,
 full bank boundaries, polarity, both ECL latch gates, feedback, startup
 and separately preloaded sequential models.
+
+### PLA and direction-control decoder tables
+
+PLS100, PLS153, PLS161 and both PLS173 packages lower their shared AND/OR
+planes to the same generated bank descriptors. The tables carry physical
+row stride separately from literal width, plus output routing columns,
+polarity selectors, per-pin enable products and global enable pins.
+PLS151 uses fixed one-product banks with its declared direction muxes and
+three shared enable products. No device-name or fuse-count arithmetic is
+needed to locate these controls.
+
+All six canonical and archival interfaces pass the common semantic binding
+without additional compatibility exclusions. The generated DL images are
+unchanged. The loader expands interleaved row widths only in its execution
+copy so physical stuck-fault addresses retain their established meaning.
+
+`devdecode_pla` checks independent geometry, selectors and controls in the
+generated tables, all library forms, renamed compatible entries and live
+geometry/selector/link rejection. Source literal-pair mutations change
+both generated artifacts and exactly two compiled JEDEC bits. Existing
+raw-map suites cover every product and destination, polarity, bidirectional
+pad feedback, enable and direction controls, as well as physical fault
+addresses across the complete interleaved arrays.

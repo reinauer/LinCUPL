@@ -9,12 +9,12 @@ typedef struct {
 
 typedef struct {
     devdecode_products_t products, routing;
-    uint8_t connected;
+    uint8_t connected, stride, routing_stride;
 } devdecode_plane_bank_t;
 
 typedef struct {
     uint8_t pin, bank, column, function, gate;
-    devdecode_select_t polarity, latch;
+    devdecode_select_t polarity, latch, input;
     devdecode_products_t enable;
     uint8_t feedback_inverted, output_inverted;
 } devdecode_plane_cell_t;
@@ -24,7 +24,7 @@ typedef struct {
     uint32_t fuses;
     uint64_t binding;
     uint32_t active_fuses;
-    uint8_t pins, exclusive, startup_low, gated;
+    uint8_t pins, family, exclusive, startup_low, gated, enable;
     uint8_t cell_count, bank_count, route_count;
     const devdecode_plane_cell_t *cells;
     const devdecode_plane_bank_t *banks;

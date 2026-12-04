@@ -449,6 +449,8 @@ static unsigned v5000_io_index(unsigned pin)
     fatal_error(ERR_JEDEC_DEVICE, "invalid ATV5000 I/O cell");
 }
 
+static const devdecode_plane_bank_t *plane_bank(const uint8_t *a);
+
 static uint32_t array_row(const uint8_t *a, int row, int *width)
 {
     int array = rd16(a + NODE_ARRAY);
@@ -457,8 +459,12 @@ static uint32_t array_row(const uint8_t *a, int row, int *width)
         *width = g_jed.vrows[array].width[row];
         return g_jed.vrows[array].first[row];
     }
+    const devdecode_plane_bank_t *bank = plane_bank(a);
+    if (bank) {
+        *width = bank->products.columns;
+        return bank->products.first + (uint32_t)row * bank->stride;
+    }
     if (g_jed.m16) *width = g_jed.m16_decoder->literal_columns;
-    if (g_jed.pla) *width -= a[NODE_OR_WIDTH];
     int stride = g_jed.m16 ? g_jed.m16_decoder->row_stride : a[NODE_ROW_WIDTH];
     return rd32(a + NODE_ROW_FUSE) + (uint32_t)(row * stride);
 }
@@ -1268,7 +1274,7 @@ static const devdecode_plane_t *plane_candidate(const char *name)
         const devdecode_plane_t *d = &lincupl_plane_decoders[i];
         if (!strcasecmp(d->name, name)) return d;
         if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
-            dev_header()[HDR_TYPE] == (d->exclusive ? 1 : 2)) shape = d;
+            dev_header()[HDR_TYPE] == d->family) shape = d;
     }
     return shape;
 }
@@ -1331,10 +1337,24 @@ static const devdecode_plane_bank_t *plane_bank(const uint8_t *a)
         for (unsigned i = 0; i < g_jed.plane->bank_count; i++) {
             const devdecode_plane_bank_t *b = &g_jed.plane->banks[i];
             if (b->products.first == rd32(a + NODE_ROW_FUSE) &&
-                b->products.rows == rd16(a + NODE_MAX_TERMS) && b->products.columns == a[NODE_ROW_WIDTH])
+                b->products.rows == rd16(a + NODE_MAX_TERMS) &&
+                (b->products.columns == a[NODE_ROW_WIDTH] || b->stride == a[NODE_ROW_WIDTH]))
                 return b;
         }
     return NULL;
+}
+
+/* The shared fault-address reader expects each native row width to be
+ * its physical stride. Literal evaluation still uses the AND width. */
+static void prepare_plane_rows(void)
+{
+    if (!g_jed.plane) return;
+    for (int i = 0; i < dev_section_count(DEV_SEC_NODES); i++) {
+        uint8_t *a = (uint8_t *)dev_node(i);
+        if (a[NODE_TYPE] != NT_ARRAY) continue;
+        const devdecode_plane_bank_t *bank = plane_bank(a);
+        if (bank) a[NODE_ROW_WIDTH] = bank->stride;
+    }
 }
 
 static const devdecode_register_t *model_register(unsigned pin)
@@ -1607,20 +1627,12 @@ static int node_row_connected(const uint8_t *a, int node, int row)
             fatal_error(ERR_JEDEC_DEVICE, "invalid M16V8 OR column");
         return !fuse(first + column);
     }
-    if (g_jed.pla && a[NODE_OR_WIDTH]) {
-        unsigned column = rd32(dev_node(node) + NODE_OR_FUSE);
-        int width;
-        uint32_t first = array_row(a, row, &width);
-        if (column < (unsigned)width || column >= (unsigned)width + a[NODE_OR_WIDTH])
-            fatal_error(ERR_JEDEC_DEVICE, "invalid PLA sum column");
-        return !fuse(first + column);
-    }
     if (!g_jed.plane || !a[NODE_OR_WIDTH]) return 1;
     const devdecode_plane_bank_t *b = plane_bank(a);
     const devdecode_plane_cell_t *c = plane_cell(rd16(dev_node(node) + NODE_NUMBER));
     if (!b || !c || &g_jed.plane->banks[c->bank] != b || c->column >= b->routing.columns)
         fatal_error(ERR_JEDEC_DEVICE, "invalid generated sum connection");
-    return fuse(b->routing.first + (uint32_t)row * b->routing.columns + c->column) == b->connected;
+    return fuse(b->routing.first + (uint32_t)row * b->routing_stride + c->column) == b->connected;
 }
 
 /* A shared sum can be empty for one output while its neighbour is used. */
@@ -1848,7 +1860,8 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    g_jed.steering = g_jed.plane ? (g_jed.plane->exclusive ? 1 : 2) : 0;
+    g_jed.steering = g_jed.plane && (g_jed.plane->family == 1 || g_jed.plane->family == 2) ?
+                     g_jed.plane->family : 0;
     g_jed.ecl_g8 = g_jed.plane && g_jed.plane->gated;
     if (g_jed.ecl_g8) g_jed.ecl_latch = 1;
     const devdecode_m16_t *m16 = m16_named(device);
@@ -1870,17 +1883,11 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         if (strcasecmp(device, "f157") == 0) g_jed.pls = 157;
         if (strcasecmp(device, "f159") == 0) g_jed.pls = 159;
     }
-    g_jed.pla = hdr[HDR_TYPE] == 3 &&
-        ((strcasecmp(device, "f100") == 0 && fuses == 1928 && hdr[HDR_PINS] == 28) ||
-         (strcasecmp(device, "f153") == 0 && fuses == 1842 && hdr[HDR_PINS] == 20) ||
-         (strcasecmp(device, "f161") == 0 && fuses == 1544 && hdr[HDR_PINS] == 24) ||
-         ((strcasecmp(device, "f173") == 0 && hdr[HDR_PINS] == 24) && fuses == 2178) ||
-         ((strcasecmp(device, "f173lcc") == 0 && hdr[HDR_PINS] == 28) && fuses == 2178));
-    if (g_jed.pla && fuses == 1928) g_jed.global_enable = 19;
-    if (g_jed.pla && fuses == 1544) g_jed.global_enable = 17;
-    int known = generic || g_jed.pal23 || g_jed.pls || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
+    g_jed.pla = g_jed.plane && g_jed.plane->family == 3;
+    if (g_jed.plane) g_jed.global_enable = g_jed.plane->enable;
+    int known = generic || g_jed.plane || g_jed.pal23 || g_jed.pls || g_jed.pal32 || g_jed.pla || simple_pal_fuses(fuses) || g_jed.fixed_pal || g_jed.pal18n8 ||
                 g_jed.steering || polarity_pal || g_jed.ra10 || g_jed.palg || g_jed.pal18u8 || g_jed.pal22xp10;
-    int ok = g_jed.pls || hdr[HDR_TYPE] == g_jed.steering || g_jed.m16 || g_jed.pla;
+    int ok = g_jed.pls || hdr[HDR_TYPE] == (g_jed.plane ? g_jed.plane->family : g_jed.steering) || g_jed.m16;
     if ((g_jed.m16 || polarity_pal || g_jed.vp) && !mode_fuses_match()) {
         *code = ERR_JEDEC_MODE;
         snprintf(text, text_size, "%s", device);
@@ -2198,34 +2205,6 @@ static void prepare_m16(void)
 
 /* Shared AND/OR rows use their complete physical stride for fault IDs.
  * Keep the OR width so array_row can expose only the AND literals. */
-static void prepare_pla(void)
-{
-    for (int i = 0; i < node_count(); i++) {
-        uint8_t *a = (uint8_t *)dev_node(i);
-        if (a[NODE_TYPE] != NT_ARRAY) continue;
-        int width = a[NODE_ROW_WIDTH];
-        int terms = (int)rd16(a + NODE_MAX_TERMS);
-        unsigned stride = (unsigned)width + a[NODE_OR_WIDTH];
-        int io = g_jed.nfuses == 1842 || g_jed.nfuses == 2178;
-        unsigned expected_width = g_jed.nfuses == 1544 ? 24 :
-                                  g_jed.nfuses == 1928 ? 32 :
-                                  g_jed.nfuses == 1842 ? 36 : 44;
-        unsigned expected_or = io ? 10 : 8;
-        unsigned expected_rows = io ? 32 : 48;
-        unsigned enable_first = expected_rows * (expected_width + expected_or);
-        unsigned polarity_first = enable_first + (io ? expected_or * expected_width : 0);
-        uint32_t first = rd32(a + NODE_ROW_FUSE);
-        if (width != (int)expected_width || !terms ||
-            (a[NODE_OR_WIDTH] ? (a[NODE_OR_WIDTH] != expected_or ||
-             terms != (int)expected_rows || first != 0) :
-             (!io || terms != 1 || first < enable_first ||
-              first >= polarity_first || (first - enable_first) % expected_width)) ||
-            first > g_jed.nfuses || (unsigned)terms > (g_jed.nfuses - first) / stride)
-            fatal_error(ERR_JEDEC_DEVICE, "invalid PLA array geometry");
-        a[NODE_ROW_WIDTH] = (uint8_t)stride;
-    }
-}
-
 /* Pin records and column pairs of every pin; default names */
 static void collect_pins(void)
 {
@@ -2401,12 +2380,12 @@ static void scan_arrays(void)
         if (a[NODE_TYPE] != NT_ARRAY || !selected_array(a)) {
             continue;
         }
-        width = g_jed.m16 ? g_jed.m16_decoder->literal_columns : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
+        array_row(a, 0, &width);
         terms = (int)rd16(a + NODE_MAX_TERMS);
         const devdecode_plane_bank_t *bank = plane_bank(a);
         if (g_jed.plane && a[NODE_OR_WIDTH] &&
             (!bank || bank->routing.columns != a[NODE_OR_WIDTH] ||
-             bank->routing.first != rd32(a + NODE_OR_FUSE) || bank->routing.rows != (unsigned)terms))
+             (bank->stride == bank->products.columns && bank->routing.first != rd32(a + NODE_OR_FUSE)) || bank->routing.rows != (unsigned)terms))
             fatal_error(ERR_JEDEC_DEVICE, "invalid generated routing geometry");
         if (g_jed.atf && (rd16(a + NODE_ARRAY) >= 512 || terms > 16))
             fatal_error(ERR_JEDEC_DEVICE, "invalid ATF array geometry");
@@ -2426,9 +2405,6 @@ static void scan_arrays(void)
             if (row_is_false(row, width)) {
                 continue;
             }
-            if (g_jed.pla && a[NODE_OR_WIDTH] &&
-                fuse_bits(row + (uint32_t)width, a[NODE_OR_WIDTH]) ==
-                    ((1u << a[NODE_OR_WIDTH]) - 1)) continue;
             if (g_jed.m16 && a[NODE_OR_WIDTH]) {
                 const devdecode_m16_cell_t *c = m16_cell(rd16(a + NODE_NUMBER));
                 unsigned column = m16_selected(&c->registered_active) ?
@@ -2438,7 +2414,7 @@ static void scan_arrays(void)
             if (bank && bank->routing.columns) {
                 unsigned connected = 0;
                 for (unsigned c = 0; c < bank->routing.columns; c++)
-                    connected += fuse(bank->routing.first + (unsigned)r * bank->routing.columns + c) == bank->connected;
+                    connected += fuse(bank->routing.first + (unsigned)r * bank->routing_stride + c) == bank->connected;
                 if (connected > 1 && g_jed.plane->exclusive)
                     fatal_error(ERR_JEDEC_FILE, "PAL product term steered to both outputs");
                 if (!connected) continue;
@@ -2583,9 +2559,10 @@ static void configure_plane_macrocells(void)
         int polarity = c->gate ? 2 : model_choice(c->polarity) ? 7 : 6;
         int node = model_node(c->pin, function, polarity);
         jpin_t *pin = &g_jed.pins[c->pin];
-        pin->node = (int16_t)node;
         pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
         model_array(pin->array, g_jed.plane->banks[c->bank].products);
+        if (model_choice(c->input)) continue;
+        pin->node = (int16_t)node;
         if (c->enable.rows) {
             int enable = related_node(node, NT_ENABLE);
             if (enable < 0) fatal_error(ERR_JEDEC_DEVICE, "missing generated bank output enable");
@@ -2642,11 +2619,6 @@ static void configure_macrocells(void)
         }
         unsigned selection = rd16(n + NODE_SEL_VALUE);
         uint32_t first = rd32(n + NODE_ROW_FUSE);
-        if (strcasecmp(g_device_name, "f151") == 0) {
-            if (first < 540 || first >= 552)
-                fatal_error(ERR_JEDEC_DEVICE, "invalid PLS151 polarity selector");
-            if (fuse(first + 12)) continue;
-        }
         unsigned select_width = g_jed.peel ? 2 : n[NODE_ROW_WIDTH];
         if (g_jed.peel) selection &= 3;
         unsigned actual = selection >> 8 ?
@@ -2922,8 +2894,10 @@ static int model_node(unsigned pin, int type, int polarity)
 static void model_array(int array, devdecode_products_t products)
 {
     const uint8_t *a = array_record(array);
+    const devdecode_plane_bank_t *bank = a ? plane_bank(a) : NULL;
     if (!a || rd32(a + NODE_ROW_FUSE) != products.first ||
-        rd16(a + NODE_MAX_TERMS) != products.rows || a[NODE_ROW_WIDTH] != products.columns)
+        rd16(a + NODE_MAX_TERMS) != products.rows ||
+        (bank ? bank->products.columns : a[NODE_ROW_WIDTH]) != products.columns)
         fatal_error(ERR_JEDEC_DEVICE, "generated product binding differs from library");
 }
 
@@ -3675,7 +3649,8 @@ static frame_t *build_frame(int array)
     const uint8_t *a = array_record(array);
     frame_t *f = alloc_tracked(sizeof(*f), "initialization");
     uint32_t first = rd32(a + NODE_ROW_FUSE);
-    int width = g_jed.m16 ? g_jed.m16_decoder->literal_columns : a[NODE_ROW_WIDTH] - (g_jed.pla ? a[NODE_OR_WIDTH] : 0);
+    int width;
+    array_row(a, 0, &width);
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
@@ -5121,6 +5096,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_pal_async();
         admit_m16_model();
     }
+    prepare_plane_rows();
     /* RM4 ORs a common clock with each register bank's local clock. */
     g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
     /* option j adds the vectors to the file that was read */
@@ -5134,7 +5110,6 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (g_jed.palg) prepare_palg();
     if (g_jed.pal18u8) prepare_pal18u8();
     if (g_jed.m16) prepare_m16();
-    if (g_jed.pla) prepare_pla();
     if (g_jed.pls) prepare_pls();
     /* RS flip-flops reset raw Q to zero; the output inverter makes the
      * initial pin high regardless of the polarity XOR before D. */

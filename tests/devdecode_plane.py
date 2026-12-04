@@ -31,9 +31,9 @@ def tables(text):
     arrays = {name: literal('{' + body + '}') for name, body in re.findall(
         r'static const devdecode_plane_(?:cell|bank|route)_t (plane_(?:cell|bank|route)_\d+)\[\] = \{\n(.*?)\n\};', text, re.S)}
     result = {}
-    for row in re.findall(r'^    (\{"p[^\n]+, plane_cell_[^\n]+),$', text, re.M):
+    for row in re.findall(r'^    (\{"[pf][^\n]+, plane_cell_[^\n]+),$', text, re.M):
         values = literal(re.sub(r'\b(plane_(?:cell|bank|route)_\d+)\b', r'"\1"', row))
-        keys = ('name', 'fuses', 'binding', 'active_fuses', 'pins', 'exclusive', 'startup', 'gated',
+        keys = ('name', 'fuses', 'binding', 'active_fuses', 'pins', 'family', 'exclusive', 'startup', 'gated', 'enable',
                 'cell_count', 'bank_count', 'route_count', 'cells', 'banks', 'routes')
         assert len(values) == len(keys)
         d = dict(zip(keys, values))
@@ -96,18 +96,18 @@ def main():
                         b = d['banks'][c[1]]
                         assert b[0] == [first * width, rows, width]
                         assert b[1] == ([routes[first][0], rows, 2] if first in routes else [0, 0, 0])
-                        assert b[2] == 0 and c[0] == outputs[i]
+                        assert b[2:] == [0,width,2 if first in routes else 0] and c[0] == outputs[i]
                         assert c[3] == int(i in registered) and c[4] == 0
                         assert c[5] == [width * (64 if 'sp' in name else 80) + i, 1, 1]
-                        assert c[7] == ([enables[i] * width, 1, width] if i in enables else [0, 0, 0])
-                        assert c[8:] == [int(i in registered)] * 2
+                        assert c[8] == ([enables[i] * width, 1, width] if i in enables else [0, 0, 0])
+                        assert c[9:] == [int(i in registered)] * 2
                     registered_output = 0 in registered
                 else:
                     mapping = DIP24_TO_LCC if name.endswith('lcc') else {p:p for p in range(1,25)}
                     cols, outputs = [mapping[p] for p in COLUMNS], [mapping[p] for p in OUTPUTS]
                     assert d['fuses'] == d['active_fuses'] == 1352
                     assert d['exclusive'] and not d['startup'] and d['gated'] == int(family.endswith('g8'))
-                    assert d['banks'] == [[[i*320,8,40],[1288+i*16,8,2],0] for i in range(4)]
+                    assert d['banks'] == [[[i*320,8,40],[1288+i*16,8,2],0,40,2] for i in range(4)]
                     for i,c in enumerate(d['cells']):
                         assert c[:4] == [outputs[i], i//2, i%2, 0]
                         assert c[4] == (mapping[1 if i < 4 else 13] if d['gated'] else 0)

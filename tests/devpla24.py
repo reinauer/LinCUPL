@@ -143,7 +143,7 @@ def main():
                 a[offset:offset+size]=value.to_bytes(size,'little')
                 broken=root/'broken.dl';broken.write_bytes(catalog.pack_library([dict(name=name,image=binary.image(recs))]))
                 result=run('csim',['-f','-u',broken,'test'],work,1)
-                assert 'invalid PLA array geometry' in result,result
+                assert 'does not match generated routed-plane model' in result,result
             recs=catalog.records(new[name]);a=next(r for r in recs[7] if r[4]==0 and r[5]==7)
             a[14:18]=(width-1).to_bytes(4,'little')
             broken.write_bytes(catalog.pack_library([dict(name=name,image=binary.image(recs))]))
@@ -152,7 +152,7 @@ def main():
             if name!='f161':bits[1728:2168]=[1]*440
             (work/'test.jed').write_text(jed(bits,name,pins))
             result=run('csim',['-f','-u',broken,'test'],work,1)
-            assert 'invalid PLA sum column' in result,result
+            assert 'does not match generated routed-plane model' in result,result
             # Shared products consume one row regardless of their fanout.
             # Pairwise nonadjacent parity cubes cannot be merged at m0.
             selected=inputs[:7]
