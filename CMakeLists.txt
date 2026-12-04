@@ -778,6 +778,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpls155.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devpls155 PROPERTIES TIMEOUT 300)
+    add_test(NAME devpls157_enable_banks
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpls157_enable_banks.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devpls157_enable_banks PROPERTIES TIMEOUT 120)
     add_test(NAME csim_pls155
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pls155.py"
                 "$<TARGET_FILE_DIR:cupl>")
