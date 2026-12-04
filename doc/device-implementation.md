@@ -1129,6 +1129,31 @@ continue to check all three modes. Explicitly forcing a different fixed
 mode now fails before producing vectors, instead of reporting misleading
 results after a mode warning.
 
+### Shared GAL20XV10 decoder generation
+
+Four generated fixed-view descriptors serve the six GAL20XV10 interfaces.
+The compiler evaluates the model's split-XOR and polarity/sum expressions
+into product slices, retaining the split boundary and selector encodings.
+Nested feedback muxes supply the selected package's array columns, including
+the outer clock/disable replacements in input mode. The decoder consumes
+these products, selectors and routes for array selection, output/register
+selection, feedback inversion and global output-enable terms. Array labels
+remain compiler annotations; live function endpoints identify their cells.
+
+Both fixed views in both packages accept the installed and archival
+libraries after the existing reader polarity correction. Automatic views
+resolve the matching fixed interface first. Live routing, split boundaries,
+selectors, clock links and product geometry must match; changed annotations
+alone remain accepted. Both full 1671-fuse maps and maps ending after the
+1630 routing fuse remain supported. The complete default library is
+unchanged.
+
+`devdecode_xv` checks independent coordinates, all public and archival
+views, renamed interfaces, malformed live bindings, and a valid package-map
+change that moves the declared clock in both decoder data and DL links.
+The independent raw-map and power-up suites retain their complete XOR/sum,
+output/feedback, register-preload and signature-truncation checks.
+
 ### Shared PLC decoder generation
 
 The six PLC16V8/PLC20V8 interfaces and three PLC18V8Z interfaces generate

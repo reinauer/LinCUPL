@@ -38,6 +38,7 @@
 #include "devdecode_plc.h"
 #include "devdecode_generic.h"
 #include "devdecode_pal_async.h"
+#include "devdecode_xv.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -233,7 +234,7 @@ static struct {
     int nsignals;              /* includes the numbered buried registers */
     int atf;                   /* 750 or 2500, zero for GAL devices */
     int pls;                   /* 155/159 shared terms, fold-back and JK storage */
-    int gal20x;                /* GAL20XV10 OR/XOR and enable selection */
+    const devdecode_xv_t *gal20x; /* generated split-XOR controls, load-only */
     int ra10;                  /* asynchronous RA8/RA10 controls and pad feedback */
     int global_enable;         /* the shared OE pin controls an XOR cell */
     int hd;                    /* PALCE16V8HD latch and buffer controls */
@@ -1157,6 +1158,31 @@ static void admit_plc_model(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PLC model");
 }
 
+static const devdecode_xv_t *xv_candidate(const char *name)
+{
+    const devdecode_xv_t *shape = NULL;
+    for (size_t i = 0; i < lincupl_xv_decoder_count; i++) {
+        const devdecode_xv_t *d = &lincupl_xv_decoders[i];
+        if (!strcasecmp(d->name, name)) return d;
+        if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS] &&
+            model_choice(d->routing)) shape = d;
+    }
+    return shape;
+}
+
+static void admit_xv_model(void)
+{
+    if (!g_jed.gal20x) return;
+    uint64_t actual = devdecode_binding_profile(dev_header(),
+        dev_section(DEV_SEC_PINS), dev_section_count(DEV_SEC_PINS),
+        dev_section(DEV_SEC_NODES), dev_section_count(DEV_SEC_NODES),
+        dev_section(SEC_CONNECTIONS), dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    const devdecode_xv_t *d = g_jed.gal20x;
+    if (d->fuses != rd32(dev_header() + HDR_FUSES) || d->pins != dev_header()[HDR_PINS] || d->binding != actual)
+        fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated XV model");
+    if (!model_choice(d->routing)) fatal_error(ERR_JEDEC_MODE, g_device_name);
+}
+
 static const devdecode_register_t *model_register(unsigned pin)
 {
     if (!g_jed.decoder) return NULL;
@@ -1305,19 +1331,37 @@ static int node_count(void)
     return dev_section_count(DEV_SEC_NODES);
 }
 
-/* AC0 chooses either three data terms and a term OE, or two pairs
- * of XORed data terms and the global OE pin. Derive the cell index from
- * its AC1 address so both package views use the same silicon routing. */
-static int gal20x_xor(unsigned pin)
+static const devdecode_xv_cell_t *xv_cell(unsigned pin)
+{
+    if (g_jed.gal20x)
+        for (unsigned i = 0; i < g_jed.gal20x->cell_count; i++)
+            if (g_jed.gal20x->cells[i].pin == pin) return &g_jed.gal20x->cells[i];
+    return NULL;
+}
+
+static const devdecode_xv_cell_t *xv_array_cell(const uint8_t *array)
 {
     for (int i = 0; i < node_count(); i++) {
-        const uint8_t *n = dev_node(i);
-        uint32_t ac1 = rd32(n + NODE_ROW_FUSE);
-        if (rd16(n + NODE_NUMBER) == pin && n[NODE_TYPE] == NT_REGISTER &&
-            ac1 >= 1620 && ac1 < 1630)
-            return !fuse(ac1 - 10);
+        const uint8_t *node = dev_node(i);
+        if (node[NODE_TYPE] != NT_ARRAY && rd16(node + NODE_ARRAY) == rd16(array + NODE_ARRAY)) {
+            const devdecode_xv_cell_t *cell = xv_cell(rd16(node + NODE_NUMBER));
+            if (cell) return cell;
+        }
     }
-    fatal_error(ERR_JEDEC_DEVICE, "missing GAL20XV10 macrocell selector");
+    fatal_error(ERR_JEDEC_DEVICE, "array has no generated XV macrocell");
+}
+
+static int gal20x_xor(unsigned pin)
+{
+    const devdecode_xv_cell_t *cell = xv_cell(pin);
+    if (!cell) fatal_error(ERR_JEDEC_DEVICE, "missing generated XV macrocell selector");
+    return model_choice(cell->split);
+}
+
+static int product_matches(const uint8_t *array, devdecode_products_t products)
+{
+    return rd32(array + NODE_ROW_FUSE) == products.first &&
+           rd16(array + NODE_MAX_TERMS) == products.rows && array[NODE_ROW_WIDTH] == products.columns;
 }
 
 static int selected_array(const uint8_t *a)
@@ -1333,9 +1377,12 @@ static int selected_array(const uint8_t *a)
                (rd16(a + NODE_MAX_TERMS) == 8) == registered;
     }
     if (!g_jed.gal20x) return 1;
-    int split = a[NODE_SPLIT_TERMS];
-    int mux = a[NODE_ROW_WIDTH] == 1;
-    return (split != 0 || mux) == gal20x_xor(rd16(a + NODE_NUMBER));
+    const devdecode_xv_cell_t *cell = xv_array_cell(a);
+    if (model_choice(cell->split))
+        return a[NODE_ROW_WIDTH] == 1 ||
+               (product_matches(a, cell->xor_terms) && a[NODE_SPLIT_TERMS] == cell->split_after);
+    return !a[NODE_SPLIT_TERMS] &&
+           (product_matches(a, cell->sum) || product_matches(a, cell->enable));
 }
 
 /* Node record of type NT_ARRAY for array `array`, NULL if there is none */
@@ -1475,6 +1522,7 @@ static int related_node(int node, int type)
  * of each mode gives them the values that select it. */
 static int mode_fuses_match(void)
 {
+    if (g_jed.gal20x) return model_choice(g_jed.gal20x->routing);
     if (g_jed.v8)
         return model_choice(g_jed.v8->mode_select) &&
                (g_jed.v8->power.option.first == UINT32_MAX || model_choice(g_jed.v8->power.option));
@@ -1791,7 +1839,7 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
             ok = atf_family() != 0 || v8_latched();
             break;
         case NT_ENABLE_SELECT:
-            ok = fuses == 1671 || g_jed.palg || g_jed.pal18u8;
+            ok = g_jed.gal20x != NULL || g_jed.palg || g_jed.pal18u8;
             break;
         case NT_BUFFER:
             ok = v8_buffered();
@@ -1828,6 +1876,7 @@ static void load_jed_device(const char *name)
     static const char *const suffixes[] = { "", "ms", "ma", "s", "lcc", "mslcc", "malcc", "slcc" };
     load_device_entry(name);
     g_jed.v8 = v8_named(name);
+    g_jed.gal20x = xv_candidate(name);
     /* A renamed standalone interface can use the same hardware. This
      * candidate supplies capabilities only; admission still checks its
      * complete live structure before any design is built. */
@@ -2107,14 +2156,6 @@ static void collect_pins(void)
     g_jed.nsignals = g_jed.npins;
     g_jed.atf = atf_family();
     g_jed.hd = v8_latched();
-    g_jed.gal20x = rd32(dev_header() + HDR_FUSES) == 1671;
-    if (g_jed.gal20x) {
-        /* Apply the silicon model even with an older device library. */
-        uint8_t *copy = alloc_tracked(device_image_size(), "device library processing");
-        memcpy(copy, g_dev_rec, device_image_size());
-        copy[dev_header() - g_dev_rec + 0x2f] = 2;
-        use_device_image(copy, device_image_size());
-    }
     g_jed.pal26 = g_jed.nfuses == 7848;
     g_jed.pal22rx8 = g_jed.nfuses == 3616;
     g_jed.peel = g_jed.feedback_decoder != NULL;
@@ -2229,6 +2270,16 @@ static void collect_pins(void)
                     dev_pin(source)[10] == r->latch_bypass.value)
                     fatal_error(ERR_JEDEC_DEVICE, "generated V8 latch controls differ from library");
             }
+        }
+    }
+    if (g_jed.gal20x) {
+        g_jed.ncolumns = 0;
+        for (int p = 1; p <= g_jed.nsignals; p++) g_jed.pins[p].column = -1;
+        for (unsigned i = 0; i < g_jed.gal20x->route_count; i++) {
+            const devdecode_xv_route_t *r = &g_jed.gal20x->routes[i];
+            column_t *c = &g_jed.columns[g_jed.ncolumns];
+            *c = (column_t){ .true_col = r->high, .comp_col = r->low, .pin = r->pin, .sym = -1 };
+            g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
         }
     }
     if (g_jed.power_pin) {
@@ -2414,10 +2465,31 @@ static void configure_v8_macrocells(void)
     }
 }
 
+static void configure_xv_macrocells(void)
+{
+    for (unsigned i = 0; i < g_jed.gal20x->cell_count; i++) {
+        const devdecode_xv_cell_t *c = &g_jed.gal20x->cells[i];
+        int split = model_choice(c->split);
+        int inverse = c->output_inverted ^ !model_choice(c->polarity);
+        int polarity = split ? (c->output_inverted ? 1 : 2) : (inverse ? 6 : 7);
+        int node = model_node(c->pin, model_choice(c->registered) ? NT_REGISTER : NT_COMBINATORIAL, polarity);
+        jpin_t *pin = &g_jed.pins[c->pin];
+        pin->node = (int16_t)node;
+        pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
+        model_array(pin->array, split ? c->xor_terms : c->sum);
+        if (!split) {
+            int enable = related_node(node, NT_ENABLE);
+            if (enable < 0) fatal_error(ERR_JEDEC_DEVICE, "missing generated XV output enable");
+            model_array(rd16(dev_node(enable) + NODE_ARRAY), c->enable);
+        }
+    }
+}
+
 static void configure_macrocells(void)
 {
     if (g_jed.v8) configure_v8_macrocells();
-    for (int i = 0; !g_jed.v8 && i < node_count(); i++) {
+    if (g_jed.gal20x) configure_xv_macrocells();
+    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
@@ -2434,8 +2506,6 @@ static void configure_macrocells(void)
         if (g_jed.pal32 && n[NODE_TYPE] != NT_REGISTER)
             continue;
         if (g_jed.fixed_pal && n[NODE_POLARITY] == 0)
-            continue;
-        if (g_jed.gal20x && (n[NODE_CFG_BITS] == 0) != gal20x_xor(number))
             continue;
         if (g_jed.ra10 && (n[NODE_TYPE] == NT_COMBINATORIAL) != ra10_bypass(i))
             continue;
@@ -2513,7 +2583,7 @@ static void configure_macrocells(void)
         if (g_jed.palg == 18)
             feedback_register = pal_feedback(pal_control((unsigned)p)) == DEVDECODE_PAL_QBAR;
         if (g_jed.gal20x && gal20x_xor(p)) {
-            g_jed.global_enable = g_jed.npins == 28 ? 16 : 13;
+            g_jed.global_enable = g_jed.gal20x->disable;
             pin->enable = -1;
             for (int i = 0; i < node_count(); i++) {
                 const uint8_t *e = dev_node(i);
@@ -3380,6 +3450,9 @@ static void build_symbols(void)
                             col->inverted = cell->feedback_inverted ^ cell->output_inverted;
                     }
                 }
+                const devdecode_xv_cell_t *xv = xv_cell(p);
+                if (xv && registered_node(pin->node))
+                    col->inverted = xv->feedback_inverted ^ xv->output_inverted;
                 const devdecode_plc_cell_t *plc = plc_cell(p);
                 if (plc && plc_mode(plc) == DEVDECODE_PLC_OUTPUT)
                     col->sym = plc->disabled_feedback;
@@ -3473,6 +3546,7 @@ static int array_outputs(int array, int row, uint16_t *outputs)
 
 static int global_clock_symbol(void)
 {
+    if (g_jed.gal20x) return g_jed.pins[g_jed.gal20x->clock].sym;
     for (int p = 1; p <= g_jed.npins; p++) {
         int rec = g_jed.pins[p].in_rec;
         if (rec >= 0 && (dev_pin(rec)[PIN_KIND] == 5 || dev_pin(rec)[PIN_KIND] == 12))
@@ -3497,7 +3571,9 @@ static frame_t *build_frame(int array)
     int clock_select = (g_jed.atf || g_jed.pal26) && width == 1;
     int buffer_select = (g_jed.hd || g_jed.vp) && width == 1;
     int enable_select = g_jed.gal20x && width == 1;
-    int split = g_jed.gal20x || g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 || g_jed.pal32 ? a[NODE_SPLIT_TERMS] : 0;
+    const devdecode_xv_cell_t *xv = g_jed.gal20x ? xv_array_cell(a) : NULL;
+    int split = xv ? (model_choice(xv->split) ? xv->split_after : 0) :
+                g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 || g_jed.pal32 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16 || g_jed.pla) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
                split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
@@ -3530,7 +3606,7 @@ static frame_t *build_frame(int array)
         int inputs;
         int connected = array_outputs(array, steered ? r : -1, out);
         if (enable_select) {
-            int oe = g_jed.pins[g_jed.npins == 28 ? 16 : 13].sym;
+            int oe = g_jed.pins[g_jed.gal20x->disable].sym;
             bit_set(used + 1, oe);
             bit_set(high + 1, oe);
             continue;
@@ -4930,6 +5006,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_feedback_model();
         admit_v8_model();
         admit_plc_model();
+        admit_xv_model();
         admit_pal_controls();
         admit_pal_sequence();
         admit_pal_async();

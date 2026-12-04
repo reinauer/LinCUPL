@@ -185,4 +185,6 @@ def generate(models):
     from .decoder_pls import generate as generate_pls
     from .decoder_plc import generate as generate_plc
     out.append(generate_plc(models))
+    from .decoder_xv import generate as generate_xv
+    out.append(generate_xv(models))
     return '\n'.join(out).encode('ascii') + generate_feedback(models) + generate_pls(models)

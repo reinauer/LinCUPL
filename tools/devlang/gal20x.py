@@ -123,6 +123,7 @@ def compile_model(device):
                           feedback.fields['input_mode'])
         cells.append(dict(pin=pin, products=terms, register=register, columns=pair,
                           feedback=Mux(routing, dict(feedback=cell_feedback, input=input_feedback)),
+                          output=output.fields,
                           **selectors))
     require(used == set(range(40)) and sorted(c['pin'] for c in cells) == list(range(14, 24)),
             'missing products or duplicate macrocell pins')
@@ -138,7 +139,8 @@ def compile_model(device):
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
     return dict(name=device.name, architecture='gal20x', mnemonic=mnemonic, variants={mnemonic: ()},
                 mode=mode, package=package, fuses=1671, array=array, columns=columns, cells=cells,
-                routing=routing, signature=signature.fields, fuse_owners=owners.owners)
+                routing=routing, global_clock=d.fields['global_clock'],
+                global_disable=d.fields['global_disable'], signature=signature.fields, fuse_owners=owners.owners)
 
 
 def plot_program(model):

@@ -12,8 +12,7 @@ directory and installs it under `<prefix>/share/lincupl`. Its sources are
 listed by `devices/manifest.json`. The same compilation also generates C
 decoder tables from validated hardware objects for the supported shared
 models described below. `csim -f` and `jedcompare` use these tables through
-their shared
-JEDEC loader. Python is needed at build time only. To compile manually:
+their shared JEDEC loader. Python is needed at build time only. To compile manually:
 
 ```sh
 python3 tools/devcompile.py devices -o /tmp/lincupl.dl
@@ -75,6 +74,9 @@ routes, product slices, feedback polarity and shared clock/output-enable
 selection. PLC18V8Z also supplies the shared preset and reset products.
 The decoder builds the complete hardware view from these objects regardless
 of the selected compiler view.
+GAL20XV10 tables lower the declared split-XOR and sum expressions into
+product slices and preserve the nested output/feedback mux choices. They
+also supply physical package routes and global clock/disable pins.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12, PAL18N8 and PAL18P8/U8 also generate independent
