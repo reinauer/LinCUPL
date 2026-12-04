@@ -99,6 +99,7 @@ FAMILIES = {
     "pal_fixed": FIXED_PAL,
     "pal_polarity": {"p10p8", "p12p6", "p14p4", "p16p2"},
     "pal19": PAL19,
+    "pal23s8": {"p23s8"},
     "pal20rp": PAL20RP,
     "pal20x": PAL20X,
     "pal20xrp": PAL20XRP,
@@ -207,7 +208,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 332
+    assert len(models) == 333
     for entry in actual:
         name = entry['name']
         if name in models:

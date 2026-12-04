@@ -1,0 +1,136 @@
+# See doc/device-implementation.md for geometry and deliberate differences.
+format = 1
+
+device PAL23S8 {
+    architecture = pal23s8
+    mnemonic = p23s8
+    package = DIP20
+    pins = 20
+    fuses = 6234
+    default_fuse = 0
+    inputs = [2..9, 11]
+    outputs = [12..19]
+    power { ground = 10 supply = 20 }
+    array logic {
+        rows = 135
+        columns = 46
+        first_fuse = 0
+        address_order = row_major
+        crosspoint { connected = 0 disconnected = 1 }
+    }
+    pin_columns {
+        pin 2 { high = 0 low = 1 }
+        pin 3 { high = 4 low = 5 }
+        pin 4 { high = 8 low = 9 }
+        pin 5 { high = 12 low = 13 }
+        pin 6 { high = 16 low = 17 }
+        pin 7 { high = 28 low = 29 }
+        pin 8 { high = 32 low = 33 }
+        pin 9 { high = 36 low = 37 }
+        pin 11 { high = 40 low = 41 }
+    }
+    controls {
+        clock = pin(1)
+        observation = product(logic, 132)
+        synchronous_preset = product(logic, 133)
+        asynchronous_reset = product(logic, 134)
+    }
+    macrocell_template configurable {
+        parameters = [pin, first_row, terms, first_selector, feedback_column, observe_node]
+        product_terms {
+            enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, terms)
+        }
+        register state {
+            type = d
+            data = sum
+            clock = controls.clock
+            edge = rising
+            asynchronous_reset = controls.asynchronous_reset
+            synchronous_preset = controls.synchronous_preset
+            power_up = unspecified
+            simulation_startup = low
+        }
+        setting enable_polarity { fuses = [first_selector] high = 0 low = 1 }
+        setting polarity { fuses = [first_selector + 1] negative = 0 positive = 1 }
+        setting drive { fuses = [first_selector + 2] registered = 0 combinational = 1 }
+        setting feedback { fuses = [first_selector + 3] register = 0 pad = 1 }
+        output {
+            pin = pin
+            source = xor(not(mux(drive, state.q, sum)), polarity)
+            enable = xor(enable, enable_polarity)
+            observe_node = observe_node
+        }
+        feedback {
+            source = mux(feedback, not(state.q), pin_level(pin))
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template registered {
+        parameters = [pin, first_row, terms, first_selector, feedback_column, observe_node]
+        product_terms {
+            enable = product(logic, first_row)
+            sum = rows(logic, first_row + 1, terms)
+        }
+        register state {
+            type = d
+            data = sum
+            clock = controls.clock
+            edge = rising
+            asynchronous_reset = controls.asynchronous_reset
+            synchronous_preset = controls.synchronous_preset
+            power_up = unspecified
+            simulation_startup = low
+        }
+        setting enable_polarity { fuses = [first_selector] high = 0 low = 1 }
+        setting polarity { fuses = [first_selector + 1] negative = 0 positive = 1 }
+        output {
+            pin = pin
+            source = xor(not(state.q), polarity)
+            enable = xor(enable, enable_polarity)
+            observe_node = observe_node
+        }
+        feedback {
+            source = pin_level(pin)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+        }
+    }
+    macrocell_template buried {
+        parameters = [node, first_row, terms, feedback_column]
+        product_terms {
+            sum = rows(logic, first_row, terms)
+        }
+        register state {
+            type = d
+            data = sum
+            clock = controls.clock
+            edge = rising
+            asynchronous_reset = controls.asynchronous_reset
+            synchronous_preset = controls.synchronous_preset
+            power_up = unspecified
+            simulation_startup = low
+        }
+        feedback {
+            source = not(state.q)
+            high_column = feedback_column
+            low_column = feedback_column + 1
+            node = node
+        }
+    }
+    macrocell output19 : configurable { pin = 19 first_row = 0 terms = 8 first_selector = 6210 feedback_column = 2 observe_node = none }
+    macrocell output18 : configurable { pin = 18 first_row = 9 terms = 10 first_selector = 6214 feedback_column = 6 observe_node = 25 }
+    macrocell output17 : registered { pin = 17 first_row = 26 terms = 8 first_selector = 6218 feedback_column = 14 observe_node = 23 }
+    macrocell output16 : registered { pin = 16 first_row = 43 terms = 12 first_selector = 6220 feedback_column = 20 observe_node = 21 }
+    macrocell output15 : registered { pin = 15 first_row = 76 terms = 12 first_selector = 6222 feedback_column = 26 observe_node = 22 }
+    macrocell output14 : registered { pin = 14 first_row = 97 terms = 8 first_selector = 6224 feedback_column = 34 observe_node = 24 }
+    macrocell output13 : configurable { pin = 13 first_row = 112 terms = 10 first_selector = 6226 feedback_column = 42 observe_node = 26 }
+    macrocell output12 : configurable { pin = 12 first_row = 123 terms = 8 first_selector = 6230 feedback_column = 44 observe_node = none }
+    macrocell buried21 : buried { node = 21 first_row = 56 terms = 10 feedback_column = 22 }
+    macrocell buried22 : buried { node = 22 first_row = 66 terms = 10 feedback_column = 24 }
+    macrocell buried23 : buried { node = 23 first_row = 35 terms = 8 feedback_column = 18 }
+    macrocell buried24 : buried { node = 24 first_row = 89 terms = 8 feedback_column = 30 }
+    macrocell buried25 : buried { node = 25 first_row = 20 terms = 6 feedback_column = 10 }
+    macrocell buried26 : buried { node = 26 first_row = 106 terms = 6 feedback_column = 38 }
+}

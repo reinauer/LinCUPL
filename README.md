@@ -67,7 +67,7 @@ sudo dnf install gcc gcc-c++ cmake qt6-qtbase-devel python3    # Fedora
 
 The build compiles the checked-in descriptions into `lincupl.dl`, the default
 library used by the compiler, simulator and device tools. Reusable hardware
-models supply 332 interfaces; catalog descriptions supply the other 328
+models supply 333 interfaces; catalog descriptions supply the other 327
 mnemonics from `Atmel.dl` and `cupl.dl`. `cmake --install` installs it under
 `<prefix>/share/lincupl`; no library download is required.
 
@@ -114,7 +114,8 @@ for the list of flags. The most common ones:
 
 **Simulating a JEDEC file.** `csim -f` takes the design from the fuse map
 in `name.jed` and needs no `.abs` file. It supports GAL16V8, GAL20V8,
-PALCE16V8HD, PAL18V8, PAL22VP10, PAL26V12, PAL32VX10, GAL22V10, GAL26CV12, ATF750,
+PALCE16V8HD, PAL18V8, PAL22VP10, PAL23S8, PAL26V12, PAL32VX10, GAL22V10,
+GAL26CV12, ATF750,
 ATF2500 and ATF1502/1504/1508 maps, including files read back from a part
 or written by another compiler.
 
@@ -232,6 +233,13 @@ csim -lf g20v8lcc u12     # the same as this device (for a file that does not sa
   Registers reset raw Q low, so enabled registered outputs start high.
   `jedcompare` supports combinational and sequential analysis, including
   independent known or symbolic register preloads.
+- PAL23S8 maps (`p23s8`) have 6234 fuses. Named simulation decodes its
+  output cells, six buried registers, shared controls, output enables,
+  polarity and independent pad/register feedback. Use
+  `jedcompare --sequential`; retained feedback in combinational cells is
+  available through `--list-state` and known or shared symbolic preloads. The
+  simulation startup convention is raw Q low; silicon power-up is
+  unspecified. `p23sv8` remains a separate catalog interface.
 - PAL32VX10 maps (`p32vx10`, `p32vx10lcc`) have 9738 fuses. The decoder
   covers XOR data, live output bypass, synchronous reset, asynchronous
   preset and separate register/pad feedback. All ten registers power up

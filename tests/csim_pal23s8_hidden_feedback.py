@@ -25,6 +25,7 @@ def level(value):
 
 
 def main():
+    mode = '-fl' if '--jedec' in sys.argv[2:] else '-l'
     bindir = Path(sys.argv[1]).resolve()
     library = bindir.parent / 'share/lincupl/lincupl.dl'
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
@@ -102,21 +103,21 @@ def main():
                             (level(out) if en else 'Z') + level(feedback))
             header = 'ORDER:clk,a,en,ar,sp,q,r;\nVECTORS:\n'
             (work / 'test.si').write_text(header + '\n'.join(rows) + '\n')
-            text = run('csim', ['-l', '-u', lib, 'test'])
+            text = run('csim', [mode, '-u', lib, 'test'])
             assert len(re.findall(r'^\d{4}:', text, re.M)) == len(rows)
             vectors_count += len(rows)
             external = rows.copy()
             for index in (4, 5, 8, 12):
                 external[index] = external[index][:5] + str(index & 1) + external[index][-1]
             (work / 'test.si').write_text(header + '\n'.join(external) + '\n')
-            run('csim', ['-l', '-u', lib, 'test'])
+            run('csim', [mode, '-u', lib, 'test'])
             vectors_count += len(external)
             for index in (2, 5, 7, 8, 13):
                 wrong = rows.copy()
                 wrong[index] = wrong[index][:-1] + ('H' if wrong[index][-1] == 'L' else 'L')
                 (work / 'test.si').write_text(header + '\n'.join(wrong) + '\n')
-                assert 'user expected' in run('csim', ['-l', '-u', lib, 'test'], 1)
-    print(f'PASS: {maps} complete maps, {vectors_count} ABS vectors, {checks} checks')
+                assert 'user expected' in run('csim', [mode, '-u', lib, 'test'], 1)
+    print(f'PASS: {maps} complete maps, {vectors_count} simulation vectors, {checks} checks')
 
 
 if __name__ == '__main__':

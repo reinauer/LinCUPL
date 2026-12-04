@@ -1,7 +1,6 @@
 {
   "file": "pal_p23.dev",
   "devices": [
-    "p23s8",
     "p23sv8"
   ]
 }
