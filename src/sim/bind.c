@@ -1327,6 +1327,17 @@ static void init_latch(int sym)
         s[12] = find_related(sym, ROLE_2F);
     }
     bind_latch_enable(sym, 0x2c, &s[10], &s[11]);
+    s[13] = -1;
+    if (!g_vsima && rd32(dev_header() + 0x15) == 2056 &&
+        dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016lm4") == 0) {
+        /* Each bank opens only when its local and common gates are low. */
+        unsigned local = g_cells[sym].number == 20 || g_cells[sym].number == 18 ? 16 : 9;
+        s[10] = find_related_pin(sym, ROLE_LATCH, local);
+        s[11] = ROLE_LATCH_INV;
+        s[13] = find_related_pin(sym, ROLE_LATCH, 13);
+        /* An omitted common input must not imply a low gate. */
+        if (s[13] < 0) s[10] = -1;
+    }
     if (!g_vsima && rd32(dev_header() + 0x15) == 2056 &&
         ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016ld8") == 0) ||
          (dev_header()[8] == 28 &&
@@ -1697,7 +1708,7 @@ static const cell_type_t k_cell_types_csima[CELL_TYPE_COUNT] = {
     [0x17] = { 56, init_input_register, eval_input_register },
     [0x18] = { 52, init_input_latch, eval_input_latch },
     [0x1b] = { 52, init_t, eval_t },
-    [0x1c] = { 52, init_latch, eval_latch },
+    [0x1c] = { 56, init_latch, eval_latch },
     [0x22] = { 56, init_feedback_d, eval_feedback_d },
     [0x23] = { 52, init_feedback_latch, eval_feedback_latch },
     [0x24] = { 52, init_feedback_t, eval_feedback_t },
@@ -1731,7 +1742,7 @@ static const cell_type_t k_cell_types_vsima[CELL_TYPE_COUNT] = {
     [0x17] = { 56, init_input_register, eval_input_register },
     [0x18] = { 52, init_input_latch, eval_input_latch },
     [0x1b] = { 52, init_t, eval_t },
-    [0x1c] = { 52, init_latch, eval_latch },
+    [0x1c] = { 56, init_latch, eval_latch },
     [0x22] = { 56, init_feedback_d, eval_feedback_d },
     [0x23] = { 52, init_feedback_latch, eval_feedback_latch },
     [0x24] = { 52, init_feedback_t, eval_feedback_t },
