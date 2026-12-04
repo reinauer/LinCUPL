@@ -10,7 +10,8 @@ A reference `.dl` is an optional comparison input.
 The normal CMake build generates `share/lincupl/lincupl.dl` in the build
 directory and installs it under `<prefix>/share/lincupl`. Its sources are
 listed by `devices/manifest.json`. The same compilation also generates C
-decoder tables for the 750, 2500, PEEL and PAL22VP10 families from those hardware
+decoder tables for the 750, 2500, GAL16V8/GAL20V8, PEEL and PAL22VP10
+families from those validated hardware
 objects. `csim -f` and `jedcompare` use these tables through their shared
 JEDEC loader. Python is needed at build time only. To compile manually:
 
@@ -48,7 +49,7 @@ this option disables family replacements without changing catalog order.
 
 ## Shared JEDEC decoder models
 
-For the 750 and 2500 families, one validated model supplies both the compiler
+For the modeled decoder families, one validated model supplies both the compiler
 library and the decoder's package pins, product slices, routing choices,
 register feedback columns, D/T selections, clock sources and option fuses.
 Routing expressions determine the product-row masks; the C loader does not
@@ -58,12 +59,23 @@ package-specific hidden-state endpoints. Their ordinary products and controls
 continue to come from `.dl`. Other device families retain their existing
 decoder implementations.
 
+GAL16V8 and GAL20V8 tables additionally supply registered, complex and simple
+mode encodings, per-mode column routing, product-disable bits, AC1 choices,
+global clock/output-enable pins and CP controls. Automatic interfaces select
+their fixed-mode descriptions before admission. All 34 automatic/fixed
+interfaces use 24 fixed-mode decoder entries, including the PLCC package.
+Selecting only an automatic entry with `--device` does not add its referenced
+fixed-mode entries to a standalone library; select those entries too.
+
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive
 metadata may differ. Live input columns, selectors, product geometry,
 connection records and simulation attributes must agree. The implementation
 document lists the narrow archival compatibility rules and two archival
-interfaces whose live feedback columns differ from the model.
+interfaces whose live feedback columns differ from the model. V8 admission
+retains its existing archival compatibility through narrowly checked simple
+input/feedback and CP pin repairs. A forced fixed mode that disagrees with
+the JEDEC selector is rejected before simulation.
 
 To change hardware behavior, edit the family `.dev` description and rebuild:
 the build regenerates both artifacts together. A standalone custom `.dl`

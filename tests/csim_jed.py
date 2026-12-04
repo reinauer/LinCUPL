@@ -758,8 +758,8 @@ def mode_cases(suite, work):
             suite.fail(name, 'expected %r:\n%s' % (messages, out[:600]))
         elif same and (rc != suite.status[base] or lines != want):
             suite.fail(name, 'not the result of the fuse map without a device (exit status %d)' % rc)
-        elif not same and (lines == want or len(lines) != len(want)):
-            suite.fail(name, 'expected %d other vector lines, got %d' % (len(want), len(lines)))
+        elif not same and (rc == 0 or lines):
+            suite.fail(name, 'incompatible mode must fail before producing vectors')
         else:
             suite.ok(name)
     run('t16r', 'g16v8ms', True, ['simulated as device g16v8ms'])
@@ -773,7 +773,7 @@ def mode_cases(suite, work):
     run('t20c', 'g20v8a', True, ['simulated as device g20v8ma'])
     run('t20s', 'g20v8', True, ['simulated as device g20v8s'])
     run('t22a', 'g22v10', True, ['simulated as device g22v10'])
-    # a mode the fuses do not select: a note, and another result
+    # A forced incompatible mode is diagnosed before simulation.
     run('t16c', 'g16v8ms', False, ['[0038sa] Please note: mode fuses of the JEDEC file select another mode than device:  g16v8ms'])
     run('t16s', 'g16v8ma', False, ['[0038sa] Please note: mode fuses'])
 

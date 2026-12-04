@@ -1020,6 +1020,41 @@ libraries, metadata-only edits and rejected live-geometry edits through both
 consumers. Existing raw-JEDEC, D/T, feedback, clock and sequential suites remain
 independent checks of the model and its generated representation.
 
+### Shared GAL16V8 and GAL20V8 decoder generation
+
+The 34 GAL16V8/GAL20V8 interfaces share 24 generated fixed-mode decoder
+entries. Automatic interfaces resolve their registered, complex or simple
+entry first. The model supplies mode and AC1 selections, polarity, product
+geometry, product-disable bits, package column routing, clock/OE controls,
+registered feedback inversion and CP pin reservation. Decoder tables reuse
+identical cell and route arrays across package options. Default `.dl` images
+remain unchanged.
+
+All 24 fixed-mode archival interfaces remain accepted. Their compatibility
+rules are separate from the ATF rules and preserve live columns and ordered
+function choices. In simple mode, an exact input-write record for a routed
+output pin can be represented by its feedback record: the pin selector is a
+compiler write, unused by JEDEC simulation, and a simple-mode output always
+drives its pad. The selector must have value 1, width 1 and the modeled AC1
+address. Exact duplicate input/feedback records collapse to one view; no
+other record is removed. NC line IDs are unused by the decoder.
+
+The DIP `g20v8cpms` and `g20v8cps` archival interfaces reserve pin 3 or pin 23
+instead of pin 4. The existing simulator repair is retained, with restored
+input columns taken from the generated mode routing. Both the misplaced
+reserved record and the ordinary pin-4 record must match before repair.
+Other pin, selector, connection or geometry changes fail admission. The
+canonical files already describe the correct reservation.
+
+`devdecode_v8` checks independently specified mode/package coordinates,
+input-column and package-map mutations affecting both generated artifacts,
+malformed repair candidates, archive/custom-library admission, registered
+feedback with OE disabled, CP behavior and alternating sequential model
+contexts. Existing compiler, complete fuse-map and raw-JEDEC regressions
+continue to check all three modes. Explicitly forcing a different fixed
+mode now fails before producing vectors, instead of reporting misleading
+results after a mode warning.
+
 The GAL20VP8 PLCC package mapping follows the manufacturer's
 [GAL20VP8 data sheet](https://www.latticesemi.com/api/document/download?id=116),
 pages 1, 5, 7 and 9. `gal20vp8_pins` compares every generated record with

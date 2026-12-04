@@ -236,7 +236,8 @@ def compile_model(device):
         shape(fb, ('registered', 'combinational'))
         expect(fb, dict(registered='inverted(state.q)', combinational=f'pin_level({pin})'))
         cells.append(dict(pin=pin, products=terms, polarity=polarity, registered=registered,
-                          simple=simple, register=register, **extra))
+                          simple=simple, register=register, output=output.fields,
+                          feedback=fb.fields, **extra))
     require(occupied == set(range(array.rows)) and sorted(c['pin'] for c in cells) == outputs,
             'missing product rows or duplicate output pins')
     cells.sort(key=lambda c: -c['pin'])
@@ -257,6 +258,7 @@ def compile_model(device):
                 power_down=power_down, programming=programming, prefer_complex_feedback=prefer_complex_feedback,
                 grounds=grounds, supplies=supplies, latches=latches,
                 array=array, cells=cells, columns=routes, mode=mode, mode_selector=selector,
+                global_clock=d.fields['global_clock'], global_enable=d.fields['global_enable'],
                 alternatives=alternatives, signature=signature.fields, disable=disable.fields,
                 fuse_owners=owners.owners)
 

@@ -174,4 +174,6 @@ def generate(models):
     out.extend(devices or ['    {0},'])
     out.extend(['};', f'const size_t lincupl_decoder_count = {len(devices)};', ''])
     from .decoder_feedback import generate as generate_feedback
+    from .decoder_v8 import generate as generate_v8
+    out.append(generate_v8(models))
     return '\n'.join(out).encode('ascii') + generate_feedback(models)
