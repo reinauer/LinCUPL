@@ -42,13 +42,13 @@ family FAMILY_LOGIC_MODE1 {
         }
     }
 
-    template cell_l_l_1 {
+    template cell_l_comb_1 {
         parameters = [arg_products, arg_pin, arg_first_row_fuse, arg_first_or_fuse]
         output cell_l_l1 {
             products = arg_products
             pin = arg_pin
             function = l
-            polarity = programmable_positive
+            polarity = positive
             first_row_fuse = arg_first_row_fuse
             first_or_fuse = arg_first_or_fuse
             row_width = 1
@@ -58,8 +58,7 @@ family FAMILY_LOGIC_MODE1 {
         output cell_l_l2 {
             products = arg_products
             pin = arg_pin
-            function = l
-            polarity = programmable_negative
+            polarity = positive
             select_value = 1
             first_row_fuse = arg_first_row_fuse
             first_or_fuse = arg_first_or_fuse
@@ -944,7 +943,7 @@ device p1020g8 : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1288
         arg_or_width = 2
     }
-    instances cell2 : cell_l_l_1 {
+    instances cell2 : cell_l_comb_1 {
         arg_products = [l1, l1]
         arg_pin = [4, 5]
         arg_first_row_fuse = [1280, 1281]
@@ -956,7 +955,7 @@ device p1020g8 : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1304
         arg_or_width = 2
     }
-    instances cell5 : cell_l_l_1 {
+    instances cell5 : cell_l_comb_1 {
         arg_products = [l2, l2]
         arg_pin = [7, 8]
         arg_first_row_fuse = [1282, 1283]
@@ -968,7 +967,7 @@ device p1020g8 : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1320
         arg_or_width = 2
     }
-    instances cell8 : cell_l_l_1 {
+    instances cell8 : cell_l_comb_1 {
         arg_products = [l3, l3]
         arg_pin = [17, 18]
         arg_first_row_fuse = [1284, 1285]
@@ -980,7 +979,7 @@ device p1020g8 : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1336
         arg_or_width = 2
     }
-    instances cell11 : cell_l_l_1 {
+    instances cell11 : cell_l_comb_1 {
         arg_products = [l4, l4]
         arg_pin = [20, 21]
         arg_first_row_fuse = [1286, 1287]
@@ -2561,7 +2560,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1288
         arg_or_width = 2
     }
-    instances cell2 : cell_l_l_1 {
+    instances cell2 : cell_l_comb_1 {
         arg_products = [l1, l1]
         arg_pin = [5, 6]
         arg_first_row_fuse = [1280, 1281]
@@ -2573,7 +2572,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1304
         arg_or_width = 2
     }
-    instances cell5 : cell_l_l_1 {
+    instances cell5 : cell_l_comb_1 {
         arg_products = [l2, l2]
         arg_pin = [9, 10]
         arg_first_row_fuse = [1282, 1283]
@@ -2585,7 +2584,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1320
         arg_or_width = 2
     }
-    instances cell8 : cell_l_l_1 {
+    instances cell8 : cell_l_comb_1 {
         arg_products = [l3, l3]
         arg_pin = [20, 21]
         arg_first_row_fuse = [1284, 1285]
@@ -2597,7 +2596,7 @@ device p1020g8lcc : FAMILY_LOGIC_MODE1 {
         arg_first_or_fuse = 1336
         arg_or_width = 2
     }
-    instances cell11 : cell_l_l_1 {
+    instances cell11 : cell_l_comb_1 {
         arg_products = [l4, l4]
         arg_pin = [24, 25]
         arg_first_row_fuse = [1286, 1287]

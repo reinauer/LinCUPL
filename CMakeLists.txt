@@ -532,6 +532,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devmlcc_ground.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devmlcc_ground PROPERTIES TIMEOUT 120)
+    add_test(NAME ecl_g8_output_modes
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ecl_g8_output_modes.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(ecl_g8_output_modes PROPERTIES TIMEOUT 180)
     add_test(NAME ecl_g8_plcc_gate
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ecl_g8_plcc_gate.py"
                 "$<TARGET_FILE_DIR:cupl>")

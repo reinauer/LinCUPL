@@ -40,7 +40,7 @@ from plc_v8_feedback import check_plc_records, PLC_REPAIRED
 from gal16z8_simple_feedback import check_gal16z8_feedback, NAMES as GAL16Z8_SIMPLE
 
 from gal16z8_simple_input import check_gal16z8_simple_input_records
-from ecl_g8_plcc_gate import check_ecl_g8_gate_records
+from ecl_g8_output_modes import check_ecl_g8_mode_records
 from gal16z8_startup import check_gal16z8_startup_records, GAL16Z8_STARTUP
 from devv8 import NAMES, descriptions
 from devvp8 import descriptions as vp8_descriptions
@@ -212,8 +212,8 @@ def main():
         name = entry['name']
         if name in models:
             check_metadata(entry['image'], models[name], expected[name]['image'], name)
-        elif name == 'p1020g8lcc':
-            check_ecl_g8_gate_records(entry['image'], expected[name]['image'])
+        elif name in ('p1020g8', 'p1020g8lcc'):
+            check_ecl_g8_mode_records(entry['image'], expected[name]['image'], name)
         elif name == 'g16z8slcc':
             check_gal16z8_simple_input_records(entry['image'], expected[name]['image'], feedback=True)
         elif name in GAL16Z8_STARTUP:

@@ -451,6 +451,29 @@ separate JEDEC bypass selector encoding. Unknown gates retain the
 simulator's existing hold convention, which does not model all possible
 physical outcomes of an uncertain gate level.
 
+## PAL10H20G8 output modes
+
+Each PAL10H20G8 output has a true-polarity latch and a bypass selector,
+not a programmable output inverter. Selector 0 uses the latch; selector 1
+connects the product sum directly to the output. The interface now exposes
+both functions as fixed-positive outputs. Inverted declarations are
+implemented in the product equations, leaving the selected storage mode
+unchanged. The native reader repairs only the complete original four-bank,
+sixteen-selector graph for the named DIP and PLCC descriptions. All other
+bytes, including each node's compatibility byte, remain unchanged.
+
+The mode encoding follows the manufacturer diagram in the AMD 1988 PAL
+data book, page 5-384. The numbered Data I/O September 1990 diagrams on
+pages 40 and 41 establish the array and selector coordinates, but reverse
+the mux labels relative to AMD. This implementation uses the manufacturer's
+explicit selector diagram; physical programming/readback has not been
+performed. The discrepancy is not hidden by comparison exclusions.
+
+`ecl_g8_output_modes` audits every record byte, exercises malformed and
+reordered records, and checks complete emitted maps plus ABS behavior for
+both modes, every output and dedicated input, and both data/output
+polarities. Archival descriptions retain their original records.
+
 ## ECL stored-output polarity selectors
 
 The native reader corrects the eight output-selector pairs in
