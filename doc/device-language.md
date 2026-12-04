@@ -10,9 +10,9 @@ A reference `.dl` is an optional comparison input.
 The normal CMake build generates `share/lincupl/lincupl.dl` in the build
 directory and installs it under `<prefix>/share/lincupl`. Its sources are
 listed by `devices/manifest.json`. The same compilation also generates C
-decoder tables for the 750, 2500, GAL16V8/GAL20V8, VP8, PALCE16V8HD,
-PEEL and PAL22VP10 families from those validated hardware objects.
-`csim -f` and `jedcompare` use these tables through their shared
+decoder tables from validated hardware objects for the supported shared
+models described below. `csim -f` and `jedcompare` use these tables through
+their shared
 JEDEC loader. Python is needed at build time only. To compile manually:
 
 ```sh
@@ -75,6 +75,10 @@ fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12 and PAL18N8 also generate independent output,
 feedback and clock choices, package pins and product spans. The loader
 uses these controls while preserving ordinary library-driven equations.
+PLS155/157/159 also lower retained product, routed-sum, logic and selector
+expressions into compact graphs. The loader expands these into simulation
+frames, preserving raw-register and physical-pad feedback, JK data and
+asynchronous control priority.
 
 The loader checks the selected `.dl` interface against the generated model
 before decoding. Revision text, workspace capacities and reviewed inactive

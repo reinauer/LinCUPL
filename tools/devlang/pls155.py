@@ -198,7 +198,10 @@ def compile_model(device):
                 variants={mnemonic: ()}, package=Package('DIP20', 20, tuple(range(1, 21))),
                 fuses=2108, array=a, control_array=controls, complement=complement_source,
                 generation=generation, banks=banks, cells=cells, columns=columns,
-                inputs=d.fields['inputs'], fuse_owners=owners.owners)
+                inputs=d.fields['inputs'], power=dict(power.fields),
+                clock=FixedClock(d.fields['global_clock']),
+                complement_column=complement.fields['input_column'],
+                fuse_owners=owners.owners)
 
 
 def plot_program(model):

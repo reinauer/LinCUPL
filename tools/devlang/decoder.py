@@ -179,4 +179,5 @@ def generate(models):
     from . import decoder_pal_controls, decoder_pal_sequence
     out.append(decoder_pal_controls.generate(models))
     out.append(decoder_pal_sequence.generate(models))
-    return '\n'.join(out).encode('ascii') + generate_feedback(models)
+    from .decoder_pls import generate as generate_pls
+    return '\n'.join(out).encode('ascii') + generate_feedback(models) + generate_pls(models)

@@ -2792,6 +2792,32 @@ polarity and mode, complement propagation, physical feedback, logical bank
 loading, fault addresses and sequential equivalence counterexamples.
 Hardware programming and readback remain separate validation.
 
+### Shared sequencer decoder generation
+
+PLS155, PLS157 and PLS159 use the retained hardware expression graph for
+both library generation and JEDEC decoding. `decoder_pls.py` emits physical
+product coordinates, pin columns, routed sums, selectors, register data,
+output enables and asynchronous control priority. The C loader resolves
+selectors and expands the graph into ordinary simulation frames. A private
+expression feeding an endpoint is coalesced into that endpoint; this keeps
+self-enabled pads in the established sampling phase. Physical product
+addresses remain attached to the resulting frames for fault injection.
+
+The selected library must match the generated interface's live pin, node
+and connection fields. PROM address metadata in attribute byte 9 does not
+participate: it is unrelated to this sequencer's package and unused by the
+reconstructed runtime view. The ordinary reader's PLS157 enable-bank repair
+still applies before matching. The standalone, default and archival library
+forms are admitted; conflicting live fields are rejected. Graph pointers
+exist only during loading, so sequential snapshots contain the decoded
+frames and state rather than a pointer to the last loaded family.
+
+`devdecoders_pls` checks independent graph coordinates and JK equations,
+paired DL/graph mutations of columns, routed sums and selector encodings,
+invalid graph rejection, library admission and alternating three-family
+preload, asynchronous-control and snapshot transitions. The existing raw
+map suites independently cover the physical fuse layouts and behavior.
+
 ## PAL23S8 observation
 
 ABS simulation of `p23s8` applies the common OBS product to pins 13–18.

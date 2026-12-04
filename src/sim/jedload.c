@@ -34,6 +34,7 @@
 #include "devdecode_v8.h"
 #include "devdecode_pal_controls.h"
 #include "devdecode_pal_sequence.h"
+#include "devdecode_pls.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -3516,7 +3517,7 @@ static void build_frames(void)
  * four, six or eight JK registers. Expand their wired-OR and fold-back
  * inputs into product frames. D = J.!Q + !K.Q preserves raw Q and lets
  * simulation and sequential comparison share the existing register model. */
-enum { PLS_GATES = 128, PLS_ROWS = 34, PLS_INPUTS = 35, PLS_PAD = 512 };
+enum { PLS_GATES = 192, PLS_ROWS = 34, PLS_INPUTS = 35, PLS_PAD = 512 };
 typedef struct {
     unsigned pin, function, negative, feedback_inverted, first, width;
     int rows, count[PLS_ROWS], literal[PLS_ROWS][PLS_INPUTS];
@@ -3555,132 +3556,190 @@ static int pls_signal(unsigned gate)
     return (int)pls_gates[gate].pin + 1;
 }
 
-static unsigned pls_and(int left, int right)
+/* Resolve model selectors while loading. The resulting gates and frames
+ * contain all runtime state; expression pointers never escape this scope. */
+typedef struct {
+    const devdecode_pls_t *model;
+    int *resolved;
+} pls_lower_t;
+
+static int pls_reference(pls_lower_t *lower, int reference);
+
+static void pls_product_into(pls_lower_t *lower, unsigned gate,
+                             const devdecode_pls_expr_t *e)
 {
+    const devdecode_pls_t *d = lower->model;
+    int literals[PLS_INPUTS];
+    unsigned count = 0;
+    pls_gates[gate].first = e->first;
+    pls_gates[gate].width = e->width;
+    for (unsigned c = 0; c < d->column_count; c++) {
+        const devdecode_pls_column_t *column = &d->columns[c];
+        int high = fuse(e->first + column->high) == e->value;
+        int low = fuse(e->first + column->low) == e->value;
+        if (high && low) return;
+        if (count == PLS_INPUTS)
+            fatal_error(ERR_JEDEC_DEVICE, "too many sequencer product inputs");
+        if (high) literals[count++] = column->pin + 1;
+        else if (low) literals[count++] = -(int)column->pin - 1;
+    }
+    if (fuse(e->first + d->complement_column) == e->value) {
+        if (count == PLS_INPUTS)
+            fatal_error(ERR_JEDEC_DEVICE, "too many sequencer product inputs");
+        literals[count++] = pls_reference(lower, d->complement);
+    }
+    pls_row(gate, literals, count);
+}
+
+static int pls_reference(pls_lower_t *lower, int reference)
+{
+    const devdecode_pls_t *d = lower->model;
+    int sign = reference < 0 ? -1 : 1;
+    unsigned ref = (unsigned)abs(reference);
+    if (ref >= DEVPLS_PIN) {
+        unsigned pin = ref >= DEVPLS_PAD ? ref - DEVPLS_PAD : ref - DEVPLS_PIN;
+        if (!pin || pin > d->pins)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid sequencer pin reference");
+        return sign * (int)((pin + 1) | (ref >= DEVPLS_PAD ? PLS_PAD : 0));
+    }
+    if (!ref || ref > d->expression_count)
+        fatal_error(ERR_JEDEC_DEVICE, "undefined sequencer expression");
+    unsigned index = ref - 1;
+    if (lower->resolved[index]) return sign * lower->resolved[index];
+    const devdecode_pls_expr_t *e = &d->expressions[index];
+    if ((unsigned)e->references + e->count > d->reference_count)
+        fatal_error(ERR_JEDEC_DEVICE, "invalid sequencer expression operands");
+    const int16_t *args = d->references + e->references;
+    if (e->operation == DEVPLS_MUX) {
+        unsigned choice = fuse_bits(e->first, e->width);
+        if (choice >= e->count || !args[choice])
+            fatal_error(ERR_JEDEC_FILE, "undefined sequencer selector encoding");
+        lower->resolved[index] = pls_reference(lower, args[choice]);
+        return sign * lower->resolved[index];
+    }
     unsigned gate = pls_gate(0, NT_COMBINATORIAL, 0);
-    int row[2] = {left, right};
-    pls_row(gate, row, 2);
-    return gate;
-}
-
-static void pls_product(unsigned gate, unsigned first, int complement)
-{
-    static const unsigned pins155[16] = {2,3,4,5,14,15,16,17,6,7,8,9,12,13,18,19};
-    static const unsigned pins157[16] = {2,3,4,5,13,14,15,16,17,18,6,7,8,9,12,19};
-    static const unsigned pins159[16] = {2,3,4,5,12,13,14,15,16,17,18,19,6,7,8,9};
-    const unsigned *pins = g_jed.pls == 159 ? pins159 :
-                           g_jed.pls == 157 ? pins157 : pins155;
-    int literals[PLS_INPUTS], count = 0;
-    pls_gates[gate].first = first;
-    pls_gates[gate].width = first < 1728 ? 54 : 33;
-    for (unsigned c = 0; c < 16; c++) {
-        if (!fuse(first + 2*c) && !fuse(first + 2*c + 1)) return;
-        if (!fuse(first + 2*c)) literals[count++] = (int)pins[c] + 1;
-        if (!fuse(first + 2*c + 1)) literals[count++] = -(int)pins[c] - 1;
+    lower->resolved[index] = pls_signal(gate);
+    switch (e->operation) {
+    case DEVPLS_CONSTANT:
+        if (e->value) pls_row(gate, NULL, 0);
+        break;
+    case DEVPLS_PRODUCT:
+        pls_product_into(lower, gate, e);
+        break;
+    case DEVPLS_ROUTED_SUM:
+        for (unsigned row = 0; row < e->count; row++) {
+            if (fuse(e->first + row * e->width) == e->value) {
+                int signal = pls_reference(lower, args[row]);
+                pls_row(gate, &signal, 1);
+            }
+        }
+        break;
+    case DEVPLS_OR:
+        for (unsigned i = 0; i < e->count; i++) {
+            int signal = pls_reference(lower, args[i]);
+            pls_row(gate, &signal, 1);
+        }
+        break;
+    case DEVPLS_AND: {
+        int literals[PLS_INPUTS];
+        if (e->count > PLS_INPUTS)
+            fatal_error(ERR_JEDEC_DEVICE, "too many sequencer conjunction operands");
+        for (unsigned i = 0; i < e->count; i++)
+            literals[i] = pls_reference(lower, args[i]);
+        pls_row(gate, literals, e->count);
+        break;
     }
-    if (!fuse(first + 32)) literals[count++] = complement;
-    pls_row(gate, literals, (unsigned)count);
-}
-
-static void pls_sum(unsigned gate, unsigned column, const unsigned terms[32])
-{
-    for (unsigned r = 0; r < 32; r++) if (!fuse(54*r + column)) {
-        int signal = pls_signal(terms[r]);
-        pls_row(gate, &signal, 1);
+    default:
+        fatal_error(ERR_JEDEC_DEVICE, "unknown sequencer expression operation");
     }
+    return sign * lower->resolved[index];
 }
 
-static void pls_control(unsigned target, unsigned control, unsigned function)
+static const devdecode_pls_t *pls_model(void)
 {
-    unsigned gate = pls_gate(target, function, 0);
-    int signal = pls_signal(control);
-    pls_row(gate, &signal, 1);
+    /* PROM address metadata is independent of this sequencer's package
+     * and is not read by the decoder or the reconstructed runtime view. */
+    uint8_t header[152];
+    memcpy(header, dev_header(), sizeof(header));
+    header[9] = 0;
+    uint64_t binding = devdecode_binding_profile(header, dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    for (size_t i = 0; i < lincupl_pls_decoder_count; i++) {
+        const devdecode_pls_t *d = &lincupl_pls_decoders[i];
+        if (!strcasecmp(d->name, g_device_name) && d->fuses == g_jed.nfuses &&
+            d->pins == dev_header()[HDR_PINS] && d->binding == binding)
+            return d;
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated sequencer model");
+    return NULL;
 }
 
 static void prepare_pls(void)
 {
-    static const unsigned pads[8] = {6,7,8,9,12,13,18,19};
-    static const unsigned pads157[6] = {6,7,8,9,12,19};
-    int mixed = g_jed.pls == 157;
-    const unsigned *pad_pins = mixed ? pads157 : pads;
-    unsigned nf = g_jed.pls == 159 ? 8 : mixed ? 6 : 4, nb = 12-nf;
-    unsigned first_register = g_jed.pls == 159 ? 12 : mixed ? 13 : 14;
-    unsigned mode_last = g_jed.pls == 159 ? 2099 : 2103;
-    unsigned polarity_last = g_jed.pls == 159 ? 2103 : mixed ? 2097 : 2099;
-    unsigned load_first = g_jed.pls == 159 ? 1860 : 1992;
+    const devdecode_pls_t *d = pls_model();
+    pls_lower_t lower = {d, alloc_tracked(d->expression_count * sizeof(int), "sequencer expressions")};
+    unsigned register_count = 0;
+    unsigned clocks[MAX_PINS + 1] = {0};
+    static const unsigned functions[] = {NT_COMBINATORIAL, NT_REGISTER,
+                                        NT_ENABLE, NT_RESET, NT_ASYNC_PRESET};
     pls_gates = alloc_tracked(sizeof(*pls_gates) * PLS_GATES, "PLS sequencer graph");
-    pls_count = 0; pls_number = 20;
-    unsigned complement = pls_gate(0, NT_COMBINATORIAL, 1);
-    unsigned fc = pls_gate(0, NT_COMBINATORIAL, 0);
-    unsigned load[2], preset[2], reset[2], terms[32];
-    pls_product(fc, 2058, pls_signal(complement));
-    if (!fuse(2091)) {
-        int signal = pls_signal(fc);
-        pls_row(complement, &signal, 1);
-    }
-    for (unsigned b = 0; b < 2; b++) {
-        load[b] = pls_gate(0, NT_COMBINATORIAL, 0);
-        unsigned first = mixed ? (b == 0 ? 1728 : 1959) : load_first + 33*b;
-        pls_product(load[b], first, pls_signal(complement));
-        preset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
-        reset[b] = pls_gate(0, NT_COMBINATORIAL, 0);
-    }
-    for (unsigned r = 0; r < 32; r++) {
-        terms[r] = pls_gate(0, NT_COMBINATORIAL, 0);
-        pls_product(terms[r], 54*r, pls_signal(complement));
-    }
-    pls_sum(complement, 33, terms);
-    for (unsigned b = 0; b < 2; b++) {
-        if (mixed && b == 0) {
-            pls_sum(preset[b], 41, terms);
-            pls_sum(reset[b], 40, terms);
-        } else if (g_jed.pls == 159 || mixed) {
-            pls_product(preset[b], 1959 + 66*b, pls_signal(complement));
-            pls_product(reset[b], 1926 + 66*b, pls_signal(complement));
-        } else {
-            pls_sum(preset[b], 45 - b, terms);
-            pls_sum(reset[b], 43 - b, terms);
+    pls_count = 0;
+    pls_number = d->pins;
+    int *sources = alloc_tracked(d->endpoint_count * sizeof(int), "sequencer endpoints");
+    for (unsigned i = 0; i < d->endpoint_count; i++)
+        sources[i] = pls_reference(&lower, d->endpoints[i].source);
+    /* Preserve disconnected physical rows for fault injection as well. */
+    for (unsigned i = 0; i < d->expression_count; i++)
+        if (d->expressions[i].operation == DEVPLS_PRODUCT)
+            pls_reference(&lower, (int)i + 1);
+    unsigned first_endpoint = pls_count;
+    for (unsigned i = 0; i < d->endpoint_count; i++) {
+        const devdecode_pls_endpoint_t *e = &d->endpoints[i];
+        if (e->function >= sizeof(functions) / sizeof(functions[0]) ||
+            !e->pin || e->pin > d->pins)
+            fatal_error(ERR_JEDEC_DEVICE, "invalid sequencer endpoint");
+        unsigned gate = pls_gate(e->pin, functions[e->function], e->negative);
+        pls_gates[gate].feedback_inverted = e->feedback_inverted;
+        pls_row(gate, &sources[i], 1);
+        if (e->function == DEVPLS_REGISTER) {
+            clocks[e->pin] = e->clock;
+            register_count++;
         }
     }
-    for (unsigned i = 0; i < nb; i++) {
-        unsigned out = pls_gate(pad_pins[i], NT_COMBINATORIAL, !fuse(polarity_last-i));
-        pls_sum(out, 33+nb-i, terms);
-        unsigned enable = pls_gate(pad_pins[i], NT_ENABLE, 0);
-        pls_product(enable, 1728+33*(i+mixed), pls_signal(complement));
-    }
-    for (unsigned i = 0; i < nf; i++) {
-        unsigned pin = first_register+i, bank = mixed ? i >= 4 : i/(nf/2);
-        unsigned j = pls_gate(0, NT_COMBINATORIAL, 0);
-        unsigned k = pls_gate(0, NT_COMBINATORIAL, 0);
-        pls_sum(j, 52-2*i, terms);
-        pls_sum(k, 53-2*i, terms);
-        int pad = PLS_PAD + (int)pin + 1;
-        int load_j[] = {pls_signal(load[bank]), -pad};
-        int load_k[] = {pls_signal(load[bank]), pad};
-        pls_row(j, load_j, 2);
-        pls_row(k, load_k, 2);
-        if (!fuse(mode_last-i)) {
-            int foldback[] = {-pls_signal(fc), -pls_signal(j)};
-            pls_row(k, foldback, 2);
+    /* Coalesce a private expression root with its physical endpoint.
+     * In particular, an output-enable product must sample the pad in
+     * the endpoint phase, without an extra internal signal delay. */
+    for (unsigned i = first_endpoint; i < pls_count; i++) {
+        pls_gate_t *end = &pls_gates[i];
+        int literal = end->literal[0][0];
+        unsigned pin = (unsigned)abs(literal) - 1;
+        if (pin <= d->pins || pin > pls_number) continue;
+        unsigned uses = 0, source = pls_count;
+        for (unsigned j = 0; j < pls_count; j++) {
+            pls_gate_t *g = &pls_gates[j];
+            if (!g->pin) continue;
+            if (g->pin == pin) source = j;
+            for (int row = 0; row < g->rows; row++)
+                for (int k = 0; k < g->count[row]; k++)
+                    uses += (unsigned)abs(g->literal[row][k]) == pin + 1;
         }
-        unsigned out = pls_gate(pin, NT_REGISTER, 1);
-        pls_gates[out].feedback_inverted = 1; /* Q, before the pad inverter */
-        int set[] = {pls_signal(j), -(int)pin-1};
-        int hold[] = {-pls_signal(k), (int)pin+1};
-        pls_row(out, set, 2); pls_row(out, hold, 2);
-        /* The documented P=R=1 state is Q=1: mask reset while preset is
-         * active before using the ordinary reset-priority register cell. */
-        unsigned ar = pls_and(pls_signal(reset[bank]), -pls_signal(preset[bank]));
-        pls_control(pin, ar, NT_RESET);
-        pls_control(pin, preset[bank], NT_ASYNC_PRESET);
-        unsigned enable = pls_gate(pin, NT_ENABLE, 0);
-        unsigned select = fuse_bits(mixed ? 2106-2*bank : 2104+2*bank, 2);
-        int signal = -12; /* active-low pin 11 */
-        if (select == 2) pls_row(enable, &signal, 1);
-        else if (select != 3) pls_row(enable, NULL, 0);
+        if (uses != 1 || source >= first_endpoint) continue;
+        pls_gate_t *g = &pls_gates[source];
+        end->rows = g->rows;
+        end->first = g->first; end->width = g->width;
+        end->negative ^= (literal < 0) ^ g->negative;
+        memcpy(end->count, g->count, sizeof(end->count));
+        memcpy(end->literal, g->literal, sizeof(end->literal));
+        g->pin = 0;
     }
+    unsigned kept = 0;
+    for (unsigned i = 0; i < pls_count; i++)
+        if (pls_gates[i].pin) pls_gates[kept++] = pls_gates[i];
+    pls_count = kept;
     size_t old_size = device_image_size(), at = old_size;
-    unsigned np = pls_number + nf, nn = 2*pls_count, nc = 0;
+    unsigned np = pls_number + register_count, nn = 2*pls_count, nc = 0;
     size_t size = old_size + np*DEV_PIN_REC_SIZE + nn*DEV_NODE_REC_SIZE + 128*CONN_SIZE;
     uint8_t *image = alloc_tracked(size, "PLS sequencer cell view");
     memcpy(image, g_dev_rec, old_size);
@@ -3694,16 +3753,25 @@ static void prepare_pls(void)
     at += nn*DEV_NODE_REC_SIZE;
     uint8_t *links = image + at;
     wr32(image + SEC_CONNECTIONS*DL_SECTION_HEADER_SIZE + 8, (uint32_t)at);
+    static const uint8_t kinds[] = {0, 7, 11, 5, 9, 2, 3};
     for (unsigned p = 1; p <= pls_number; p++) {
         uint8_t *r = pins + (p-1)*DEV_PIN_REC_SIZE;
         wr16(r, (uint16_t)p); wr16(r+2, (uint16_t)p);
-        r[5] = p == 1 ? 5 : p == 10 ? 2 : p == 20 ? 3 :
-               p >= first_register && p < first_register+nf ? 11 : p == 11 ? 9 : p >= 6 ? 7 : 0;
-        r[7] = (uint8_t)(2*(p-1)); r[8] = (uint8_t)(2*(p-1)+1);
+        if (p <= d->pins) {
+            unsigned kind = d->pin_kinds[p - 1];
+            if (kind >= sizeof(kinds))
+                fatal_error(ERR_JEDEC_DEVICE, "invalid sequencer pin role");
+            r[5] = kinds[kind];
+            /* These columns identify runtime signals, not physical fuses.
+             * Internal gates use direct graph references and need none. */
+            r[7] = (uint8_t)(2*(p-1)); r[8] = (uint8_t)(2*(p-1)+1);
+        } else r[5] = 7;
     }
-    for (unsigned i = 0; i < nf; i++) {
-        uint8_t *r = pins + (pls_number+i)*DEV_PIN_REC_SIZE;
-        wr16(r, (uint16_t)(pls_number+i+1)); wr16(r+2, (uint16_t)(first_register+i));
+    unsigned extra = pls_number;
+    for (unsigned p = 1; p <= d->pins; p++) {
+        if (d->pin_kinds[p - 1] != DEVPLS_REGISTER_PIN) continue;
+        uint8_t *r = pins + extra*DEV_PIN_REC_SIZE;
+        wr16(r, (uint16_t)(++extra)); wr16(r+2, (uint16_t)p);
         r[4] = 37; r[5] = 7;
     }
     for (unsigned i = 0; i < pls_count; i++) {
@@ -3734,7 +3802,7 @@ static void prepare_pls(void)
             wr16(r, (uint16_t)(i+1)); wr16(r+2, (uint16_t)g->pin);
             r[5] = NT_REGISTER; wr16(r+7, (uint16_t)(nc/2+1));
             r += CONN_SIZE;
-            wr16(r, 1); wr16(r+2, 1); r[5] = NT_CLOCK;
+            wr16(r, (uint16_t)clocks[g->pin]); wr16(r+2, (uint16_t)clocks[g->pin]); r[5] = NT_CLOCK;
             wr16(r+7, (uint16_t)(nc/2+1)); r[10] = 1;
             nc += 2;
         }
