@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_F529 {
+    architecture = native_graph
+    package { pins = 20 }
+    power { ground = 10 supply = 20 }
+    compatibility { attribute_20 = 1 }
+    fuses { count = 128 }
+    compiler { revision = 1 product_rows = 8 initial_term_capacity = 70 download = jedec }
+    simulation { output_enable_mode = 1 }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 0 rows = 8 columns = 16 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource]
+        cell arg_resource {
+            products {
+                pin = ((arg_products_first_row * -1) + 18)
+                polarity = programmable
+                array = plane1
+                first_row = arg_products_first_row
+                count = 1
+                compatibility { legacy_width = 16 }
+            }
+            combinational combinational1 {
+                pin = ((arg_products_first_row * -1) + 18)
+                polarity = negative
+                allocation { selectable = yes }
+            }
+        }
+    }
+    template net1 {
+        parameters = [arg_resource, arg_link_source, arg_link_endpoint, arg_link_source2,
+            arg_link_endpoint2, arg_link_source3, arg_link_endpoint3, arg_link_source4, arg_link_endpoint4,
+            arg_link_source5, arg_link_endpoint5]
+        net arg_resource {
+            link link1 {
+                member = 1
+                source_pin = 1
+                source = signal(arg_link_source)
+                endpoint = pin(arg_link_endpoint).oe_term
+            }
+            link link2 { source = cell(arg_link_source2) endpoint = pin(arg_link_endpoint2).none }
+            link link3 { source = cell(arg_link_source3) endpoint = pin(arg_link_endpoint3).none }
+            link link4 { source = cell(arg_link_source4) endpoint = pin(arg_link_endpoint4).none }
+            link link5 { source = cell(arg_link_source5) endpoint = pin(arg_link_endpoint5).none }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = ((arg_pin * 2) + -4)
+            complement_column = ((arg_pin * 2) + -3)
+        }
+    }
+}
+
+device f529 : FAMILY_LOGIC_F529 {
+    mnemonic = f529
+    signal input1 { pin = 2 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8]
+        arg_pin = [3, 4, 5, 6, 7, 8, 9]
+    }
+    signal output_enable1 { pin = 1 path = output_enable }
+    signal output_enable2 { pin = 19 path = output_enable }
+    signal ground1 { pin = 10 path = ground }
+    signal supply1 { pin = 20 path = supply }
+    instances use2 : cell1 {
+        arg_products_first_row = [0, 1, 2, 3, 4, 5, 6, 7]
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step setup_loop1 { operation = setup_loop group = 2 text = " " a = 8 b = 8 c = 1 }
+        step address1 { operation = address group = 2 text = " " a = 1 }
+        step fuses_forward1 { operation = fuses_forward group = 2 text = "0HL-" a = 1 c = 2 d = 16 }
+        step newline1 { operation = newline group = 2 text = " " a = 1 }
+        step end_row1 { operation = end_row group = 2 text = " " c = 1 d = 16 }
+        step end1 { operation = end }
+    }
+    instances use3 : net1 {
+        arg_resource = [link1, link2]
+        arg_link_source = [output_enable1, output_enable2]
+        arg_link_endpoint = [1, 19]
+        arg_link_source2 = [logic1, logic5]
+        arg_link_endpoint2 = [18, 14]
+        arg_link_source3 = [logic2, logic6]
+        arg_link_endpoint3 = [17, 13]
+        arg_link_source4 = [logic3, logic7]
+        arg_link_endpoint4 = [16, 12]
+        arg_link_source5 = [logic4, logic8]
+        arg_link_endpoint5 = [15, 11]
+    }
+    argument argument1 {  }
+}

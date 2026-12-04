@@ -1,7 +1,0 @@
-{
-  "file": "logic_ep600.dev",
-  "devices": [
-    "ep600",
-    "ep600lcc"
-  ]
-}

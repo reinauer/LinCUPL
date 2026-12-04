@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_PC960 {
+    architecture = native_graph
+    package { pins = 28 internal_nodes = 4 }
+    power { ground = 14 supply = 28 }
+    compatibility { attribute_5 = 15 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 256 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 24
+        register_resources = 8
+        clocked_resources = 4
+        product_rows = 16
+        initial_term_capacity = 70
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = l next_count = 1 input_function = l input_count = 1 }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 0 rows = 16 columns = 16 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource, arg_register_pin]
+        cell arg_resource {
+            register l1 {
+                pin = arg_register_pin
+                polarity = positive
+                type = l
+                allocation { generates_default = yes selectable = yes }
+            }
+            products {
+                pin = arg_register_pin
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = 1
+                compatibility { legacy_width = 16 }
+            }
+        }
+    }
+    template cell2 {
+        parameters = [arg_products_first_row, arg_resource]
+        cell arg_resource {
+            combinational combinational1 {
+                pin = (arg_products_first_row + 25)
+                polarity = positive
+                allocation { generates_default = yes selectable = yes }
+            }
+            products {
+                pin = (arg_products_first_row + 25)
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = 1
+                compatibility { legacy_width = 16 }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column, arg_complement_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = arg_complement_column
+        }
+    }
+    template step_text1 {
+        parameters = [arg_group, arg_text]
+        step text1 { operation = text group = arg_group text = arg_text }
+    }
+    template step_newline1 {
+        parameters = [arg_group, arg_a]
+        step newline1 { operation = newline group = arg_group text = " " a = arg_a }
+    }
+    template step_address1 {
+        parameters = [arg_group]
+        step address1 { operation = address group = arg_group text = " " }
+    }
+    template step_fuses_forward1 {
+        parameters = [arg_group, arg_d]
+        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" c = 1 d = arg_d }
+    }
+    template step_add1 {
+        parameters = []
+        step add1 { operation = add group = 3 b = 4 }
+    }
+}
+
+device pc960 : FAMILY_LOGIC_PC960 {
+    mnemonic = pc960
+    compiler_workspace { signals = 45 }
+    extension l1 { name = "l" function = l }
+    signal input1 { pin = 9 true_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8]
+        arg_pin = [8, 7, 6, 5, 4, 3, 2]
+        arg_true_column = [3, 5, 7, 9, 11, 13, 15]
+        arg_complement_column = [2, 4, 6, 8, 10, 12, 14]
+    }
+    signal input9 { pin = 10 }
+    signal input10 { pin = 11 }
+    signal input11 { pin = 12 }
+    signal input12 { pin = 13 }
+    signal input13 { pin = 16 }
+    signal input14 { pin = 17 }
+    signal input15 { pin = 18 }
+    signal input16 { pin = 19 }
+    signal input17 { pin = 20 }
+    signal input18 { pin = 21 }
+    signal input19 { pin = 22 }
+    signal input20 { pin = 23 }
+    signal input21 { pin = 24 }
+    signal input22 { pin = 25 }
+    signal input23 { pin = 26 }
+    signal input24 { pin = 27 }
+    signal clock1 { pin = 15 path = clock }
+    signal ground1 { pin = 14 path = ground }
+    signal input25 { pin = 1 }
+    signal supply1 { pin = 28 path = supply }
+    signal input26 { pin = 41 complement_column = 16 }
+    instances use2 : signal_input1 {
+        arg_resource = [input27, input28, input29, input30, input31, input32, input33, input34, input35,
+            input36, input37, input38, input39, input40, input41]
+        arg_pin = [42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
+        arg_true_column = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        arg_complement_column = [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]
+    }
+    signal input42 { pin = 29 }
+    signal input43 { pin = 30 }
+    signal input44 { pin = 31 }
+    signal input45 { pin = 32 }
+    instances use3 : cell1 {
+        arg_products_first_row = [0, 1, 2, 3, 4, 5, 6, 7]
+        arg_resource = [l1, l2, l3, l4, l5, l6, l7, l8]
+        arg_register_pin = [24, 23, 22, 21, 29, 30, 31, 32]
+    }
+    instances use4 : cell2 {
+        arg_products_first_row = [8, 9, 10, 11, 12, 13, 14, 15]
+        arg_resource = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " a = 2 b = 24 }
+        step setup_loop1 { operation = setup_loop group = 1 text = " " a = 1 b = 4 }
+        step if_equal1 { operation = if_equal group = 1 text = " " a = 1 b = 4 d = 4 }
+        instances use5 : step_text1 { arg_group = [1, 1, 1] arg_text = ["CHIP", "SELECT", "DECODER"] }
+        instance use6 : step_newline1 { arg_group = 1 arg_a = 2 }
+        step print_decrement1 { operation = print_decrement group = 1 text = "Pin #" a = 2 b = 1 }
+        instance use7 : step_newline1 { arg_group = 1 arg_a = 1 }
+        instance use8 : step_address1 { arg_group = 1 }
+        instance use9 : step_fuses_forward1 { arg_group = 1 arg_d = 16 }
+        instance use10 : step_newline1 { arg_group = 1 arg_a = 1 }
+        step end_row1 { operation = end_row group = 1 text = " " d = 16 }
+        step set2 { operation = set group = 2 text = " " a = 2 b = 29 }
+        step setup_loop2 { operation = setup_loop group = 2 text = " " a = 1 b = 4 d = 64 }
+        step print_increment1 { operation = print_increment group = 2 text = "Node #" a = 2 b = 1 }
+        instance use11 : step_newline1 { arg_group = 2 arg_a = 1 }
+        instance use12 : step_address1 { arg_group = 2 }
+        instance use13 : step_fuses_forward1 { arg_group = 2 arg_d = 16 }
+        instance use14 : step_newline1 { arg_group = 2 arg_a = 1 }
+        step end_row2 { operation = end_row group = 2 text = " " d = 16 }
+        step set3 { operation = set group = 3 text = " " a = 2 }
+        step setup_loop3 { operation = setup_loop group = 3 text = " " a = 1 b = 8 d = 128 }
+        step if_equal2 { operation = if_equal group = 3 text = " " a = 1 b = 8 d = 12 }
+        instance use15 : step_newline1 { arg_group = 3 arg_a = 2 }
+        instances use16 : step_text1 { arg_group = [3, 3, 3] arg_text = ["WAIT -", "STATE", "TABLE"] }
+        instance use17 : step_newline1 { arg_group = 3 arg_a = 2 }
+        instances use18 : step_text1 {
+            arg_group = [3, 3, 3, 3, 3, 3]
+            arg_text = ["       ", "       ", "R/FW", "R/SW", "W/FW", "W/SW"]
+        }
+        instance use19 : step_newline1 { arg_group = 3 arg_a = 1 }
+        instance use20 : step_address1 { arg_group = 3 }
+        step print_increment2 { operation = print_increment group = 3 text = "  CS" a = 2 b = 1 }
+        instance use21 : step_text1 { arg_group = 3 arg_text = "  " }
+        instance use22 : step_fuses_forward1 { arg_group = 3 arg_d = 4 }
+        instance use23 : step_add1 {  }
+        instance use24 : step_fuses_forward1 { arg_group = 3 arg_d = 4 }
+        instance use25 : step_add1 {  }
+        instance use26 : step_fuses_forward1 { arg_group = 3 arg_d = 4 }
+        instance use27 : step_add1 {  }
+        instance use28 : step_fuses_forward1 { arg_group = 3 arg_d = 4 }
+        instance use29 : step_add1 {  }
+        instance use30 : step_newline1 { arg_group = 3 arg_a = 1 }
+        step end_row3 { operation = end_row group = 3 text = " " }
+        step end1 { operation = end }
+    }
+    argument argument1 {  }
+}

@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_PC508 {
+    architecture = native_graph
+    package { pins = 28 }
+    power { ground = 14 supply = 28 }
+    compatibility { attribute_5 = 15 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 256 }
+    compiler {
+        revision = 2
+        register_resources = 8
+        clocked_resources = 8
+        product_rows = 8
+        initial_term_capacity = 70
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = l next_count = 1 input_function = l input_count = 1 }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 0 rows = 8 columns = 32 }
+    template cell1 {
+        parameters = [arg_products_first_row, arg_resource]
+        cell arg_resource {
+            register l1 {
+                pin = (arg_products_first_row + 18)
+                polarity = negative
+                type = l
+                allocation { generates_default = yes selectable = yes }
+            }
+            products {
+                pin = (arg_products_first_row + 18)
+                polarity = negative
+                array = plane1
+                first_row = arg_products_first_row
+                count = 1
+                compatibility { legacy_width = 32 }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template signal_not_connected1 {
+        parameters = [arg_resource, arg_pin]
+        signal arg_resource { pin = arg_pin path = not_connected }
+    }
+    template link1 {
+        parameters = [arg_source, arg_endpoint]
+        link link1 { source = cell(arg_source) endpoint = pin(arg_endpoint).l }
+    }
+}
+
+device pc508 : FAMILY_LOGIC_PC508 {
+    mnemonic = pc508
+    compiler_workspace { signals = 21 }
+    extension l1 { name = "l" function = l }
+    signal clock1 { pin = 15 path = clock }
+    signal input1 { pin = 2 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8, input9, input10, input11,
+            input12, input13, input14, input15, input16]
+        arg_pin = [3, 6, 7, 10, 11, 16, 17, 26, 27, 12, 13, 8, 9, 4, 5]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+    }
+    instances use2 : signal_not_connected1 {
+        arg_resource = [not_connected1, not_connected2, not_connected3, not_connected4, not_connected5,
+            not_connected6, not_connected7, not_connected8]
+        arg_pin = [18, 19, 20, 21, 22, 23, 24, 25]
+    }
+    signal ground1 { pin = 14 path = ground }
+    signal supply1 { pin = 1 path = supply }
+    signal supply2 { pin = 28 path = supply }
+    instances use3 : cell1 {
+        arg_products_first_row = [0, 1, 2, 3, 4, 5, 6, 7]
+        arg_resource = [l1, l2, l3, l4, l5, l6, l7, l8]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step set1 { operation = set group = 1 text = " " a = 2 b = 18 }
+        step setup_loop1 { operation = setup_loop group = 1 text = " " a = 1 b = 8 }
+        step print_increment1 { operation = print_increment group = 1 text = "Pin #" a = 2 b = 1 }
+        step newline1 { operation = newline group = 1 text = " " a = 1 }
+        step address1 { operation = address group = 1 text = " " }
+        step fuses_forward1 { operation = fuses_forward group = 1 text = "x-" c = 1 d = 32 }
+        step newline2 { operation = newline group = 1 text = " " a = 1 }
+        step end_row1 { operation = end_row group = 1 text = " " d = 32 }
+        step end1 { operation = end }
+    }
+    net link1 {
+        link link1 { member = 1 source_pin = 1 source = signal(clock1) endpoint = pin(15).le }
+        instances use4 : link1 {
+            arg_source = [l1, l2, l3, l4, l5, l6, l7, l8]
+            arg_endpoint = [18, 19, 20, 21, 22, 23, 24, 25]
+        }
+    }
+    argument argument1 {  }
+}

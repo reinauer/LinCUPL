@@ -1,0 +1,307 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FAMILY_LOGIC_MODE255 {
+    architecture = native_graph
+    package { pins = 24 internal_nodes = 21 }
+    power { ground = 12 supply = 24 }
+    compatibility { attribute_5 = 1 attribute_7 = 1 }
+    fuses { count = 3137 }
+    compiler {
+        revision = 1
+        family = special_pal
+        register_resources = 21
+        clocked_resources = 8
+        product_rows = 86
+        initial_term_capacity = 70
+        extra_symbols = 8
+        download = jedec
+    }
+    simulation { power_up = high }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 8 }
+    array plane1 { first_fuse = 0 rows = 128 columns = 14 }
+    array plane2 { first_fuse = 2688 rows = 9 columns = 28 }
+    array plane3 { first_fuse = 2912 rows = 9 columns = 28 address_space = compiler }
+    array plane4 { first_fuse = 3300 rows = 128 columns = 14 address_space = compiler }
+    compiler_address_space placement1 {
+        first_address = 2912
+        address_limit = 3164
+        reason = "Native placement operand outside the physical fuse range."
+    }
+    compiler_address_space placement2 {
+        first_address = 3300
+        address_limit = 5092
+        reason = "Native placement operand outside the physical fuse range."
+    }
+    template cell1 {
+        parameters = [arg_resource, arg_control_pin]
+        cell arg_resource {
+            products {
+                polarity = positive
+                array = plane4
+                first_row = 0
+                count = 128
+                compatibility { legacy_width = 14 }
+            }
+            control ap1 {
+                pin = arg_control_pin
+                function = ap
+                polarity = control
+                selector { first_fuse = 3136 bits = 1 }
+                allocation { default = warn_if_missing }
+                compatibility { legacy_width = 1 }
+            }
+        }
+    }
+    template cell2 {
+        parameters = [arg_resource, arg_register_pin, arg_products_first_fuse]
+        cell arg_resource {
+            register d1 {
+                pin = arg_register_pin
+                polarity = control
+                type = d
+                allocation { generates_default = yes selectable = yes }
+            }
+            products {
+                pin = arg_register_pin
+                polarity = positive
+                array = plane1
+                first_row = 0
+                count = 128
+                or_plane { first_fuse = arg_products_first_fuse }
+                allocation { sharing = compiler_mode255 }
+                compatibility { legacy_width = 14 }
+            }
+        }
+    }
+    template cell3 {
+        parameters = [arg_resource, arg_control_pin]
+        cell arg_resource {
+            products {
+                polarity = positive
+                array = plane4
+                first_row = 0
+                count = 128
+                compatibility { legacy_width = 14 }
+            }
+            control oe1 {
+                pin = arg_control_pin
+                function = oe
+                polarity = control
+                selector { first_fuse = 3136 bits = 1 value = 1 }
+                allocation { default = preset_output }
+                compatibility { legacy_width = 1 }
+            }
+        }
+    }
+    template cell4 {
+        parameters = [arg_resource, arg_combinational_pin, arg_products_pin, arg_products_array]
+        cell arg_resource {
+            combinational combinational1 { pin = arg_combinational_pin polarity = control }
+            products {
+                pin = arg_products_pin
+                polarity = negative
+                array = arg_products_array
+                first_row = 0
+                count = 9
+                allocation { split_after = 1 }
+                compatibility { legacy_width = 28 }
+            }
+        }
+    }
+    template signal_input1 {
+        parameters = [arg_resource, arg_pin, arg_true_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = (arg_true_column + 1)
+        }
+    }
+    template signal_register_feedback1 {
+        parameters = [arg_resource, arg_pin, arg_true_column, arg_complement_column]
+        signal arg_resource {
+            pin = arg_pin
+            true_column = arg_true_column
+            complement_column = arg_complement_column
+            path = register_feedback
+        }
+    }
+    template step_address1 {
+        parameters = [arg_group, arg_text]
+        step address1 { operation = address group = arg_group text = arg_text }
+    }
+    template step_fuses_forward1 {
+        parameters = [arg_group, arg_d]
+        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" c = 1 d = arg_d }
+    }
+    template step_newline1 {
+        parameters = [arg_group]
+        step newline1 { operation = newline group = arg_group text = " " a = 1 }
+    }
+    template step_end_row1 {
+        parameters = [arg_group, arg_d]
+        step end_row1 { operation = end_row group = arg_group text = " " d = arg_d }
+    }
+    template link1 {
+        parameters = [arg_source, arg_endpoint]
+        link link1 { source = cell(arg_source) endpoint = pin(arg_endpoint).d }
+    }
+}
+
+device p14r21 : FAMILY_LOGIC_MODE255 {
+    mnemonic = p14r21
+    compiler_workspace { signals = 36 }
+    extension d1 { name = "d" function = d }
+    extension oe1 { name = "oe" function = oe }
+    extension ap1 { name = "ap" function = ap }
+    signal clock1 { pin = 1 path = clock }
+    signal clock2 { pin = 2 path = clock }
+    signal input1 { pin = 3 complement_column = 1 }
+    instances use1 : signal_input1 {
+        arg_resource = [input2, input3, input4, input5, input6, input7, input8]
+        arg_pin = [4, 5, 6, 7, 8, 9, 10]
+        arg_true_column = [4, 8, 12, 14, 16, 20, 24]
+    }
+    instances use2 : signal_register_feedback1 {
+        arg_resource = [register_feedback1, register_feedback2, register_feedback3, register_feedback4,
+            register_feedback5, register_feedback6]
+        arg_pin = [32, 33, 34, 35, 36, 37]
+        arg_true_column = [2, 6, 10, 18, 22, 26]
+        arg_complement_column = [3, 7, 11, 19, 23, 27]
+    }
+    signal register_feedback7 { pin = 27 complement_column = 1 path = register_feedback }
+    instances use3 : signal_register_feedback1 {
+        arg_resource = [register_feedback8, register_feedback9, register_feedback10, register_feedback11,
+            register_feedback12, register_feedback13, register_feedback14, register_feedback15,
+            register_feedback16, register_feedback17, register_feedback18, register_feedback19,
+            register_feedback20, register_feedback21, register_feedback22, register_feedback23]
+        arg_pin = [28, 29, 30, 31, 25, 26, 15, 16, 17, 18, 19, 20, 21, 22, 38, 39]
+        arg_true_column = [2, 4, 6, 8, 10, 12, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+        arg_complement_column = [3, 5, 7, 9, 11, 13, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+    }
+    signal ground1 { pin = 12 path = ground }
+    signal supply1 { pin = 24 path = supply }
+    signal signal1 { pin = 13 path = 13 }
+    instance use4 : cell1 { arg_resource = ap1 arg_control_pin = 27 }
+    cell d1 {
+        register d1 {
+            pin = 27
+            polarity = control
+            type = d
+            allocation { generates_default = yes selectable = yes }
+        }
+        products {
+            pin = 27
+            polarity = positive
+            array = plane1
+            first_row = 0
+            count = 128
+            allocation { sharing = compiler_mode255 }
+            compatibility { legacy_width = 14 }
+        }
+    }
+    instance use5 : cell1 { arg_resource = ap2 arg_control_pin = 28 }
+    instance use6 : cell2 { arg_resource = d2 arg_register_pin = 28 arg_products_first_fuse = 1 }
+    instance use7 : cell1 { arg_resource = ap3 arg_control_pin = 29 }
+    instance use8 : cell2 { arg_resource = d3 arg_register_pin = 29 arg_products_first_fuse = 2 }
+    instance use9 : cell1 { arg_resource = ap4 arg_control_pin = 30 }
+    instance use10 : cell2 { arg_resource = d4 arg_register_pin = 30 arg_products_first_fuse = 3 }
+    instance use11 : cell1 { arg_resource = ap5 arg_control_pin = 31 }
+    instance use12 : cell2 { arg_resource = d5 arg_register_pin = 31 arg_products_first_fuse = 4 }
+    instance use13 : cell1 { arg_resource = ap6 arg_control_pin = 22 }
+    instance use14 : cell3 { arg_resource = oe1 arg_control_pin = 22 }
+    instance use15 : cell2 { arg_resource = d6 arg_register_pin = 22 arg_products_first_fuse = 5 }
+    instance use16 : cell1 { arg_resource = ap7 arg_control_pin = 21 }
+    instance use17 : cell3 { arg_resource = oe2 arg_control_pin = 21 }
+    instance use18 : cell2 { arg_resource = d7 arg_register_pin = 21 arg_products_first_fuse = 6 }
+    instance use19 : cell1 { arg_resource = ap8 arg_control_pin = 20 }
+    instance use20 : cell3 { arg_resource = oe3 arg_control_pin = 20 }
+    instance use21 : cell2 { arg_resource = d8 arg_register_pin = 20 arg_products_first_fuse = 7 }
+    instance use22 : cell1 { arg_resource = ap9 arg_control_pin = 19 }
+    instance use23 : cell3 { arg_resource = oe4 arg_control_pin = 19 }
+    instance use24 : cell2 { arg_resource = d9 arg_register_pin = 19 arg_products_first_fuse = 8 }
+    instance use25 : cell1 { arg_resource = ap10 arg_control_pin = 18 }
+    instance use26 : cell3 { arg_resource = oe5 arg_control_pin = 18 }
+    instance use27 : cell2 { arg_resource = d10 arg_register_pin = 18 arg_products_first_fuse = 9 }
+    instance use28 : cell1 { arg_resource = ap11 arg_control_pin = 17 }
+    instance use29 : cell3 { arg_resource = oe6 arg_control_pin = 17 }
+    instance use30 : cell2 { arg_resource = d11 arg_register_pin = 17 arg_products_first_fuse = 10 }
+    instance use31 : cell1 { arg_resource = ap12 arg_control_pin = 16 }
+    instance use32 : cell3 { arg_resource = oe7 arg_control_pin = 16 }
+    instance use33 : cell2 { arg_resource = d12 arg_register_pin = 16 arg_products_first_fuse = 11 }
+    instance use34 : cell1 { arg_resource = ap13 arg_control_pin = 15 }
+    instance use35 : cell3 { arg_resource = oe8 arg_control_pin = 15 }
+    instance use36 : cell2 { arg_resource = d13 arg_register_pin = 15 arg_products_first_fuse = 12 }
+    instance use37 : cell1 { arg_resource = ap14 arg_control_pin = 32 }
+    instance use38 : cell2 { arg_resource = d14 arg_register_pin = 32 arg_products_first_fuse = 13 }
+    instance use39 : cell1 { arg_resource = ap15 arg_control_pin = 33 }
+    instance use40 : cell2 { arg_resource = d15 arg_register_pin = 33 arg_products_first_fuse = 14 }
+    instance use41 : cell1 { arg_resource = ap16 arg_control_pin = 34 }
+    instance use42 : cell2 { arg_resource = d16 arg_register_pin = 34 arg_products_first_fuse = 15 }
+    instance use43 : cell1 { arg_resource = ap17 arg_control_pin = 35 }
+    instance use44 : cell2 { arg_resource = d17 arg_register_pin = 35 arg_products_first_fuse = 16 }
+    instance use45 : cell1 { arg_resource = ap18 arg_control_pin = 36 }
+    instance use46 : cell2 { arg_resource = d18 arg_register_pin = 36 arg_products_first_fuse = 17 }
+    instance use47 : cell1 { arg_resource = ap19 arg_control_pin = 37 }
+    instance use48 : cell2 { arg_resource = d19 arg_register_pin = 37 arg_products_first_fuse = 18 }
+    instance use49 : cell1 { arg_resource = ap20 arg_control_pin = 38 }
+    instance use50 : cell2 { arg_resource = d20 arg_register_pin = 38 arg_products_first_fuse = 19 }
+    instance use51 : cell1 { arg_resource = ap21 arg_control_pin = 39 }
+    instance use52 : cell2 { arg_resource = d21 arg_register_pin = 39 arg_products_first_fuse = 20 }
+    instances use53 : cell4 {
+        arg_resource = [logic1, logic2]
+        arg_combinational_pin = [25, 26]
+        arg_products_pin = [25, 26]
+        arg_products_array = [plane2, plane3]
+    }
+    drawing {
+        step begin_fuses1 { operation = begin_fuses }
+        step setup_loop1 { operation = setup_loop group = 1 text = " " a = 1 b = 1 d = 3136 }
+        instance use54 : step_address1 { arg_group = 1 arg_text = "I/OE  " }
+        instance use55 : step_fuses_forward1 { arg_group = 1 arg_d = 1 }
+        instance use56 : step_newline1 { arg_group = 1 }
+        instance use57 : step_end_row1 { arg_group = 1 arg_d = 21 }
+        step setup_loop2 { operation = setup_loop group = 2 text = " " a = 1 b = 128 }
+        instance use58 : step_address1 { arg_group = 2 arg_text = " " }
+        instance use59 : step_fuses_forward1 { arg_group = 2 arg_d = 21 }
+        instance use60 : step_newline1 { arg_group = 2 }
+        instance use61 : step_end_row1 { arg_group = 2 arg_d = 21 }
+        instance use62 : step_newline1 { arg_group = 3 }
+        step set1 { operation = set group = 3 text = " " a = 2 b = 25 }
+        step setup_loop3 { operation = setup_loop group = 3 text = " " a = 1 b = 16 d = 2688 }
+        step loop1 { operation = loop group = 3 text = " " a = 3 c = 8 d = 3 }
+        step print_decrement1 { operation = print_decrement group = 3 text = "Pin #" a = 2 }
+        instance use63 : step_newline1 { arg_group = 3 }
+        step add1 { operation = add group = 3 text = " " a = 2 b = 1 }
+        instance use64 : step_address1 { arg_group = 3 arg_text = " " }
+        instance use65 : step_fuses_forward1 { arg_group = 3 arg_d = 28 }
+        instance use66 : step_newline1 { arg_group = 3 }
+        instance use67 : step_end_row1 { arg_group = 3 arg_d = 28 }
+        step end1 { operation = end }
+    }
+    net link1 {
+        link link1 { member = 1 source_pin = 1 source = signal(clock1) endpoint = pin(1).ck }
+        instances use68 : link1 {
+            arg_source = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18,
+                d19, d20, d21]
+            arg_endpoint = [27, 28, 29, 30, 31, 22, 21, 20, 19, 18, 17, 16, 15, 32, 33, 34, 35, 36, 37, 38, 39]
+        }
+    }
+    net link2 {
+        link link1 { member = 1 source_pin = 1 source = signal(signal1) endpoint = pin(13).oe_term }
+        instances use69 : link1 {
+            arg_source = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
+            arg_endpoint = [22, 21, 20, 19, 18, 17, 16, 15]
+        }
+    }
+    net link3 {
+        link link1 { member = 1 source_pin = 1 source = signal(clock1) endpoint = pin(1).none }
+        instances use70 : link1 {
+            arg_source = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, d16, d17, d18,
+                d19, d20, d21]
+            arg_endpoint = [27, 28, 29, 30, 31, 22, 21, 20, 19, 18, 17, 16, 15, 32, 33, 34, 35, 36, 37, 38, 39]
+        }
+    }
+    argument argument1 {  }
+}

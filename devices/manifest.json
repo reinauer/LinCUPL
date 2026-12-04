@@ -322,6 +322,144 @@
     {
       "file": "families/pal_ecl_multiple_clock.dev",
       "devices": ["p1016rm4"]
+    },
+    {
+      "file": "families/native_logic_ep1200.dev",
+      "devices": [
+        "ep1200"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep1800.dev",
+      "devices": [
+        "ep1800"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep300.dev",
+      "devices": [
+        "ep300"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep312.dev",
+      "devices": [
+        "ep312",
+        "ep312lcc"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep320.dev",
+      "devices": [
+        "ep320"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep324.dev",
+      "devices": [
+        "ep324",
+        "ep324lcc"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep600.dev",
+      "devices": [
+        "ep600",
+        "ep600lcc"
+      ]
+    },
+    {
+      "file": "families/native_logic_ep900.dev",
+      "devices": [
+        "ep900",
+        "ep900lcc"
+      ]
+    },
+    {
+      "file": "families/native_logic_f48.dev",
+      "devices": [
+        "f48n22"
+      ]
+    },
+    {
+      "file": "families/native_logic_f529.dev",
+      "devices": [
+        "f529"
+      ]
+    },
+    {
+      "file": "families/native_logic_g18.dev",
+      "devices": [
+        "g18v10"
+      ]
+    },
+    {
+      "file": "families/native_logic_gds22.dev",
+      "devices": [
+        "gds22"
+      ]
+    },
+    {
+      "file": "families/native_logic_mode1.dev",
+      "devices": [
+        "p22ip6",
+        "p32r16",
+        "p64r32",
+        "p32r16lcc",
+        "p64r32pga"
+      ]
+    },
+    {
+      "file": "families/native_logic_mode255.dev",
+      "devices": [
+        "p14r21"
+      ]
+    },
+    {
+      "file": "families/native_logic_mode7.dev",
+      "devices": [
+        "m16v8a",
+        "m16v8as",
+        "m16v8ac",
+        "m16v8ar"
+      ]
+    },
+    {
+      "file": "families/native_logic_pc224.dev",
+      "devices": [
+        "pc224",
+        "pc224lcc"
+      ]
+    },
+    {
+      "file": "families/native_logic_pc508.dev",
+      "devices": [
+        "pc508"
+      ]
+    },
+    {
+      "file": "families/native_logic_pc960.dev",
+      "devices": [
+        "pc960"
+      ]
+    },
+    {
+      "file": "families/native_logic_plsi1016.dev",
+      "devices": [
+        "plsi1016ld4"
+      ]
+    },
+    {
+      "file": "families/native_logic_plx448.dev",
+      "devices": [
+        "plx448"
+      ]
+    },
+    {
+      "file": "families/native_logic_xl78.dev",
+      "devices": [
+        "xl78c800"
+      ]
     }
   ],
   "fitters": [

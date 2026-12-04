@@ -2801,3 +2801,27 @@ MAPL144 exercise native ABS output: their JEDEC output still requires the
 separate `mapl2jed` postprocessor. ABS comparison ignores only the copied
 library directory flags and image file offset. Simulation decoder support
 does not change with this source migration.
+The 33 native logic interfaces in `native_logic_*.dev` use shared physical
+or compiler array geometry, named product slices, state-function alternatives
+and package-specific signal paths. These cover the EP families, F48N22,
+F529, G18V10, GDS22, PAL22IP6/32R16/64R32/14R21, M16V8 variants,
+PC224/508/960, PLSI1016LD4, PLX448 and XL78C800. Family templates reuse
+complete cells and control nets, including arithmetic for repeated row and
+selector locations. M16V8 output-enable products use the all-literal view
+of their shared interleaved rows.
+
+There are no emitted-image differences for these 33 entries: all section
+records, priorities, workspace capacities, initialization and formatting
+programs match their archival descriptions. EP1200 retains the unusual
+7551-starting product operand in an explicit compiler address contract;
+it overlaps the neighboring array and is not claimed as an independently
+validated physical region. Other out-of-map placement operands likewise
+remain explicit and bounded. This conversion does not resolve those
+placement contracts or add JEDEC decoders for every listed architecture.
+
+`devnative_logic` compares every standalone and default image against the
+archive, exercises all 33 through the native library reader, and compares
+complete compiler maps and diagnostics across all three libraries. Its
+cases cover input literals, physical and buried output functions, polarity
+choices and constant equations. Existing `csim_m16v8` coverage separately
+checks independently constructed maps, simulation and sequential behavior.
