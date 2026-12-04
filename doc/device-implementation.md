@@ -2743,3 +2743,26 @@ the archival and generated compiler outputs. The shared JEDEC decoder
 admits both package names; its tests cover every row and literal, all 1,024
 output-polarity combinations, ABS and JEDEC simulation, and equivalence
 counterexamples. These checks establish software behavior.
+
+## Native graph lowering
+
+The native graph backend separates shared array geometry, product allocation,
+function alternatives, literal paths and control nets. Resource numbers and
+ordinary workspace counts are generated from named declarations. Explicit
+legacy workspace limits and zero-origin allocation preserve the native ABI
+where its initial allocation differs from the number of graph resources.
+Ordered resource views preserve first-match behavior, including when reusable
+fragments reopen a cell or control net.
+
+The backend distinguishes interleaved AND/OR rows from the separate planes
+used by native writer modes 0, 1 and 2. Split macrocell encodings store their
+low-bit pattern and address gap separately; the gap is the distance skipped
+after the first selector bit, not a source-pin number. Compiler-only address
+ranges require bounded, documented contracts and are excluded from physical
+array ownership claims. This keeps unresolved operands explicit rather than
+silently declaring them padding or additional hardware.
+
+`devnative_graph` checks generated identities, ordered alternatives, shared
+row slicing, both AND/OR layouts, split selectors, zero-origin cells,
+workspace limits, control references and malformed descriptions. It does not
+claim silicon validation or add a generic JEDEC simulation decoder.

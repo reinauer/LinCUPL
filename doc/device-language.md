@@ -1178,3 +1178,73 @@ register dataflow and fuse selectors retain that distinction through
 lowering. The selected profile also validates its pin columns, register
 mode and output-polarity locations, while deriving legacy resource IDs and
 connection groups from the model.
+
+## Native logic graphs
+
+`architecture = native_graph` describes a native compiler fabric using named
+signal paths, shared arrays, logic cells and control nets. The backend assigns
+signal, cell and net numbers in declaration order. Reopening a resource adds
+another ordered view of the same object; it does not create a new resource.
+This preserves the priority of alternative pin and macrocell functions.
+Family inheritance appends these views while ordinary attributes, arrays and
+templates retain their named override behavior.
+
+A physical `array` declares `first_fuse`, `rows` and `columns`, with optional
+`or_columns`. `or_layout = interleaved` places sum columns after each AND row;
+`or_layout = separate` retains a separate OR plane. The selected native writer
+must use the same addressing mode. Physical arrays cannot overlap. A cell
+allocates products with `array`, `first_row` and `count`; the backend derives
+its addresses and row widths. `view = all_literals` interprets every column
+of an interleaved row as an AND literal, allowing a control product to reuse
+the same physical row geometry.
+
+```
+array logic { first_fuse = 0 rows = 8 columns = 32 }
+cell sum19 {
+    products { array = logic first_row = 0 count = 8 }
+    register registered {
+        pin = 19 type = d polarity = programmable_positive
+        selector { first_fuse = 256 bits = 2 value = 1 }
+        allocation { sharing = exclusive selectable = yes }
+    }
+}
+```
+
+`combinational`, `register` and `control` children describe the consumers of a
+cell's products. Registers name their state function with `type`; controls
+name a function such as `oe`, `ar` or `ck`. A `selection` child describes a
+fixed selector resource rather than an AND array. Selector declarations
+separate their bit count, value and first fuse. A selector's optional `gap`
+skips addresses after its first bit, so a split encoding does not need a
+packed numeric operand. `configuration` describes additional fixed bits;
+`pair` describes bits selected by the source of a control net. Inactive
+zero-width operands are retained without assigning them physical fuses.
+
+`allocation` states compiler placement policy: `sharing`, `default`,
+`generates_default`, `selectable`, `term_limit`, `split_after` and
+`alternate_step`. Named default policies distinguish preset values, missing
+expressions and uniform bank functions. The names `compiler_mode4`,
+`compiler_mode8` and `compiler_mode255` retain placement modes whose complete
+hardware interpretation is not assumed. `compatibility` on a product or
+function retains diagnostic `legacy_width` and inactive selection operands.
+
+A `signal` declares its pin, named `path`, optional function `view`, register
+`state`, and literal columns. A `net` groups links between named signals and
+cells. Each link names its resource and a `pin(number).function` endpoint.
+Member, source-class and compiler-link flags remain explicit because they
+are consumed differently by expansion and simulation. Templates can contain
+entire cells, paths or nets, including nested instances and arithmetic.
+
+Unused compiler resources can be declared with `reserve = yes`. The name
+`reserved` identifies the zero sentinel. `compiler_workspace` preserves
+explicit archival allocation limits when they differ from generated counts;
+`cell_origin = 0` supports a real first cell at zero without a sentinel.
+These workspace limits describe native compiler allocation, not chip size.
+
+An operand outside the physical map must explicitly use
+`address_space = compiler` and fit a named `compiler_address_space` contract.
+That contract supplies `first_address`, exclusive `address_limit` and a
+nonempty `reason`. The same mechanism keeps unresolved overlapping native
+operands visible without claiming that they are independent physical arrays.
+It does not enlarge the JEDEC fuse map. Plot formatting remains a `drawing`
+program of named `step` operations; there are no embedded binary images.

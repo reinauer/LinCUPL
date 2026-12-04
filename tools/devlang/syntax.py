@@ -161,7 +161,10 @@ class Parser:
                 if self.peek() == ':':
                     self.take()
                     parent = self.identifier()
-                if (kind, name) in seen:
+                # A native fabric can add another ordered view of a named
+                # resource. Its lowering owns the reopening checks; other
+                # profiles continue to reject duplicate declarations.
+                if (kind, name) in seen and kind not in ('signal', 'cell', 'net', 'drawing'):
                     self.fail(f'duplicate block {kind} {name}')
                 seen.add((kind, name))
                 self.take('{')

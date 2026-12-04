@@ -308,6 +308,9 @@ def compile_atf750c(device):
 
 def compile_model(device):
     architecture = atom(device.fields.get('architecture'))
+    if architecture == 'native_graph':
+        from .native_graph import compile_model as lower
+        return lower(device)
     if architecture in ('pal18p8', 'pal18u8'):
         from .pal18pu import compile_model as lower
         return lower(device)
@@ -435,6 +438,22 @@ def inherited_devices(tree):
         if block.parent is not None:
             parent = deepcopy(resolve(block.parent, (*path, name)))
             parent.fields.update(block.fields)
+            if parent.fields.get('architecture') == symbol('native_graph'):
+                # Resource declarations add ordered views. Reopening a
+                # cell or net must not collapse earlier views through a
+                # dictionary keyed only by its name.
+                reopening = {'signal', 'cell', 'net', 'drawing'}
+                overrides = {(c.kind, c.name): c for c in block.children
+                             if c.kind not in reopening}
+                children = []
+                for child in parent.children:
+                    children.append(overrides.pop((child.kind, child.name), child))
+                children.extend(c for c in block.children if c.kind in reopening or
+                                (c.kind, c.name) in overrides)
+                block.fields, block.children = parent.fields, children
+                block.parent = None
+                resolved[name] = block
+                return block
             replacements = {(child.kind, child.name): child for child in block.children}
             if block.all('variant'):
                 parent.children = [c for c in parent.children if c.kind != 'variant']
