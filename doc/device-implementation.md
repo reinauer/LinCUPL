@@ -6,12 +6,12 @@
 | --- | ---: | --- |
 | `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
 | `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence, then 333 explicit hardware replacements |
-| `devices/families/*.dev` | 333 interfaces | Default hardware models with the deliberate differences below |
+| `devices/manifest.json` | 660 selected | Atmel precedence, then 335 explicit hardware replacements |
+| `devices/families/*.dev` | 335 interfaces | Default hardware models with the deliberate differences below |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, hardware-family files and registered interface families. Hardware
-models replace 333 entries in place. The other 327 interfaces retain their
+models replace 335 entries in place. The other 325 interfaces retain their
 catalog images except for the reviewed connection, feedback, startup and
 package repairs below; ATV5000 adds the missing internal-node records. Lookup order and
 directory flags are unchanged. Registration files
@@ -23,8 +23,8 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 333 modeled interfaces cover four complementary-output PALs,
-two PAL10H20P8 packages, four ECL PAL1016P4/P8 DIP interfaces,
+The 335 modeled interfaces cover four complementary-output PALs,
+two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
 four small and eight larger programmable-polarity PAL interfaces,
@@ -422,6 +422,40 @@ Archival source records remain unchanged. Native byte tests cover malformed
 profile headers, and ABS tests exercise every latch with reset asserted
 across both banks' gate levels.
 
+## PAL10H20G8 shared latches and bypass
+
+`pal_ecl_g8.dev` supplies the DIP24 and PLCC28 descriptions through the
+shared `pal_steering` backend. Four eight-term banks share rows between
+adjacent outputs. Every row selects at most one of the pair; sharing the
+same equation across both outputs requires separate rows. The 32-by-40
+AND plane occupies fuses 0–1279, the eight bypass selectors occupy
+1280–1287, and the 32-by-2 steering plane occupies 1288–1351.
+
+Each output has a true-polarity latch, a bypass mux and physical-pad
+feedback. DIP gate 1 controls outputs 4/5/7/8; gate 13 controls
+17/18/20/21. Gates are transparent low, and startup state is unknown.
+The package map moves these controls to PLCC pins 2 and 16 and preserves
+the four NC pads. Mode 0 selects latch Q; mode 1 selects the direct sum,
+using the manufacturer convention documented below. The models make no
+physical programming/readback claim.
+
+The exact record audit permits revision 2→1, initial capacity 40→32,
+clearing the unused PROM width, the separately reviewed pin/mode repairs,
+PLCC gate roles aligned with the DIP latch-input role, complete generated
+plots and omission of the empty fitter argument. Compatibility attributes
+are retained in the assembled catalog. Each old selector's compatibility
+byte follows its specific latch or bypass function; the attachment rule
+checks complete source and target graphs, including distinct old polarity
+classes. No unexplained record data is discarded from the archive.
+
+`devecl_g8` checks every record byte, metadata donors, malformed models,
+complete compiled maps, capacity limits and all plotted fuse addresses.
+`csim_ecl_g8` constructs raw maps independently for every AND coordinate,
+both routing choices, all bypass combinations, gate behavior and physical
+feedback, then checks combinational and sequential equivalence. Sequential
+proofs include explicit and symbolic initial states; a missing initial
+state remains inconclusive when required by the proof.
+
 ## PAL10H20G8 PLCC latch gate
 
 The `p1020g8lcc` interface places its first latch gate at physical pin 2,
@@ -564,7 +598,7 @@ across package and option variants. Workspace sizes use registry lengths
 where that matches the established ABI. Explicit capacity overrides remain
 where the existing interface uses a different convention.
 
-Native interface families cover the remaining 104 PAL, IFL and special logic
+Native interface families cover the remaining 102 PAL, IFL and special logic
 entries. They retain programmable OR planes, register and latch functions,
 feedback links, selector encodings, initialization and plot programs. Existing
 compiler-family codes 1, 2, 7 and 255 remain explicit ABI settings. These graphs
@@ -1181,9 +1215,9 @@ compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` independently checks all 333 replacements against
+native merger. `devdefault` independently checks all 335 replacements against
 their hardware models, all compatibility values against their catalogs,
-and all 327 fallback images byte for byte. It checks that a family-source
+and all 325 fallback images byte for byte. It checks that a family-source
 edit changes the default image, that malformed replacements fail, and that
 the built library requires no native reader repairs for modeled entries.
 For every modeled interface it compares default compilation against an

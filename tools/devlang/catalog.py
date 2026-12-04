@@ -246,6 +246,8 @@ def preserve_compatibility(generated, reference, name=None):
             widths[new] = widths[old]
     from .atv5000 import added_compatibility
     widths.update(added_compatibility(source, target))
+    from .pal_steering import g8_compatibility
+    widths.update(g8_compatibility(source, target, name))
     for row in target[7]:
         key = identity(row)
         # The reviewed MLCC output correction moves only this endpoint;

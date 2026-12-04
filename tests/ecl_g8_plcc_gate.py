@@ -53,8 +53,11 @@ def main():
     archive_data = catalog.pack_library(entries)
     originals = {e['name']: e['image'] for e in entries}
     defaults = {e['name']: e['image'] for e in catalog.entries(library.read_bytes())}
-    assert defaults[names[0]] == originals[names[0]]
-    check_ecl_g8_gate_records(defaults[names[1]], originals[names[1]])
+    from devecl_g8 import compare_records
+    raw = {e['name']: e['image'] for e in catalog.entries(devcompile.compile_directory(
+        ROOT / 'devices', names, hardware=False))}
+    for name in names:
+        compare_records(defaults[name], raw[name], name, metadata=True)
     checks = designs = 0
     with tempfile.TemporaryDirectory(prefix='ecl-g8-gate-') as temp:
         root = Path(temp)
@@ -78,8 +81,10 @@ def main():
             return output.read_bytes()
 
         for name in names:
-            expected = defaults[name]
             for source in (archive, library):
+                expected = (defaults[name] if source == library else
+                            binary.image(corrected(catalog.records(originals[name])))
+                            if name.endswith('lcc') else originals[name])
                 output = root / 'loaded.image'
                 run('devlib_read_test', [source, name, output])
                 assert output.read_bytes() == expected
@@ -87,7 +92,7 @@ def main():
         original = originals['p1020g8lcc']
         for alias in ('p1020g8', 'p1020g8custom', 'p1020p8lcc'):
             assert read(original, alias) == original
-        assert read(original, 'P1020G8LCC') == defaults['p1020g8lcc']
+        assert read(original, 'P1020G8LCC') == binary.image(corrected(catalog.records(original)))
         # Exact header, pin, no-connect and connection identity guards.
         mutations = [(3, 0, n) for n in (0, 2, 3, 8, 9, 10, 11, 17, 21, 25, 27, 28, 29, 39)]
         mutations += [(6, 1, n) for n in range(16) if n != 9]

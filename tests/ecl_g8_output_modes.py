@@ -72,8 +72,9 @@ def main():
             return output.read_bytes()
 
         for name in names:
-            check_ecl_g8_mode_records(defaults[name], originals[name], name)
-            assert read(originals[name], name) == defaults[name]
+            from devecl_g8 import compare_records
+            compare_records(defaults[name], originals[name], name, metadata=True)
+            check_ecl_g8_mode_records(read(originals[name], name), originals[name], name)
             assert read(defaults[name], name) == defaults[name]
             original = catalog.records(originals[name])
             if name.endswith('lcc'):
@@ -82,7 +83,7 @@ def main():
             image = binary.image(original)
             for alias in ('customg8', 'p1020p8', 'p1020g8other'):
                 assert read(image, alias) == image
-            assert read(image, name.upper()) == defaults[name]
+            assert read(image, name.upper()) == binary.image(corrected_modes(catalog.records(image)))
             for offset in (0, 2, 3, 8, 9, 17, 21, 25, 27, 29, 39):
                 rows = catalog.records(image)
                 rows[3][0][offset] ^= 1

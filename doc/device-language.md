@@ -635,7 +635,12 @@ or columns, and invalid aliases rather than ignoring them.
 two always-enabled outputs with individual polarity and physical feedback.
 The `logic` array holds literals; the `steering` array holds two destination
 bits per row. `bank` instances assign rows and pins, while the backend
-generates resource IDs and offsets. The PAL10H20P8 power block declares
+generates resource IDs and offsets. An optional `latch_gates` block adds
+low-transparent storage banks. Each output then declares its latch data,
+gate and unknown power-up state, plus a `setting mode` selecting latched
+or combinational operation; feedback continues to read the physical pad.
+The normalized model retains the latch and both bypass-mux sources.
+The PAL10H20P8 power block declares
 `negative_supply` and a list of `supply` pins explicitly.
 
 `family Parent` is abstract. `device Child : Parent` inherits fields and

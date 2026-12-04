@@ -90,6 +90,7 @@ FAMILIES = {
     **NAMES,
     'gal16z8': {f'g16z8{mode}{suffix}' for mode in ('', 'ms', 'ma', 's') for suffix in ('', 'lcc')},
     'pal_ecl': {'p1020p8', 'p1020p8lcc'},
+    'pal_ecl_g8': {'p1020g8', 'p1020g8lcc'},
     'pal_ecl_sum': set(ECL16P),
     'pal22p10': {'p22p10a', 'p22p10alcc'},
     'pal22rx8': {'p22rx8', 'p22rx8lcc'},
@@ -151,7 +152,12 @@ def check_metadata(actual, model, original, name=None):
         if name == 'p16rp8' and key == (8, 12, 0) and key not in widths:
             assert catalog.pal16rp8_guard_identity(old, b)
             key = (8, 13, 0)
-        candidates = widths[key]
+        if name in ('p1020g8', 'p1020g8lcc') and key[2] in (0, 28):
+            candidates = [(kind, width) for kind, width in widths[(key[0], key[1], 28)]
+                          if kind == (6 if key[2] == 0 else 7)]
+            assert len(candidates) == 1
+        else:
+            candidates = widths[key]
         values = {width for _, width in candidates}
         if len(values) > 1:
             values = {width for polarity, width in candidates if polarity == row[5]}
@@ -208,7 +214,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 333
+    assert len(models) == 335
     for entry in actual:
         name = entry['name']
         if name in models:
@@ -527,7 +533,7 @@ def main():
                     data_pin, output_pin = {'f103':(8,18),'f162':(8,14),'f163':(6,16)}[device]
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
-                if device in FAMILIES['pal_ecl']:
+                if device in FAMILIES['pal_ecl'] | FAMILIES['pal_ecl_g8']:
                     data_pin, output_pin = (3, 5) if pins == 28 else (2, 4)
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'

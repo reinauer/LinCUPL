@@ -1,11 +1,9 @@
 {
   "file": "logic_mode1.dev",
   "devices": [
-    "p1020g8",
     "p22ip6",
     "p32r16",
     "p64r32",
-    "p1020g8lcc",
     "p32r16lcc",
     "p64r32pga"
   ]
