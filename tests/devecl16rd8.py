@@ -183,8 +183,8 @@ def main():
             entry = next(e for e in catalog.entries(data) if e['name'] == 'p1016rd8')
             alias_library.write_bytes(catalog.pack_library([dict(entry, name=alias)]))
             (root / 'test.jed').write_text(jed(expected, alias))
-            text = run('csim', ['-fl', '-u', alias_library, alias, 'test'], root, 1)
-            assert 'cannot be simulated from a JEDEC file' in text, text
+            run('jedcompare', ['--list-state', '-u', alias_library,
+                               '-d', alias, 'test.jed'], root)
         # Even a custom library cannot label another package as the known
         # DIP24 map. Use matching QP so only the library-header guard rejects it.
         wrong_package = catalog.records(new)
@@ -196,7 +196,7 @@ def main():
         (root / 'test.jed').write_text(jed(expected, pins=28))
         text = run('jedcompare', ['-u', wrong_library, '-d', 'p1016rd8',
                                  'test.jed', 'test.jed'], root, 2)
-        assert 'cannot be simulated from a JEDEC file' in text, text
+        assert 'does not match generated ECL model' in text, text
         terms = [' & '.join(('' if value >> bit & 1 else '!') + f'a{bit}'
                            for bit in range(4)) for value in range(9)]
         pins = [2, 3, 10, 11]

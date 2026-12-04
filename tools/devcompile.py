@@ -53,7 +53,8 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
                                   'pal18p8', 'pal18u8', 'pal32vx10', 'ra8', 'ra10',
                                   'pls155', 'pls157', 'pls159', 'plc_v8', 'plc18',
                                   'pal_shared', 'pal_steering', 'pls100', 'pls153',
-                                  'pls161', 'pls173', 'pls151'} or
+                                  'pls161', 'pls173', 'pls151', 'pal_ecl_sum',
+                                  'pal_ecl_register', 'pal_ecl_complementary'} or
                               (m['architecture'] == 'native_graph' and m['mnemonic'] in
                                ('m16v8a', 'm16v8as', 'm16v8ac', 'm16v8ar',
                                 'p10p8v', 'p12p6v', 'p14p4v', 'p16p2v')))

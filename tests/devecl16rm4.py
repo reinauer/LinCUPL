@@ -195,8 +195,8 @@ def main():
             alias_library.write_bytes(devcompile.compile_text(source.replace('mnemonic = p1016rm4',
                                                                              'mnemonic = ' + alias)))
             (root / 'test.jed').write_text(jed(expected, alias))
-            text = run('csim', ['-fl', '-u', alias_library, alias, 'test'], root, 1)
-            assert 'cannot be simulated from a JEDEC file' in text, text
+            run('jedcompare', ['--list-state', '-u', alias_library,
+                               '-d', alias, 'test.jed'], root)
         wrong_package = catalog.records(new)
         wrong_package[3][0][8] = 28
         entry, = catalog.entries(data)
@@ -206,7 +206,7 @@ def main():
         (root / 'test.jed').write_text(jed(expected, pins=28))
         text = run('jedcompare', ['-u', wrong_library, '-d', 'p1016rm4',
                                  'test.jed', 'test.jed'], root, 2)
-        assert 'cannot be simulated from a JEDEC file' in text, text
+        assert 'does not match generated ECL model' in text, text
         terms = [' & '.join(('' if value >> bit & 1 else '!') + f'a{bit}'
                            for bit in range(4)) for value in range(9)]
         pins = [2, 3, 10, 11]

@@ -42,6 +42,7 @@
 #include "devdecode_m16.h"
 #include "devdecode_pal_v.h"
 #include "devdecode_v5000.h"
+#include "devdecode_ecl.h"
 
 /* Offsets in the records of the device (names as in src/cupl/fusemap.h) */
 enum {
@@ -249,7 +250,8 @@ static struct {
     int pal23;                  /* PAL23S8 observation and separate feedback */
     int pal32;                  /* XOR data, output bypass and dual feedback */
     int fixed_pal;             /* fixed output cells, without mode fuses */
-    int ecl_latch;             /* named low-enable ECL storage profiles */
+    int ecl_latch;             /* low-enable ECL storage capability */
+    const devdecode_ecl_t *ecl; /* fixed ECL model, used only during loading */
     int ecl_g8;                /* bypassable ECL latches with two gate banks */
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
@@ -1407,6 +1409,127 @@ static void prepare_plane_rows(void)
     }
 }
 
+static const devdecode_ecl_t *ecl_candidate(const char *name)
+{
+    const devdecode_ecl_t *shape = NULL;
+    for (size_t i = 0; i < lincupl_ecl_decoder_count; i++) {
+        const devdecode_ecl_t *d = &lincupl_ecl_decoders[i];
+        if (!strcasecmp(d->name, name)) return d;
+        if (d->fuses == rd32(dev_header() + HDR_FUSES) && d->pins == dev_header()[HDR_PINS]) shape = d;
+    }
+    return shape;
+}
+
+static void admit_ecl_model(void)
+{
+    if (!g_jed.ecl) return;
+    unsigned npins = dev_section_count(DEV_SEC_PINS), nnodes = dev_section_count(DEV_SEC_NODES);
+    unsigned nlinks = dev_section_count(SEC_CONNECTIONS);
+    uint8_t *pins = alloc_tracked((size_t)npins * DEV_PIN_REC_SIZE, "initialization");
+    uint8_t *nodes = alloc_tracked((size_t)nnodes * DEV_NODE_REC_SIZE, "initialization");
+    uint8_t *links = alloc_tracked((size_t)nlinks * CONN_SIZE + 1, "initialization");
+    /* Preserve every function's priority. Unique ARRAY records are found
+     * by resource ID, independently of their position among functions. */
+    unsigned count = 0;
+    for (unsigned arrays = 0; arrays < 2; arrays++)
+        for (unsigned i = 0; i < nnodes; i++) {
+            const uint8_t *n = dev_node(i);
+            if ((n[NODE_TYPE] == NT_ARRAY) == (int)arrays)
+                memcpy(nodes + count++ * DEV_NODE_REC_SIZE, n, DEV_NODE_REC_SIZE);
+        }
+    for (size_t i = 0; i < lincupl_ecl_decoder_count; i++) {
+        const devdecode_ecl_t *d = &lincupl_ecl_decoders[i];
+        if (!strcasecmp(g_jed.ecl->name, g_device_name) && d != g_jed.ecl) continue;
+        if (d->fuses != rd32(dev_header() + HDR_FUSES) || d->pins != dev_header()[HDR_PINS]) continue;
+        memcpy(pins, dev_section(DEV_SEC_PINS), (size_t)npins * DEV_PIN_REC_SIZE);
+        memcpy(links, dev_section(SEC_CONNECTIONS), (size_t)nlinks * CONN_SIZE);
+        for (unsigned c = 0; c < d->cell_count; c++) {
+            const devdecode_ecl_cell_t *cell = &d->cells[c];
+            if (cell->latch_low) {
+                for (unsigned p = 0; p < npins; p++) {
+                    uint8_t *r = pins + p * DEV_PIN_REC_SIZE;
+                    unsigned pin = rd16(r + PIN_NUMBER);
+                    if (pin != cell->clock && (!cell->common || pin != cell->common)) continue;
+                    int plain = !r[4] && (r[5] == 5 || r[5] == 20);
+                    for (unsigned j = 6; j < DEV_PIN_REC_SIZE; j++) if (r[j]) plain = 0;
+                    if (plain) r[5] = 20;
+                }
+                for (unsigned j = 0; j < nlinks; j++) {
+                    uint8_t *r = links + j * CONN_SIZE;
+                    unsigned pin = rd16(r + 2);
+                    if ((pin == cell->clock || (cell->common && pin == cell->common)) &&
+                        (r[5] == 15 || r[5] == 29) && r[9] == 1 && r[10] == 1) r[5] = 29;
+                }
+            }
+            if (cell->function != NT_REGISTER || !cell->common) continue;
+            /* Each common-clock target has one unique storage endpoint.
+             * Only these targets commute; other connection order stays. */
+            for (unsigned j = 0; j < nlinks; j++) {
+                const uint8_t *source = links + j * CONN_SIZE;
+                if (rd16(source + 2) != cell->common || source[5] != 15 || source[9] != 1 || source[10] != 1) continue;
+                unsigned group = rd16(source + 7);
+                for (unsigned a = 0; a < nlinks; a++) {
+                    uint8_t *left = links + a * CONN_SIZE;
+                    if (rd16(left + 7) != group || left[5] != NT_REGISTER || left[9] || left[10]) continue;
+                    for (unsigned b = a + 1; b < nlinks; b++) {
+                        uint8_t *right = links + b * CONN_SIZE;
+                        if (rd16(right + 7) != group || right[5] != NT_REGISTER || right[9] || right[10]) continue;
+                        unsigned l = rd16(left), r = rd16(right);
+                        if (l > r || (l == r && rd16(left + 2) > rd16(right + 2))) {
+                            uint8_t swap[CONN_SIZE];
+                            memcpy(swap, left, CONN_SIZE);
+                            memcpy(left, right, CONN_SIZE);
+                            memcpy(right, swap, CONN_SIZE);
+                        }
+                    }
+                }
+            }
+        }
+        uint64_t actual = devdecode_binding_profile(dev_header(), pins, npins, nodes, nnodes,
+            links, nlinks, DEVDECODE_BINDING_COMMON);
+        if (d->binding == actual) {
+            free_tracked(pins);
+            free_tracked(nodes);
+            free_tracked(links);
+            g_jed.ecl = d;
+            g_jed.ecl_latch = d->latches;
+            return;
+        }
+    }
+    fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated ECL model");
+}
+
+void jed_bind_cell_model(cell_t *cell)
+{
+    cell->model_clock = cell->model_common = 0;
+    cell->model_latch_low = cell->model_mask_low = 0;
+    if (g_vsima || !(g_options & OPT_FUSEMAP) || !cell->bound) return;
+    const devdecode_plane_cell_t *plane = plane_cell(cell->number);
+    if (plane && plane->gate && cell->node_type == NT_LATCH) {
+        cell->model_clock = plane->gate;
+        cell->model_latch_low = 1;
+    }
+    if (g_jed.ecl)
+        for (unsigned i = 0; i < g_jed.ecl->cell_count; i++) {
+            const devdecode_ecl_cell_t *c = &g_jed.ecl->cells[i];
+            if (c->pin != cell->number || c->function != cell->node_type) continue;
+            cell->model_clock = c->clock;
+            cell->model_common = c->common;
+            cell->model_latch_low = c->latch_low;
+            cell->model_mask_low = c->mask_low;
+        }
+}
+
+static int ecl_control_pin(unsigned pin)
+{
+    if (g_jed.ecl)
+        for (unsigned i = 0; i < g_jed.ecl->cell_count; i++) {
+            const devdecode_ecl_cell_t *c = &g_jed.ecl->cells[i];
+            if (pin == c->clock || pin == c->common || pin == c->reset || pin == c->enable) return 1;
+        }
+    return 0;
+}
+
 static const devdecode_register_t *model_register(unsigned pin)
 {
     if (!g_jed.decoder) return NULL;
@@ -1822,30 +1945,10 @@ static uint32_t polarity_pal_fuses(const char *device)
     return 0;
 }
 
-/* These parts share their array size with other, unsupported PALs. The
- * device name determines register allocation, polarity and pin routing;
- * the fuse count alone cannot distinguish them. */
-static int ecl_storage_package(const char *device)
-{
-    if (strcasecmp(device, "p1016rd8") == 0 || strcasecmp(device, "p1016rm4") == 0 ||
-        strcasecmp(device, "p1016rd4") == 0 || strcasecmp(device, "p1016ld8") == 0 ||
-        strcasecmp(device, "p1016lm4") == 0)
-        return 24;
-    if (strcasecmp(device, "p1016rd8lcc") == 0 || strcasecmp(device, "p1016rd4lcc") == 0 ||
-        strcasecmp(device, "p1016ld8lcc") == 0 || strcasecmp(device, "p1016ld4lcc") == 0)
-        return 28;
-    return 0;
-}
-
 static uint32_t fixed_pal_fuses(const char *device)
 {
     const devdecode_generic_t *d = generic_named(device);
-    if (d && (d->flags & DEVDECODE_GENERIC_FIXED)) return d->fuses;
-    if (strcasecmp(device, "p1016p4") == 0 || strcasecmp(device, "p1016p8") == 0 ||
-        strcasecmp(device, "p16p4c") == 0 || strcasecmp(device, "p16p8c") == 0 ||
-        strcasecmp(device, "p1016c4") == 0 || strcasecmp(device, "p1016pe8") == 0 ||
-        ecl_storage_package(device)) return 2056;
-    return 0;
+    return d && (d->flags & DEVDECODE_GENERIC_FIXED) ? d->fuses : 0;
 }
 
 /* RA8 and several RA10 packages share QF/QP with other devices; the name selects
@@ -1890,12 +1993,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     g_jed.fixed_pal = fuses != 0 &&
                       fuses == fixed_pal_fuses(device);
     g_jed.pal22xp10 = generic && (generic->flags & DEVDECODE_GENERIC_XP);
-    if (ecl_storage_package(device) && hdr[HDR_PINS] != ecl_storage_package(device))
-        g_jed.fixed_pal = 0;
-    g_jed.ecl_latch = g_jed.fixed_pal &&
-        (strcasecmp(device, "p1016ld8") == 0 || strcasecmp(device, "p1016lm4") == 0 ||
-         strcasecmp(device, "p1016ld8lcc") == 0 ||
-         strcasecmp(device, "p1016ld4lcc") == 0);
+    if (g_jed.ecl) g_jed.fixed_pal = 1;
+    /* The structural candidate may be a different storage view. The
+     * exact interface and its capabilities are checked before decoding. */
+    g_jed.ecl_latch = g_jed.ecl != NULL;
     g_jed.pal19 = generic && (generic->flags & DEVDECODE_GENERIC_INPUT_STORAGE);
     g_jed.pal20x = generic && (generic->flags & DEVDECODE_GENERIC_XOR);
     g_jed.pal20xrp = generic && (generic->flags & DEVDECODE_GENERIC_XRP);
@@ -2018,6 +2119,7 @@ static void load_jed_device(const char *name)
     g_jed.v8 = v8_named(name);
     g_jed.gal20x = xv_candidate(name);
     g_jed.plane = plane_candidate(name);
+    g_jed.ecl = ecl_candidate(name);
     /* A renamed standalone interface can use the same hardware. This
      * candidate supplies capabilities only; admission still checks its
      * complete live structure before any design is built. */
@@ -2401,6 +2503,16 @@ static void collect_pins(void)
             g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
         }
     }
+    if (g_jed.ecl) {
+        g_jed.ncolumns = 0;
+        for (int p = 1; p <= g_jed.nsignals; p++) g_jed.pins[p].column = -1;
+        for (unsigned i = 0; i < g_jed.ecl->route_count; i++) {
+            const devdecode_ecl_route_t *r = &g_jed.ecl->routes[i];
+            column_t *c = &g_jed.columns[g_jed.ncolumns];
+            *c = (column_t){ .true_col = r->high, .comp_col = r->low, .pin = r->pin, .sym = -1 };
+            g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
+        }
+    }
     if (g_jed.power_pin) {
         /* Keep the disconnected PD columns in the row geometry. They
          * still make a row false when both literals are connected. */
@@ -2624,12 +2736,26 @@ static void configure_plane_macrocells(void)
     }
 }
 
+static void configure_ecl_macrocells(void)
+{
+    for (unsigned i = 0; i < g_jed.ecl->cell_count; i++) {
+        const devdecode_ecl_cell_t *c = &g_jed.ecl->cells[i];
+        int polarity = c->fixed_polarity ? c->fixed_polarity : model_choice(c->polarity) ? 7 : 6;
+        int node = model_node(c->pin, c->function, polarity);
+        jpin_t *pin = &g_jed.pins[c->pin];
+        pin->node = (int16_t)node;
+        pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
+        model_array(pin->array, c->products);
+    }
+}
+
 static void configure_macrocells(void)
 {
     if (g_jed.v8) configure_v8_macrocells();
     if (g_jed.gal20x) configure_xv_macrocells();
     if (g_jed.plane) configure_plane_macrocells();
-    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && !g_jed.plane && i < node_count(); i++) {
+    if (g_jed.ecl) configure_ecl_macrocells();
+    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && !g_jed.plane && !g_jed.ecl && i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
@@ -5144,6 +5270,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         admit_plc_model();
         admit_xv_model();
         admit_plane_model();
+        admit_ecl_model();
         admit_pal_controls();
         admit_pal_sequence();
         admit_pal_async();
@@ -5152,7 +5279,7 @@ void load_jedec_file(const char *jed_name, int source_names)
     }
     prepare_plane_rows();
     /* RM4 ORs a common clock with each register bank's local clock. */
-    g_dev_is_isp1016 = strcasecmp(g_device_name, "p1016rm4") == 0;
+    g_dev_is_isp1016 = g_jed.ecl && g_jed.ecl->combined_clock;
     /* option j adds the vectors to the file that was read */
     lincupl_strcpy_trunc(g_abs_jedec_name, sizeof(g_abs_jedec_name), g_base_name);
     g_options |= OPT_N;
@@ -5260,11 +5387,7 @@ void jedec_truth_pins(sim_truth_t *table)
             /* Dedicated ECL resets and storage gates have no array column. */
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
                 p == g_jed.global_enable || kind == PIN_KIND_POWER_DOWN ||
-                (ecl_storage_package(g_device_name) &&
-                 (p == (g_jed.npins == 28 ? 2 : 1) ||
-                  p == (g_jed.npins == 28 ? 11 : 9) ||
-                  p == (g_jed.npins == 28 ? 19 : 16))) ||
-                (p == 13 && strcasecmp(g_device_name, "p1016lm4") == 0) ||
+                ecl_control_pin(p) ||
                 latch_control) {
                 table->inputs[table->ninputs++] = (unsigned)p;
             }

@@ -476,6 +476,8 @@ typedef struct cell {
     int register_alias;    /* next ABS alias receiving raw Q, or 0 for none */
     int *prom_enables;      /* declared PROM enable symbols, all must be high */
     int prom_enable_count;
+    uint8_t model_clock, model_common; /* physical storage control pins */
+    uint8_t model_latch_low, model_mask_low; /* generated JEDEC semantics */
     cell_state_t *node_state;
     cell_state_t *pin_state;
     uint8_t kind;           /* 0 none, 1 pin, 2 node, 3 pin with fed-back node */
@@ -484,6 +486,7 @@ typedef struct cell {
 } cell_t;
 
 SIM_EXTERN cell_t *g_cells;
+void jed_bind_cell_model(cell_t *cell); /* copy load-only metadata into a cell */
 
 /* Macrocell model table, indexed by cell type 0 .. 0x43. */
 #define CELL_TYPE_COUNT 0x44

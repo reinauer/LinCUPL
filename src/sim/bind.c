@@ -1261,6 +1261,13 @@ static void init_d(int sym)
             mark_clock(s[11]);
         }
     }
+    if ((g_options & OPT_FUSEMAP) && g_cells[sym].model_clock) {
+        s[10] = find_related_pin(sym, ROLE_CLOCK, g_cells[sym].model_clock);
+        s[12] = ROLE_CLOCK;
+        s[11] = g_cells[sym].model_common ?
+                find_related_pin(sym, ROLE_CLOCK, g_cells[sym].model_common) : -1;
+        mark_clock(s[11]);
+    }
     mark_clock(s[10]);
     if (s[7] < 0) {
         s[7] = find_related(sym, ROLE_AP_ALT);
@@ -1348,7 +1355,19 @@ static void init_latch(int sym)
     }
     bind_latch_enable(sym, 0x2c, &s[10], &s[11]);
     s[13] = -1;
-    if (!g_vsima && rd32(dev_header() + 0x15) == 2056 &&
+    if (!g_vsima && (g_options & OPT_FUSEMAP) && g_cells[sym].model_latch_low) {
+        cell_t *cell = &g_cells[sym];
+        s[10] = find_related_pin(sym, ROLE_LATCH, cell->model_clock);
+        if (s[10] < 0) s[10] = find_related_pin(sym, ROLE_CLOCK, cell->model_clock);
+        s[11] = ROLE_LATCH_INV;
+        if (cell->model_common) {
+            s[13] = find_related_pin(sym, ROLE_LATCH, cell->model_common);
+            if (s[13] < 0)
+                s[13] = find_related_pin(sym, ROLE_CLOCK, cell->model_common);
+            if (s[13] < 0) s[10] = -1;
+        }
+    }
+    if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 2056 &&
         dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016lm4") == 0) {
         /* Each bank opens only when its local and common gates are low. */
         unsigned local = g_cells[sym].number == 20 || g_cells[sym].number == 18 ? 16 : 9;
@@ -1358,7 +1377,7 @@ static void init_latch(int sym)
         /* An omitted common input must not imply a low gate. */
         if (s[13] < 0) s[10] = -1;
     }
-    if (!g_vsima && rd32(dev_header() + 0x15) == 2056 &&
+    if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 2056 &&
         ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016ld8") == 0) ||
          (dev_header()[8] == 28 &&
           (strcasecmp(g_device_name, "p1016ld4lcc") == 0 ||
@@ -1366,7 +1385,7 @@ static void init_latch(int sym)
         /* The dedicated ECL latch gates are transparent low. */
         s[11] = ROLE_LATCH_INV;
     }
-    if (!g_vsima && rd32(dev_header() + 0x15) == 1352 &&
+    if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 1352 &&
         ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1020g8") == 0) ||
          (dev_header()[8] == 28 && strcasecmp(g_device_name, "p1020g8lcc") == 0))) {
         /* PAL10H20G8 gates follow data low and retain it high. */
@@ -1972,6 +1991,10 @@ static void bind_cells_vsima(void)
  * initialisation (twice, so that cells can refer to each other). */
 void bind_cells(void)
 {
+    for (int i = 0; i < g_nsyms; i++) {
+        g_cells[i].model_clock = g_cells[i].model_common = 0;
+        g_cells[i].model_latch_low = g_cells[i].model_mask_low = 0;
+    }
     if (jed150x_active()) { jed150x_bind(); return; }
     int has_node_5_or_7 = 0;
     int has_pin_kind_e = 0;
@@ -2082,6 +2105,7 @@ void bind_cells(void)
     for (int i = 0; i < g_nsyms; i++) {
         g_cells[i].buffer_control = has_buffer_control ? find_node_of_type(i, 0x2d) : -1;
         bind_prom_enables(i);
+        jed_bind_cell_model(&g_cells[i]);
     }
     init_all_cells(0);
     init_all_cells(1);

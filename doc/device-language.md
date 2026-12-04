@@ -55,8 +55,7 @@ Routing expressions determine the product-row masks; the C loader does not
 maintain a second table of routing equations. PEEL and PAL22VP10 feedback
 muxes likewise generate selector tables, including reserved encodings and
 package-specific hidden-state endpoints. Their ordinary products and controls
-continue to come from `.dl`. Other device families retain their existing
-decoder implementations.
+continue to come from `.dl`.
 PAL23S8 supplies separate output, retained-register feedback and buried
 register observation controls from the same hardware objects.
 
@@ -87,11 +86,16 @@ same validated declarations. PLA tables additionally carry interleaved
 AND/OR row strides, global or product output enables, and PLS151
 input/output direction choices. The simulator uses physical strides for
 fault addresses and AND widths for literal evaluation.
+Fixed ECL sum, complementary-output and storage descriptions also supply
+product slices, polarity selectors, package routes, local/common clocks,
+transparent-low latch gates, reset pins and output masks. The loader copies
+storage controls into each model's cells; switching sequential models does
+not depend on a shared current-device descriptor. ABS simulation retains
+its established binding paths.
 Selecting only an automatic entry with `--device` does not add its referenced
 fixed-mode entries to a standalone library; select those entries too.
 G-series PALs, PAL26V12, PAL18N8 and PAL18P8/U8 also generate independent
-output,
-feedback and clock choices, package pins and product spans. The loader
+output, feedback and clock choices, package pins and product spans. The loader
 uses these controls while preserving ordinary library-driven equations.
 PLS155/157/159 also lower retained product, routed-sum, logic and selector
 expressions into compact graphs. The loader expands these into simulation
@@ -107,21 +111,27 @@ ATV5000 lowers product-sharing expressions into per-role row masks and
 retains separate primary-register aliases, independent buses and latch paths.
 Its regional and universal columns remain live, structurally checked DL data.
 
-The loader checks the selected `.dl` interface against the generated model
-before decoding. Revision text, workspace capacities and reviewed inactive
+The ordinary library-driven families, including GAL22V10, generate capability
+and option metadata while continuing to read products, selectors and wiring
+from `.dl`. ATF150x uses its shared fitter and decoder device tables.
+Catalog interfaces without a JEDEC decoder retain that limitation.
+
+For families with generated routing and cell controls, the loader checks the
+selected `.dl` interface against the model before decoding. Revision text,
+workspace capacities and reviewed inactive
 metadata may differ. Live input columns, selectors, product geometry,
 connection records and simulation attributes must agree. The implementation
 document lists the narrow archival compatibility rules and the rejected
 archival interfaces whose live feedback or latch connections differ from
-the model. V8 admission
-retains its existing archival compatibility through narrowly checked simple
+the model. V8 admission retains archival compatibility through checked simple
 input/feedback and CP pin repairs. A forced fixed mode that disagrees with
 the JEDEC selector is rejected before simulation.
 
 To change hardware behavior, edit the family `.dev` description and rebuild:
-the build regenerates both artifacts together. A standalone custom `.dl`
-with different hardware also requires rebuilding the tools with its matching
-generated decoder tables. `--decoder-output` writes C source for that build;
+the build regenerates both artifacts together. Changing hardware covered by
+generated routing or cell controls requires rebuilding the tools with matching
+decoder tables. The ordinary library-driven paths still read their wiring
+directly from a custom `.dl`. `--decoder-output` writes C source for the build;
 it does not install a runtime-loadable decoder. A mismatching library is
 rejected with a diagnostic identifying the mismatched generated model.
 

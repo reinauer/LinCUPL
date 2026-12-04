@@ -3301,3 +3301,44 @@ both generated artifacts and exactly two compiled JEDEC bits. Existing
 raw-map suites cover every product and destination, polarity, bidirectional
 pad feedback, enable and direction controls, as well as physical fault
 addresses across the complete interleaved arrays.
+
+### Fixed ECL decoder tables
+
+Fifteen fixed sum, complementary-output and storage interfaces lower their
+validated products, muxes, package maps and register triggers into decoder
+tables. This covers the P4/P8/C4/PE8 sums, RD8/RD4/LD8 package views,
+LD4 PLCC and RM4/LM4 controls. Local and common clocks, transparent-low
+latch gates, asynchronous reset and low-level output masks come from the
+hardware expressions. Combined register clocks derive from `any(...)`;
+combined latch gates derive from `all(pin_low(...), pin_low(...))`.
+
+The JEDEC loader copies the control pins and latch/mask semantics into
+each model's cells before binding. These values follow the model during
+sequential state switching; no generated-table pointer becomes persistent
+simulation state. G8 latch cells use the same cell metadata. Non-ECL and
+VSIMA cells start with neutral metadata, and ABS binding is unchanged.
+
+All fifteen archival descriptions are admitted with three narrow rules.
+Unique ARRAY records are looked up by resource ID, so their placement
+among function records is immaterial; function priority remains ordered.
+Selector-free dedicated latch gate records may use the clock or latch
+label, and matching source connections may use either role. Both roles
+bind the same declared physical gate, including the LM4 common gate.
+Finally, RM4 common-clock targets are a set of distinct storage endpoints:
+their order within that group does not select a different clock. Only
+those targets are sorted for admission, with unique endpoints required.
+Changed columns, geometry, selectors, gate operands, duplicate resources
+or targets remain errors. A known interface name cannot select another
+hardware model with the same fuse and package counts. Renamed standalone
+images are accepted only when their complete live structure matches a
+generated descriptor; a suffix alone does not add another package.
+
+`devdecode_ecl` checks independent numeric coordinates, all library forms,
+actual simulation with reordered ARRAY/clock records, malformed nearby
+records and a package-clock source mutation reflected in both generated
+artifacts. A native replay helper alternates LM4, RD8, RM4, G8, HD and
+GAL22V10 models in both load orders, with different preloads, local and
+common clock events, disabled outputs, reset and restored snapshots.
+Existing raw-map suites cover all output polarities, package gates,
+unknown controls and the ECL output-mask behavior. All emitted DL images
+remain unchanged.

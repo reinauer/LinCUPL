@@ -140,14 +140,14 @@ def main():
                 for flags in ('-l', '-fl'):
                     run('csim', [flags, '-u', lib, 'test'], work)
                 designs += 1
-        # Otherwise-valid aliases exercise the name gate rather than missing lookup.
+        # A renamed image retains the same validated hardware semantics.
         for alias in ('p1016pe8lcc', 'p1016pe8x'):
             alias_library = root / (alias + '.dl')
             alias_library.write_bytes(devcompile.compile_text(source.replace('mnemonic = p1016pe8',
                                                                              'mnemonic = ' + alias)))
             (root / 'test.jed').write_text(jed(expected, alias))
-            text = run('csim', ['-fl', '-u', alias_library, alias, 'test'], root, 1)
-            assert 'cannot be simulated from a JEDEC file' in text, text
+            run('jedcompare', ['--list-state', '-u', alias_library,
+                               '-d', alias, 'test.jed'], root)
         terms = [' & '.join(('' if value >> bit & 1 else '!') + f'a{bit}'
                            for bit in range(4)) for value in range(9)]
         pins = [1, 2, 3, 4]
