@@ -69,6 +69,40 @@ Other special 22V10 modes still use their catalog records.
 without hardware replacements. The individual source catalogs are retained
 in full and still compile independently.
 
+## External-fitter family contracts
+
+All 223 external-fitter entries are supplied by 47 source families in
+`devices/fitters`. Reusable terminal capabilities produce the ordinary,
+registered, latched and bidirectional input views; explicit pin and internal
+node maps place those capabilities. Shared exchange settings retain extension
+aliases, fitter names, device arguments and PLA options for every package,
+speed and programming variant. Compiler IDs and repeated records are generated
+from those declarations rather than separately listed for every view.
+
+The six MACH110/120/130/210/215/220 contracts also include named product and
+mode resources and grouped control routes. Their cell and routing templates
+retain the compiler's original selection graph, address fields and metadata.
+A route's source kind is explicit; `compiler_link` does not identify whether
+its source is a signal or product resource. These graphs preserve fitting
+contracts and do not add a native fitter or establish a complete silicon
+fuse map for those devices.
+
+Every emitted image is byte-identical to its selected archival image. This
+includes inactive address markers, spare capacities, sequence descriptors,
+compatibility bytes, empty argument records and unusual terminal mappings.
+For example, F1504 PLCC68 retains compiler signal 33 at terminal 32, and
+several XC package contracts retain signal 130 at terminal 140. Repeated
+terminal views are explicit exact repeats; conflicting views are rejected.
+These retained mappings are compatibility data, not corrections to package
+pinouts. Archival descriptions remain unchanged.
+
+`devfitters` compares all 223 complete images, default and selected catalogs,
+all native-reader results and fitter exchange output for both data polarities.
+The generic interfaces also exercise caller-assigned terminal numbers. It
+rejects malformed capabilities, selectors, resource references, repetitions,
+registrations and instance bindings. The tests use `cupl -b`; they do not
+invoke proprietary fitting executables or establish physical-device behavior.
+
 ## PROM output enables
 
 ABS simulation combines every declared PROM chip-enable input in its

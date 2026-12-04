@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_XC9536 {
+    architecture = external_fitter
+
+    package { pins = 44 drawing_style = 1 internal_nodes = 100 }
+    fuses { count = 99999 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 32
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 1
+        extra_symbols = 128
+        download = jedec_and_hl
+    }
+    simulation { internal_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "xc95fit" options = [tool_header, jedec_keyword] }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["a1", "a2", "add", "ap", "ar", "ce", "cemux", "cin", "cout", "ck", "ckmux", "d",
+            "d1", "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "io", "iocemux",
+            "iockmux", "iock", "iod", "oe", "oemux", "l", "lq", "le", "lemux", "t", "reg"]
+        values = ["a1", "a2", "add", "ap", "ar", "cce", "cce", "cin", "cout", "c", "cc", "d", "d1",
+            "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "pin", "iocce", "iocc", "c",
+            "iod", "oe", "coe", "l", "lq", "le", "cle", "t", ""]
+    }
+    arguments { kinds = [file_suffix, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability repeated_io {
+        view view1 { function = iol role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { function = io role = combinational repeat = yes }
+    }
+
+    capability io {
+        view view1 { function = iol role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { role = clock_input }
+    }
+
+    capability io2 {
+        view view1 { function = iol role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    capability repeated_io2 {
+        view view1 { function = iol role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { function = io role = combinational repeat = yes }
+        view view6 { role = clock_input }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : repeated_io { pins = [1..4] }
+        ports group3 : io { pins = [5..7] }
+        ports group4 : io2 { pins = [8, 9] }
+        ports group5 : ground { pins = [10] }
+        ports group6 : io2 { pins = [11..14] }
+        ports group7 : ground { pins = [15..17] }
+        ports group8 : io2 { pins = [18..20] }
+        ports group9 : supply { pins = [21] }
+        ports group10 : io2 { pins = [22] }
+        ports group11 : ground { pins = [23] }
+        ports group12 : io2 { pins = [24..29] }
+        ports group13 : ground { pins = [30, 31] }
+        ports group14 : supply { pins = [32] }
+        ports group15 : io2 { pins = [33..40] }
+        ports group16 : supply { pins = [41] }
+        ports group17 : io2 { pins = [42..44] }
+        ports group18 : register_feedback { pins = [45..120] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device xc9536pc44 : FITTER_XC9536 {
+}
+
+device xc9536vq44 : FITTER_XC9536 {
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : repeated_io2 { pins = [1] }
+        ports group3 : repeated_io { pins = [2, 3] }
+        ports group4 : ground { pins = [4] }
+        ports group5 : io2 { pins = [5..8] }
+        ports group6 : ground { pins = [9..11] }
+        ports group7 : io2 { pins = [12..14] }
+        ports group8 : supply { pins = [15] }
+        ports group9 : io2 { pins = [16] }
+        ports group10 : ground { pins = [17] }
+        ports group11 : io2 { pins = [18..23] }
+        ports group12 : ground { pins = [24..26] }
+        ports group13 : io2 { pins = [27..34] }
+        ports group14 : supply { pins = [35] }
+        ports group15 : io2 { pins = [36..42] }
+        ports group16 : io { pins = [43, 44] }
+        ports group17 : register_feedback { pins = [45..120] }
+    }
+}

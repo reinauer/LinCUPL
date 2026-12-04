@@ -41,6 +41,69 @@ The default library includes deliberate hardware-model differences. Use
 `--catalog-only` when comparing the combined catalog with a source library;
 this option disables hardware replacements without changing catalog order.
 
+## Fitter families
+
+`architecture = external_fitter` describes a compiler contract with a fitting
+program. `devices/fitters/*.dev` share capabilities, package mappings and
+exchange settings across package, speed and programming options. These
+sources compile independently and are selected by the `fitters` list in
+catalog-set format 4. The optional `interfaces` directory remains supported
+for descriptions using the interface representation.
+
+A capability declares the views available for one terminal. A port group
+expands that capability for each pin, in order:
+
+```text
+capability io {
+    view pad { role = feedback }
+    view state { role = register_feedback }
+    view declared_io { function = io role = feedback }
+}
+portmap {
+    ports pads : io { pins = [4..9, 11..14] }
+}
+```
+
+The compiler signal ID normally equals the terminal address. An explicit
+`signals` list preserves a mapping whose compiler addresses differ from its
+terminal addresses. Terminal addresses beyond the package are internal-node
+names; they are not extra physical pins. A capability can declare
+`parameters`; the port group supplies equally sized lists, one binding per
+pin. Each view can describe `high`/`low` literal columns and a `selector`,
+`selector_bits` and `selector_value` when the compiler contract needs them.
+The symbolic `unused16` and `unused17` values retain inactive 16/17-bit
+address markers. They do not claim a fuse at that address.
+
+Duplicate or conflicting terminal views are errors. A historical duplicate
+must explicitly say `repeat = yes` on its capability view and match a
+preceding view, including all selector fields. This records an exact repeat
+without allowing a conflicting configuration to overwrite the first view.
+
+A `cell_type` groups output/register `mode` declarations and their `products`.
+A `logic` block instantiates named `resource` blocks; their declaration order
+assigns IDs after the reserved zero entry. Product declarations require
+positive `columns` and `terms`; their function is implicit. A `route_type`
+groups links, and a `routing` block supplies named group instances. Links
+bind `source_signals` or named `resources` to equally sized `pins` lists and
+expand their ordered `functions` for each pair. Signal and resource references
+must exist. The retained `compiler_link` and `source_pin` fields are separate
+compiler flags, not source-kind tags. A route can name a `group` explicitly
+when the legacy graph emits that group in more than one position.
+
+`exchange` declares `format`, `executable`, `part`, command `arguments` and
+PLA `options`. `extensions`, `aliases` and `arguments` blocks contain paired
+lists for CUPL extension names/functions, fitter spellings and typed command
+arguments. Their order remains significant. Package, power, simulation,
+sequence and compiler capacity attributes use the established named fields.
+`array_slots = auto` counts named logic resources plus the reserved entry;
+`input_line_slots = auto` covers the largest declared compiler signal ID.
+Explicit capacities preserve contracts whose workspace includes spare slots.
+These are compiler workspace limits, not inferred silicon macrocell counts.
+
+All family and device inheritance rules apply to this profile. A package or
+option replaces only the blocks it changes. No external executable is needed
+to compile a family or generate its fitter exchange file with `cupl -b`.
+
 ## Common syntax
 
 Every file starts with `format = 1`. Blocks contain `name = value` fields
@@ -729,6 +792,14 @@ cannot overlap each other or hardware replacements. Interface images replace
 selected catalog entries without changing flags or order; all their metadata
 comes from the interface source. `--catalog-only` disables both replacement
 kinds. Separate registration files allow independent family additions.
+
+Version `lincupl-device-catalog-set-4` adds a required `fitters` list of
+`file`/`devices` registrations and makes `interfaces` optional. Each fitter
+source must describe exactly its registered devices using
+`architecture = external_fitter`, and may replace only an external-fitter
+catalog entry. Its full image is retained without hardware metadata merging.
+Hardware, fitter and interface registrations cannot overlap. Catalog-only
+compilation disables all three kinds.
 
 See [implementation and deliberate differences](device-implementation.md)
 for comparison rules and validation boundaries.

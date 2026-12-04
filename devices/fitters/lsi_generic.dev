@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_LSI_GENERIC {
+    architecture = external_fitter
+
+    package { pins = 255 drawing_style = 1 internal_nodes = 255 }
+    fuses { count = 99999 }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 128
+        product_rows = 5000
+        initial_term_capacity = 1200
+        array_slots = auto
+        input_line_slots = 256
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 255 }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    arguments { kinds = [file_suffix, part_name, none] values = [".tt2", "", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device plsi : FITTER_LSI_GENERIC {
+}
+
+device isplsi : FITTER_LSI_GENERIC {
+}

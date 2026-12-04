@@ -1,0 +1,1758 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_CYPRESS {
+    architecture = external_fitter
+
+    package { pins = 28 internal_nodes = 8 }
+    fuses { count = 32768 }
+    compiler {
+        revision = 1
+        register_resources = 16
+        clocked_resources = 8
+        product_rows = 2048
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 8 }
+    exchange { format = 6 executable = "cupl2cyp" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "dq", "ap", "ar", "ckmux", "oemux"]
+        functions = [d, dq, ap, ar, ckmux, oemux]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [pla_file, literal, literal, jedec_file, literal, file_suffix, none]
+        values = ["", "-SILENT", "-JED", "", "-RPT", ".LOG", ""]
+    }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability unspecified {
+        parameters = [high, low]
+        view view1 { high = high low = low }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability register_feedback {
+        parameters = [high, low]
+        view view1 { role = register_feedback high = high low = low }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability compiler_role_13 {
+        parameters = [high, low]
+        view view1 { role = 13 high = high low = low }
+    }
+
+    capability clock {
+        view view1 { role = clock }
+    }
+
+    capability clock_input_2_views {
+        view view1 { role = clock_input low = 1 }
+        view view2 { function = dq low = 1 }
+    }
+
+    capability unspecified_2_views {
+        parameters = [high, low, high2, low2]
+        view view1 { function = dq high = high low = low }
+        view view2 { high = high2 low = low2 }
+    }
+
+    capability compiler_role_13_2_views {
+        view view1 { role = 13 high = 20 low = 21 }
+        view view2 { function = dq high = 20 low = 21 }
+    }
+
+    capability register_feedback2 {
+        parameters = [high, low, selector]
+        view view1 {
+            role = register_feedback
+            high = high
+            low = low
+            selector_bits = 1
+            selector = selector
+        }
+    }
+
+    capability unspecified_3_views {
+        parameters = [high, low, selector3]
+        view view1 { function = dq high = high low = low }
+        view view2 { function = iod role = feedback high = high low = low }
+        view view3 {
+            role = register_feedback
+            variant = d
+            high = high
+            low = low
+            selector_bits = 1
+            selector = selector3
+        }
+    }
+
+    capability clock_input_4_views {
+        parameters = [high, low, selector]
+        view view1 { role = clock_input low = low selector = selector high = high }
+        view view2 { role = 21 low = low selector = selector high = high }
+        view view3 {
+            function = dq
+            low = low
+            selector_value = 3
+            selector_bits = 2
+            selector = selector
+            high = high
+        }
+        view view4 {
+            function = lq
+            low = low
+            selector_value = 2
+            selector_bits = 2
+            selector = selector
+            high = high
+        }
+    }
+
+    capability unspecified_3_views2 {
+        parameters = [high, low, selector]
+        view view1 { high = high low = low selector = selector }
+        view view2 {
+            function = dq
+            high = high
+            low = low
+            selector_value = 3
+            selector_bits = 2
+            selector = selector
+        }
+        view view3 {
+            function = lq
+            high = high
+            low = low
+            selector_value = 2
+            selector_bits = 2
+            selector = selector
+        }
+    }
+
+    capability compiler_role_13_3_views {
+        view view1 { role = 13 high = 46 low = 47 selector = 9646 }
+        view view2 {
+            function = dq
+            high = 46
+            low = 47
+            selector_value = 3
+            selector_bits = 2
+            selector = 9646
+        }
+        view view3 {
+            function = lq
+            high = 46
+            low = 47
+            selector_value = 2
+            selector_bits = 2
+            selector = 9646
+        }
+    }
+
+    capability io {
+        parameters = [high, low, selector]
+        view view1 {
+            function = io
+            role = feedback
+            high = high
+            low = low
+            selector_bits = 2
+            selector = selector
+        }
+        view view2 {
+            function = iod
+            role = feedback
+            high = high
+            low = low
+            selector_value = 3
+            selector_bits = 2
+            selector = selector
+        }
+        view view3 {
+            function = iol
+            role = feedback
+            high = high
+            low = low
+            selector_value = 2
+            selector_bits = 2
+            selector = selector
+        }
+    }
+
+    capability output_enable {
+        view view1 { role = output_enable }
+    }
+
+    capability io2 {
+        view view1 { role = combinational }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+        view view4 { function = int role = registered }
+        view view5 { function = io role = combinational variant = d }
+        view view6 { function = io role = combinational variant = t }
+    }
+
+    capability registered_3_views {
+        view view1 { role = registered }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+    }
+
+    capability io3 {
+        view view1 { role = feedback }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+        view view4 { function = int role = register_feedback }
+        view view5 { function = io role = combinational variant = d }
+        view view6 { function = io role = combinational variant = t }
+    }
+
+    capability repeated_io {
+        view view1 { role = feedback }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+        view view4 { function = int role = register_feedback }
+        view view5 { function = io role = combinational variant = d }
+        view view6 { function = io role = combinational variant = t }
+        view view7 { function = io role = combinational variant = t repeat = yes }
+    }
+
+    capability io4 {
+        view view1 { role = feedback }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+        view view4 { function = int role = register_feedback }
+        view view5 { function = io role = combinational variant = d }
+    }
+
+    capability repeated_supply_2_views {
+        view view1 { role = supply }
+        view view2 { role = supply repeat = yes }
+    }
+
+    capability register_feedback3 {
+        view view1 { role = register_feedback }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified {
+            pins = [1..6]
+            high = [0, 0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0, 0]
+        }
+        ports group3 : supply { pins = [7] }
+        ports group4 : ground { pins = [8] }
+        ports group5 : unspecified {
+            pins = [9..14]
+            high = [0, 0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0, 0]
+        }
+        ports group6 : register_feedback {
+            pins = [15..19]
+            high = [0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0]
+        }
+        ports group7 : ground { pins = [20] }
+        ports group8 : supply { pins = [21] }
+        ports group9 : ground { pins = [22] }
+        ports group10 : register_feedback { pins = [23..25] high = [0, 0, 0] low = [0, 0, 0] }
+        ports group11 : clock_input { pins = [26] }
+        ports group12 : unspecified { pins = [27] high = [0] low = [0] }
+        ports group13 : compiler_role_13 { pins = [28] high = [0] low = [0] }
+        ports group14 : register_feedback {
+            pins = [29..36]
+            high = [0, 0, 0, 0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0, 0, 0, 0]
+        }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device c258 : FITTER_CYPRESS {
+}
+
+device c259 : FITTER_CYPRESS {
+    package { pins = 44 drawing_style = 1 internal_nodes = 8 }
+    compiler {
+        revision = 1
+        register_resources = 16
+        clocked_resources = 16
+        product_rows = 2048
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 16 }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2, 3] high = [0, 0] low = [0, 0] }
+        ports group4 : compiler_role_13 { pins = [4] high = [0] low = [0] }
+        ports group5 : unspecified { pins = [5..7] high = [0, 0, 0] low = [0, 0, 0] }
+        ports group6 : supply { pins = [8] }
+        ports group7 : unspecified { pins = [9, 10] high = [0, 0] low = [0, 0] }
+        ports group8 : supply { pins = [11] }
+        ports group9 : ground { pins = [12] }
+        ports group10 : unspecified { pins = [13] high = [0] low = [0] }
+        ports group11 : ground { pins = [14] }
+        ports group12 : unspecified { pins = [15..19] high = [0, 0, 0, 0, 0] low = [0, 0, 0, 0, 0] }
+        ports group13 : supply { pins = [20] }
+        ports group14 : register_feedback { pins = [21] high = [0] low = [0] }
+        ports group15 : supply { pins = [22] }
+        ports group16 : register_feedback {
+            pins = [23..27]
+            high = [0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0]
+        }
+        ports group17 : ground { pins = [28, 29] }
+        ports group18 : supply { pins = [30] }
+        ports group19 : register_feedback { pins = [31..34] high = [0, 0, 0, 0] low = [0, 0, 0, 0] }
+        ports group20 : supply { pins = [35] }
+        ports group21 : ground { pins = [36] }
+        ports group22 : register_feedback {
+            pins = [37..42]
+            high = [0, 0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0, 0]
+        }
+        ports group23 : ground { pins = [43] }
+        ports group24 : clock_input { pins = [44] }
+        ports group25 : register_feedback {
+            pins = [45..54]
+            high = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            low = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        }
+    }
+}
+
+device c330 : FITTER_CYPRESS {
+    package { pins = 28 internal_nodes = 24 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 1 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 17082 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 6
+        register_resources = 43
+        clocked_resources = 26
+        product_rows = 258
+        initial_term_capacity = 340
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 68
+        download = jedec
+    }
+    prom { data_width = 12 }
+    extensions {
+        names = ["d", "dq", "iod", "oe", "sr", "sp", "iockmux", "ckmux", "oemux", "imux"]
+        functions = [d, dq, iod, oe, sr, sp, iockmux, ckmux, oemux, imux]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock { pins = [1, 2] }
+        ports group3 : clock_input_2_views { pins = [3] }
+        ports group4 : unspecified_2_views {
+            pins = [4..7]
+            high = [2, 4, 6, 8]
+            low = [3, 5, 7, 9]
+            high2 = [2, 4, 6, 8]
+            low2 = [3, 5, 7, 9]
+        }
+        ports group5 : unspecified_2_views {
+            pins = [9..13]
+            signals = [8..12]
+            high = [10, 12, 14, 16, 18]
+            low = [11, 13, 15, 17, 19]
+            high2 = [10, 12, 14, 16, 18]
+            low2 = [11, 13, 15, 17, 19]
+        }
+        ports group6 : compiler_role_13_2_views { pins = [14] signals = [13] }
+        ports group7 : ground { pins = [8] signals = [14] }
+        ports group8 : supply { pins = [22] signals = [15] }
+        ports group9 : register_feedback2 {
+            pins = [33]
+            signals = [16]
+            high = [23]
+            low = [22]
+            selector = [17029]
+        }
+        ports group10 : unspecified_3_views {
+            pins = [28]
+            signals = [17]
+            high = [23]
+            low = [22]
+            selector3 = [17029]
+        }
+        ports group11 : register_feedback2 {
+            pins = [34]
+            signals = [18]
+            high = [27]
+            low = [26]
+            selector = [17033]
+        }
+        ports group12 : unspecified_3_views {
+            pins = [27]
+            signals = [19]
+            high = [27]
+            low = [26]
+            selector3 = [17033]
+        }
+        ports group13 : register_feedback2 {
+            pins = [35]
+            signals = [20]
+            high = [29]
+            low = [28]
+            selector = [17036]
+        }
+        ports group14 : unspecified_3_views {
+            pins = [26]
+            signals = [21]
+            high = [29]
+            low = [28]
+            selector3 = [17036]
+        }
+        ports group15 : register_feedback2 {
+            pins = [36]
+            signals = [22]
+            high = [33]
+            low = [32]
+            selector = [17040]
+        }
+        ports group16 : unspecified_3_views {
+            pins = [25]
+            signals = [23]
+            high = [33]
+            low = [32]
+            selector3 = [17040]
+        }
+        ports group17 : register_feedback2 {
+            pins = [37]
+            signals = [24]
+            high = [35]
+            low = [34]
+            selector = [17043]
+        }
+        ports group18 : unspecified_3_views {
+            pins = [24]
+            signals = [25]
+            high = [35]
+            low = [34]
+            selector3 = [17043]
+        }
+        ports group19 : register_feedback2 {
+            pins = [38]
+            signals = [26]
+            high = [39]
+            low = [38]
+            selector = [17047]
+        }
+        ports group20 : unspecified_3_views {
+            pins = [23]
+            signals = [27]
+            high = [39]
+            low = [38]
+            selector3 = [17047]
+        }
+        ports group21 : register_feedback2 {
+            pins = [39]
+            signals = [28]
+            high = [45]
+            low = [44]
+            selector = [17050]
+        }
+        ports group22 : unspecified_3_views {
+            pins = [20]
+            signals = [29]
+            high = [45]
+            low = [44]
+            selector3 = [17050]
+        }
+        ports group23 : register_feedback2 {
+            pins = [40]
+            signals = [30]
+            high = [49]
+            low = [48]
+            selector = [17054]
+        }
+        ports group24 : unspecified_3_views {
+            pins = [19]
+            signals = [31]
+            high = [49]
+            low = [48]
+            selector3 = [17054]
+        }
+        ports group25 : register_feedback2 {
+            pins = [41]
+            signals = [32]
+            high = [55]
+            low = [54]
+            selector = [17057]
+        }
+        ports group26 : unspecified_3_views {
+            pins = [18]
+            signals = [33]
+            high = [55]
+            low = [54]
+            selector3 = [17057]
+        }
+        ports group27 : register_feedback2 {
+            pins = [42]
+            signals = [34]
+            high = [59]
+            low = [58]
+            selector = [17061]
+        }
+        ports group28 : unspecified_3_views {
+            pins = [17]
+            signals = [35]
+            high = [59]
+            low = [58]
+            selector3 = [17061]
+        }
+        ports group29 : register_feedback2 {
+            pins = [43]
+            signals = [36]
+            high = [61]
+            low = [60]
+            selector = [17064]
+        }
+        ports group30 : unspecified_3_views {
+            pins = [16]
+            signals = [37]
+            high = [61]
+            low = [60]
+            selector3 = [17064]
+        }
+        ports group31 : register_feedback2 {
+            pins = [44]
+            signals = [38]
+            high = [65]
+            low = [64]
+            selector = [17068]
+        }
+        ports group32 : unspecified_3_views {
+            pins = [15]
+            signals = [39]
+            high = [65]
+            low = [64]
+            selector3 = [17068]
+        }
+        ports group33 : ground { pins = [21] signals = [40] }
+        ports group34 : register_feedback {
+            pins = [45..50, 29..32]
+            signals = [41..50]
+            high = [25, 31, 37, 47, 57, 63, 41, 43, 51, 53]
+            low = [24, 30, 36, 46, 56, 62, 40, 42, 50, 52]
+        }
+    }
+}
+
+device c331 : FITTER_CYPRESS {
+    package { pins = 28 internal_nodes = 12 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 11934 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 6
+        register_resources = 36
+        clocked_resources = 12
+        product_rows = 216
+        initial_term_capacity = 400
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 70
+        download = jedec
+    }
+    prom { data_width = 12 }
+    extensions {
+        names = ["d", "dq", "ar", "ap", "imux", "oe", "ck", "oemux", "iod", "ioar", "ioap", "iock"]
+        functions = [d, dq, ar, ap, imux, oe, ck, oemux, iod, ioar, ioap, iock]
+    }
+    portmap {
+        ports group1 : unspecified {
+            pins = [1..7]
+            high = [0, 2, 10, 12, 20, 22, 30]
+            low = [1, 3, 11, 13, 21, 23, 31]
+        }
+        ports group2 : ground { pins = [8] }
+        ports group3 : unspecified {
+            pins = [9..13]
+            high = [32, 40, 42, 50, 52]
+            low = [33, 41, 43, 51, 53]
+        }
+        ports group4 : compiler_role_13 { pins = [14] high = [60] low = [61] }
+        ports group5 : supply { pins = [22] signals = [15] }
+        ports group6 : unspecified_3_views {
+            pins = [28]
+            signals = [16]
+            high = [4]
+            low = [5]
+            selector3 = [11905]
+        }
+        ports group7 : register_feedback2 {
+            pins = [29]
+            signals = [17]
+            high = [4]
+            low = [5]
+            selector = [11905]
+        }
+        ports group8 : unspecified_3_views {
+            pins = [27]
+            signals = [18]
+            high = [8]
+            low = [9]
+            selector3 = [11908]
+        }
+        ports group9 : register_feedback2 {
+            pins = [30]
+            signals = [19]
+            high = [8]
+            low = [9]
+            selector = [11908]
+        }
+        ports group10 : unspecified_3_views {
+            pins = [26]
+            signals = [20]
+            high = [14]
+            low = [15]
+            selector3 = [11910]
+        }
+        ports group11 : register_feedback2 {
+            pins = [31]
+            signals = [21]
+            high = [14]
+            low = [15]
+            selector = [11910]
+        }
+        ports group12 : unspecified_3_views {
+            pins = [25]
+            signals = [22]
+            high = [18]
+            low = [19]
+            selector3 = [11913]
+        }
+        ports group13 : register_feedback2 {
+            pins = [32]
+            signals = [23]
+            high = [18]
+            low = [19]
+            selector = [11913]
+        }
+        ports group14 : unspecified_3_views {
+            pins = [24]
+            high = [24]
+            low = [25]
+            selector3 = [11915]
+        }
+        ports group15 : register_feedback2 {
+            pins = [33]
+            signals = [25]
+            high = [24]
+            low = [25]
+            selector = [11915]
+        }
+        ports group16 : unspecified_3_views {
+            pins = [23]
+            signals = [26]
+            high = [28]
+            low = [29]
+            selector3 = [11918]
+        }
+        ports group17 : register_feedback2 {
+            pins = [34]
+            signals = [27]
+            high = [28]
+            low = [29]
+            selector = [11918]
+        }
+        ports group18 : unspecified_3_views {
+            pins = [20]
+            signals = [28]
+            high = [34]
+            low = [35]
+            selector3 = [11920]
+        }
+        ports group19 : register_feedback2 {
+            pins = [35]
+            signals = [29]
+            high = [34]
+            low = [35]
+            selector = [11920]
+        }
+        ports group20 : unspecified_3_views {
+            pins = [19]
+            signals = [30]
+            high = [38]
+            low = [39]
+            selector3 = [11923]
+        }
+        ports group21 : register_feedback2 {
+            pins = [36]
+            signals = [31]
+            high = [38]
+            low = [39]
+            selector = [11923]
+        }
+        ports group22 : unspecified_3_views {
+            pins = [18]
+            signals = [32]
+            high = [44]
+            low = [45]
+            selector3 = [11925]
+        }
+        ports group23 : register_feedback2 {
+            pins = [37]
+            signals = [33]
+            high = [44]
+            low = [45]
+            selector = [11925]
+        }
+        ports group24 : unspecified_3_views {
+            pins = [17]
+            signals = [34]
+            high = [48]
+            low = [49]
+            selector3 = [11928]
+        }
+        ports group25 : register_feedback2 {
+            pins = [38]
+            signals = [35]
+            high = [48]
+            low = [49]
+            selector = [11928]
+        }
+        ports group26 : unspecified_3_views {
+            pins = [16]
+            signals = [36]
+            high = [54]
+            low = [55]
+            selector3 = [11930]
+        }
+        ports group27 : register_feedback2 {
+            pins = [39]
+            signals = [37]
+            high = [54]
+            low = [55]
+            selector = [11930]
+        }
+        ports group28 : unspecified_3_views {
+            pins = [15]
+            signals = [38]
+            high = [58]
+            low = [59]
+            selector3 = [11933]
+        }
+        ports group29 : register_feedback2 {
+            pins = [40]
+            signals = [39]
+            high = [58]
+            low = [59]
+            selector = [11933]
+        }
+        ports group30 : ground { pins = [21] signals = [40] }
+        ports group31 : register_feedback {
+            pins = [41..46]
+            high = [6, 16, 26, 36, 46, 56]
+            low = [7, 17, 27, 37, 47, 57]
+        }
+    }
+}
+
+device c332 : FITTER_CYPRESS {
+    package { pins = 28 internal_nodes = 24 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 1 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 9902 }
+    compiler {
+        revision = 1
+        register_resources = 43
+        clocked_resources = 26
+        product_rows = 194
+        initial_term_capacity = 340
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 70
+        download = jedec
+    }
+    simulation { output_enable_mode = 4 power_up = low }
+    sequence {  }
+    prom { data_width = 12 }
+    extensions {
+        names = ["dq", "lq", "lemux", "oe", "iockmux", "ckmux", "oemux", "io", "iod", "iol"]
+        functions = [dq, lq, lemux, oe, iockmux, ckmux, oemux, io, iod, iol]
+    }
+    portmap {
+        ports group1 : clock_input_4_views {
+            pins = [1, 2]
+            high = [0, 2]
+            low = [1, 3]
+            selector = [9600, 9603]
+        }
+        ports group2 : unspecified_3_views2 {
+            pins = [3..7]
+            high = [6, 10, 14, 18, 22]
+            low = [7, 11, 15, 19, 23]
+            selector = [9606, 9610, 9614, 9618, 9622]
+        }
+        ports group3 : ground { pins = [8] }
+        ports group4 : unspecified_3_views2 {
+            pins = [9..13]
+            high = [26, 30, 34, 38, 42]
+            low = [27, 31, 35, 39, 43]
+            selector = [9626, 9630, 9634, 9638, 9642]
+        }
+        ports group5 : compiler_role_13_3_views { pins = [14] }
+        ports group6 : unspecified_3_views2 {
+            pins = [15..20]
+            high = [48, 44, 40, 36, 32, 28]
+            low = [49, 45, 41, 37, 33, 29]
+            selector = [9705, 9700, 9695, 9690, 9685, 9680]
+        }
+        ports group7 : ground { pins = [21] }
+        ports group8 : supply { pins = [22] }
+        ports group9 : unspecified_3_views2 {
+            pins = [23..28]
+            high = [24, 20, 16, 12, 8, 4]
+            low = [25, 21, 17, 13, 9, 5]
+            selector = [9675, 9670, 9665, 9660, 9655, 9650]
+        }
+        ports group10 : io {
+            pins = [15..20, 23..28]
+            signals = [29..40]
+            high = [48, 44, 40, 36, 32, 28, 24, 20, 16, 12, 8, 4]
+            low = [49, 45, 41, 37, 33, 29, 25, 21, 17, 13, 9, 5]
+            selector = [9705, 9700, 9695, 9690, 9685, 9680, 9675, 9670, 9665, 9660, 9655, 9650]
+        }
+    }
+}
+
+device c335 : FITTER_CYPRESS {
+    package { pins = 28 internal_nodes = 24 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 1 attribute_7 = 1 attribute_20 = 1 }
+    fuses { count = 17082 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 6
+        register_resources = 43
+        clocked_resources = 26
+        product_rows = 258
+        initial_term_capacity = 340
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 68
+        download = jedec
+    }
+    prom { data_width = 12 }
+    extensions {
+        names = ["d", "dq", "iod", "oe", "sr", "sp", "iockmux", "ckmux", "oemux", "imux"]
+        functions = [d, dq, iod, oe, sr, sp, iockmux, ckmux, oemux, imux]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [1, 2] }
+        ports group3 : clock_input_2_views { pins = [3] }
+        ports group4 : unspecified_2_views {
+            pins = [4..7]
+            high = [2, 4, 6, 8]
+            low = [3, 5, 7, 9]
+            high2 = [2, 4, 6, 8]
+            low2 = [3, 5, 7, 9]
+        }
+        ports group5 : unspecified_2_views {
+            pins = [9..13]
+            signals = [8..12]
+            high = [10, 12, 14, 16, 18]
+            low = [11, 13, 15, 17, 19]
+            high2 = [10, 12, 14, 16, 18]
+            low2 = [11, 13, 15, 17, 19]
+        }
+        ports group6 : compiler_role_13_2_views { pins = [14] signals = [13] }
+        ports group7 : ground { pins = [8] signals = [14] }
+        ports group8 : supply { pins = [22] signals = [15] }
+        ports group9 : register_feedback2 {
+            pins = [33]
+            signals = [16]
+            high = [23]
+            low = [22]
+            selector = [17029]
+        }
+        ports group10 : unspecified_3_views {
+            pins = [28]
+            signals = [17]
+            high = [23]
+            low = [22]
+            selector3 = [17029]
+        }
+        ports group11 : register_feedback2 {
+            pins = [34]
+            signals = [18]
+            high = [27]
+            low = [26]
+            selector = [17033]
+        }
+        ports group12 : unspecified_3_views {
+            pins = [27]
+            signals = [19]
+            high = [27]
+            low = [26]
+            selector3 = [17033]
+        }
+        ports group13 : register_feedback2 {
+            pins = [35]
+            signals = [20]
+            high = [29]
+            low = [28]
+            selector = [17036]
+        }
+        ports group14 : unspecified_3_views {
+            pins = [26]
+            signals = [21]
+            high = [29]
+            low = [28]
+            selector3 = [17036]
+        }
+        ports group15 : register_feedback2 {
+            pins = [36]
+            signals = [22]
+            high = [33]
+            low = [32]
+            selector = [17040]
+        }
+        ports group16 : unspecified_3_views {
+            pins = [25]
+            signals = [23]
+            high = [33]
+            low = [32]
+            selector3 = [17040]
+        }
+        ports group17 : register_feedback2 {
+            pins = [37]
+            signals = [24]
+            high = [35]
+            low = [34]
+            selector = [17043]
+        }
+        ports group18 : unspecified_3_views {
+            pins = [24]
+            signals = [25]
+            high = [35]
+            low = [34]
+            selector3 = [17043]
+        }
+        ports group19 : register_feedback2 {
+            pins = [38]
+            signals = [26]
+            high = [39]
+            low = [38]
+            selector = [17047]
+        }
+        ports group20 : unspecified_3_views {
+            pins = [23]
+            signals = [27]
+            high = [39]
+            low = [38]
+            selector3 = [17047]
+        }
+        ports group21 : register_feedback2 {
+            pins = [39]
+            signals = [28]
+            high = [45]
+            low = [44]
+            selector = [17050]
+        }
+        ports group22 : unspecified_3_views {
+            pins = [20]
+            signals = [29]
+            high = [45]
+            low = [44]
+            selector3 = [17050]
+        }
+        ports group23 : register_feedback2 {
+            pins = [40]
+            signals = [30]
+            high = [49]
+            low = [48]
+            selector = [17054]
+        }
+        ports group24 : unspecified_3_views {
+            pins = [19]
+            signals = [31]
+            high = [49]
+            low = [48]
+            selector3 = [17054]
+        }
+        ports group25 : register_feedback2 {
+            pins = [41]
+            signals = [32]
+            high = [55]
+            low = [54]
+            selector = [17057]
+        }
+        ports group26 : unspecified_3_views {
+            pins = [18]
+            signals = [33]
+            high = [55]
+            low = [54]
+            selector3 = [17057]
+        }
+        ports group27 : register_feedback2 {
+            pins = [42]
+            signals = [34]
+            high = [59]
+            low = [58]
+            selector = [17061]
+        }
+        ports group28 : unspecified_3_views {
+            pins = [17]
+            signals = [35]
+            high = [59]
+            low = [58]
+            selector3 = [17061]
+        }
+        ports group29 : register_feedback2 {
+            pins = [43]
+            signals = [36]
+            high = [61]
+            low = [60]
+            selector = [17064]
+        }
+        ports group30 : unspecified_3_views {
+            pins = [16]
+            signals = [37]
+            high = [61]
+            low = [60]
+            selector3 = [17064]
+        }
+        ports group31 : register_feedback2 {
+            pins = [44]
+            signals = [38]
+            high = [65]
+            low = [64]
+            selector = [17068]
+        }
+        ports group32 : unspecified_3_views {
+            pins = [15]
+            signals = [39]
+            high = [65]
+            low = [64]
+            selector3 = [17068]
+        }
+        ports group33 : ground { pins = [21] signals = [40] }
+        ports group34 : register_feedback {
+            pins = [45..50, 29..32]
+            signals = [41..50]
+            high = [25, 31, 37, 47, 57, 63, 41, 43, 51, 53]
+            low = [24, 30, 36, 46, 56, 62, 40, 42, 50, 52]
+        }
+    }
+}
+
+device c336 : FITTER_CYPRESS {
+    package { pins = 28 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 28 attribute_20 = 1 }
+    fuses { count = 384 }
+    compiler {
+        revision = 1
+        register_resources = 12
+        product_rows = 16
+        initial_term_capacity = 140
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 20
+        download = jedec
+    }
+    simulation { output_enable_mode = 3 power_up = low }
+    sequence {  }
+    extensions { names = ["oe", "dq"] functions = [oe, dq] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified_2_views {
+            pins = [1..6]
+            high = [0, 2, 4, 6, 8, 10]
+            low = [1, 3, 5, 7, 9, 11]
+            high2 = [0, 0, 0, 0, 0, 0]
+            low2 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group3 : unspecified_2_views {
+            pins = [9..14]
+            signals = [7..12]
+            high = [12, 14, 16, 18, 20, 22]
+            low = [13, 15, 17, 19, 21, 23]
+            high2 = [0, 0, 0, 0, 0, 0]
+            low2 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group4 : output_enable { pins = [15] signals = [13] }
+        ports group5 : clock { pins = [28] signals = [14] }
+        ports group6 : ground { pins = [8, 20, 21, 23] signals = [15..18] }
+        ports group7 : supply { pins = [7, 22] signals = [19, 20] }
+    }
+}
+
+device c337 : FITTER_CYPRESS {
+    package { pins = 28 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 28 attribute_20 = 1 }
+    fuses { count = 768 }
+    compiler {
+        revision = 1
+        register_resources = 12
+        product_rows = 32
+        initial_term_capacity = 140
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 20
+        download = jedec
+    }
+    sequence {  }
+    extensions { names = ["dq"] functions = [dq] }
+    aliases {
+        names = ["ap", "ar", "ck", "d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr",
+            "ck", "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux",
+            "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["ap", "ar", "c", "D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C",
+            "LH", "PIN", "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K",
+            "CE", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified_2_views {
+            pins = [1..6]
+            high = [0, 2, 4, 6, 8, 10]
+            low = [1, 3, 5, 7, 9, 11]
+            high2 = [0, 0, 0, 0, 0, 0]
+            low2 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group3 : unspecified_2_views {
+            pins = [9..14]
+            signals = [7..12]
+            high = [12, 14, 16, 18, 20, 22]
+            low = [13, 15, 17, 19, 21, 23]
+            high2 = [0, 0, 0, 0, 0, 0]
+            low2 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group4 : output_enable { pins = [15] signals = [13] }
+        ports group5 : clock { pins = [28] signals = [14] }
+        ports group6 : ground { pins = [8, 20, 21, 23] signals = [15..18] }
+        ports group7 : supply { pins = [7, 22] signals = [19, 20] }
+    }
+}
+
+device c338 : FITTER_CYPRESS {
+    package { pins = 28 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 28 attribute_20 = 1 }
+    fuses { count = 384 }
+    compiler {
+        revision = 1
+        register_resources = 8
+        clocked_resources = 8
+        product_rows = 16
+        initial_term_capacity = 140
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 16
+        download = jedec
+    }
+    simulation { output_enable_mode = 3 power_up = low }
+    sequence { next_function = l next_count = 1 input_function = l input_count = 1 }
+    extensions { names = ["oe", "l"] functions = [oe, l] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified {
+            pins = [1..6]
+            high = [0, 2, 4, 6, 8, 10]
+            low = [1, 3, 5, 7, 9, 11]
+        }
+        ports group3 : unspecified {
+            pins = [9..14]
+            signals = [7..12]
+            high = [12, 14, 16, 18, 20, 22]
+            low = [13, 15, 17, 19, 21, 23]
+        }
+        ports group4 : output_enable { pins = [15] signals = [13] }
+        ports group5 : clock { pins = [28] signals = [14] }
+        ports group6 : ground { pins = [8, 20, 21, 23] signals = [15..18] }
+        ports group7 : supply { pins = [7, 22] signals = [19, 20] }
+    }
+}
+
+device c339 : FITTER_CYPRESS {
+    package { pins = 28 }
+    power { ground = 8 supply = 22 }
+    compatibility { attribute_5 = 28 attribute_20 = 1 }
+    fuses { count = 768 }
+    compiler {
+        revision = 1
+        register_resources = 8
+        clocked_resources = 8
+        product_rows = 32
+        initial_term_capacity = 140
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 16
+        download = jedec
+    }
+    sequence { next_function = l next_count = 1 input_function = l input_count = 1 }
+    extensions { names = ["l"] functions = [l] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified {
+            pins = [1..6]
+            high = [0, 2, 4, 6, 8, 10]
+            low = [1, 3, 5, 7, 9, 11]
+        }
+        ports group3 : unspecified {
+            pins = [9..14]
+            signals = [7..12]
+            high = [12, 14, 16, 18, 20, 22]
+            low = [13, 15, 17, 19, 21, 23]
+        }
+        ports group4 : output_enable { pins = [15] signals = [13] }
+        ports group5 : clock { pins = [28] signals = [14] }
+        ports group6 : ground { pins = [8, 20, 21, 23] signals = [15..18] }
+        ports group7 : supply { pins = [7, 22] signals = [19, 20] }
+    }
+}
+
+device c371 : FITTER_CYPRESS {
+    package { pins = 44 drawing_style = 1 internal_nodes = 32 }
+    fuses { count = 6504 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 32
+        register_resources = 32
+        clocked_resources = 32
+        product_rows = 140
+        initial_term_capacity = 300
+        array_slots = 109
+        input_line_slots = 77
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { power_up = low preload_polarity = 1 }
+    prom { data_width = 32 }
+    exchange { format = 2 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : io2 { pins = [2..9] }
+        ports group4 : unspecified { pins = [10, 11] high = [0, 0] low = [0, 0] }
+        ports group5 : ground { pins = [12] }
+        ports group6 : clock_input { pins = [13] }
+        ports group7 : io2 { pins = [14..21] }
+        ports group8 : supply { pins = [22] }
+        ports group9 : ground { pins = [23] }
+        ports group10 : io2 { pins = [24..31] }
+        ports group11 : unspecified { pins = [32, 33] high = [0, 0] low = [0, 0] }
+        ports group12 : ground { pins = [34] }
+        ports group13 : clock_input { pins = [35] }
+        ports group14 : io2 { pins = [36..43] }
+        ports group15 : supply { pins = [44] }
+    }
+}
+
+device c372 : FITTER_CYPRESS {
+    package { pins = 44 drawing_style = 1 internal_nodes = 32 }
+    fuses { count = 131224 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 32
+        register_resources = 32
+        clocked_resources = 32
+        product_rows = 140
+        initial_term_capacity = 300
+        array_slots = 109
+        input_line_slots = 77
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 32 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iockmux", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux",
+            "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "C",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : io2 { pins = [2..9] }
+        ports group4 : unspecified { pins = [10, 11] high = [0, 0] low = [0, 0] }
+        ports group5 : ground { pins = [12] }
+        ports group6 : clock_input { pins = [13] }
+        ports group7 : io2 { pins = [14..21] }
+        ports group8 : supply { pins = [22] }
+        ports group9 : ground { pins = [23] }
+        ports group10 : io2 { pins = [24..31] }
+        ports group11 : unspecified { pins = [32, 33] high = [0, 0] low = [0, 0] }
+        ports group12 : ground { pins = [34] }
+        ports group13 : clock_input { pins = [35] }
+        ports group14 : io2 { pins = [36..43] }
+        ports group15 : supply { pins = [44] }
+        ports group16 : registered_3_views { pins = [117..148] }
+    }
+}
+
+device c373 : FITTER_CYPRESS {
+    package { pins = 84 drawing_style = 1 internal_nodes = 64 }
+    fuses { count = 15552 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 64
+        clocked_resources = 64
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 217
+        input_line_slots = 149
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 64 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : supply { pins = [2] }
+        ports group4 : io3 { pins = [3..10] }
+        ports group5 : ground { pins = [11] }
+        ports group6 : io3 { pins = [12, 13] signals = [14, 14] }
+        ports group7 : io3 { pins = [14..19] }
+        ports group8 : clock_input { pins = [20] }
+        ports group9 : supply { pins = [21] }
+        ports group10 : ground { pins = [22] }
+        ports group11 : clock_input { pins = [23] }
+        ports group12 : io3 { pins = [24..31] }
+        ports group13 : ground { pins = [32] }
+        ports group14 : io3 { pins = [33..40] }
+        ports group15 : unspecified { pins = [41] high = [0] low = [0] }
+        ports group16 : supply { pins = [42] }
+        ports group17 : ground { pins = [43] }
+        ports group18 : supply { pins = [44] }
+        ports group19 : io3 { pins = [45..52] }
+        ports group20 : ground { pins = [53] }
+        ports group21 : io3 { pins = [54..61] }
+        ports group22 : clock_input { pins = [62] }
+        ports group23 : supply { pins = [63] }
+        ports group24 : ground { pins = [64] }
+        ports group25 : clock_input { pins = [65] }
+        ports group26 : io3 { pins = [66..73] }
+        ports group27 : ground { pins = [74] }
+        ports group28 : io3 { pins = [75..82] }
+        ports group29 : unspecified { pins = [83] high = [0] low = [0] }
+        ports group30 : supply { pins = [84] }
+    }
+}
+
+device c373t : FITTER_CYPRESS {
+    package { pins = 100 drawing_style = 12 internal_nodes = 64 }
+    fuses { count = 15552 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 64
+        clocked_resources = 64
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 217
+        input_line_slots = 149
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 64 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : supply { pins = [2] }
+        ports group4 : io3 { pins = [3..10] }
+        ports group5 : clock_input { pins = [11] }
+        ports group6 : supply { pins = [12] }
+        ports group7 : not_connected { pins = [13] }
+        ports group8 : ground { pins = [14] }
+        ports group9 : io3 { pins = [15..22] }
+        ports group10 : repeated_io { pins = [23] }
+        ports group11 : supply { pins = [24] }
+        ports group12 : not_connected { pins = [25, 26] }
+        ports group13 : ground { pins = [27] }
+        ports group14 : io3 { pins = [28..30] }
+        ports group15 : io4 { pins = [31] }
+        ports group16 : io3 { pins = [32..35] }
+        ports group17 : unspecified { pins = [36] high = [0] low = [0] }
+        ports group18 : supply { pins = [37] }
+        ports group19 : not_connected { pins = [38] }
+        ports group20 : ground { pins = [39] }
+        ports group21 : supply { pins = [40] }
+        ports group22 : io3 { pins = [41, 42] }
+        ports group23 : io4 { pins = [43] }
+        ports group24 : io3 { pins = [44..48] }
+        ports group25 : supply { pins = [49] }
+        ports group26 : not_connected { pins = [50, 51] }
+        ports group27 : ground { pins = [52] }
+        ports group28 : io3 { pins = [53..60] }
+        ports group29 : clock_input { pins = [61] }
+        ports group30 : supply { pins = [62] }
+        ports group31 : not_connected { pins = [63] }
+        ports group32 : ground { pins = [64] }
+        ports group33 : clock_input { pins = [65] }
+        ports group34 : io3 { pins = [66..73] }
+        ports group35 : supply { pins = [74] }
+        ports group36 : not_connected { pins = [75, 76] }
+        ports group37 : ground { pins = [77] }
+        ports group38 : io3 { pins = [78..85] }
+        ports group39 : unspecified { pins = [86] high = [0] low = [0] }
+        ports group40 : repeated_supply_2_views { pins = [87] }
+        ports group41 : not_connected { pins = [88] }
+        ports group42 : ground { pins = [89] }
+        ports group43 : supply { pins = [90] }
+        ports group44 : io3 { pins = [91..98] }
+        ports group45 : supply { pins = [99] }
+        ports group46 : not_connected { pins = [100] }
+    }
+}
+
+device c374 : FITTER_CYPRESS {
+    package { pins = 84 drawing_style = 1 internal_nodes = 64 }
+    fuses { count = 15552 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 64
+        clocked_resources = 64
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 217
+        input_line_slots = auto
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 64 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : supply { pins = [2] }
+        ports group4 : io3 { pins = [3..10] }
+        ports group5 : ground { pins = [11] }
+        ports group6 : io3 { pins = [12..19] }
+        ports group7 : clock_input { pins = [20] }
+        ports group8 : supply { pins = [21] }
+        ports group9 : ground { pins = [22] }
+        ports group10 : clock_input { pins = [23] }
+        ports group11 : io3 { pins = [24..31] }
+        ports group12 : ground { pins = [32] }
+        ports group13 : io3 { pins = [33..40] }
+        ports group14 : unspecified { pins = [41] high = [0] low = [0] }
+        ports group15 : supply { pins = [42] }
+        ports group16 : ground { pins = [43] }
+        ports group17 : supply { pins = [44] }
+        ports group18 : io3 { pins = [45..52] }
+        ports group19 : ground { pins = [53] }
+        ports group20 : io3 { pins = [54..61] }
+        ports group21 : clock_input { pins = [62] }
+        ports group22 : supply { pins = [63] }
+        ports group23 : ground { pins = [64] }
+        ports group24 : clock_input { pins = [65] }
+        ports group25 : io3 { pins = [66..73] }
+        ports group26 : ground { pins = [74] }
+        ports group27 : io3 { pins = [75..82] }
+        ports group28 : unspecified { pins = [83] high = [0] low = [0] }
+        ports group29 : supply { pins = [84] }
+        ports group30 : register_feedback3 { pins = [85..148] }
+    }
+}
+
+device c374t : FITTER_CYPRESS {
+    package { pins = 100 drawing_style = 12 internal_nodes = 64 }
+    fuses { count = 15552 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 64
+        clocked_resources = 64
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 217
+        input_line_slots = 149
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 64 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0, 1] }
+        ports group2 : ground { pins = [2] }
+        ports group3 : io3 { pins = [3..10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : not_connected { pins = [13] }
+        ports group7 : ground { pins = [14] }
+        ports group8 : io3 { pins = [15..22] }
+        ports group9 : repeated_io { pins = [23] }
+        ports group10 : supply { pins = [24] }
+        ports group11 : not_connected { pins = [25, 26] }
+        ports group12 : ground { pins = [27] }
+        ports group13 : io3 { pins = [28..30] }
+        ports group14 : io4 { pins = [31] }
+        ports group15 : io3 { pins = [32..35] }
+        ports group16 : unspecified { pins = [36] high = [0] low = [0] }
+        ports group17 : supply { pins = [37] }
+        ports group18 : not_connected { pins = [38] }
+        ports group19 : ground { pins = [39] }
+        ports group20 : supply { pins = [40] }
+        ports group21 : io3 { pins = [41, 42] }
+        ports group22 : io4 { pins = [43] }
+        ports group23 : io3 { pins = [44..48] }
+        ports group24 : supply { pins = [49] }
+        ports group25 : not_connected { pins = [50, 51] }
+        ports group26 : ground { pins = [52] }
+        ports group27 : io3 { pins = [53..60] }
+        ports group28 : clock_input { pins = [61] }
+        ports group29 : supply { pins = [62] }
+        ports group30 : not_connected { pins = [63] }
+        ports group31 : ground { pins = [64] }
+        ports group32 : clock_input { pins = [65] }
+        ports group33 : io3 { pins = [66..73] }
+        ports group34 : supply { pins = [74] }
+        ports group35 : not_connected { pins = [75, 76] }
+        ports group36 : ground { pins = [77] }
+        ports group37 : io3 { pins = [78..85] }
+        ports group38 : unspecified { pins = [86] high = [0] low = [0] }
+        ports group39 : repeated_supply_2_views { pins = [87] }
+        ports group40 : not_connected { pins = [88] }
+        ports group41 : ground { pins = [89] }
+        ports group42 : supply { pins = [90] }
+        ports group43 : io3 { pins = [91..98] }
+        ports group44 : supply { pins = [99] }
+        ports group45 : not_connected { pins = [100] }
+        ports group46 : register_feedback3 { pins = [101..164] }
+    }
+}
+
+device c375 : FITTER_CYPRESS {
+    package { pins = 160 drawing_style = 1 internal_nodes = 64 }
+    fuses { count = 15552 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 140
+        clocked_resources = 140
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 217
+        input_line_slots = 149
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    prom { data_width = 128 }
+    exchange { format = 6 executable = "cy37xfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe",
+            "oemux", "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, none, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "CMB", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, file_suffix, literal, file_suffix, none]
+        values = [".pla", "-SILENT", "-OUT", ".jed", "-RPT", ".rpt", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : io3 { pins = [2..9] }
+        ports group4 : ground { pins = [10] }
+        ports group5 : io3 { pins = [11..18] }
+        ports group6 : clock_input { pins = [19] }
+        ports group7 : supply { pins = [20] }
+        ports group8 : ground { pins = [21] }
+        ports group9 : clock_input { pins = [22] }
+        ports group10 : io3 { pins = [23..30] }
+        ports group11 : ground { pins = [31] }
+        ports group12 : io3 { pins = [32..39] }
+        ports group13 : unspecified { pins = [40] high = [0] low = [0] }
+        ports group14 : supply { pins = [41] }
+        ports group15 : io4 { pins = [42] }
+        ports group16 : io3 { pins = [43..49] }
+        ports group17 : ground { pins = [50] }
+        ports group18 : io3 { pins = [51..58] }
+        ports group19 : unspecified { pins = [59] high = [0] low = [0] }
+        ports group20 : supply { pins = [60] }
+        ports group21 : ground { pins = [61] }
+        ports group22 : supply { pins = [62, 63] }
+        ports group23 : io4 { pins = [64] }
+        ports group24 : io3 { pins = [65..70] }
+        ports group25 : ground { pins = [71] }
+        ports group26 : io3 { pins = [72..79] }
+        ports group27 : supply { pins = [80] }
+        ports group28 : ground { pins = [81] }
+        ports group29 : io3 { pins = [82..89] }
+        ports group30 : ground { pins = [90] }
+        ports group31 : io3 { pins = [91..98] }
+        ports group32 : clock_input { pins = [99] }
+        ports group33 : supply { pins = [100] }
+        ports group34 : ground { pins = [101] }
+        ports group35 : clock_input { pins = [102] }
+        ports group36 : io3 { pins = [103..107] }
+        ports group37 : io4 { pins = [108] }
+        ports group38 : io3 { pins = [109, 110] }
+        ports group39 : ground { pins = [111] }
+        ports group40 : io3 { pins = [112..119] }
+        ports group41 : supply { pins = [120] }
+        ports group42 : ground { pins = [121] }
+        ports group43 : io3 { pins = [122..129] }
+        ports group44 : ground { pins = [130] }
+        ports group45 : io3 { pins = [131..138] }
+        ports group46 : unspecified { pins = [139] high = [0] low = [0] }
+        ports group47 : supply { pins = [140] }
+        ports group48 : ground { pins = [141] }
+        ports group49 : supply { pins = [142] }
+        ports group50 : io3 { pins = [143..150] }
+        ports group51 : ground { pins = [151] }
+        ports group52 : io3 { pins = [152..159] }
+        ports group53 : supply { pins = [160] }
+    }
+}

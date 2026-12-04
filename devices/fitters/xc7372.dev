@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_XC7372 {
+    architecture = external_fitter
+
+    package { pins = 68 drawing_style = 1 internal_nodes = 100 }
+    fuses { count = 99999 }
+    compiler {
+        revision = 3
+        extra_nodes_b = 32
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 1
+        extra_symbols = 128
+        download = jedec_and_hl
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "plaplus" options = [tool_header, output_keyword] }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["a1", "a2", "add", "ap", "ar", "ce", "cemux", "cin", "cout", "ck", "ckmux", "d",
+            "d1", "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "io", "iocemux",
+            "iockmux", "iock", "iod", "oe", "oemux", "l", "lq", "le", "lemux", "t", "reg"]
+        values = ["a1", "a2", "add", "ap", "ar", "cce", "cce", "cin", "cout", "c", "cc", "d", "d1",
+            "d2", "dq", "dx1", "dx2", "export", "fi", "fbk", "gnd", "pin", "iocce", "iocc", "c",
+            "iod", "oe", "coe", "l", "lq", "le", "cle", "t", ""]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability io {
+        view view1 { role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { role = clock_input }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability io2 {
+        view view1 { role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    capability io3 {
+        view view1 { function = iod role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { role = clock_input }
+    }
+
+    capability io4 {
+        view view1 { function = iod role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+        view view5 { role = clock_input }
+        view view6 {  }
+    }
+
+    capability io5 {
+        view view1 { function = iod role = combinational }
+        view view2 { role = registered }
+        view view3 { function = int role = registered }
+        view view4 { function = io role = combinational }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1..6] }
+        ports group3 : ground { pins = [7] }
+        ports group4 : io { pins = [8..10] }
+        ports group5 : not_connected { pins = [11..13] }
+        ports group6 : ground { pins = [14] }
+        ports group7 : not_connected { pins = [15..19] }
+        ports group8 : supply { pins = [20] }
+        ports group9 : io2 { pins = [21..29] }
+        ports group10 : supply { pins = [30] }
+        ports group11 : io2 { pins = [31..33] }
+        ports group12 : ground { pins = [34] }
+        ports group13 : io2 { pins = [35..40] }
+        ports group14 : ground { pins = [41] }
+        ports group15 : io2 { pins = [42..48] }
+        ports group16 : ground { pins = [49] }
+        ports group17 : supply { pins = [50] }
+        ports group18 : not_connected { pins = [51..58] }
+        ports group19 : supply { pins = [59] }
+        ports group20 : io2 { pins = [60..62] }
+        ports group21 : supply { pins = [63] }
+        ports group22 : unspecified { pins = [64..68] }
+        ports group23 : register_feedback { pins = [69..139] }
+        ports group24 : register_feedback { pins = [140] signals = [130] }
+        ports group25 : register_feedback { pins = [141..149, 140, 151..170] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device xc7372pc68 : FITTER_XC7372 {
+}
+
+device xc7372pc84 : FITTER_XC7372 {
+    package { pins = 84 drawing_style = 1 internal_nodes = 100 }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1..6] }
+        ports group3 : io3 { pins = [7] }
+        ports group4 : ground { pins = [8] }
+        ports group5 : io3 { pins = [9, 10] }
+        ports group6 : io4 { pins = [11] }
+        ports group7 : io3 { pins = [12] }
+        ports group8 : not_connected { pins = [13..15] }
+        ports group9 : ground { pins = [16] }
+        ports group10 : not_connected { pins = [17..21] }
+        ports group11 : supply { pins = [22] }
+        ports group12 : io5 { pins = [23..26] }
+        ports group13 : ground { pins = [27] }
+        ports group14 : io5 { pins = [28..37] }
+        ports group15 : supply { pins = [38] }
+        ports group16 : io5 { pins = [39..41] }
+        ports group17 : ground { pins = [42] }
+        ports group18 : io5 { pins = [43..48] }
+        ports group19 : ground { pins = [49] }
+        ports group20 : io5 { pins = [50..59] }
+        ports group21 : ground { pins = [60] }
+        ports group22 : io5 { pins = [61..63] }
+        ports group23 : supply { pins = [64] }
+        ports group24 : not_connected { pins = [65..72] }
+        ports group25 : supply { pins = [73] }
+        ports group26 : io5 { pins = [74..77] }
+        ports group27 : supply { pins = [78] }
+        ports group28 : unspecified { pins = [79..84] }
+        ports group29 : register_feedback { pins = [85..139] }
+        ports group30 : register_feedback { pins = [140] signals = [130] }
+        ports group31 : register_feedback { pins = [141..149, 140, 151..255] }
+    }
+}

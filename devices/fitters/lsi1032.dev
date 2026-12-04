@@ -1,0 +1,534 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_LSI1032 {
+    architecture = external_fitter
+
+    package { pins = 84 drawing_style = 1 internal_nodes = 128 }
+    fuses { count = 34560 }
+    compiler {
+        revision = 2
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 64 }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_device, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "j", "k", "oe", "oemux", "ck", "ckmux", "ar", "dq", "lq", "io", "iod",
+            "iol", "iock", "ioar"]
+        functions = [d, t, j, k, oe, oemux, ck, ckmux, ar, dq, lq, io, iod, iol, iock, ioar]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "D", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [file_suffix, part_name, none] values = [".tt2", "", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability io {
+        view view1 { role = feedback }
+        view view2 { role = register_feedback }
+        view view3 { function = io role = feedback }
+        view view4 { function = iod role = feedback }
+        view view5 { function = iol role = feedback }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability negative_supply {
+        view view1 { role = negative_supply }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2] }
+        ports group4 : io { pins = [3..18] }
+        ports group5 : unspecified { pins = [19] }
+        ports group6 : clock_input { pins = [20] }
+        ports group7 : supply { pins = [21] }
+        ports group8 : ground { pins = [22] }
+        ports group9 : negative_supply { pins = [23, 24] }
+        ports group10 : unspecified { pins = [25] }
+        ports group11 : io { pins = [26..32] }
+        ports group12 : io { pins = [33] signals = [32] }
+        ports group13 : io { pins = [34..41] }
+        ports group14 : unspecified { pins = [42] }
+        ports group15 : ground { pins = [43] }
+        ports group16 : unspecified { pins = [44] }
+        ports group17 : io { pins = [45..60] }
+        ports group18 : unspecified { pins = [61] }
+        ports group19 : clock_input { pins = [62, 63] }
+        ports group20 : ground { pins = [64] }
+        ports group21 : supply { pins = [65] }
+        ports group22 : clock_input { pins = [66] }
+        ports group23 : unspecified { pins = [67] }
+        ports group24 : io { pins = [68..83] }
+        ports group25 : unspecified { pins = [84] }
+        ports group26 : register_feedback { pins = [85..212] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device ispl1032_90lj84 : FITTER_LSI1032 {
+}
+
+device ispl1032_80lj84 : FITTER_LSI1032 {
+}
+
+device ispl1032_60lg84 : FITTER_LSI1032 {
+}
+
+device ispl1032_60lj84 : FITTER_LSI1032 {
+}
+
+device ispl1032_60lj84i : FITTER_LSI1032 {
+}
+
+device plsi1032_90lj84 : FITTER_LSI1032 {
+}
+
+device plsi1032_80lj84 : FITTER_LSI1032 {
+}
+
+device plsi1032_60lg84 : FITTER_LSI1032 {
+}
+
+device plsi1032_60lj84 : FITTER_LSI1032 {
+}
+
+device plsi1032_60lj84i : FITTER_LSI1032 {
+}
+
+device ispl1032_90lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}
+
+device ispl1032_80lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}
+
+device ispl1032_60lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}
+
+device plsi1032_90lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}
+
+device plsi1032_80lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}
+
+device plsi1032_60lt100 : FITTER_LSI1032 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 192
+        clocked_resources = 64
+        product_rows = 640
+        initial_term_capacity = 700
+        array_slots = auto
+        input_line_slots = 213
+        download = jedec
+    }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, omit_device, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "l", "j", "k", "oe", "oemux", "ck", "ckmux", "le", "lemux", "ar", "sp",
+            "sr", "dq", "lq", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, j, k, oe, oemux, ck, ckmux, le, lemux, ar, sp, sr, dq, lq, io, iod,
+            iol, iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "reg"]
+        values = ["D", "T", "D", "R", "R", "L", "OE", "AR", "AP", "SP", "SR", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "SP", "SR", "C", "D", "C", "LH", "OE", "J", "K", "Q"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0..2] }
+        ports group2 : io { pins = [3..9] }
+        ports group3 : unspecified { pins = [10] }
+        ports group4 : clock_input { pins = [11] }
+        ports group5 : supply { pins = [12] }
+        ports group6 : ground { pins = [13] }
+        ports group7 : negative_supply { pins = [14, 15] }
+        ports group8 : unspecified { pins = [16] }
+        ports group9 : io { pins = [17..23] }
+        ports group10 : not_connected { pins = [24..27] }
+        ports group11 : io { pins = [28..36] }
+        ports group12 : unspecified { pins = [37] }
+        ports group13 : ground { pins = [38] }
+        ports group14 : unspecified { pins = [39] }
+        ports group15 : io { pins = [40..48] }
+        ports group16 : not_connected { pins = [49..52] }
+        ports group17 : io { pins = [53..59] }
+        ports group18 : unspecified { pins = [60] }
+        ports group19 : clock_input { pins = [61, 62] }
+        ports group20 : ground { pins = [63] }
+        ports group21 : supply { pins = [64] }
+        ports group22 : clock_input { pins = [65] }
+        ports group23 : unspecified { pins = [66] }
+        ports group24 : io { pins = [67..73] }
+        ports group25 : not_connected { pins = [74..77] }
+        ports group26 : io { pins = [78..86] }
+        ports group27 : unspecified { pins = [87] }
+        ports group28 : ground { pins = [88] }
+        ports group29 : unspecified { pins = [89] }
+        ports group30 : io { pins = [90..98] }
+        ports group31 : not_connected { pins = [99, 100] }
+        ports group32 : register_feedback { pins = [101..228] }
+    }
+}

@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_F1500 {
+    architecture = external_fitter
+
+    package { pins = 44 drawing_style = 1 internal_nodes = 64 }
+    fuses { count = 15360 }
+    compiler {
+        revision = 1
+        register_resources = 96
+        clocked_resources = 32
+        product_rows = 320
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 32 }
+    exchange {
+        format = 2
+        executable = "fit1500"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "s", "r", "oe", "oemux", "ck", "ckmux", "ar", "dq", "lq", "io", "iod",
+            "iol", "iock", "ioar"]
+        functions = [d, t, s, r, oe, oemux, ck, ckmux, ar, dq, lq, io, iod, iol, iock, ioar]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["REG", "T", "L", "R", "R", "L", "OE", "AR", "AP", "P", "SR", "C", "LE", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, none]
+        values = [".tt2", "-CUPL", "-dev f1500", ""]
+    }
+
+    capability not_connected {
+        view view1 { role = not_connected selector = unused16 }
+    }
+
+    capability unspecified {
+        view view1 { selector = unused16 }
+    }
+
+    capability supply {
+        view view1 { role = supply selector = unused16 }
+    }
+
+    capability io {
+        view view1 { role = feedback selector = unused16 }
+        view view2 { role = register_feedback selector = unused16 }
+        view view3 { function = io role = feedback selector = unused16 }
+        view view4 { function = iod role = feedback selector = unused16 }
+        view view5 { function = iol role = feedback selector = unused16 }
+        view view6 { function = iod role = clock selector = unused16 }
+        view view7 { function = iod selector = unused16 }
+    }
+
+    capability io2 {
+        view view1 { role = feedback selector = unused16 }
+        view view2 { role = register_feedback selector = unused16 }
+        view view3 { function = io role = feedback selector = unused16 }
+        view view4 { function = iod role = feedback selector = unused16 }
+        view view5 { function = iol role = feedback selector = unused16 }
+    }
+
+    capability ground {
+        view view1 { role = ground selector = unused16 }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input selector = unused16 }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback selector = unused16 }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1, 2] }
+        ports group3 : supply { pins = [3] }
+        ports group4 : io { pins = [4] }
+        ports group5 : io2 { pins = [5..9] }
+        ports group6 : ground { pins = [10] }
+        ports group7 : io2 { pins = [11..14] }
+        ports group8 : supply { pins = [15] }
+        ports group9 : io2 { pins = [16..21] }
+        ports group10 : ground { pins = [22] }
+        ports group11 : supply { pins = [23] }
+        ports group12 : io2 { pins = [24..29] }
+        ports group13 : ground { pins = [30] }
+        ports group14 : io2 { pins = [31..34] }
+        ports group15 : supply { pins = [35] }
+        ports group16 : io2 { pins = [36..41] }
+        ports group17 : ground { pins = [42] }
+        ports group18 : clock_input { pins = [43] }
+        ports group19 : io2 { pins = [44] }
+        ports group20 : register_feedback { pins = [45..108] }
+    }
+    logic {
+        reserved { address = unused16 selector = unused16 }
+    }
+}
+
+device f1500 : FITTER_F1500 {
+}
+
+device f1500a : FITTER_F1500 {
+    exchange {
+        format = 14
+        executable = "fit1500"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    arguments {
+        kinds = [file_suffix, literal, literal, none]
+        values = [".tt2", "-CUPL", "-dev f1500a", ""]
+    }
+}
+
+device f1500t : FITTER_F1500 {
+    arguments {
+        kinds = [file_suffix, literal, literal, none]
+        values = [".tt2", "-CUPL", "-dev f1500t", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : io2 { pins = [1..3] }
+        ports group3 : ground { pins = [4] }
+        ports group4 : io2 { pins = [5..8] }
+        ports group5 : ground { pins = [9] }
+        ports group6 : io2 { pins = [10..15] }
+        ports group7 : ground { pins = [16] }
+        ports group8 : supply { pins = [17] }
+        ports group9 : io2 { pins = [18..23] }
+        ports group10 : ground { pins = [24] }
+        ports group11 : io2 { pins = [25..28] }
+        ports group12 : supply { pins = [29] }
+        ports group13 : io2 { pins = [30..35] }
+        ports group14 : ground { pins = [36] }
+        ports group15 : clock_input { pins = [37] }
+        ports group16 : unspecified { pins = [38..40] }
+        ports group17 : supply { pins = [41] }
+        ports group18 : io2 { pins = [42..44] }
+        ports group19 : register_feedback { pins = [45..108] }
+    }
+}
+
+device f1500at : FITTER_F1500 {
+    arguments {
+        kinds = [file_suffix, literal, literal, none]
+        values = [".tt2", "-CUPL", "-dev f1500at", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : io2 { pins = [1..3] }
+        ports group3 : ground { pins = [4] }
+        ports group4 : io2 { pins = [5..8] }
+        ports group5 : ground { pins = [9] }
+        ports group6 : io2 { pins = [10..15] }
+        ports group7 : ground { pins = [16] }
+        ports group8 : supply { pins = [17] }
+        ports group9 : io2 { pins = [18..23] }
+        ports group10 : ground { pins = [24] }
+        ports group11 : io2 { pins = [25..28] }
+        ports group12 : supply { pins = [29] }
+        ports group13 : io2 { pins = [30..35] }
+        ports group14 : ground { pins = [36] }
+        ports group15 : clock_input { pins = [37] }
+        ports group16 : unspecified { pins = [38..40] }
+        ports group17 : supply { pins = [41] }
+        ports group18 : io2 { pins = [42..44] }
+        ports group19 : register_feedback { pins = [45..108] }
+    }
+}

@@ -1,0 +1,3186 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_MACH220 {
+    architecture = external_fitter
+
+    package { pins = 68 drawing_style = 1 internal_nodes = 96 }
+    fuses { count = 23232 }
+    compiler {
+        revision = 5
+        extra_nodes_b = 96
+        register_resources = 96
+        clocked_resources = 48
+        product_rows = 416
+        initial_term_capacity = 480
+        array_slots = auto
+        input_line_slots = auto
+        extra_symbols = 240
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 48 }
+    exchange {
+        format = 10
+        executable = "machfitr"
+        options = [alternate_keywords, jedec_keyword, omit_plus]
+    }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ckmux", "lemux", "oe", "oemux", "int",
+            "io", "iod", "iol", "iock", "ioar", "ioap"]
+        functions = [d, t, l, dq, lq, ap, ar, ckmux, lemux, oe, oemux, int, io, iod, iol, iock,
+            ioar, ioap]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["REG", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "C", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "C", "OE", "J", "K", "CE", "FB"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability io {
+        parameters = [high, low, high11, low11]
+        view view1 { role = feedback low = low high = high }
+        view view2 { role = registered variant = d low = low high = high }
+        view view3 { role = registered variant = t low = low high = high }
+        view view4 { role = registered variant = l low = low high = high }
+        view view5 { function = int role = register_feedback low = low high = high }
+        view view6 { function = io role = combinational variant = d low = low high = high }
+        view view7 { function = io role = combinational variant = t low = low high = high }
+        view view8 { function = io role = combinational variant = l low = low high = high }
+        view view9 { function = iod role = feedback low = low high = high }
+        view view10 { function = iol role = feedback low = low high = high }
+        view view11 { function = dq high = high11 low = low11 }
+    }
+
+    capability clock_input_2_views {
+        parameters = [high, low]
+        view view1 { role = clock_input high = high low = low }
+        view view2 { role = 21 high = high low = low }
+    }
+
+    capability unspecified {
+        parameters = [high, low]
+        view view1 { high = high low = low }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+        view view2 { role = registered variant = d }
+        view view3 { role = registered variant = t }
+        view view4 { role = registered variant = l }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : io {
+            pins = [2..7]
+            high = [0, 2, 4, 6, 8, 10]
+            low = [1, 3, 5, 7, 9, 11]
+            high11 = [0, 0, 0, 0, 0, 0]
+            low11 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group4 : ground { pins = [8] }
+        ports group5 : io {
+            pins = [9..14]
+            high = [12, 14, 16, 18, 20, 22]
+            low = [13, 15, 17, 19, 21, 23]
+            high11 = [0, 0, 0, 0, 0, 0]
+            low11 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group6 : clock_input_2_views { pins = [15, 16] high = [24, 26] low = [25, 27] }
+        ports group7 : unspecified { pins = [17] high = [28] low = [29] }
+        ports group8 : supply { pins = [18] }
+        ports group9 : ground { pins = [19] }
+        ports group10 : unspecified { pins = [20] high = [30] low = [31] }
+        ports group11 : io {
+            pins = [21..26]
+            high = [36, 38, 40, 42, 44, 46]
+            low = [37, 39, 41, 43, 45, 47]
+            high11 = [0, 0, 0, 0, 0, 0]
+            low11 = [0, 0, 0, 0, 0, 0]
+        }
+        ports group12 : ground { pins = [27] }
+        ports group13 : io {
+            pins = [28..33]
+            high = [48, 50, 52, 54, 56, 58]
+            low = [49, 51, 53, 55, 57, 59]
+            high11 = [0, 0, 0, 54, 54, 54]
+            low11 = [0, 0, 0, 55, 55, 55]
+        }
+        ports group14 : supply { pins = [34] }
+        ports group15 : ground { pins = [35] }
+        ports group16 : io {
+            pins = [36..41]
+            high = [60, 60, 62, 64, 66, 68]
+            low = [61, 61, 63, 65, 67, 69]
+            high11 = [54, 54, 54, 54, 54, 54]
+            low11 = [55, 55, 55, 55, 55, 55]
+        }
+        ports group17 : ground { pins = [42] }
+        ports group18 : io {
+            pins = [43..48]
+            high = [2, 4, 2, 4, 6, 8]
+            low = [3, 5, 3, 5, 7, 9]
+            high11 = [54, 54, 54, 54, 54, 54]
+            low11 = [55, 55, 55, 55, 55, 55]
+        }
+        ports group19 : clock_input_2_views { pins = [49, 50] high = [10, 12] low = [11, 13] }
+        ports group20 : unspecified { pins = [51] high = [14] low = [15] }
+        ports group21 : supply { pins = [52] }
+        ports group22 : ground { pins = [53] }
+        ports group23 : unspecified { pins = [54] high = [16] low = [17] }
+        ports group24 : io {
+            pins = [55..60]
+            high = [2, 4, 6, 8, 10, 12]
+            low = [3, 5, 7, 9, 11, 13]
+            high11 = [54, 54, 54, 54, 54, 54]
+            low11 = [55, 55, 55, 55, 55, 55]
+        }
+        ports group25 : ground { pins = [61] }
+        ports group26 : io {
+            pins = [62..67]
+            high = [22, 24, 26, 28, 30, 32]
+            low = [23, 25, 27, 29, 31, 33]
+            high11 = [54, 54, 54, 54, 54, 54]
+            low11 = [55, 55, 55, 55, 55, 55]
+        }
+        ports group27 : supply { pins = [68] }
+        ports group28 : register_feedback { pins = [69..164] }
+    }
+    cell_type logic_type1 {
+        mode part1 { pins = [2..7] function = oe polarity = control }
+        products part2 { compatibility_width = 52 columns = 52 terms = 1 }
+    }
+
+    cell_type logic_type2 {
+        parameters = [pins1, address1]
+        mode part1 { pins = pins1 function = oe polarity = control }
+        products part2 { address = address1 compatibility_width = 52 columns = 52 terms = 1 }
+    }
+
+    cell_type logic_type3 {
+        parameters = [pins1, pins2, pins3, pins4, pins5, pins6, pins7, address1]
+        mode part1 { pins = pins1 function = ar polarity = control default_rule = 3 }
+        mode part2 { pins = pins1 function = ioar polarity = control default_rule = 3 }
+        mode part3 { pins = pins2 function = ar polarity = control default_rule = 3 }
+        mode part4 { pins = pins2 function = ioar polarity = control default_rule = 3 }
+        mode part5 { pins = pins3 function = ar polarity = control default_rule = 3 }
+        mode part6 { pins = pins3 function = ioar polarity = control default_rule = 3 }
+        mode part7 { pins = pins4 function = ar polarity = control default_rule = 3 }
+        mode part8 { pins = pins4 function = ioar polarity = control default_rule = 3 }
+        mode part9 { pins = pins5 function = ar polarity = control default_rule = 3 }
+        mode part10 { pins = pins5 function = ioar polarity = control default_rule = 3 }
+        mode part11 { pins = pins6 function = ar polarity = control default_rule = 3 }
+        mode part12 { pins = pins6 function = ioar polarity = control default_rule = 3 }
+        mode part13 { pins = pins7 function = ar polarity = control default_rule = 3 }
+        products part14 { address = address1 compatibility_width = 52 columns = 52 terms = 1 }
+    }
+
+    cell_type logic_type4 {
+        parameters = [pins1, pins2, pins3, pins4, pins5, pins6, pins7, address1]
+        mode part1 { pins = pins1 function = ap polarity = control default_rule = 3 }
+        mode part2 { pins = pins1 function = ioap polarity = control default_rule = 3 }
+        mode part3 { pins = pins2 function = ap polarity = control default_rule = 3 }
+        mode part4 { pins = pins2 function = ioap polarity = control default_rule = 3 }
+        mode part5 { pins = pins3 function = ap polarity = control default_rule = 3 }
+        mode part6 { pins = pins3 function = ioap polarity = control default_rule = 3 }
+        mode part7 { pins = pins4 function = ap polarity = control default_rule = 3 }
+        mode part8 { pins = pins4 function = ioap polarity = control default_rule = 3 }
+        mode part9 { pins = pins5 function = ap polarity = control default_rule = 3 }
+        mode part10 { pins = pins5 function = ioap polarity = control default_rule = 3 }
+        mode part11 { pins = pins6 function = ap polarity = control default_rule = 3 }
+        mode part12 { pins = pins6 function = ioap polarity = control default_rule = 3 }
+        mode part13 { pins = pins7 function = ap polarity = control default_rule = 3 }
+        products part14 { address = address1 compatibility_width = 52 columns = 52 terms = 1 }
+    }
+
+    cell_type logic_type5 {
+        parameters = [pins1, address1, pins2, address2, terms1]
+        mode part1 { pins = pins1 polarity = positive address = address1 }
+        mode part2 { pins = pins1 polarity = negative address = address1 }
+        mode part3 { pins = pins1 function = d polarity = positive address = address1 }
+        mode part4 { pins = pins1 function = d polarity = negative address = address1 }
+        mode part5 { pins = pins1 function = t polarity = positive address = address1 }
+        mode part6 { pins = pins1 function = t polarity = negative address = address1 }
+        mode part7 { pins = pins1 function = l polarity = positive address = address1 }
+        mode part8 { pins = pins1 function = l polarity = negative address = address1 }
+        mode part9 { pins = pins2 polarity = positive address = address1 }
+        mode part10 { pins = pins2 function = d polarity = positive address = address1 }
+        mode part11 { pins = pins2 function = t polarity = positive address = address1 }
+        mode part12 { pins = pins2 function = l polarity = positive address = address1 }
+        products part13 { address = address2 compatibility_width = 52 columns = 52 terms = terms1 }
+    }
+
+    cell_type logic_type6 {
+        parameters = [pins1, paired_address1, pins2]
+        mode part1 {
+            pins = pins1
+            function = ckmux
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 1
+        }
+        mode part2 {
+            pins = pins2
+            function = lemux
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 1
+        }
+        products part3 { polarity = negative columns = 1 terms = 1 sharing_mode = 3 }
+    }
+
+    cell_type logic_type7 {
+        parameters = [pins1, paired_address1]
+        mode part1 {
+            pins = pins1
+            function = oemux
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 2
+        }
+        products part2 { polarity = negative columns = 2 terms = 1 sharing_mode = 3 }
+    }
+
+    cell_type logic_type8 {
+        parameters = [pins1, address1, address2, terms1]
+        mode part1 { pins = pins1 polarity = positive address = address1 }
+        mode part2 { pins = pins1 function = d polarity = positive address = address1 }
+        mode part3 { pins = pins1 function = t polarity = positive address = address1 }
+        mode part4 { pins = pins1 function = l polarity = positive address = address1 }
+        products part5 { address = address2 compatibility_width = 52 columns = 52 terms = terms1 }
+    }
+
+    cell_type logic_type9 {
+        parameters = [pins1, paired_address1, pins2]
+        mode part1 {
+            pins = pins1
+            function = ckmux
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 1
+        }
+        mode part2 {
+            pins = pins1
+            function = lemux
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 1
+        }
+        mode part3 {
+            pins = pins2
+            function = iock
+            polarity = control
+            paired_address = paired_address1
+            pair_bits = 1
+        }
+        products part4 { polarity = negative columns = 1 terms = 1 sharing_mode = 3 }
+    }
+
+    logic {
+        reserved {  }
+        resource oe1 : logic_type1 {  }
+        resource oe2 : logic_type2 { pins1 = [2..7] address1 = 52 }
+        resource control1 : logic_type3 {
+            pins1 = [2]
+            pins2 = [3]
+            pins3 = [4]
+            pins4 = [5]
+            pins5 = [6]
+            pins6 = [7]
+            pins7 = [69..80]
+            address1 = 104
+        }
+        resource control2 : logic_type4 {
+            pins1 = [2]
+            pins2 = [3]
+            pins3 = [4]
+            pins4 = [5]
+            pins5 = [6]
+            pins6 = [7]
+            pins7 = [69..80]
+            address1 = 3484
+        }
+        resource cell1 : logic_type5 {
+            pins1 = [2]
+            address1 = 28288
+            pins2 = [69]
+            address2 = 156
+            terms1 = 12
+        }
+        resource control3 : logic_type6 { pins1 = [2, 69] paired_address1 = 28291 pins2 = [2, 69] }
+        resource oemux1 : logic_type7 { pins1 = [2] paired_address1 = 28294 }
+        resource cell2 : logic_type8 { pins1 = [70] address1 = 28296 address2 = 364 terms1 = 16 }
+        resource control4 : logic_type9 { pins1 = [70] paired_address1 = 28299 pins2 = [2] }
+        resource cell3 : logic_type5 {
+            pins1 = [3]
+            address1 = 28304
+            pins2 = [71]
+            address2 = 572
+            terms1 = 16
+        }
+        resource control5 : logic_type6 { pins1 = [3, 71] paired_address1 = 28307 pins2 = [3, 71] }
+        resource oemux2 : logic_type7 { pins1 = [3] paired_address1 = 28310 }
+        resource cell4 : logic_type8 { pins1 = [72] address1 = 28312 address2 = 780 terms1 = 16 }
+        resource control6 : logic_type9 { pins1 = [72] paired_address1 = 28315 pins2 = [3] }
+        resource cell5 : logic_type5 {
+            pins1 = [4]
+            address1 = 28320
+            pins2 = [73]
+            address2 = 988
+            terms1 = 16
+        }
+        resource control7 : logic_type6 { pins1 = [4, 73] paired_address1 = 28323 pins2 = [4, 73] }
+        resource oemux3 : logic_type7 { pins1 = [4] paired_address1 = 28326 }
+        resource cell6 : logic_type8 { pins1 = [74] address1 = 28328 address2 = 1196 terms1 = 16 }
+        resource control8 : logic_type9 { pins1 = [74] paired_address1 = 28331 pins2 = [4] }
+        resource cell7 : logic_type5 {
+            pins1 = [5]
+            address1 = 28336
+            pins2 = [75]
+            address2 = 1404
+            terms1 = 16
+        }
+        resource control9 : logic_type6 { pins1 = [5, 75] paired_address1 = 28339 pins2 = [5, 75] }
+        resource oemux4 : logic_type7 { pins1 = [5] paired_address1 = 28342 }
+        resource cell8 : logic_type8 { pins1 = [76] address1 = 28344 address2 = 1612 terms1 = 16 }
+        resource control10 : logic_type9 { pins1 = [76] paired_address1 = 28347 pins2 = [5] }
+        resource cell9 : logic_type5 {
+            pins1 = [6]
+            address1 = 28352
+            pins2 = [77]
+            address2 = 1820
+            terms1 = 16
+        }
+        resource control11 : logic_type6 { pins1 = [6, 77] paired_address1 = 28355 pins2 = [6, 77] }
+        resource oemux5 : logic_type7 { pins1 = [6] paired_address1 = 28358 }
+        resource cell10 : logic_type8 { pins1 = [78] address1 = 28360 address2 = 2028 terms1 = 16 }
+        resource control12 : logic_type9 { pins1 = [78] paired_address1 = 28363 pins2 = [6] }
+        resource cell11 : logic_type5 {
+            pins1 = [7]
+            address1 = 28368
+            pins2 = [79]
+            address2 = 2236
+            terms1 = 12
+        }
+        resource control13 : logic_type6 { pins1 = [7, 79] paired_address1 = 28371 pins2 = [7, 79] }
+        resource oemux6 : logic_type7 { pins1 = [7] paired_address1 = 28374 }
+        resource cell12 : logic_type8 { pins1 = [80] address1 = 28376 address2 = 2444 terms1 = 8 }
+        resource control14 : logic_type9 { pins1 = [80] paired_address1 = 28379 pins2 = [7] }
+        resource oe3 : logic_type2 { pins1 = [9..14] address1 = 3692 }
+        resource oe4 : logic_type2 { pins1 = [9..14] address1 = 3744 }
+        resource control15 : logic_type3 {
+            pins1 = [9]
+            pins2 = [10]
+            pins3 = [11]
+            pins4 = [12]
+            pins5 = [13]
+            pins6 = [14]
+            pins7 = [92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81]
+            address1 = 3796
+        }
+        resource control16 : logic_type4 {
+            pins1 = [9]
+            pins2 = [10]
+            pins3 = [11]
+            pins4 = [12]
+            pins5 = [13]
+            pins6 = [14]
+            pins7 = [92, 91, 90, 89, 88, 87, 86, 85, 84, 83, 82, 81]
+            address1 = 7176
+        }
+        resource cell13 : logic_type5 {
+            pins1 = [9]
+            address1 = 28384
+            pins2 = [91]
+            address2 = 2652
+            terms1 = 12
+        }
+        resource control17 : logic_type6 { pins1 = [9, 91] paired_address1 = 28387 pins2 = [9, 91] }
+        resource oemux7 : logic_type7 { pins1 = [9] paired_address1 = 28390 }
+        resource cell14 : logic_type8 { pins1 = [92] address1 = 28392 address2 = 2860 terms1 = 16 }
+        resource control18 : logic_type9 { pins1 = [92] paired_address1 = 28395 pins2 = [9] }
+        resource cell15 : logic_type5 {
+            pins1 = [10]
+            address1 = 28400
+            pins2 = [89]
+            address2 = 3068
+            terms1 = 16
+        }
+        resource control19 : logic_type6 {
+            pins1 = [10, 89]
+            paired_address1 = 28403
+            pins2 = [10, 89]
+        }
+        resource oemux8 : logic_type7 { pins1 = [10] paired_address1 = 28406 }
+        resource cell16 : logic_type8 { pins1 = [90] address1 = 28408 address2 = 3276 terms1 = 16 }
+        resource control20 : logic_type9 { pins1 = [90] paired_address1 = 28411 pins2 = [10] }
+        resource cell17 : logic_type5 {
+            pins1 = [11]
+            address1 = 28416
+            pins2 = [87]
+            address2 = 3848
+            terms1 = 16
+        }
+        resource control21 : logic_type6 {
+            pins1 = [11, 87]
+            paired_address1 = 28419
+            pins2 = [11, 87]
+        }
+        resource oemux9 : logic_type7 { pins1 = [11] paired_address1 = 28422 }
+        resource cell18 : logic_type8 { pins1 = [88] address1 = 28424 address2 = 4056 terms1 = 16 }
+        resource control22 : logic_type9 { pins1 = [88] paired_address1 = 28427 pins2 = [11] }
+        resource cell19 : logic_type5 {
+            pins1 = [12]
+            address1 = 28416
+            pins2 = [85]
+            address2 = 3848
+            terms1 = 16
+        }
+        resource control23 : logic_type6 {
+            pins1 = [12, 85]
+            paired_address1 = 28419
+            pins2 = [12, 85]
+        }
+        resource oemux10 : logic_type7 { pins1 = [12] paired_address1 = 28422 }
+        resource cell20 : logic_type8 { pins1 = [86] address1 = 28424 address2 = 4056 terms1 = 16 }
+        resource control24 : logic_type9 { pins1 = [86] paired_address1 = 28427 pins2 = [12] }
+        resource cell21 : logic_type5 {
+            pins1 = [13]
+            address1 = 28432
+            pins2 = [83]
+            address2 = 4264
+            terms1 = 16
+        }
+        resource control25 : logic_type6 {
+            pins1 = [13, 83]
+            paired_address1 = 28435
+            pins2 = [13, 83]
+        }
+        resource oemux11 : logic_type7 { pins1 = [13] paired_address1 = 28438 }
+        resource cell22 : logic_type8 { pins1 = [84] address1 = 28440 address2 = 4472 terms1 = 16 }
+        resource control26 : logic_type9 { pins1 = [84] paired_address1 = 28443 pins2 = [13] }
+        resource cell23 : logic_type5 {
+            pins1 = [14]
+            address1 = 28448
+            pins2 = [81]
+            address2 = 4680
+            terms1 = 12
+        }
+        resource control27 : logic_type6 {
+            pins1 = [14, 81]
+            paired_address1 = 28451
+            pins2 = [14, 81]
+        }
+        resource oemux12 : logic_type7 { pins1 = [14] paired_address1 = 28454 }
+        resource cell24 : logic_type8 { pins1 = [82] address1 = 28456 address2 = 4888 terms1 = 8 }
+        resource control28 : logic_type9 { pins1 = [82] paired_address1 = 28459 pins2 = [14] }
+        resource oe5 : logic_type2 { pins1 = [21..26] address1 = 7228 }
+        resource oe6 : logic_type2 { pins1 = [21..26] address1 = 7280 }
+        resource control29 : logic_type3 {
+            pins1 = [21]
+            pins2 = [22]
+            pins3 = [23]
+            pins4 = [24]
+            pins5 = [25]
+            pins6 = [26]
+            pins7 = [93..104]
+            address1 = 7332
+        }
+        resource control30 : logic_type4 {
+            pins1 = [21]
+            pins2 = [22]
+            pins3 = [23]
+            pins4 = [24]
+            pins5 = [25]
+            pins6 = [26]
+            pins7 = [93..104]
+            address1 = 10712
+        }
+        resource cell25 : logic_type5 {
+            pins1 = [21]
+            address1 = 6248
+            pins2 = [93]
+            address2 = 5096
+            terms1 = 12
+        }
+        resource control31 : logic_type6 {
+            pins1 = [21, 93]
+            paired_address1 = 6251
+            pins2 = [21, 93]
+        }
+        resource oemux13 : logic_type7 { pins1 = [21] paired_address1 = 6254 }
+        resource cell26 : logic_type8 { pins1 = [94] address1 = 6248 address2 = 5304 terms1 = 16 }
+        resource control32 : logic_type6 { pins1 = [94] paired_address1 = 6251 pins2 = [94, 21] }
+        resource cell27 : logic_type5 {
+            pins1 = [22]
+            address1 = 6256
+            pins2 = [95]
+            address2 = 5512
+            terms1 = 16
+        }
+        resource control33 : logic_type6 {
+            pins1 = [22, 95]
+            paired_address1 = 6259
+            pins2 = [22, 95]
+        }
+        resource oemux14 : logic_type7 { pins1 = [22] paired_address1 = 6262 }
+        resource cell28 : logic_type8 { pins1 = [96] address1 = 6256 address2 = 5720 terms1 = 16 }
+        resource control34 : logic_type9 { pins1 = [96] paired_address1 = 6259 pins2 = [16] }
+        resource cell29 : logic_type5 {
+            pins1 = [23]
+            address1 = 6264
+            pins2 = [97]
+            address2 = 5928
+            terms1 = 16
+        }
+        resource control35 : logic_type6 {
+            pins1 = [23, 97]
+            paired_address1 = 6267
+            pins2 = [23, 97]
+        }
+        resource oemux15 : logic_type7 { pins1 = [23] paired_address1 = 6270 }
+        resource cell30 : logic_type8 { pins1 = [98] address1 = 6264 address2 = 6136 terms1 = 16 }
+        resource control36 : logic_type9 { pins1 = [98] paired_address1 = 6267 pins2 = [23] }
+        resource cell31 : logic_type5 {
+            pins1 = [24]
+            address1 = 6288
+            pins2 = [99]
+            address2 = 7384
+            terms1 = 16
+        }
+        resource control37 : logic_type6 {
+            pins1 = [24, 99]
+            paired_address1 = 6291
+            pins2 = [24, 99]
+        }
+        resource oemux16 : logic_type7 { pins1 = [24] paired_address1 = 6294 }
+        resource cell32 : logic_type8 { pins1 = [100] address1 = 6288 address2 = 7592 terms1 = 16 }
+        resource control38 : logic_type9 { pins1 = [100] paired_address1 = 6291 pins2 = [24] }
+        resource cell33 : logic_type5 {
+            pins1 = [25]
+            address1 = 6296
+            pins2 = [101]
+            address2 = 7800
+            terms1 = 16
+        }
+        resource control39 : logic_type6 {
+            pins1 = [25, 101]
+            paired_address1 = 6299
+            pins2 = [25, 101]
+        }
+        resource oemux17 : logic_type7 { pins1 = [25] paired_address1 = 6302 }
+        resource cell34 : logic_type8 { pins1 = [102] address1 = 6296 address2 = 8008 terms1 = 16 }
+        resource control40 : logic_type9 { pins1 = [102] paired_address1 = 6299 pins2 = [25] }
+        resource cell35 : logic_type5 {
+            pins1 = [26]
+            address1 = 6304
+            pins2 = [103]
+            address2 = 8216
+            terms1 = 12
+        }
+        resource control41 : logic_type6 {
+            pins1 = [26, 103]
+            paired_address1 = 6307
+            pins2 = [26, 103]
+        }
+        resource oemux18 : logic_type7 { pins1 = [26] paired_address1 = 6310 }
+        resource cell36 : logic_type8 { pins1 = [104] address1 = 6304 address2 = 8424 terms1 = 8 }
+        resource control42 : logic_type9 { pins1 = [104] paired_address1 = 6307 pins2 = [26] }
+        resource oe7 : logic_type2 { pins1 = [28..33] address1 = 10764 }
+        resource oe8 : logic_type2 { pins1 = [28..33] address1 = 10816 }
+        resource control43 : logic_type3 {
+            pins1 = [28]
+            pins2 = [29]
+            pins3 = [30]
+            pins4 = [31]
+            pins5 = [32]
+            pins6 = [33]
+            pins7 = [116, 115, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105]
+            address1 = 10868
+        }
+        resource control44 : logic_type4 {
+            pins1 = [28]
+            pins2 = [29]
+            pins3 = [30]
+            pins4 = [31]
+            pins5 = [32]
+            pins6 = [33]
+            pins7 = [116, 115, 114, 113, 112, 111, 110, 109, 108, 107, 106, 105]
+            address1 = 14248
+        }
+        resource cell37 : logic_type5 {
+            pins1 = [28]
+            address1 = 6320
+            pins2 = [115]
+            address2 = 9048
+            terms1 = 12
+        }
+        resource control45 : logic_type6 {
+            pins1 = [28, 115]
+            paired_address1 = 6323
+            pins2 = [28, 115]
+        }
+        resource oemux19 : logic_type7 { pins1 = [28] paired_address1 = 6326 }
+        resource cell38 : logic_type8 { pins1 = [116] address1 = 6320 address2 = 9256 terms1 = 16 }
+        resource control46 : logic_type9 { pins1 = [116] paired_address1 = 6323 pins2 = [28] }
+        resource cell39 : logic_type5 {
+            pins1 = [29]
+            address1 = 6328
+            pins2 = [113]
+            address2 = 9464
+            terms1 = 16
+        }
+        resource control47 : logic_type6 {
+            pins1 = [29, 113]
+            paired_address1 = 6331
+            pins2 = [29, 113]
+        }
+        resource oemux20 : logic_type7 { pins1 = [29] paired_address1 = 6334 }
+        resource cell40 : logic_type8 { pins1 = [114] address1 = 6328 address2 = 9672 terms1 = 16 }
+        resource control48 : logic_type9 { pins1 = [114] paired_address1 = 6331 pins2 = [29] }
+        resource cell41 : logic_type5 {
+            pins1 = [30]
+            address1 = 6336
+            pins2 = [111]
+            address2 = 9880
+            terms1 = 16
+        }
+        resource control49 : logic_type6 {
+            pins1 = [30, 111]
+            paired_address1 = 6339
+            pins2 = [30, 111]
+        }
+        resource oemux21 : logic_type7 { pins1 = [30] paired_address1 = 6342 }
+        resource cell42 : logic_type8 { pins1 = [112] address1 = 6336 address2 = 10088 terms1 = 16 }
+        resource control50 : logic_type9 { pins1 = [112] paired_address1 = 6339 pins2 = [30] }
+        resource cell43 : logic_type5 {
+            pins1 = [31]
+            address1 = 6344
+            pins2 = [109]
+            address2 = 10296
+            terms1 = 16
+        }
+        resource control51 : logic_type6 {
+            pins1 = [31, 109]
+            paired_address1 = 6347
+            pins2 = [31, 109]
+        }
+        resource oemux22 : logic_type7 { pins1 = [31] paired_address1 = 6350 }
+        resource cell44 : logic_type8 { pins1 = [110] address1 = 6344 address2 = 10504 terms1 = 16 }
+        resource control52 : logic_type9 { pins1 = [110] paired_address1 = 6347 pins2 = [31] }
+        resource cell45 : logic_type5 {
+            pins1 = [32]
+            address1 = 6344
+            pins2 = [107]
+            address2 = 10296
+            terms1 = 16
+        }
+        resource control53 : logic_type6 {
+            pins1 = [32, 107]
+            paired_address1 = 6347
+            pins2 = [32, 107]
+        }
+        resource oemux23 : logic_type7 { pins1 = [32] paired_address1 = 6350 }
+        resource cell46 : logic_type8 { pins1 = [108] address1 = 6344 address2 = 10504 terms1 = 16 }
+        resource control54 : logic_type9 { pins1 = [108] paired_address1 = 6347 pins2 = [32] }
+        resource cell47 : logic_type5 {
+            pins1 = [33]
+            address1 = 6352
+            pins2 = [105]
+            address2 = 10920
+            terms1 = 12
+        }
+        resource control55 : logic_type6 {
+            pins1 = [33, 105]
+            paired_address1 = 6355
+            pins2 = [33, 105]
+        }
+        resource oemux24 : logic_type7 { pins1 = [33] paired_address1 = 6358 }
+        resource cell48 : logic_type8 { pins1 = [106] address1 = 6352 address2 = 11128 terms1 = 8 }
+        resource control56 : logic_type9 { pins1 = [106] paired_address1 = 6355 pins2 = [33] }
+        resource oe9 : logic_type2 { pins1 = [36..41] address1 = 6072 }
+        resource oe10 : logic_type2 { pins1 = [36..41] address1 = 6116 }
+        resource control57 : logic_type3 {
+            pins1 = [36]
+            pins2 = [37]
+            pins3 = [38]
+            pins4 = [39]
+            pins5 = [40]
+            pins6 = [41]
+            pins7 = [117..128]
+            address1 = 6028
+        }
+        resource control58 : logic_type4 {
+            pins1 = [36]
+            pins2 = [37]
+            pins3 = [38]
+            pins4 = [39]
+            pins5 = [40]
+            pins6 = [41]
+            pins7 = [117..128]
+            address1 = 6028
+        }
+        resource cell49 : logic_type5 {
+            pins1 = [36]
+            address1 = 6376
+            pins2 = [117]
+            address2 = 12168
+            terms1 = 12
+        }
+        resource control59 : logic_type6 {
+            pins1 = [36, 117]
+            paired_address1 = 6379
+            pins2 = [36, 117]
+        }
+        resource oemux25 : logic_type7 { pins1 = [36] paired_address1 = 6382 }
+        resource cell50 : logic_type8 { pins1 = [118] address1 = 6376 address2 = 12376 terms1 = 16 }
+        resource control60 : logic_type9 { pins1 = [118] paired_address1 = 6379 pins2 = [36] }
+        resource cell51 : logic_type5 {
+            pins1 = [37]
+            address1 = 6384
+            pins2 = [119]
+            address2 = 12584
+            terms1 = 16
+        }
+        resource control61 : logic_type6 {
+            pins1 = [37, 119]
+            paired_address1 = 6387
+            pins2 = [37, 119]
+        }
+        resource oemux26 : logic_type7 { pins1 = [37] paired_address1 = 6390 }
+        resource cell52 : logic_type8 { pins1 = [120] address1 = 6384 address2 = 12792 terms1 = 16 }
+        resource control62 : logic_type9 { pins1 = [120] paired_address1 = 6387 pins2 = [37] }
+        resource cell53 : logic_type5 {
+            pins1 = [38]
+            address1 = 6392
+            pins2 = [121]
+            address2 = 13000
+            terms1 = 16
+        }
+        resource control63 : logic_type6 {
+            pins1 = [38, 121]
+            paired_address1 = 6395
+            pins2 = [38, 121]
+        }
+        resource oemux27 : logic_type7 { pins1 = [38] paired_address1 = 6398 }
+        resource cell54 : logic_type8 { pins1 = [122] address1 = 6392 address2 = 13208 terms1 = 16 }
+        resource control64 : logic_type9 { pins1 = [122] paired_address1 = 6395 pins2 = [38] }
+        resource cell55 : logic_type5 {
+            pins1 = [39]
+            address1 = 6400
+            pins2 = [123]
+            address2 = 13416
+            terms1 = 16
+        }
+        resource control65 : logic_type6 {
+            pins1 = [39, 123]
+            paired_address1 = 6403
+            pins2 = [39, 123]
+        }
+        resource oemux28 : logic_type7 { pins1 = [39] paired_address1 = 6406 }
+        resource cell56 : logic_type8 { pins1 = [124] address1 = 6400 address2 = 13624 terms1 = 16 }
+        resource control66 : logic_type9 { pins1 = [124] paired_address1 = 6403 pins2 = [39] }
+        resource cell57 : logic_type5 {
+            pins1 = [40]
+            address1 = 6408
+            pins2 = [125]
+            address2 = 13832
+            terms1 = 16
+        }
+        resource control67 : logic_type6 {
+            pins1 = [40, 125]
+            paired_address1 = 6411
+            pins2 = [40, 125]
+        }
+        resource oemux29 : logic_type7 { pins1 = [40] paired_address1 = 6414 }
+        resource cell58 : logic_type8 { pins1 = [126] address1 = 6408 address2 = 14040 terms1 = 16 }
+        resource control68 : logic_type9 { pins1 = [126] paired_address1 = 6411 pins2 = [40] }
+        resource cell59 : logic_type5 {
+            pins1 = [41]
+            address1 = 6408
+            pins2 = [127]
+            address2 = 13832
+            terms1 = 12
+        }
+        resource control69 : logic_type6 {
+            pins1 = [41, 127]
+            paired_address1 = 6411
+            pins2 = [41, 127]
+        }
+        resource oemux30 : logic_type7 { pins1 = [41] paired_address1 = 6414 }
+        resource cell60 : logic_type8 { pins1 = [128] address1 = 6408 address2 = 14040 terms1 = 8 }
+        resource control70 : logic_type9 { pins1 = [128] paired_address1 = 6411 pins2 = [41] }
+        resource oe11 : logic_type2 { pins1 = [43..48] address1 = 6072 }
+        resource oe12 : logic_type2 { pins1 = [43..48] address1 = 6116 }
+        resource control71 : logic_type3 {
+            pins1 = [43]
+            pins2 = [44]
+            pins3 = [45]
+            pins4 = [46]
+            pins5 = [47]
+            pins6 = [48]
+            pins7 = [129..140]
+            address1 = 6028
+        }
+        resource control72 : logic_type4 {
+            pins1 = [43]
+            pins2 = [44]
+            pins3 = [45]
+            pins4 = [46]
+            pins5 = [47]
+            pins6 = [48]
+            pins7 = [129..140]
+            address1 = 6028
+        }
+        resource cell61 : logic_type5 {
+            pins1 = [43]
+            address1 = 6352
+            pins2 = [139]
+            address2 = 4620
+            terms1 = 12
+        }
+        resource control73 : logic_type6 {
+            pins1 = [43, 139]
+            paired_address1 = 6355
+            pins2 = [43, 139]
+        }
+        resource oemux31 : logic_type7 { pins1 = [43] paired_address1 = 6358 }
+        resource cell62 : logic_type8 { pins1 = [140] address1 = 6352 address2 = 4620 terms1 = 16 }
+        resource control74 : logic_type9 { pins1 = [140] paired_address1 = 6355 pins2 = [43] }
+        resource cell63 : logic_type5 {
+            pins1 = [44]
+            address1 = 6360
+            pins2 = [137]
+            address2 = 4796
+            terms1 = 16
+        }
+        resource control75 : logic_type6 {
+            pins1 = [44, 137]
+            paired_address1 = 6363
+            pins2 = [44, 137]
+        }
+        resource oemux32 : logic_type7 { pins1 = [44] paired_address1 = 6366 }
+        resource cell64 : logic_type8 { pins1 = [138] address1 = 6360 address2 = 4796 terms1 = 16 }
+        resource control76 : logic_type9 { pins1 = [138] paired_address1 = 6363 pins2 = [44] }
+        resource cell65 : logic_type5 {
+            pins1 = [45]
+            address1 = 6352
+            pins2 = [135]
+            address2 = 4620
+            terms1 = 16
+        }
+        resource control77 : logic_type6 {
+            pins1 = [45, 135]
+            paired_address1 = 6355
+            pins2 = [45, 135]
+        }
+        resource oemux33 : logic_type7 { pins1 = [45] paired_address1 = 6358 }
+        resource cell66 : logic_type8 { pins1 = [136] address1 = 6352 address2 = 4620 terms1 = 16 }
+        resource control78 : logic_type9 { pins1 = [136] paired_address1 = 6355 pins2 = [45] }
+        resource cell67 : logic_type5 {
+            pins1 = [46]
+            address1 = 6360
+            pins2 = [133]
+            address2 = 4796
+            terms1 = 16
+        }
+        resource control79 : logic_type6 {
+            pins1 = [46, 133]
+            paired_address1 = 6363
+            pins2 = [46, 133]
+        }
+        resource oemux34 : logic_type7 { pins1 = [46] paired_address1 = 6366 }
+        resource cell68 : logic_type8 { pins1 = [134] address1 = 6360 address2 = 4796 terms1 = 16 }
+        resource control80 : logic_type9 { pins1 = [134] paired_address1 = 6363 pins2 = [46] }
+        resource cell69 : logic_type5 {
+            pins1 = [47]
+            address1 = 6368
+            pins2 = [131]
+            address2 = 4972
+            terms1 = 16
+        }
+        resource control81 : logic_type6 {
+            pins1 = [47, 131]
+            paired_address1 = 6371
+            pins2 = [47, 131]
+        }
+        resource oemux35 : logic_type7 { pins1 = [47] paired_address1 = 6374 }
+        resource cell70 : logic_type8 { pins1 = [132] address1 = 6368 address2 = 4972 terms1 = 16 }
+        resource control82 : logic_type9 { pins1 = [132] paired_address1 = 6371 pins2 = [47] }
+        resource cell71 : logic_type5 {
+            pins1 = [48]
+            address1 = 6376
+            pins2 = [129]
+            address2 = 5148
+            terms1 = 12
+        }
+        resource control83 : logic_type6 {
+            pins1 = [48, 129]
+            paired_address1 = 6379
+            pins2 = [48, 129]
+        }
+        resource oemux36 : logic_type7 { pins1 = [48] paired_address1 = 6382 }
+        resource cell72 : logic_type8 { pins1 = [130] address1 = 6376 address2 = 5148 terms1 = 8 }
+        resource control84 : logic_type9 { pins1 = [130] paired_address1 = 6379 pins2 = [48] }
+        resource oe13 : logic_type2 { pins1 = [55..60] address1 = 6072 }
+        resource oe14 : logic_type2 { pins1 = [55..60] address1 = 6116 }
+        resource control85 : logic_type3 {
+            pins1 = [55]
+            pins2 = [56]
+            pins3 = [57]
+            pins4 = [58]
+            pins5 = [59]
+            pins6 = [60]
+            pins7 = [152, 151, 150, 149, 148, 147, 146, 145, 144, 143, 142, 141]
+            address1 = 6028
+        }
+        resource control86 : logic_type4 {
+            pins1 = [55]
+            pins2 = [56]
+            pins3 = [57]
+            pins4 = [58]
+            pins5 = [59]
+            pins6 = [60]
+            pins7 = [152, 151, 150, 149, 148, 147, 146, 145, 144, 143, 142, 141]
+            address1 = 6028
+        }
+        resource cell73 : logic_type5 {
+            pins1 = [55]
+            address1 = 6360
+            pins2 = [141]
+            address2 = 4796
+            terms1 = 12
+        }
+        resource control87 : logic_type6 {
+            pins1 = [55, 141]
+            paired_address1 = 6363
+            pins2 = [55, 141]
+        }
+        resource oemux37 : logic_type7 { pins1 = [55] paired_address1 = 6366 }
+        resource cell74 : logic_type8 { pins1 = [142] address1 = 6360 address2 = 4796 terms1 = 16 }
+        resource control88 : logic_type9 { pins1 = [142] paired_address1 = 6363 pins2 = [55] }
+        resource cell75 : logic_type5 {
+            pins1 = [56]
+            address1 = 6368
+            pins2 = [143]
+            address2 = 4972
+            terms1 = 16
+        }
+        resource control89 : logic_type6 {
+            pins1 = [56, 143]
+            paired_address1 = 6371
+            pins2 = [56, 143]
+        }
+        resource oemux38 : logic_type7 { pins1 = [56] paired_address1 = 6374 }
+        resource cell76 : logic_type8 { pins1 = [144] address1 = 6368 address2 = 4972 terms1 = 16 }
+        resource control90 : logic_type9 { pins1 = [144] paired_address1 = 6371 pins2 = [56] }
+        resource cell77 : logic_type5 {
+            pins1 = [57]
+            address1 = 6376
+            pins2 = [145]
+            address2 = 5148
+            terms1 = 16
+        }
+        resource control91 : logic_type6 {
+            pins1 = [57, 145]
+            paired_address1 = 6379
+            pins2 = [57, 145]
+        }
+        resource oemux39 : logic_type7 { pins1 = [57] paired_address1 = 6382 }
+        resource cell78 : logic_type8 { pins1 = [146] address1 = 6376 address2 = 5148 terms1 = 16 }
+        resource control92 : logic_type9 { pins1 = [146] paired_address1 = 6379 pins2 = [57] }
+        resource cell79 : logic_type5 {
+            pins1 = [58]
+            address1 = 6384
+            pins2 = [147]
+            address2 = 5324
+            terms1 = 16
+        }
+        resource control93 : logic_type6 {
+            pins1 = [58, 147]
+            paired_address1 = 6387
+            pins2 = [58, 147]
+        }
+        resource oemux40 : logic_type7 { pins1 = [58] paired_address1 = 6390 }
+        resource cell80 : logic_type8 { pins1 = [148] address1 = 6384 address2 = 5324 terms1 = 16 }
+        resource control94 : logic_type9 { pins1 = [148] paired_address1 = 6387 pins2 = [58] }
+        resource cell81 : logic_type5 {
+            pins1 = [59]
+            address1 = 6392
+            pins2 = [149]
+            address2 = 5500
+            terms1 = 16
+        }
+        resource control95 : logic_type6 {
+            pins1 = [59, 149]
+            paired_address1 = 6395
+            pins2 = [59, 149]
+        }
+        resource oemux41 : logic_type7 { pins1 = [59] paired_address1 = 6398 }
+        resource cell82 : logic_type8 { pins1 = [150] address1 = 6392 address2 = 5500 terms1 = 16 }
+        resource control96 : logic_type9 { pins1 = [150] paired_address1 = 6395 pins2 = [59] }
+        resource cell83 : logic_type5 {
+            pins1 = [60]
+            address1 = 6400
+            pins2 = [151]
+            address2 = 5676
+            terms1 = 12
+        }
+        resource control97 : logic_type6 {
+            pins1 = [60, 151]
+            paired_address1 = 6403
+            pins2 = [60, 151]
+        }
+        resource oemux42 : logic_type7 { pins1 = [60] paired_address1 = 6406 }
+        resource cell84 : logic_type8 { pins1 = [152] address1 = 6400 address2 = 5676 terms1 = 8 }
+        resource control98 : logic_type9 { pins1 = [152] paired_address1 = 6403 pins2 = [60] }
+        resource oe15 : logic_type2 { pins1 = [62..67] address1 = 6072 }
+        resource oe16 : logic_type2 { pins1 = [62..67] address1 = 6116 }
+        resource control99 : logic_type3 {
+            pins1 = [62]
+            pins2 = [63]
+            pins3 = [64]
+            pins4 = [65]
+            pins5 = [66]
+            pins6 = [67]
+            pins7 = [164, 163, 162, 161, 160, 159, 158, 157, 156, 155, 154, 153]
+            address1 = 6028
+        }
+        resource control100 : logic_type4 {
+            pins1 = [62]
+            pins2 = [63]
+            pins3 = [64]
+            pins4 = [65]
+            pins5 = [66]
+            pins6 = [67]
+            pins7 = [164, 163, 162, 161, 160, 159, 158, 157, 156, 155, 154, 153]
+            address1 = 6028
+        }
+        resource cell85 : logic_type5 {
+            pins1 = [62]
+            address1 = 6352
+            pins2 = [163]
+            address2 = 4620
+            terms1 = 12
+        }
+        resource control101 : logic_type6 {
+            pins1 = [62, 163]
+            paired_address1 = 6355
+            pins2 = [62, 163]
+        }
+        resource oemux43 : logic_type7 { pins1 = [62] paired_address1 = 6358 }
+        resource cell86 : logic_type8 { pins1 = [164] address1 = 6352 address2 = 4620 terms1 = 16 }
+        resource control102 : logic_type9 { pins1 = [164] paired_address1 = 6355 pins2 = [62] }
+        resource cell87 : logic_type5 {
+            pins1 = [63]
+            address1 = 6360
+            pins2 = [161]
+            address2 = 4796
+            terms1 = 16
+        }
+        resource control103 : logic_type6 {
+            pins1 = [63, 161]
+            paired_address1 = 6363
+            pins2 = [63, 161]
+        }
+        resource oemux44 : logic_type7 { pins1 = [63] paired_address1 = 6366 }
+        resource cell88 : logic_type8 { pins1 = [162] address1 = 6360 address2 = 4796 terms1 = 16 }
+        resource control104 : logic_type9 { pins1 = [162] paired_address1 = 6363 pins2 = [63] }
+        resource cell89 : logic_type5 {
+            pins1 = [64]
+            address1 = 6368
+            pins2 = [159]
+            address2 = 4972
+            terms1 = 16
+        }
+        resource control105 : logic_type6 {
+            pins1 = [64, 159]
+            paired_address1 = 6371
+            pins2 = [64, 159]
+        }
+        resource oemux45 : logic_type7 { pins1 = [64] paired_address1 = 6374 }
+        resource cell90 : logic_type8 { pins1 = [160] address1 = 6368 address2 = 4972 terms1 = 16 }
+        resource control106 : logic_type9 { pins1 = [160] paired_address1 = 6371 pins2 = [64] }
+        resource cell91 : logic_type5 {
+            pins1 = [65]
+            address1 = 6376
+            pins2 = [157]
+            address2 = 5148
+            terms1 = 16
+        }
+        resource control107 : logic_type6 {
+            pins1 = [65, 157]
+            paired_address1 = 6379
+            pins2 = [65, 157]
+        }
+        resource oemux46 : logic_type7 { pins1 = [65] paired_address1 = 6382 }
+        resource cell92 : logic_type8 { pins1 = [158] address1 = 6376 address2 = 5148 terms1 = 16 }
+        resource control108 : logic_type9 { pins1 = [158] paired_address1 = 6379 pins2 = [65] }
+        resource cell93 : logic_type5 {
+            pins1 = [66]
+            address1 = 6384
+            pins2 = [155]
+            address2 = 5324
+            terms1 = 16
+        }
+        resource control109 : logic_type6 {
+            pins1 = [66, 155]
+            paired_address1 = 6387
+            pins2 = [66, 155]
+        }
+        resource oemux47 : logic_type7 { pins1 = [66] paired_address1 = 6390 }
+        resource cell94 : logic_type8 { pins1 = [156] address1 = 6384 address2 = 5324 terms1 = 16 }
+        resource control110 : logic_type9 { pins1 = [156] paired_address1 = 6387 pins2 = [66] }
+        resource cell95 : logic_type5 {
+            pins1 = [67]
+            address1 = 6392
+            pins2 = [153]
+            address2 = 5500
+            terms1 = 12
+        }
+        resource control111 : logic_type6 {
+            pins1 = [67, 153]
+            paired_address1 = 6395
+            pins2 = [67, 153]
+        }
+        resource oemux48 : logic_type7 { pins1 = [67] paired_address1 = 6398 }
+        resource cell96 : logic_type8 { pins1 = [154] address1 = 6392 address2 = 5500 terms1 = 8 }
+        resource control112 : logic_type9 { pins1 = [154] paired_address1 = 6395 pins2 = [67] }
+    }
+    route_type routing_type1 {
+        link part1 {
+            pins = [15]
+            functions = [ck]
+            resources = [cell5]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part2 {
+            pins = [16]
+            functions = [ck]
+            resources = [control7]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 1
+        }
+        link part3 {
+            pins = [49]
+            functions = [ck]
+            resources = [cell17]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 2
+        }
+        link part4 {
+            pins = [50]
+            functions = [ck]
+            resources = [control21]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 3
+        }
+        link part5 {
+            pins = [15]
+            functions = [inverted_latch]
+            resources = [cell5]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part6 {
+            pins = [16]
+            functions = [inverted_latch]
+            resources = [control7]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 1
+        }
+        link part7 {
+            pins = [49]
+            functions = [inverted_latch]
+            resources = [cell17]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 2
+        }
+        link part8 {
+            pins = [50]
+            functions = [inverted_latch]
+            resources = [control21]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 3
+        }
+        link part9 {
+            pins = [2, 69, 70, 3, 71, 72, 4, 73, 74, 5, 75, 76, 6, 77, 78, 7, 79, 80, 9, 91, 92, 10,
+                89, 90, 11, 87, 88, 12, 85, 86, 13, 83, 84, 14, 81, 82, 21, 93, 94, 22, 95, 96, 23,
+                97, 98, 24, 99, 100, 25, 101, 102, 26, 103, 104, 28, 115, 116, 29, 113, 114, 30,
+                111, 112, 31, 109, 110, 32, 107, 108, 33, 105, 106, 36, 117, 118, 37, 119, 120, 38,
+                121, 122, 39, 123, 124, 40, 125, 126, 41, 127, 128, 43, 139, 140, 44, 137, 138, 45,
+                135, 136, 46, 133, 134, 47, 131, 132, 48, 129, 130, 55, 141, 142, 56, 143, 144, 57,
+                145, 146, 58, 147, 148, 59, 149, 150, 60, 151, 152, 62, 163, 164, 63, 161, 162, 64,
+                159, 160, 65, 157, 158, 66, 155, 156, 67, 153, 154]
+            functions = [d, t, l]
+            resources = [cell1, cell1, cell2, cell3, cell3, cell4, cell5, cell5, cell6, cell7,
+                cell7, cell8, cell9, cell9, cell10, cell11, cell11, cell12, cell13, cell13, cell14,
+                cell15, cell15, cell16, cell17, cell17, cell18, cell19, cell19, cell20, cell21,
+                cell21, cell22, cell23, cell23, cell24, cell25, cell25, cell26, cell27, cell27,
+                cell28, cell29, cell29, cell30, cell31, cell31, cell32, cell33, cell33, cell34,
+                cell35, cell35, cell36, cell37, cell37, cell38, cell39, cell39, cell40, cell41,
+                cell41, cell42, cell43, cell43, cell44, cell45, cell45, cell46, cell47, cell47,
+                cell48, cell49, cell49, cell50, cell51, cell51, cell52, cell53, cell53, cell54,
+                cell55, cell55, cell56, cell57, cell57, cell58, cell59, cell59, cell60, cell61,
+                cell61, cell62, cell63, cell63, cell64, cell65, cell65, cell66, cell67, cell67,
+                cell68, cell69, cell69, cell70, cell71, cell71, cell72, cell73, cell73, cell74,
+                cell75, cell75, cell76, cell77, cell77, cell78, cell79, cell79, cell80, cell81,
+                cell81, cell82, cell83, cell83, cell84, cell85, cell85, cell86, cell87, cell87,
+                cell88, cell89, cell89, cell90, cell91, cell91, cell92, cell93, cell93, cell94,
+                cell95, cell95, cell96]
+        }
+    }
+
+    route_type routing_type2 {
+        parameters = [pins1, resources1, resources2, resources3]
+        link part1 {
+            pins = [68]
+            functions = [extension_41]
+            resources = [control28]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+            config_value = 2
+        }
+        link part2 {
+            pins = [1]
+            functions = [extension_40]
+            resources = [oe1]
+            member = 1
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part3 {
+            pins = pins1
+            functions = [oe]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+            config_value = 1
+        }
+        link part4 {
+            pins = pins1
+            functions = [oe]
+            resources = resources2
+            member = 1
+            compiler_link = yes
+            config_value = 3
+        }
+        link part5 {
+            pins = pins1
+            functions = [none, d, t, l]
+            resources = resources3
+            compiler_link = yes
+        }
+    }
+
+    route_type routing_type3 {
+        parameters = [pins1, resources1, pins2, resources2, resources3, pins3]
+        link part1 {
+            pins = pins1
+            functions = [ar]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = pins2 functions = [d, t, l] resources = resources2 compiler_link = yes }
+        link part3 {
+            pins = pins2
+            functions = [dq]
+            source_signals = pins2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part4 {
+            pins = pins2
+            functions = [lq]
+            resources = resources3
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part5 { pins = pins3 functions = [d, t, l] resources = resources2 compiler_link = yes }
+    }
+
+    route_type routing_type4 {
+        parameters = [pins1, resources1, pins2, resources2]
+        link part1 {
+            pins = pins1
+            functions = [ioar]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part2 {
+            pins = pins1
+            functions = [iod, iol]
+            source_signals = pins1
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part3 {
+            pins = pins2
+            functions = [ar]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part4 { pins = pins2 functions = [d, t, l] resources = resources2 compiler_link = yes }
+    }
+
+    route_type routing_type5 {
+        parameters = [pins1, pins2, resources1, resources2, pins3]
+        link part1 {
+            pins = pins1
+            functions = [ar]
+            resources = [control29, control29]
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = pins2 functions = [d, t, l] resources = resources1 compiler_link = yes }
+        link part3 {
+            pins = pins2
+            functions = [dq]
+            source_signals = pins2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part4 {
+            pins = pins2
+            functions = [lq]
+            resources = resources2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part5 { pins = pins3 functions = [d, l, t] resources = resources1 compiler_link = yes }
+    }
+
+    route_type routing_type6 {
+        parameters = [pins1, resources1, pins2, resources2, resources3, pins3]
+        link part1 {
+            pins = pins1
+            functions = [ap]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = pins2 functions = [d, t, l] resources = resources2 compiler_link = yes }
+        link part3 {
+            pins = pins2
+            functions = [dq]
+            source_signals = pins2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part4 {
+            pins = pins2
+            functions = [lq]
+            resources = resources3
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part5 { pins = pins3 functions = [d, t, l] resources = resources2 compiler_link = yes }
+    }
+
+    route_type routing_type7 {
+        parameters = [pins1, resources1, pins2, resources2]
+        link part1 {
+            pins = pins1
+            functions = [ioap]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part2 {
+            pins = pins1
+            functions = [iod, iol]
+            source_signals = pins1
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part3 {
+            pins = pins2
+            functions = [ap]
+            resources = resources1
+            member = 1
+            compiler_link = yes
+        }
+        link part4 { pins = pins2 functions = [d, t, l] resources = resources2 compiler_link = yes }
+    }
+
+    route_type routing_type8 {
+        link part1 {
+            pins = [13, 83]
+            functions = [ap]
+            resources = [control16, control16]
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = [13] functions = [d, t] resources = [cell21] compiler_link = yes }
+        link part3 { pins = [13] functions = [l] resources = [cell19] compiler_link = yes }
+        link part4 {
+            pins = [13]
+            functions = [dq]
+            source_signals = [13]
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part5 {
+            pins = [13]
+            functions = [lq]
+            resources = [cell4]
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part6 { pins = [83] functions = [d, t, l] resources = [cell21] compiler_link = yes }
+    }
+
+    route_type routing_type9 {
+        parameters = [pins1, pins2, resources1, resources2, pins3]
+        link part1 {
+            pins = pins1
+            functions = [ap]
+            resources = [control30, control30]
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = pins2 functions = [d, t, l] resources = resources1 compiler_link = yes }
+        link part3 {
+            pins = pins2
+            functions = [dq]
+            source_signals = pins2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part4 {
+            pins = pins2
+            functions = [lq]
+            resources = resources2
+            source_pin = 1
+            compiler_link = yes
+        }
+        link part5 { pins = pins3 functions = [d, l, t] resources = resources1 compiler_link = yes }
+    }
+
+    route_type routing_type10 {
+        link part1 {
+            pins = [57]
+            functions = [ioap]
+            resources = [control86]
+            member = 1
+            compiler_link = yes
+        }
+        link part2 {
+            pins = [57]
+            functions = [iod]
+            source_signals = [57]
+            source_pin = 1
+            compiler_link = yes
+        }
+    }
+
+    route_type routing_type11 {
+        link part1 {
+            pins = [57]
+            functions = [iol]
+            source_signals = [57]
+            source_pin = 1
+            compiler_link = yes
+        }
+    }
+
+    route_type routing_type12 {
+        link part1 {
+            pins = [146]
+            functions = [ap]
+            resources = [control86]
+            member = 1
+            compiler_link = yes
+        }
+        link part2 { pins = [146] functions = [d, t, l] resources = [cell78] compiler_link = yes }
+    }
+
+    routing {
+        groups = [clock1, extension_411, extension_412, extension_413, extension_414, extension_415,
+            extension_416, extension_417, extension_418, extension_419, extension_4110,
+            extension_4111, extension_4112, extension_4113, extension_4114, extension_4115,
+            extension_4116, extension_4117, extension_4118, extension_4119, extension_4120,
+            extension_4121, extension_4122, extension_4123, extension_4124, extension_4125,
+            extension_4126, extension_4127, extension_4128, extension_4129, extension_4130,
+            extension_4131, extension_4132, extension_4133, extension_4134, extension_4135,
+            extension_4136, extension_4137, extension_4138, extension_4139, extension_4140,
+            extension_4141, extension_4142, extension_4143, extension_4144, extension_4145,
+            extension_4146, extension_4147, extension_4148, reset1, ioar1, reset2, ioar2, reset3,
+            ioar3, reset4, ioar4, reset5, ioar5, reset6, ioar6, reset7, ioar7, reset8, ioar8,
+            reset9, ioar9, reset10, ioar10, reset11, ioar11, reset12, ioar12, reset13, ioar13,
+            reset14, ioar14, reset15, ioar15, reset16, ioar16, reset17, ioar17, reset18, ioar18,
+            reset19, ioar19, reset20, ioar20, reset21, ioar21, reset22, ioar22, reset23, ioar23,
+            reset24, ioar24, reset25, ioar25, reset26, ioar26, reset27, ioar27, reset28, ioar28,
+            reset29, ioar29, reset30, ioar30, reset31, ioar31, reset32, ioar32, reset33, ioar33,
+            reset34, ioar34, reset35, ioar35, reset36, ioar36, reset37, ioar37, reset38, ioar38,
+            reset39, ioar39, reset40, ioar40, reset41, ioar41, reset42, ioar42, reset43, ioar43,
+            reset44, ioar44, reset45, ioar45, reset46, ioar46, reset47, ioar47, reset48, ioar48,
+            preset1, ioap1, preset2, ioap2, preset3, ioap3, preset4, ioap4, preset5, ioap5, preset6,
+            ioap6, preset7, ioap7, preset8, ioap8, preset9, ioap9, preset10, ioap10, preset11,
+            ioap11, preset12, ioap12, preset13, ioap13, preset14, ioap14, preset15, ioap15,
+            preset16, ioap16, preset17, ioap17, preset18, ioap18, preset19, ioap19, preset20,
+            ioap20, preset21, ioap21, preset22, ioap22, preset23, ioap23, preset24, ioap24,
+            preset25, ioap25, preset26, ioap26, preset27, ioap27, preset28, ioap28, preset29,
+            ioap29, preset30, ioap30, preset31, ioap31, preset32, ioap32, preset33, ioap33,
+            preset34, ioap34, preset35, ioap35, preset36, ioap36, preset37, ioap37, preset38,
+            ioap38, preset39, ioap39, preset40, ioap40, preset41, ioap41, preset42, ioap42,
+            preset43, ioap43, preset44, ioap44, preset45, ioap45, preset46, ioap46, preset47,
+            ioap47, preset48, ioap48, reserved1, reserved2, reserved3, reserved4, reserved5,
+            reserved6, reserved7, reserved8, reserved9, reserved10, iol1]
+        route clock1 : routing_type1 {  }
+        route extension_411 : routing_type2 {
+            pins1 = [2]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell1]
+        }
+        route extension_412 : routing_type2 {
+            pins1 = [3]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell3]
+        }
+        route extension_413 : routing_type2 {
+            pins1 = [4]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell5]
+        }
+        route extension_414 : routing_type2 {
+            pins1 = [5]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell7]
+        }
+        route extension_415 : routing_type2 {
+            pins1 = [6]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell9]
+        }
+        route extension_416 : routing_type2 {
+            pins1 = [7]
+            resources1 = [oe1]
+            resources2 = [oe2]
+            resources3 = [cell11]
+        }
+        route extension_417 : routing_type2 {
+            pins1 = [9]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell13]
+        }
+        route extension_418 : routing_type2 {
+            pins1 = [10]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell15]
+        }
+        route extension_419 : routing_type2 {
+            pins1 = [11]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell17]
+        }
+        route extension_4110 : routing_type2 {
+            pins1 = [12]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell19]
+        }
+        route extension_4111 : routing_type2 {
+            pins1 = [13]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell21]
+        }
+        route extension_4112 : routing_type2 {
+            pins1 = [14]
+            resources1 = [oe3]
+            resources2 = [oe4]
+            resources3 = [cell23]
+        }
+        route extension_4113 : routing_type2 {
+            pins1 = [21]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell25]
+        }
+        route extension_4114 : routing_type2 {
+            pins1 = [22]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell27]
+        }
+        route extension_4115 : routing_type2 {
+            pins1 = [23]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell29]
+        }
+        route extension_4116 : routing_type2 {
+            pins1 = [24]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell31]
+        }
+        route extension_4117 : routing_type2 {
+            pins1 = [25]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell33]
+        }
+        route extension_4118 : routing_type2 {
+            pins1 = [26]
+            resources1 = [oe5]
+            resources2 = [oe6]
+            resources3 = [cell35]
+        }
+        route extension_4119 : routing_type2 {
+            pins1 = [28]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell37]
+        }
+        route extension_4120 : routing_type2 {
+            pins1 = [29]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell39]
+        }
+        route extension_4121 : routing_type2 {
+            pins1 = [30]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell41]
+        }
+        route extension_4122 : routing_type2 {
+            pins1 = [31]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell43]
+        }
+        route extension_4123 : routing_type2 {
+            pins1 = [32]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell45]
+        }
+        route extension_4124 : routing_type2 {
+            pins1 = [33]
+            resources1 = [oe7]
+            resources2 = [oe8]
+            resources3 = [cell47]
+        }
+        route extension_4125 : routing_type2 {
+            pins1 = [36]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell49]
+        }
+        route extension_4126 : routing_type2 {
+            pins1 = [37]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell51]
+        }
+        route extension_4127 : routing_type2 {
+            pins1 = [38]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell53]
+        }
+        route extension_4128 : routing_type2 {
+            pins1 = [39]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell55]
+        }
+        route extension_4129 : routing_type2 {
+            pins1 = [40]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell57]
+        }
+        route extension_4130 : routing_type2 {
+            pins1 = [41]
+            resources1 = [oe9]
+            resources2 = [oe10]
+            resources3 = [cell59]
+        }
+        route extension_4131 : routing_type2 {
+            pins1 = [43]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell61]
+        }
+        route extension_4132 : routing_type2 {
+            pins1 = [44]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell63]
+        }
+        route extension_4133 : routing_type2 {
+            pins1 = [45]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell65]
+        }
+        route extension_4134 : routing_type2 {
+            pins1 = [46]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell67]
+        }
+        route extension_4135 : routing_type2 {
+            pins1 = [47]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell69]
+        }
+        route extension_4136 : routing_type2 {
+            pins1 = [48]
+            resources1 = [oe11]
+            resources2 = [oe12]
+            resources3 = [cell71]
+        }
+        route extension_4137 : routing_type2 {
+            pins1 = [55]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell73]
+        }
+        route extension_4138 : routing_type2 {
+            pins1 = [56]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell75]
+        }
+        route extension_4139 : routing_type2 {
+            pins1 = [57]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell77]
+        }
+        route extension_4140 : routing_type2 {
+            pins1 = [58]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell79]
+        }
+        route extension_4141 : routing_type2 {
+            pins1 = [59]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell81]
+        }
+        route extension_4142 : routing_type2 {
+            pins1 = [60]
+            resources1 = [oe13]
+            resources2 = [oe14]
+            resources3 = [cell83]
+        }
+        route extension_4143 : routing_type2 {
+            pins1 = [62]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell85]
+        }
+        route extension_4144 : routing_type2 {
+            pins1 = [63]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell87]
+        }
+        route extension_4145 : routing_type2 {
+            pins1 = [64]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell89]
+        }
+        route extension_4146 : routing_type2 {
+            pins1 = [65]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell91]
+        }
+        route extension_4147 : routing_type2 {
+            pins1 = [66]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell93]
+        }
+        route extension_4148 : routing_type2 {
+            pins1 = [67]
+            resources1 = [oe15]
+            resources2 = [oe16]
+            resources3 = [cell95]
+        }
+        route reset1 : routing_type3 {
+            pins1 = [2, 69]
+            resources1 = [control1, control1]
+            pins2 = [2]
+            resources2 = [cell1]
+            resources3 = [oe2]
+            pins3 = [69]
+        }
+        route ioar1 : routing_type4 {
+            pins1 = [2]
+            resources1 = [control1]
+            pins2 = [70]
+            resources2 = [cell2]
+        }
+        route reset2 : routing_type3 {
+            pins1 = [3, 71]
+            resources1 = [control1, control1]
+            pins2 = [3]
+            resources2 = [cell3]
+            resources3 = [control1]
+            pins3 = [71]
+        }
+        route ioar2 : routing_type4 {
+            pins1 = [3]
+            resources1 = [control1]
+            pins2 = [72]
+            resources2 = [cell4]
+        }
+        route reset3 : routing_type3 {
+            pins1 = [4, 73]
+            resources1 = [control1, control1]
+            pins2 = [4]
+            resources2 = [cell5]
+            resources3 = [control2]
+            pins3 = [73]
+        }
+        route ioar3 : routing_type4 {
+            pins1 = [4]
+            resources1 = [control1]
+            pins2 = [74]
+            resources2 = [cell6]
+        }
+        route reset4 : routing_type3 {
+            pins1 = [5, 75]
+            resources1 = [control1, control1]
+            pins2 = [5]
+            resources2 = [cell7]
+            resources3 = [cell1]
+            pins3 = [75]
+        }
+        route ioar4 : routing_type4 {
+            pins1 = [5]
+            resources1 = [control1]
+            pins2 = [76]
+            resources2 = [cell8]
+        }
+        route reset5 : routing_type3 {
+            pins1 = [6, 77]
+            resources1 = [control1, control1]
+            pins2 = [6]
+            resources2 = [cell9]
+            resources3 = [control3]
+            pins3 = [77]
+        }
+        route ioar5 : routing_type4 {
+            pins1 = [6]
+            resources1 = [control1]
+            pins2 = [78]
+            resources2 = [cell10]
+        }
+        route reset6 : routing_type3 {
+            pins1 = [7, 79]
+            resources1 = [control1, control1]
+            pins2 = [7]
+            resources2 = [cell11]
+            resources3 = [oemux1]
+            pins3 = [79]
+        }
+        route ioar6 : routing_type4 {
+            pins1 = [7]
+            resources1 = [control1]
+            pins2 = [80]
+            resources2 = [cell12]
+        }
+        route reset7 : routing_type3 {
+            pins1 = [9, 97]
+            resources1 = [control15, control15]
+            pins2 = [9]
+            resources2 = [cell13]
+            resources3 = [control4]
+            pins3 = [91]
+        }
+        route ioar7 : routing_type4 {
+            pins1 = [9]
+            resources1 = [control15]
+            pins2 = [92]
+            resources2 = [cell14]
+        }
+        route reset8 : routing_type3 {
+            pins1 = [10, 89]
+            resources1 = [control15, control15]
+            pins2 = [10]
+            resources2 = [cell15]
+            resources3 = [cell3]
+            pins3 = [89]
+        }
+        route ioar8 : routing_type4 {
+            pins1 = [10]
+            resources1 = [control15]
+            pins2 = [90]
+            resources2 = [cell16]
+        }
+        route reset9 : routing_type3 {
+            pins1 = [11, 87]
+            resources1 = [control15, control15]
+            pins2 = [11]
+            resources2 = [cell17]
+            resources3 = [control5]
+            pins3 = [87]
+        }
+        route ioar9 : routing_type4 {
+            pins1 = [11]
+            resources1 = [control15]
+            pins2 = [88]
+            resources2 = [cell18]
+        }
+        route reset10 : routing_type3 {
+            pins1 = [12, 85]
+            resources1 = [control15, control15]
+            pins2 = [12]
+            resources2 = [cell19]
+            resources3 = [oemux2]
+            pins3 = [85]
+        }
+        route ioar10 : routing_type4 {
+            pins1 = [12]
+            resources1 = [control15]
+            pins2 = [86]
+            resources2 = [cell20]
+        }
+        route reset11 : routing_type3 {
+            pins1 = [13, 83]
+            resources1 = [control15, control15]
+            pins2 = [13]
+            resources2 = [cell21]
+            resources3 = [cell4]
+            pins3 = [83]
+        }
+        route ioar11 : routing_type4 {
+            pins1 = [13]
+            resources1 = [control15]
+            pins2 = [84]
+            resources2 = [cell22]
+        }
+        route reset12 : routing_type3 {
+            pins1 = [14, 81]
+            resources1 = [control15, control15]
+            pins2 = [14]
+            resources2 = [cell23]
+            resources3 = [control6]
+            pins3 = [81]
+        }
+        route ioar12 : routing_type4 {
+            pins1 = [14]
+            resources1 = [control15]
+            pins2 = [82]
+            resources2 = [cell24]
+        }
+        route reset13 : routing_type5 {
+            pins1 = [21, 93]
+            pins2 = [21]
+            resources1 = [cell25]
+            resources2 = [control9]
+            pins3 = [93]
+        }
+        route ioar13 : routing_type4 {
+            pins1 = [21]
+            resources1 = [control29]
+            pins2 = [94]
+            resources2 = [cell26]
+        }
+        route reset14 : routing_type5 {
+            pins1 = [22, 95]
+            pins2 = [22]
+            resources1 = [cell27]
+            resources2 = [oemux4]
+            pins3 = [95]
+        }
+        route ioar14 : routing_type4 {
+            pins1 = [22]
+            resources1 = [control29]
+            pins2 = [96]
+            resources2 = [cell28]
+        }
+        route reset15 : routing_type5 {
+            pins1 = [23, 97]
+            pins2 = [23]
+            resources1 = [cell29]
+            resources2 = [cell8]
+            pins3 = [97]
+        }
+        route ioar15 : routing_type4 {
+            pins1 = [23]
+            resources1 = [control29]
+            pins2 = [98]
+            resources2 = [cell30]
+        }
+        route reset16 : routing_type5 {
+            pins1 = [24, 99]
+            pins2 = [24]
+            resources1 = [cell31]
+            resources2 = [control10]
+            pins3 = [99]
+        }
+        route ioar16 : routing_type4 {
+            pins1 = [24]
+            resources1 = [control29]
+            pins2 = [100]
+            resources2 = [cell32]
+        }
+        route reset17 : routing_type3 {
+            pins1 = [25, 101]
+            resources1 = [control29, control29]
+            pins2 = [25]
+            resources2 = [cell33]
+            resources3 = [cell9]
+            pins3 = [101]
+        }
+        route ioar17 : routing_type4 {
+            pins1 = [25]
+            resources1 = [control29]
+            pins2 = [102]
+            resources2 = [cell34]
+        }
+        route reset18 : routing_type3 {
+            pins1 = [26, 103]
+            resources1 = [control29, control29]
+            pins2 = [26]
+            resources2 = [cell35]
+            resources3 = [control11]
+            pins3 = [103]
+        }
+        route ioar18 : routing_type4 {
+            pins1 = [26]
+            resources1 = [control29]
+            pins2 = [122]
+            resources2 = [cell36]
+        }
+        route reset19 : routing_type3 {
+            pins1 = [28, 115]
+            resources1 = [control43, control43]
+            pins2 = [28]
+            resources2 = [cell37]
+            resources3 = [cell10]
+            pins3 = [115]
+        }
+        route ioar19 : routing_type4 {
+            pins1 = [28]
+            resources1 = [control43]
+            pins2 = [116]
+            resources2 = [cell38]
+        }
+        route reset20 : routing_type3 {
+            pins1 = [29, 113]
+            resources1 = [control43, control43]
+            pins2 = [29]
+            resources2 = [cell39]
+            resources3 = [control12]
+            pins3 = [113]
+        }
+        route ioar20 : routing_type4 {
+            pins1 = [29]
+            resources1 = [control43]
+            pins2 = [114]
+            resources2 = [cell40]
+        }
+        route reset21 : routing_type3 {
+            pins1 = [30, 111]
+            resources1 = [control43, control43]
+            pins2 = [30]
+            resources2 = [cell41]
+            resources3 = [cell11]
+            pins3 = [111]
+        }
+        route ioar21 : routing_type4 {
+            pins1 = [30]
+            resources1 = [control43]
+            pins2 = [112]
+            resources2 = [cell42]
+        }
+        route reset22 : routing_type3 {
+            pins1 = [31, 109]
+            resources1 = [control43, control43]
+            pins2 = [31]
+            resources2 = [cell43]
+            resources3 = [control13]
+            pins3 = [109]
+        }
+        route ioar22 : routing_type4 {
+            pins1 = [31]
+            resources1 = [control43]
+            pins2 = [110]
+            resources2 = [cell44]
+        }
+        route reset23 : routing_type3 {
+            pins1 = [32, 107]
+            resources1 = [control43, control43]
+            pins2 = [32]
+            resources2 = [cell45]
+            resources3 = [oemux6]
+            pins3 = [107]
+        }
+        route ioar23 : routing_type4 {
+            pins1 = [32]
+            resources1 = [control43]
+            pins2 = [108]
+            resources2 = [cell46]
+        }
+        route reset24 : routing_type3 {
+            pins1 = [33, 105]
+            resources1 = [control43, control43]
+            pins2 = [33]
+            resources2 = [cell47]
+            resources3 = [cell12]
+            pins3 = [105]
+        }
+        route ioar24 : routing_type4 {
+            pins1 = [33]
+            resources1 = [control43]
+            pins2 = [106]
+            resources2 = [cell48]
+        }
+        route reset25 : routing_type3 {
+            pins1 = [36, 117]
+            resources1 = [control57, control57]
+            pins2 = [36]
+            resources2 = [cell49]
+            resources3 = [oe4]
+            pins3 = [117]
+        }
+        route ioar25 : routing_type4 {
+            pins1 = [36]
+            resources1 = [control57]
+            pins2 = [118]
+            resources2 = [cell50]
+        }
+        route reset26 : routing_type3 {
+            pins1 = [37, 119]
+            resources1 = [control57, control57]
+            pins2 = [37]
+            resources2 = [cell51]
+            resources3 = [control15]
+            pins3 = [119]
+        }
+        route ioar26 : routing_type4 {
+            pins1 = [37]
+            resources1 = [control57]
+            pins2 = [120]
+            resources2 = [cell52]
+        }
+        route reset27 : routing_type3 {
+            pins1 = [38, 121]
+            resources1 = [control57, control57]
+            pins2 = [38]
+            resources2 = [cell53]
+            resources3 = [control16]
+            pins3 = [121]
+        }
+        route ioar27 : routing_type4 {
+            pins1 = [38]
+            resources1 = [control57]
+            pins2 = [122]
+            resources2 = [cell54]
+        }
+        route reset28 : routing_type3 {
+            pins1 = [39, 123]
+            resources1 = [control57, control57]
+            pins2 = [39]
+            resources2 = [cell55]
+            resources3 = [cell13]
+            pins3 = [123]
+        }
+        route ioar28 : routing_type4 {
+            pins1 = [39]
+            resources1 = [control57]
+            pins2 = [124]
+            resources2 = [cell56]
+        }
+        route reset29 : routing_type3 {
+            pins1 = [40, 125]
+            resources1 = [control57, control57]
+            pins2 = [40]
+            resources2 = [cell57]
+            resources3 = [control17]
+            pins3 = [125]
+        }
+        route ioar29 : routing_type4 {
+            pins1 = [40]
+            resources1 = [control57]
+            pins2 = [126]
+            resources2 = [cell58]
+        }
+        route reset30 : routing_type3 {
+            pins1 = [41, 127]
+            resources1 = [control57, control57]
+            pins2 = [41]
+            resources2 = [cell59]
+            resources3 = [oemux7]
+            pins3 = [127]
+        }
+        route ioar30 : routing_type4 {
+            pins1 = [41]
+            resources1 = [control57]
+            pins2 = [128]
+            resources2 = [cell60]
+        }
+        route reset31 : routing_type3 {
+            pins1 = [43, 139]
+            resources1 = [control71, control71]
+            pins2 = [43]
+            resources2 = [cell61]
+            resources3 = [control18]
+            pins3 = [139]
+        }
+        route ioar31 : routing_type4 {
+            pins1 = [43]
+            resources1 = [control71]
+            pins2 = [140]
+            resources2 = [cell62]
+        }
+        route reset32 : routing_type3 {
+            pins1 = [44, 137]
+            resources1 = [control71, control71]
+            pins2 = [44]
+            resources2 = [cell63]
+            resources3 = [cell15]
+            pins3 = [137]
+        }
+        route ioar32 : routing_type4 {
+            pins1 = [44]
+            resources1 = [control71]
+            pins2 = [138]
+            resources2 = [cell64]
+        }
+        route reset33 : routing_type3 {
+            pins1 = [45, 135]
+            resources1 = [control71, control71]
+            pins2 = [45]
+            resources2 = [cell65]
+            resources3 = [control19]
+            pins3 = [135]
+        }
+        route ioar33 : routing_type4 {
+            pins1 = [45]
+            resources1 = [control71]
+            pins2 = [136]
+            resources2 = [cell66]
+        }
+        route reset34 : routing_type3 {
+            pins1 = [46, 133]
+            resources1 = [control71, control71]
+            pins2 = [46]
+            resources2 = [cell67]
+            resources3 = [oemux8]
+            pins3 = [133]
+        }
+        route ioar34 : routing_type4 {
+            pins1 = [46]
+            resources1 = [control71]
+            pins2 = [134]
+            resources2 = [cell68]
+        }
+        route reset35 : routing_type3 {
+            pins1 = [47, 131]
+            resources1 = [control71, control71]
+            pins2 = [47]
+            resources2 = [cell69]
+            resources3 = [cell16]
+            pins3 = [131]
+        }
+        route ioar35 : routing_type4 {
+            pins1 = [47]
+            resources1 = [control71]
+            pins2 = [132]
+            resources2 = [cell70]
+        }
+        route reset36 : routing_type3 {
+            pins1 = [48, 129]
+            resources1 = [control71, control71]
+            pins2 = [48]
+            resources2 = [cell71]
+            resources3 = [control20]
+            pins3 = [129]
+        }
+        route ioar36 : routing_type4 {
+            pins1 = [48]
+            resources1 = [control71]
+            pins2 = [130]
+            resources2 = [cell72]
+        }
+        route reset37 : routing_type3 {
+            pins1 = [55, 141]
+            resources1 = [control85, control85]
+            pins2 = [55]
+            resources2 = [cell73]
+            resources3 = [control23]
+            pins3 = [141]
+        }
+        route ioar37 : routing_type4 {
+            pins1 = [55]
+            resources1 = [control85]
+            pins2 = [142]
+            resources2 = [cell74]
+        }
+        route reset38 : routing_type3 {
+            pins1 = [56, 143]
+            resources1 = [control85, control85]
+            pins2 = [56]
+            resources2 = [cell75]
+            resources3 = [oemux10]
+            pins3 = [143]
+        }
+        route ioar38 : routing_type4 {
+            pins1 = [56]
+            resources1 = [control85]
+            pins2 = [144]
+            resources2 = [cell76]
+        }
+        route reset39 : routing_type3 {
+            pins1 = [57, 145]
+            resources1 = [control85, control85]
+            pins2 = [57]
+            resources2 = [cell77]
+            resources3 = [cell20]
+            pins3 = [145]
+        }
+        route ioar39 : routing_type4 {
+            pins1 = [57]
+            resources1 = [control85]
+            pins2 = [146]
+            resources2 = [cell78]
+        }
+        route reset40 : routing_type3 {
+            pins1 = [58, 147]
+            resources1 = [control85, control85]
+            pins2 = [58]
+            resources2 = [cell79]
+            resources3 = [control24]
+            pins3 = [147]
+        }
+        route ioar40 : routing_type4 {
+            pins1 = [58]
+            resources1 = [control85]
+            pins2 = [148]
+            resources2 = [cell80]
+        }
+        route reset41 : routing_type3 {
+            pins1 = [59, 149]
+            resources1 = [control85, control85]
+            pins2 = [59]
+            resources2 = [cell81]
+            resources3 = [cell21]
+            pins3 = [149]
+        }
+        route ioar41 : routing_type4 {
+            pins1 = [59]
+            resources1 = [control85]
+            pins2 = [150]
+            resources2 = [cell82]
+        }
+        route reset42 : routing_type3 {
+            pins1 = [60, 151]
+            resources1 = [control85, control85]
+            pins2 = [60]
+            resources2 = [cell83]
+            resources3 = [control25]
+            pins3 = [151]
+        }
+        route ioar42 : routing_type4 {
+            pins1 = [60]
+            resources1 = [control85]
+            pins2 = [152]
+            resources2 = [cell84]
+        }
+        route reset43 : routing_type3 {
+            pins1 = [62, 163]
+            resources1 = [control99, control99]
+            pins2 = [62]
+            resources2 = [cell85]
+            resources3 = [cell22]
+            pins3 = [163]
+        }
+        route ioar43 : routing_type4 {
+            pins1 = [62]
+            resources1 = [control99]
+            pins2 = [164]
+            resources2 = [cell86]
+        }
+        route reset44 : routing_type3 {
+            pins1 = [63, 161]
+            resources1 = [control99, control99]
+            pins2 = [63]
+            resources2 = [cell87]
+            resources3 = [control26]
+            pins3 = [161]
+        }
+        route ioar44 : routing_type4 {
+            pins1 = [63]
+            resources1 = [control99]
+            pins2 = [162]
+            resources2 = [cell88]
+        }
+        route reset45 : routing_type3 {
+            pins1 = [64, 159]
+            resources1 = [control99, control99]
+            pins2 = [64]
+            resources2 = [cell89]
+            resources3 = [cell23]
+            pins3 = [159]
+        }
+        route ioar45 : routing_type4 {
+            pins1 = [64]
+            resources1 = [control99]
+            pins2 = [160]
+            resources2 = [cell90]
+        }
+        route reset46 : routing_type3 {
+            pins1 = [65, 157]
+            resources1 = [control99, control99]
+            pins2 = [65]
+            resources2 = [cell91]
+            resources3 = [control27]
+            pins3 = [157]
+        }
+        route ioar46 : routing_type4 {
+            pins1 = [65]
+            resources1 = [control99]
+            pins2 = [158]
+            resources2 = [cell92]
+        }
+        route reset47 : routing_type3 {
+            pins1 = [66, 155]
+            resources1 = [control99, control99]
+            pins2 = [66]
+            resources2 = [control109]
+            resources3 = [oemux12]
+            pins3 = [155]
+        }
+        route ioar47 : routing_type4 {
+            pins1 = [66]
+            resources1 = [control99]
+            pins2 = [156]
+            resources2 = [cell94]
+        }
+        route reset48 : routing_type3 {
+            pins1 = [67, 153]
+            resources1 = [control99, control99]
+            pins2 = [67]
+            resources2 = [cell95]
+            resources3 = [cell24]
+            pins3 = [153]
+        }
+        route ioar48 : routing_type4 {
+            pins1 = [67]
+            resources1 = [control99]
+            pins2 = [154]
+            resources2 = [cell96]
+        }
+        route preset1 : routing_type6 {
+            pins1 = [2, 69]
+            resources1 = [control2, control2]
+            pins2 = [2]
+            resources2 = [cell1]
+            resources3 = [oe2]
+            pins3 = [69]
+        }
+        route ioap1 : routing_type7 {
+            pins1 = [2]
+            resources1 = [control2]
+            pins2 = [70]
+            resources2 = [cell2]
+        }
+        route preset2 : routing_type6 {
+            pins1 = [3, 71]
+            resources1 = [control2, control2]
+            pins2 = [3]
+            resources2 = [cell3]
+            resources3 = [control1]
+            pins3 = [71]
+        }
+        route ioap2 : routing_type7 {
+            pins1 = [3]
+            resources1 = [control2]
+            pins2 = [72]
+            resources2 = [cell4]
+        }
+        route preset3 : routing_type6 {
+            pins1 = [4, 73]
+            resources1 = [control2, control2]
+            pins2 = [4]
+            resources2 = [cell5]
+            resources3 = [control2]
+            pins3 = [73]
+        }
+        route ioap3 : routing_type7 {
+            pins1 = [4]
+            resources1 = [control2]
+            pins2 = [74]
+            resources2 = [cell6]
+        }
+        route preset4 : routing_type6 {
+            pins1 = [5, 75]
+            resources1 = [control2, control2]
+            pins2 = [5]
+            resources2 = [cell7]
+            resources3 = [cell1]
+            pins3 = [75]
+        }
+        route ioap4 : routing_type7 {
+            pins1 = [5]
+            resources1 = [control2]
+            pins2 = [76]
+            resources2 = [cell8]
+        }
+        route preset5 : routing_type6 {
+            pins1 = [6, 77]
+            resources1 = [control2, control2]
+            pins2 = [6]
+            resources2 = [cell9]
+            resources3 = [control3]
+            pins3 = [77]
+        }
+        route ioap5 : routing_type7 {
+            pins1 = [6]
+            resources1 = [control2]
+            pins2 = [78]
+            resources2 = [cell10]
+        }
+        route preset6 : routing_type6 {
+            pins1 = [7, 79]
+            resources1 = [control2, control2]
+            pins2 = [7]
+            resources2 = [cell11]
+            resources3 = [oemux1]
+            pins3 = [79]
+        }
+        route ioap6 : routing_type7 {
+            pins1 = [7]
+            resources1 = [control2]
+            pins2 = [80]
+            resources2 = [cell12]
+        }
+        route preset7 : routing_type6 {
+            pins1 = [9, 97]
+            resources1 = [control16, control16]
+            pins2 = [9]
+            resources2 = [cell13]
+            resources3 = [control4]
+            pins3 = [91]
+        }
+        route ioap7 : routing_type7 {
+            pins1 = [9]
+            resources1 = [control16]
+            pins2 = [92]
+            resources2 = [cell14]
+        }
+        route preset8 : routing_type6 {
+            pins1 = [10, 89]
+            resources1 = [control16, control16]
+            pins2 = [10]
+            resources2 = [cell15]
+            resources3 = [cell3]
+            pins3 = [89]
+        }
+        route ioap8 : routing_type7 {
+            pins1 = [10]
+            resources1 = [control16]
+            pins2 = [90]
+            resources2 = [cell16]
+        }
+        route preset9 : routing_type6 {
+            pins1 = [11, 87]
+            resources1 = [control16, control16]
+            pins2 = [11]
+            resources2 = [cell17]
+            resources3 = [control5]
+            pins3 = [87]
+        }
+        route ioap9 : routing_type7 {
+            pins1 = [11]
+            resources1 = [control16]
+            pins2 = [88]
+            resources2 = [cell18]
+        }
+        route preset10 : routing_type6 {
+            pins1 = [12, 85]
+            resources1 = [control16, control16]
+            pins2 = [12]
+            resources2 = [cell19]
+            resources3 = [oemux2]
+            pins3 = [85]
+        }
+        route ioap10 : routing_type7 {
+            pins1 = [12]
+            resources1 = [control16]
+            pins2 = [86]
+            resources2 = [cell20]
+        }
+        route preset11 : routing_type8 {  }
+        route ioap11 : routing_type7 {
+            pins1 = [13]
+            resources1 = [control16]
+            pins2 = [84]
+            resources2 = [cell22]
+        }
+        route preset12 : routing_type6 {
+            pins1 = [14, 111]
+            resources1 = [control16, control16]
+            pins2 = [14]
+            resources2 = [cell23]
+            resources3 = [control6]
+            pins3 = [81]
+        }
+        route ioap12 : routing_type7 {
+            pins1 = [14]
+            resources1 = [control16]
+            pins2 = [82]
+            resources2 = [cell24]
+        }
+        route preset13 : routing_type9 {
+            pins1 = [21, 93]
+            pins2 = [21]
+            resources1 = [cell25]
+            resources2 = [control9]
+            pins3 = [93]
+        }
+        route ioap13 : routing_type7 {
+            pins1 = [21]
+            resources1 = [control30]
+            pins2 = [94]
+            resources2 = [cell26]
+        }
+        route preset14 : routing_type9 {
+            pins1 = [22, 95]
+            pins2 = [22]
+            resources1 = [cell27]
+            resources2 = [oemux4]
+            pins3 = [95]
+        }
+        route ioap14 : routing_type7 {
+            pins1 = [22]
+            resources1 = [control30]
+            pins2 = [96]
+            resources2 = [cell28]
+        }
+        route preset15 : routing_type9 {
+            pins1 = [23, 97]
+            pins2 = [23]
+            resources1 = [cell29]
+            resources2 = [cell8]
+            pins3 = [97]
+        }
+        route ioap15 : routing_type7 {
+            pins1 = [23]
+            resources1 = [control30]
+            pins2 = [98]
+            resources2 = [cell30]
+        }
+        route preset16 : routing_type9 {
+            pins1 = [24, 99]
+            pins2 = [24]
+            resources1 = [cell31]
+            resources2 = [control10]
+            pins3 = [99]
+        }
+        route ioap16 : routing_type7 {
+            pins1 = [24]
+            resources1 = [control30]
+            pins2 = [100]
+            resources2 = [cell32]
+        }
+        route preset17 : routing_type6 {
+            pins1 = [25, 101]
+            resources1 = [control30, control30]
+            pins2 = [25]
+            resources2 = [cell33]
+            resources3 = [cell9]
+            pins3 = [101]
+        }
+        route ioap17 : routing_type7 {
+            pins1 = [25]
+            resources1 = [control30]
+            pins2 = [102]
+            resources2 = [cell34]
+        }
+        route preset18 : routing_type6 {
+            pins1 = [26, 103]
+            resources1 = [control30, control30]
+            pins2 = [26]
+            resources2 = [cell35]
+            resources3 = [control11]
+            pins3 = [103]
+        }
+        route ioap18 : routing_type7 {
+            pins1 = [26]
+            resources1 = [control30]
+            pins2 = [122]
+            resources2 = [cell36]
+        }
+        route preset19 : routing_type6 {
+            pins1 = [28, 115]
+            resources1 = [control44, control44]
+            pins2 = [28]
+            resources2 = [cell37]
+            resources3 = [cell10]
+            pins3 = [115]
+        }
+        route ioap19 : routing_type7 {
+            pins1 = [28]
+            resources1 = [control44]
+            pins2 = [116]
+            resources2 = [cell38]
+        }
+        route preset20 : routing_type6 {
+            pins1 = [29, 113]
+            resources1 = [control44, control44]
+            pins2 = [29]
+            resources2 = [cell39]
+            resources3 = [control12]
+            pins3 = [113]
+        }
+        route ioap20 : routing_type7 {
+            pins1 = [29]
+            resources1 = [control44]
+            pins2 = [114]
+            resources2 = [cell40]
+        }
+        route preset21 : routing_type6 {
+            pins1 = [30, 111]
+            resources1 = [control44, control44]
+            pins2 = [30]
+            resources2 = [cell41]
+            resources3 = [cell11]
+            pins3 = [111]
+        }
+        route ioap21 : routing_type7 {
+            pins1 = [30]
+            resources1 = [control44]
+            pins2 = [112]
+            resources2 = [cell42]
+        }
+        route preset22 : routing_type6 {
+            pins1 = [31, 109]
+            resources1 = [control44, control44]
+            pins2 = [31]
+            resources2 = [cell43]
+            resources3 = [control13]
+            pins3 = [109]
+        }
+        route ioap22 : routing_type7 {
+            pins1 = [31]
+            resources1 = [control44]
+            pins2 = [110]
+            resources2 = [cell44]
+        }
+        route preset23 : routing_type6 {
+            pins1 = [32, 107]
+            resources1 = [control44, control44]
+            pins2 = [32]
+            resources2 = [cell45]
+            resources3 = [oemux6]
+            pins3 = [107]
+        }
+        route ioap23 : routing_type7 {
+            pins1 = [32]
+            resources1 = [control44]
+            pins2 = [108]
+            resources2 = [cell46]
+        }
+        route preset24 : routing_type6 {
+            pins1 = [33, 105]
+            resources1 = [control44, control44]
+            pins2 = [33]
+            resources2 = [cell47]
+            resources3 = [cell12]
+            pins3 = [105]
+        }
+        route ioap24 : routing_type7 {
+            pins1 = [33]
+            resources1 = [control44]
+            pins2 = [106]
+            resources2 = [cell48]
+        }
+        route preset25 : routing_type6 {
+            pins1 = [36, 117]
+            resources1 = [control58, control58]
+            pins2 = [36]
+            resources2 = [cell49]
+            resources3 = [oe4]
+            pins3 = [117]
+        }
+        route ioap25 : routing_type7 {
+            pins1 = [36]
+            resources1 = [control58]
+            pins2 = [118]
+            resources2 = [cell50]
+        }
+        route preset26 : routing_type6 {
+            pins1 = [37, 119]
+            resources1 = [control58, control58]
+            pins2 = [37]
+            resources2 = [cell51]
+            resources3 = [control15]
+            pins3 = [119]
+        }
+        route ioap26 : routing_type7 {
+            pins1 = [37]
+            resources1 = [control58]
+            pins2 = [120]
+            resources2 = [cell52]
+        }
+        route preset27 : routing_type6 {
+            pins1 = [38, 121]
+            resources1 = [control58, control58]
+            pins2 = [38]
+            resources2 = [cell53]
+            resources3 = [control16]
+            pins3 = [121]
+        }
+        route ioap27 : routing_type7 {
+            pins1 = [38]
+            resources1 = [control58]
+            pins2 = [122]
+            resources2 = [cell54]
+        }
+        route preset28 : routing_type6 {
+            pins1 = [39, 123]
+            resources1 = [control58, control58]
+            pins2 = [39]
+            resources2 = [cell55]
+            resources3 = [cell13]
+            pins3 = [123]
+        }
+        route ioap28 : routing_type7 {
+            pins1 = [39]
+            resources1 = [control58]
+            pins2 = [124]
+            resources2 = [cell56]
+        }
+        route preset29 : routing_type6 {
+            pins1 = [40, 125]
+            resources1 = [control58, control58]
+            pins2 = [40]
+            resources2 = [cell57]
+            resources3 = [control17]
+            pins3 = [125]
+        }
+        route ioap29 : routing_type7 {
+            pins1 = [40]
+            resources1 = [control58]
+            pins2 = [126]
+            resources2 = [cell58]
+        }
+        route preset30 : routing_type6 {
+            pins1 = [41, 127]
+            resources1 = [control58, control58]
+            pins2 = [41]
+            resources2 = [cell59]
+            resources3 = [oemux7]
+            pins3 = [127]
+        }
+        route ioap30 : routing_type7 {
+            pins1 = [41]
+            resources1 = [control58]
+            pins2 = [128]
+            resources2 = [cell60]
+        }
+        route preset31 : routing_type6 {
+            pins1 = [43, 139]
+            resources1 = [control72, control72]
+            pins2 = [43]
+            resources2 = [cell61]
+            resources3 = [control18]
+            pins3 = [139]
+        }
+        route ioap31 : routing_type7 {
+            pins1 = [43]
+            resources1 = [control72]
+            pins2 = [140]
+            resources2 = [cell62]
+        }
+        route preset32 : routing_type6 {
+            pins1 = [44, 137]
+            resources1 = [control72, control72]
+            pins2 = [44]
+            resources2 = [cell63]
+            resources3 = [cell15]
+            pins3 = [137]
+        }
+        route ioap32 : routing_type7 {
+            pins1 = [44]
+            resources1 = [control72]
+            pins2 = [138]
+            resources2 = [cell64]
+        }
+        route preset33 : routing_type6 {
+            pins1 = [45, 135]
+            resources1 = [control72, control72]
+            pins2 = [45]
+            resources2 = [cell65]
+            resources3 = [control19]
+            pins3 = [135]
+        }
+        route ioap33 : routing_type7 {
+            pins1 = [45]
+            resources1 = [control72]
+            pins2 = [136]
+            resources2 = [cell66]
+        }
+        route preset34 : routing_type6 {
+            pins1 = [46, 133]
+            resources1 = [control72, control72]
+            pins2 = [46]
+            resources2 = [cell67]
+            resources3 = [oemux8]
+            pins3 = [133]
+        }
+        route ioap34 : routing_type7 {
+            pins1 = [46]
+            resources1 = [control72]
+            pins2 = [134]
+            resources2 = [cell68]
+        }
+        route preset35 : routing_type6 {
+            pins1 = [47, 131]
+            resources1 = [control72, control72]
+            pins2 = [47]
+            resources2 = [cell69]
+            resources3 = [cell16]
+            pins3 = [131]
+        }
+        route ioap35 : routing_type7 {
+            pins1 = [47]
+            resources1 = [control72]
+            pins2 = [132]
+            resources2 = [cell70]
+        }
+        route preset36 : routing_type6 {
+            pins1 = [48, 129]
+            resources1 = [control72, control72]
+            pins2 = [48]
+            resources2 = [cell71]
+            resources3 = [control20]
+            pins3 = [129]
+        }
+        route ioap36 : routing_type7 {
+            pins1 = [48]
+            resources1 = [control72]
+            pins2 = [130]
+            resources2 = [cell72]
+        }
+        route preset37 : routing_type6 {
+            pins1 = [55, 141]
+            resources1 = [control86, control86]
+            pins2 = [55]
+            resources2 = [cell73]
+            resources3 = [control23]
+            pins3 = [141]
+        }
+        route ioap37 : routing_type7 {
+            pins1 = [55]
+            resources1 = [control86]
+            pins2 = [142]
+            resources2 = [cell74]
+        }
+        route preset38 : routing_type6 {
+            pins1 = [56, 143]
+            resources1 = [control86, control86]
+            pins2 = [56]
+            resources2 = [cell75]
+            resources3 = [oemux10]
+            pins3 = [143]
+        }
+        route ioap38 : routing_type7 {
+            pins1 = [56]
+            resources1 = [control86]
+            pins2 = [144]
+            resources2 = [cell76]
+        }
+        route preset39 : routing_type6 {
+            pins1 = [57, 145]
+            resources1 = [control86, control86]
+            pins2 = [57]
+            resources2 = [cell77]
+            resources3 = [cell20]
+            pins3 = [145]
+        }
+        route ioap39 : routing_type10 {  }
+        route iol1 : routing_type11 {  }
+        route ioap39_part2 : routing_type12 { group = ioap39 }
+        route preset40 : routing_type6 {
+            pins1 = [58, 147]
+            resources1 = [control86, control86]
+            pins2 = [58]
+            resources2 = [cell79]
+            resources3 = [control24]
+            pins3 = [147]
+        }
+        route ioap40 : routing_type7 {
+            pins1 = [58]
+            resources1 = [control86]
+            pins2 = [148]
+            resources2 = [cell80]
+        }
+        route preset41 : routing_type6 {
+            pins1 = [59, 149]
+            resources1 = [control86, control86]
+            pins2 = [59]
+            resources2 = [cell81]
+            resources3 = [cell21]
+            pins3 = [149]
+        }
+        route ioap41 : routing_type7 {
+            pins1 = [59]
+            resources1 = [control86]
+            pins2 = [150]
+            resources2 = [cell82]
+        }
+        route preset42 : routing_type6 {
+            pins1 = [60, 151]
+            resources1 = [control86, control86]
+            pins2 = [60]
+            resources2 = [cell83]
+            resources3 = [control25]
+            pins3 = [151]
+        }
+        route ioap42 : routing_type7 {
+            pins1 = [60]
+            resources1 = [control86]
+            pins2 = [152]
+            resources2 = [cell84]
+        }
+        route preset43 : routing_type6 {
+            pins1 = [62, 163]
+            resources1 = [control100, control100]
+            pins2 = [62]
+            resources2 = [cell85]
+            resources3 = [cell22]
+            pins3 = [163]
+        }
+        route ioap43 : routing_type7 {
+            pins1 = [62]
+            resources1 = [control100]
+            pins2 = [164]
+            resources2 = [cell86]
+        }
+        route preset44 : routing_type6 {
+            pins1 = [63, 161]
+            resources1 = [control100, control100]
+            pins2 = [63]
+            resources2 = [cell87]
+            resources3 = [control26]
+            pins3 = [161]
+        }
+        route ioap44 : routing_type7 {
+            pins1 = [63]
+            resources1 = [control100]
+            pins2 = [162]
+            resources2 = [cell88]
+        }
+        route preset45 : routing_type6 {
+            pins1 = [64, 159]
+            resources1 = [control100, control100]
+            pins2 = [64]
+            resources2 = [cell89]
+            resources3 = [cell23]
+            pins3 = [159]
+        }
+        route ioap45 : routing_type7 {
+            pins1 = [64]
+            resources1 = [control100]
+            pins2 = [160]
+            resources2 = [cell90]
+        }
+        route preset46 : routing_type6 {
+            pins1 = [65, 157]
+            resources1 = [control100, control100]
+            pins2 = [65]
+            resources2 = [cell91]
+            resources3 = [control27]
+            pins3 = [157]
+        }
+        route ioap46 : routing_type7 {
+            pins1 = [65]
+            resources1 = [control100]
+            pins2 = [158]
+            resources2 = [cell92]
+        }
+        route preset47 : routing_type6 {
+            pins1 = [66, 155]
+            resources1 = [control100, control100]
+            pins2 = [66]
+            resources2 = [control109]
+            resources3 = [oemux12]
+            pins3 = [155]
+        }
+        route ioap47 : routing_type7 {
+            pins1 = [66]
+            resources1 = [control100]
+            pins2 = [156]
+            resources2 = [cell94]
+        }
+        route preset48 : routing_type6 {
+            pins1 = [67, 153]
+            resources1 = [control100, control100]
+            pins2 = [67]
+            resources2 = [cell95]
+            resources3 = [cell24]
+            pins3 = [153]
+        }
+        route ioap48 : routing_type7 {
+            pins1 = [67]
+            resources1 = [control100]
+            pins2 = [154]
+            resources2 = [cell96]
+        }
+    }
+}
+
+device mach220 : FITTER_MACH220 {
+}

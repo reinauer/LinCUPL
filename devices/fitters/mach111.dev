@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_MACH111 {
+    architecture = external_fitter
+
+    package { pins = 44 drawing_style = 1 internal_nodes = 32 }
+    fuses { count = 6504 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 32
+        register_resources = 32
+        clocked_resources = 32
+        product_rows = 140
+        initial_term_capacity = 300
+        array_slots = 109
+        input_line_slots = auto
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { internal_polarity_mode = 1 power_up = low preload_polarity = 1 }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 32 }
+    exchange {
+        format = 10
+        executable = "machfitr"
+        options = [alternate_keywords, jedec_keyword, omit_plus]
+    }
+    extensions {
+        names = ["d", "t", "ap", "ar", "ckmux", "oe", "oemux", "int", "io"]
+        functions = [d, t, ap, ar, ckmux, oe, oemux, int, io]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["REG", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "C", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "C", "OE", "J", "K", "CE", "FB"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability repeated_io {
+        view view1 { role = combinational }
+        view view2 { role = registered }
+        view view3 { role = registered repeat = yes }
+        view view4 { function = int role = registered }
+        view view5 { function = io role = combinational }
+        view view6 { function = io role = combinational repeat = yes }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability repeated_registered_3_views {
+        view view1 { role = registered }
+        view view2 { role = registered repeat = yes }
+        view view3 { role = registered repeat = yes }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : repeated_io { pins = [2..9] }
+        ports group4 : unspecified { pins = [10] }
+        ports group5 : clock_input { pins = [11] }
+        ports group6 : ground { pins = [12] }
+        ports group7 : clock_input { pins = [13] }
+        ports group8 : repeated_io { pins = [14..21] }
+        ports group9 : supply { pins = [22] }
+        ports group10 : ground { pins = [23] }
+        ports group11 : repeated_io { pins = [24..31] }
+        ports group12 : unspecified { pins = [32] }
+        ports group13 : clock_input { pins = [33] }
+        ports group14 : ground { pins = [34] }
+        ports group15 : clock_input { pins = [35] }
+        ports group16 : repeated_io { pins = [36..43] }
+        ports group17 : supply { pins = [44] }
+        ports group18 : repeated_registered_3_views { pins = [45..76] }
+    }
+    logic {
+        reserved {  }
+    }
+}
+
+device mach111 : FITTER_MACH111 {
+}

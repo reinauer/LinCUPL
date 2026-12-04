@@ -1,0 +1,1039 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_F1508 {
+    architecture = external_fitter
+
+    package { pins = 84 drawing_style = 1 internal_nodes = 255 }
+    fuses { count = 15360 }
+    compiler {
+        revision = 2
+        register_resources = 96
+        clocked_resources = 32
+        product_rows = 320
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 109
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 64 }
+    exchange {
+        format = 2
+        executable = "find1508"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "s", "r", "oe", "oemux", "ck", "ckmux", "ar", "dq", "lq", "io", "iod",
+            "iol", "iock", "ioar"]
+        functions = [d, t, s, r, oe, oemux, ck, ckmux, ar, dq, lq, io, iod, iol, iock, ioar]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["REG", "T", "L", "R", "R", "L", "OE", "AR", "AP", "P", "SR", "C", "LE", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508C84", "-str JTAG OFF", ""]
+    }
+
+    capability not_connected {
+        parameters = [selector]
+        view view1 { role = not_connected selector = selector }
+    }
+
+    capability unspecified {
+        parameters = [selector]
+        view view1 { selector = selector }
+    }
+
+    capability ground {
+        parameters = [selector]
+        view view1 { role = ground selector = selector }
+    }
+
+    capability io {
+        view view1 { role = feedback selector = unused16 }
+        view view2 { role = register_feedback selector = unused16 }
+        view view3 { function = io role = feedback selector = unused16 }
+        view view4 { function = iod role = feedback selector = unused16 }
+        view view5 { function = iol role = feedback selector = unused16 }
+        view view6 { function = iod role = clock selector = unused16 }
+        view view7 { function = iod selector = unused16 }
+    }
+
+    capability io2 {
+        parameters = [selector]
+        view view1 { role = feedback selector = selector }
+        view view2 { role = register_feedback selector = selector }
+        view view3 { function = io role = feedback selector = selector }
+        view view4 { function = iod role = feedback selector = selector }
+        view view5 { function = iol role = feedback selector = selector }
+    }
+
+    capability supply {
+        parameters = [selector]
+        view view1 { role = supply selector = selector }
+    }
+
+    capability clock_input {
+        parameters = [selector]
+        view view1 { role = clock_input selector = selector }
+    }
+
+    capability register_feedback {
+        parameters = [selector]
+        view view1 { role = register_feedback selector = selector }
+    }
+
+    capability io3 {
+        view view1 { role = register_feedback selector = unused16 }
+        view view2 { function = io role = feedback selector = unused16 }
+        view view3 { function = iod role = feedback selector = unused16 }
+        view view4 { function = iol role = feedback selector = unused16 }
+    }
+
+    capability repeated_io {
+        view view1 { role = feedback selector = unused16 repeat = yes }
+        view view2 { role = register_feedback selector = unused16 repeat = yes }
+        view view3 { function = io role = feedback selector = unused16 repeat = yes }
+        view view4 { function = iod role = feedback selector = unused16 repeat = yes }
+        view view5 { function = iol role = feedback selector = unused16 repeat = yes }
+    }
+
+    capability io4 {
+        view view1 { role = feedback selector = unused16 }
+        view view2 { role = register_feedback selector = unused16 }
+        view view3 { function = io role = feedback selector = unused16 }
+        view view4 { function = iod role = feedback selector = unused16 }
+        view view5 { function = iol role = feedback selector = unused16 }
+        view view6 { role = clock_input selector = unused16 }
+    }
+
+    capability io5 {
+        view view1 { role = feedback selector = unused16 }
+        view view2 { role = register_feedback selector = unused16 }
+        view view3 { function = io role = feedback selector = unused16 }
+        view view4 { function = iod role = feedback selector = unused16 }
+    }
+
+    capability unspecified_2_views {
+        view view1 { selector = unused17 }
+        view view2 { role = clock_input selector = unused17 }
+    }
+
+    capability feedback {
+        view view1 { function = iol role = feedback selector = unused17 }
+    }
+
+    capability io6 {
+        view view1 { role = feedback selector = unused17 }
+        view view2 { role = register_feedback selector = unused17 }
+        view view3 { function = io role = feedback selector = unused17 }
+    }
+
+    capability feedback2 {
+        view view1 { function = iod role = feedback selector = unused17 }
+    }
+
+    capability feedback3 {
+        view view1 { role = feedback selector = unused17 }
+        view view2 { role = register_feedback selector = unused17 }
+    }
+
+    capability feedback4 {
+        view view1 { function = io role = feedback selector = unused17 }
+    }
+
+    capability feedback5 {
+        view view1 { function = iod role = feedback selector = unused17 }
+        view view2 { function = iol role = feedback selector = unused17 }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] selector = [unused16] }
+        ports group2 : unspecified { pins = [1, 2] selector = [unused16, unused16] }
+        ports group3 : ground { pins = [3] selector = [unused16] }
+        ports group4 : io { pins = [4] }
+        ports group5 : io2 { pins = [5, 6] selector = [unused16, unused16] }
+        ports group6 : ground { pins = [7] selector = [unused16] }
+        ports group7 : io2 { pins = [8..12] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group8 : supply { pins = [13] selector = [unused16] }
+        ports group9 : io2 { pins = [14..18] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group10 : ground { pins = [19] selector = [unused16] }
+        ports group11 : io2 {
+            pins = [20..25]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group12 : supply { pins = [26] selector = [unused16] }
+        ports group13 : io2 { pins = [27..31] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group14 : ground { pins = [32] selector = [unused16] }
+        ports group15 : io2 { pins = [33..37] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group16 : supply { pins = [38] selector = [unused16] }
+        ports group17 : io2 { pins = [39, 40] selector = [unused16, unused16] }
+        ports group18 : io { pins = [41] }
+        ports group19 : ground { pins = [42] selector = [unused16] }
+        ports group20 : supply { pins = [43] selector = [unused16] }
+        ports group21 : io { pins = [44] }
+        ports group22 : io2 { pins = [45, 46] selector = [unused16, unused16] }
+        ports group23 : ground { pins = [47] selector = [unused16] }
+        ports group24 : io2 { pins = [48..52] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group25 : supply { pins = [53] selector = [unused16] }
+        ports group26 : io2 { pins = [54..58] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group27 : ground { pins = [59] selector = [unused16] }
+        ports group28 : io2 {
+            pins = [60..65]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group29 : supply { pins = [66] selector = [unused16] }
+        ports group30 : io2 { pins = [67..71] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group31 : supply { pins = [72] selector = [unused16] }
+        ports group32 : io2 { pins = [73..77] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group33 : supply { pins = [78] selector = [unused16] }
+        ports group34 : io2 { pins = [79..81] selector = [unused16, unused16, unused16] }
+        ports group35 : supply { pins = [82] selector = [unused16] }
+        ports group36 : clock_input { pins = [83] selector = [unused16] }
+        ports group37 : unspecified { pins = [84] selector = [unused16] }
+        ports group38 : register_feedback {
+            pins = [85..212]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+    }
+    logic {
+        reserved { address = unused16 selector = unused16 }
+    }
+}
+
+device f1508plcc84 : FITTER_F1508 {
+}
+
+device f1508ispplcc84 : FITTER_F1508 {
+    package { pins = 84 drawing_style = 1 internal_nodes = 128 }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508C84", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0..2] selector = [unused16, unused16, unused16] }
+        ports group2 : supply { pins = [3] selector = [unused16] }
+        ports group3 : io { pins = [4] }
+        ports group4 : io2 { pins = [5, 6] selector = [unused16, unused16] }
+        ports group5 : ground { pins = [7] selector = [unused16] }
+        ports group6 : io2 { pins = [8..12] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group7 : ground { pins = [13, 14] selector = [unused16, unused16] }
+        ports group8 : io2 { pins = [15..18] selector = [unused16, unused16, unused16, unused16] }
+        ports group9 : ground { pins = [19] selector = [unused16] }
+        ports group10 : io2 { pins = [20..22] selector = [unused16, unused16, unused16] }
+        ports group11 : ground { pins = [23] selector = [unused16] }
+        ports group12 : io2 { pins = [24, 25] selector = [unused16, unused16] }
+        ports group13 : supply { pins = [26] selector = [unused16] }
+        ports group14 : io2 { pins = [27..31] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group15 : ground { pins = [32] selector = [unused16] }
+        ports group16 : io2 { pins = [33..37] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group17 : supply { pins = [38] selector = [unused16] }
+        ports group18 : io2 { pins = [39, 40] selector = [unused16, unused16] }
+        ports group19 : io { pins = [41] }
+        ports group20 : ground { pins = [42] selector = [unused16] }
+        ports group21 : supply { pins = [43] selector = [unused16] }
+        ports group22 : io { pins = [44] }
+        ports group23 : io2 { pins = [45, 46] selector = [unused16, unused16] }
+        ports group24 : ground { pins = [47] selector = [unused16] }
+        ports group25 : io2 { pins = [48..52] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group26 : supply { pins = [53] selector = [unused16] }
+        ports group27 : io2 { pins = [54..58] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group28 : ground { pins = [59] selector = [unused16] }
+        ports group29 : io2 { pins = [60, 61] selector = [unused16, unused16] }
+        ports group30 : ground { pins = [62] selector = [unused16] }
+        ports group31 : io2 { pins = [63..65] selector = [unused16, unused16, unused16] }
+        ports group32 : supply { pins = [66] selector = [unused16] }
+        ports group33 : io2 { pins = [67..70] selector = [unused16, unused16, unused16, unused16] }
+        ports group34 : ground { pins = [71] selector = [unused16] }
+        ports group35 : supply { pins = [72] selector = [unused16] }
+        ports group36 : io2 { pins = [73..77] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group37 : supply { pins = [78] selector = [unused16] }
+        ports group38 : io2 { pins = [79..81] selector = [unused16, unused16, unused16] }
+        ports group39 : supply { pins = [82] selector = [unused16] }
+        ports group40 : clock_input { pins = [83] selector = [unused16] }
+        ports group41 : unspecified { pins = [84] selector = [unused16] }
+        ports group42 : register_feedback {
+            pins = [85..212]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508qfp100 : FITTER_F1508 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508Q100", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : io2 { pins = [1..4] selector = [unused16, unused16, unused16, unused16] }
+        ports group3 : supply { pins = [5] selector = [unused16] }
+        ports group4 : io2 {
+            pins = [6..12]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group5 : ground { pins = [13] selector = [unused16] }
+        ports group6 : io2 { pins = [14..19] selector = [unused16, unused16, unused16, unused16, unused16, unused16] }
+        ports group7 : supply { pins = [20] selector = [unused16] }
+        ports group8 : io2 {
+            pins = [21..27]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group9 : ground { pins = [28] selector = [unused16] }
+        ports group10 : io2 {
+            pins = [29..35]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group11 : supply { pins = [36] selector = [unused16] }
+        ports group12 : io2 { pins = [37, 38] selector = [unused16, unused16] }
+        ports group13 : io { pins = [39] }
+        ports group14 : ground { pins = [40] selector = [unused16] }
+        ports group15 : supply { pins = [41] selector = [unused16] }
+        ports group16 : io { pins = [42] }
+        ports group17 : io2 { pins = [43, 44] selector = [unused16, unused16] }
+        ports group18 : ground { pins = [45] selector = [unused16] }
+        ports group19 : io2 { pins = [46..50] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group20 : io { pins = [51, 52] }
+        ports group21 : supply { pins = [53] selector = [unused16] }
+        ports group22 : io2 {
+            pins = [54..60]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group23 : ground { pins = [61] selector = [unused16] }
+        ports group24 : io2 {
+            pins = [62..67]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group25 : supply { pins = [68] selector = [unused16] }
+        ports group26 : io2 {
+            pins = [69..75]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group27 : ground { pins = [76] selector = [unused16] }
+        ports group28 : io2 { pins = [77..79] selector = [unused16, unused16, unused16] }
+        ports group29 : not_connected { pins = [80] selector = [unused16] }
+        ports group30 : io2 { pins = [81..83] selector = [unused16, unused16, unused16] }
+        ports group31 : supply { pins = [84] selector = [unused16] }
+        ports group32 : io2 { pins = [85..87] selector = [unused16, unused16, unused16] }
+        ports group33 : ground { pins = [88] selector = [unused16] }
+        ports group34 : clock_input { pins = [89] selector = [unused16] }
+        ports group35 : unspecified { pins = [90..92] selector = [unused16, unused16, unused16] }
+        ports group36 : supply { pins = [93] selector = [unused16] }
+        ports group37 : io { pins = [94] }
+        ports group38 : io2 { pins = [95, 96] selector = [unused16, unused16] }
+        ports group39 : ground { pins = [97] selector = [unused16] }
+        ports group40 : io2 { pins = [98..100] selector = [unused16, unused16, unused16] }
+        ports group41 : register_feedback {
+            pins = [101..228]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+        ports group42 : register_feedback { pins = [209] signals = [229] selector = [unused16] }
+        ports group43 : register_feedback {
+            pins = [230..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508ispqfp100 : FITTER_F1508 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508Q100", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : io2 { pins = [1..4] selector = [unused16, unused16, unused16, unused16] }
+        ports group3 : supply { pins = [5] selector = [unused16] }
+        ports group4 : ground { pins = [6] selector = [unused16] }
+        ports group5 : io2 { pins = [7..12] selector = [unused16, unused16, unused16, unused16, unused16, unused16] }
+        ports group6 : ground { pins = [13] selector = [unused16] }
+        ports group7 : io2 { pins = [14..16] selector = [unused16, unused16, unused16] }
+        ports group8 : ground { pins = [17] selector = [unused16] }
+        ports group9 : io2 { pins = [18, 19] selector = [unused16, unused16] }
+        ports group10 : supply { pins = [20] selector = [unused16] }
+        ports group11 : io2 {
+            pins = [21..27]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group12 : ground { pins = [28] selector = [unused16] }
+        ports group13 : io2 {
+            pins = [29..35]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group14 : supply { pins = [36] selector = [unused16] }
+        ports group15 : io2 { pins = [37, 38] selector = [unused16, unused16] }
+        ports group16 : io { pins = [39] }
+        ports group17 : ground { pins = [40] selector = [unused16] }
+        ports group18 : supply { pins = [41] selector = [unused16] }
+        ports group19 : io { pins = [42] }
+        ports group20 : io2 { pins = [43, 44] selector = [unused16, unused16] }
+        ports group21 : ground { pins = [45] selector = [unused16] }
+        ports group22 : io2 { pins = [46..50] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group23 : io { pins = [51, 52] }
+        ports group24 : supply { pins = [53] selector = [unused16] }
+        ports group25 : io2 {
+            pins = [54..60]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group26 : ground { pins = [61] selector = [unused16] }
+        ports group27 : io2 { pins = [62, 63] selector = [unused16, unused16] }
+        ports group28 : ground { pins = [64] selector = [unused16] }
+        ports group29 : io2 { pins = [65..67] selector = [unused16, unused16, unused16] }
+        ports group30 : supply { pins = [68] selector = [unused16] }
+        ports group31 : io2 {
+            pins = [69..74]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group32 : ground { pins = [75, 76] selector = [unused16, unused16] }
+        ports group33 : io2 { pins = [77..79] selector = [unused16, unused16, unused16] }
+        ports group34 : io3 { pins = [80] }
+        ports group35 : io2 { pins = [81..83] selector = [unused16, unused16, unused16] }
+        ports group36 : supply { pins = [84] selector = [unused16] }
+        ports group37 : io2 { pins = [85..87] selector = [unused16, unused16, unused16] }
+        ports group38 : ground { pins = [88] selector = [unused16] }
+        ports group39 : clock_input { pins = [89] selector = [unused16] }
+        ports group40 : unspecified { pins = [90..92] selector = [unused16, unused16, unused16] }
+        ports group41 : supply { pins = [93] selector = [unused16] }
+        ports group42 : io { pins = [94] }
+        ports group43 : io2 { pins = [95, 96] selector = [unused16, unused16] }
+        ports group44 : ground { pins = [97] selector = [unused16] }
+        ports group45 : io2 { pins = [98..100] selector = [unused16, unused16, unused16] }
+        ports group46 : register_feedback {
+            pins = [101..228]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+        ports group47 : register_feedback { pins = [209] signals = [229] selector = [unused16] }
+        ports group48 : register_feedback {
+            pins = [230..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508tqfp100 : FITTER_F1508 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508T100", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : io2 { pins = [1, 2] selector = [unused16, unused16] }
+        ports group3 : supply { pins = [3] selector = [unused16] }
+        ports group4 : io2 {
+            pins = [4..10]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group5 : ground { pins = [11] selector = [unused16] }
+        ports group6 : io2 { pins = [12..17] selector = [unused16, unused16, unused16, unused16, unused16, unused16] }
+        ports group7 : supply { pins = [18] selector = [unused16] }
+        ports group8 : io2 {
+            pins = [19..25]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group9 : ground { pins = [26] selector = [unused16] }
+        ports group10 : io2 {
+            pins = [27..33]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group11 : supply { pins = [34] selector = [unused16] }
+        ports group12 : io2 { pins = [35..37] selector = [unused16, unused16, unused16] }
+        ports group13 : ground { pins = [38] selector = [unused16] }
+        ports group14 : supply { pins = [39] selector = [unused16] }
+        ports group15 : io { pins = [40..42] }
+        ports group16 : ground { pins = [43] selector = [unused16] }
+        ports group17 : io2 {
+            pins = [44..50]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group18 : supply { pins = [51] selector = [unused16] }
+        ports group19 : io { pins = [52, 53] }
+        ports group20 : io2 { pins = [54..58] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group21 : ground { pins = [59] selector = [unused16] }
+        ports group22 : io2 {
+            pins = [60..65]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group23 : supply { pins = [66] selector = [unused16] }
+        ports group24 : io2 {
+            pins = [67..73]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group25 : ground { pins = [74] selector = [unused16] }
+        ports group26 : io2 {
+            pins = [75..81]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group27 : supply { pins = [82] selector = [unused16] }
+        ports group28 : io2 { pins = [83..85] selector = [unused16, unused16, unused16] }
+        ports group29 : ground { pins = [86] selector = [unused16] }
+        ports group30 : clock_input { pins = [87] selector = [unused16] }
+        ports group31 : io2 { pins = [88] selector = [unused16] }
+        ports group32 : unspecified { pins = [89] selector = [unused16] }
+        ports group33 : clock_input { pins = [90] selector = [unused16] }
+        ports group34 : supply { pins = [91] selector = [unused16] }
+        ports group35 : unspecified { pins = [92, 93] selector = [unused16, unused16] }
+        ports group36 : io { pins = [94] }
+        ports group37 : ground { pins = [95] selector = [unused16] }
+        ports group38 : io2 { pins = [96..100] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group39 : register_feedback {
+            pins = [101..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508isptqfp100 : FITTER_F1508 {
+    package { pins = 100 drawing_style = 1 internal_nodes = 128 }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508T100", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : io2 { pins = [1, 2] selector = [unused16, unused16] }
+        ports group3 : supply { pins = [3] selector = [unused16] }
+        ports group4 : ground { pins = [4] selector = [unused16] }
+        ports group5 : io2 { pins = [5..10] selector = [unused16, unused16, unused16, unused16, unused16, unused16] }
+        ports group6 : ground { pins = [11] selector = [unused16] }
+        ports group7 : io2 { pins = [12..14] selector = [unused16, unused16, unused16] }
+        ports group8 : ground { pins = [15] selector = [unused16] }
+        ports group9 : io2 { pins = [16, 17] selector = [unused16, unused16] }
+        ports group10 : supply { pins = [18] selector = [unused16] }
+        ports group11 : io2 {
+            pins = [19..25]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group12 : ground { pins = [26] selector = [unused16] }
+        ports group13 : io2 {
+            pins = [27..33]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group14 : supply { pins = [34] selector = [unused16] }
+        ports group15 : io2 { pins = [35..37] selector = [unused16, unused16, unused16] }
+        ports group16 : ground { pins = [38] selector = [unused16] }
+        ports group17 : supply { pins = [39] selector = [unused16] }
+        ports group18 : io { pins = [40..42] }
+        ports group19 : ground { pins = [43] selector = [unused16] }
+        ports group20 : io2 {
+            pins = [44..50]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group21 : supply { pins = [51] selector = [unused16] }
+        ports group22 : io { pins = [52, 53] }
+        ports group23 : io2 { pins = [54..58] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group24 : ground { pins = [59] selector = [unused16] }
+        ports group25 : io2 { pins = [60, 61] selector = [unused16, unused16] }
+        ports group26 : ground { pins = [62] selector = [unused16] }
+        ports group27 : io2 { pins = [63..65] selector = [unused16, unused16, unused16] }
+        ports group28 : supply { pins = [66] selector = [unused16] }
+        ports group29 : io2 {
+            pins = [67..72]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group30 : ground { pins = [73, 74] selector = [unused16, unused16] }
+        ports group31 : io2 {
+            pins = [75..81]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group32 : supply { pins = [82] selector = [unused16] }
+        ports group33 : io2 { pins = [83..85] selector = [unused16, unused16, unused16] }
+        ports group34 : ground { pins = [86] selector = [unused16] }
+        ports group35 : clock_input { pins = [87] selector = [unused16] }
+        ports group36 : io2 { pins = [88] selector = [unused16] }
+        ports group37 : unspecified { pins = [89] selector = [unused16] }
+        ports group38 : clock_input { pins = [90] selector = [unused16] }
+        ports group39 : supply { pins = [91] selector = [unused16] }
+        ports group40 : unspecified { pins = [92, 93] selector = [unused16, unused16] }
+        ports group41 : io { pins = [94] }
+        ports group42 : ground { pins = [95] selector = [unused16] }
+        ports group43 : io2 { pins = [96..100] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group44 : register_feedback {
+            pins = [101..228]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+        ports group45 : register_feedback { pins = [209] signals = [229] selector = [unused16] }
+        ports group46 : register_feedback {
+            pins = [230..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508pqfp160 : FITTER_F1508 {
+    package { pins = 160 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 96
+        clocked_resources = 32
+        product_rows = 320
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 109
+        download = jedec
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508Q160", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : ground {
+            pins = [1..7]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group3 : supply { pins = [8] selector = [unused16] }
+        ports group4 : io2 {
+            pins = [9..16]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group5 : ground { pins = [17] selector = [unused16] }
+        ports group6 : io2 {
+            pins = [18..25]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group7 : supply { pins = [26] selector = [unused16] }
+        ports group8 : io2 { pins = [28, 27] selector = [unused16, unused16] }
+        ports group9 : repeated_io { pins = [28] }
+        ports group10 : io2 { pins = [29..33] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group11 : ground {
+            pins = [34..40]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group12 : io2 { pins = [41] selector = [unused16] }
+        ports group13 : ground { pins = [42] selector = [unused16] }
+        ports group14 : io2 { pins = [43] selector = [unused16] }
+        ports group15 : ground { pins = [44..47] selector = [unused16, unused16, unused16, unused16] }
+        ports group16 : io2 {
+            pins = [48..54]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group17 : supply { pins = [55] selector = [unused16] }
+        ports group18 : io2 { pins = [56..58] selector = [unused16, unused16, unused16] }
+        ports group19 : io4 { pins = [59] }
+        ports group20 : ground { pins = [60] selector = [unused16] }
+        ports group21 : supply { pins = [61] selector = [unused16] }
+        ports group22 : io2 { pins = [62..65] selector = [unused16, unused16, unused16, unused16] }
+        ports group23 : ground { pins = [66] selector = [unused16] }
+        ports group24 : io2 {
+            pins = [67..73]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group25 : ground { pins = [74..77] selector = [unused16, unused16, unused16, unused16] }
+        ports group26 : io2 { pins = [78] selector = [unused16] }
+        ports group27 : ground { pins = [79] selector = [unused16] }
+        ports group28 : io2 { pins = [80] selector = [unused16] }
+        ports group29 : ground {
+            pins = [81..87]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group30 : io2 { pins = [88..91] selector = [unused16, unused16, unused16, unused16] }
+        ports group31 : io3 { pins = [92..94] }
+        ports group32 : ground { pins = [95] selector = [unused16] }
+        ports group33 : io3 { pins = [96, 97] }
+        ports group34 : io2 { pins = [98] selector = [unused16] }
+        ports group35 : io4 { pins = [99] }
+        ports group36 : io2 { pins = [100..102] selector = [unused16, unused16, unused16] }
+        ports group37 : io5 { pins = [103] }
+        ports group38 : supply { pins = [104] selector = [unused16] }
+        ports group39 : io2 {
+            pins = [105..112]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group40 : ground {
+            pins = [113..120]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group41 : io2 { pins = [121..123] selector = [unused16, unused16, unused16] }
+        ports group42 : ground { pins = [124..127] selector = [unused16, unused16, unused16, unused16] }
+        ports group43 : io3 { pins = [128] }
+        ports group44 : io2 { pins = [129..132] selector = [unused16, unused16, unused16, unused16] }
+        ports group45 : supply { pins = [133] selector = [unused16] }
+        ports group46 : io2 { pins = [134..137] selector = [unused16, unused16, unused16, unused16] }
+        ports group47 : ground { pins = [138] selector = [unused16] }
+        ports group48 : io4 { pins = [139] }
+        ports group49 : unspecified { pins = [140..142] selector = [unused16, unused16, unused16] }
+        ports group50 : supply { pins = [143] selector = [unused16] }
+        ports group51 : io4 { pins = [144] }
+        ports group52 : io2 { pins = [145..147] selector = [unused16, unused16, unused16] }
+        ports group53 : ground { pins = [148] selector = [unused16] }
+        ports group54 : io2 { pins = [149..153] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group55 : ground { pins = [154..157] selector = [unused16, unused16, unused16, unused16] }
+        ports group56 : io2 { pins = [158..160] selector = [unused16, unused16, unused16] }
+        ports group57 : register_feedback {
+            pins = [161..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508isppqfp160 : FITTER_F1508 {
+    package { pins = 160 drawing_style = 1 internal_nodes = 128 }
+    compiler {
+        revision = 1
+        register_resources = 96
+        clocked_resources = 32
+        product_rows = 320
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = 109
+        download = jedec
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508Q160", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : unspecified { pins = [0] selector = [unused16] }
+        ports group2 : ground {
+            pins = [1..7]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group3 : supply { pins = [8] selector = [unused16] }
+        ports group4 : ground { pins = [9] selector = [unused16] }
+        ports group5 : io2 {
+            pins = [10..16]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group6 : ground { pins = [17] selector = [unused16] }
+        ports group7 : io2 { pins = [18..21] selector = [unused16, unused16, unused16, unused16] }
+        ports group8 : ground { pins = [22] selector = [unused16] }
+        ports group9 : io2 { pins = [23..25] selector = [unused16, unused16, unused16] }
+        ports group10 : supply { pins = [26] selector = [unused16] }
+        ports group11 : io2 {
+            pins = [27..33]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group12 : ground {
+            pins = [34..40]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group13 : io2 { pins = [41] selector = [unused16] }
+        ports group14 : ground { pins = [42] selector = [unused16] }
+        ports group15 : io2 { pins = [43] selector = [unused16] }
+        ports group16 : ground { pins = [44..47] selector = [unused16, unused16, unused16, unused16] }
+        ports group17 : io2 {
+            pins = [48..54]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group18 : supply { pins = [55] selector = [unused16] }
+        ports group19 : io2 { pins = [56..58] selector = [unused16, unused16, unused16] }
+        ports group20 : io4 { pins = [59] }
+        ports group21 : ground { pins = [60] selector = [unused16] }
+        ports group22 : supply { pins = [61] selector = [unused16] }
+        ports group23 : io2 { pins = [62..65] selector = [unused16, unused16, unused16, unused16] }
+        ports group24 : ground { pins = [66] selector = [unused16] }
+        ports group25 : io2 {
+            pins = [67..73]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group26 : ground { pins = [74..77] selector = [unused16, unused16, unused16, unused16] }
+        ports group27 : io2 { pins = [78] selector = [unused16] }
+        ports group28 : ground { pins = [79] selector = [unused16] }
+        ports group29 : io2 { pins = [80] selector = [unused16] }
+        ports group30 : ground {
+            pins = [81..87]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group31 : io2 { pins = [88..91] selector = [unused16, unused16, unused16, unused16] }
+        ports group32 : io3 { pins = [92..94] }
+        ports group33 : ground { pins = [95] selector = [unused16] }
+        ports group34 : io3 { pins = [96, 97] }
+        ports group35 : io2 { pins = [98] selector = [unused16] }
+        ports group36 : ground { pins = [99] selector = [unused16] }
+        ports group37 : io2 { pins = [100..102] selector = [unused16, unused16, unused16] }
+        ports group38 : io5 { pins = [103] }
+        ports group39 : supply { pins = [104] selector = [unused16] }
+        ports group40 : io2 {
+            pins = [105..111]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group41 : ground {
+            pins = [112..120]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16]
+        }
+        ports group42 : io2 { pins = [121..123] selector = [unused16, unused16, unused16] }
+        ports group43 : ground { pins = [124..127] selector = [unused16, unused16, unused16, unused16] }
+        ports group44 : io3 { pins = [128] }
+        ports group45 : io2 { pins = [129..132] selector = [unused16, unused16, unused16, unused16] }
+        ports group46 : supply { pins = [133] selector = [unused16] }
+        ports group47 : io2 { pins = [134..137] selector = [unused16, unused16, unused16, unused16] }
+        ports group48 : ground { pins = [138] selector = [unused16] }
+        ports group49 : io4 { pins = [139] }
+        ports group50 : unspecified { pins = [140..142] selector = [unused16, unused16, unused16] }
+        ports group51 : supply { pins = [143] selector = [unused16] }
+        ports group52 : io4 { pins = [144] }
+        ports group53 : io2 { pins = [145..147] selector = [unused16, unused16, unused16] }
+        ports group54 : ground { pins = [148] selector = [unused16] }
+        ports group55 : io2 { pins = [149..153] selector = [unused16, unused16, unused16, unused16, unused16] }
+        ports group56 : ground { pins = [154..157] selector = [unused16, unused16, unused16, unused16] }
+        ports group57 : io2 { pins = [158..160] selector = [unused16, unused16, unused16] }
+        ports group58 : register_feedback {
+            pins = [161..255]
+            selector = [unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16, unused16,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536,
+                65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536]
+        }
+    }
+}
+
+device f1508plcc68 : FITTER_F1508 {
+    package { pins = 68 drawing_style = 1 internal_nodes = 255 }
+    aliases {
+        names = ["d", "t", "oe", "ar", "ap", "sp", "sr", "ck", "io", "ioar", "ioap", "iosp", "iosr",
+            "iock", "ckmux", "oemux", "j", "k", "ce", "reg"]
+        values = ["D", "T", "OE", "AR", "AP", "SP", "SR", "C", "PIN", "AR", "AP", "PR", "RE", "C",
+            "C", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508C68", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] selector = [unused17] }
+        ports group2 : unspecified { pins = [1] selector = [unused17] }
+        ports group3 : unspecified_2_views { pins = [2] }
+        ports group4 : supply { pins = [3] selector = [unused17] }
+        ports group5 : io2 { pins = [4] selector = [unused17] }
+        ports group6 : ground { pins = [5] selector = [unused17] }
+        ports group7 : io2 { pins = [6..10] selector = [unused17, unused17, unused17, unused17, unused17] }
+        ports group8 : supply { pins = [11] selector = [unused17] }
+        ports group9 : io2 { pins = [12..15] selector = [unused17, unused17, unused17, unused17] }
+        ports group10 : ground { pins = [16] selector = [unused17] }
+        ports group11 : io2 { pins = [17..20] selector = [unused17, unused17, unused17, unused17] }
+        ports group12 : supply { pins = [21] selector = [unused17] }
+        ports group13 : io2 { pins = [22..25] selector = [unused17, unused17, unused17, unused17] }
+        ports group14 : feedback { pins = [26] }
+        ports group15 : io2 { pins = [27..30] selector = [unused17, unused17, unused17, unused17] }
+        ports group16 : supply { pins = [31] selector = [unused17] }
+        ports group17 : io2 { pins = [32] selector = [unused17] }
+        ports group18 : io6 { pins = [33] }
+        ports group19 : feedback2 { pins = [32] signals = [33] }
+        ports group20 : feedback { pins = [33] }
+        ports group21 : ground { pins = [34] selector = [unused17] }
+        ports group22 : supply { pins = [35] selector = [unused17] }
+        ports group23 : io2 { pins = [36, 37] selector = [unused17, unused17] }
+        ports group24 : ground { pins = [38] selector = [unused17] }
+        ports group25 : io2 { pins = [39..42] selector = [unused17, unused17, unused17, unused17] }
+        ports group26 : supply { pins = [43] selector = [unused17] }
+        ports group27 : io2 { pins = [44..47] selector = [unused17, unused17, unused17, unused17] }
+        ports group28 : ground { pins = [48] selector = [unused17] }
+        ports group29 : io2 { pins = [49..52] selector = [unused17, unused17, unused17, unused17] }
+        ports group30 : supply { pins = [53] selector = [unused17] }
+        ports group31 : io2 { pins = [54..57] selector = [unused17, unused17, unused17, unused17] }
+        ports group32 : ground { pins = [58] selector = [unused17] }
+        ports group33 : io2 { pins = [59..62] selector = [unused17, unused17, unused17, unused17] }
+        ports group34 : supply { pins = [63] selector = [unused17] }
+        ports group35 : io2 { pins = [64, 65] selector = [unused17, unused17] }
+        ports group36 : ground { pins = [66] selector = [unused17] }
+        ports group37 : clock_input { pins = [67] selector = [unused17] }
+        ports group38 : unspecified { pins = [68] selector = [unused17] }
+        ports group39 : register_feedback {
+            pins = [69..255]
+            selector = [unused17, unused17, unused17, unused17, unused17, unused17, unused17, unused17, unused17,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072]
+        }
+    }
+    logic {
+        reserved { address = unused17 selector = unused17 }
+    }
+}
+
+device f1508ispplcc68 : FITTER_F1508 {
+    package { pins = 68 drawing_style = 1 internal_nodes = 255 }
+    aliases {
+        names = ["d", "t", "oe", "ar", "ap", "sp", "sr", "ck", "io", "ioar", "ioap", "iosp", "iosr",
+            "iock", "ckmux", "oemux", "j", "k", "ce", "reg"]
+        values = ["D", "T", "OE", "AR", "AP", "SP", "SR", "C", "PIN", "AR", "AP", "PR", "RE", "C",
+            "C", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1508C68", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] selector = [unused17] }
+        ports group2 : unspecified { pins = [1] selector = [unused17] }
+        ports group3 : unspecified_2_views { pins = [2] }
+        ports group4 : supply { pins = [3] selector = [unused17] }
+        ports group5 : io2 { pins = [4] selector = [unused17] }
+        ports group6 : ground { pins = [5] selector = [unused17] }
+        ports group7 : io2 { pins = [6..10] selector = [unused17, unused17, unused17, unused17, unused17] }
+        ports group8 : supply { pins = [11] selector = [unused17] }
+        ports group9 : ground { pins = [12] selector = [unused17] }
+        ports group10 : io2 { pins = [13..15] selector = [unused17, unused17, unused17] }
+        ports group11 : ground { pins = [16] selector = [unused17] }
+        ports group12 : io2 { pins = [17, 18] selector = [unused17, unused17] }
+        ports group13 : ground { pins = [19] selector = [unused17] }
+        ports group14 : io2 { pins = [20] selector = [unused17] }
+        ports group15 : supply { pins = [21] selector = [unused17] }
+        ports group16 : io2 { pins = [22..25] selector = [unused17, unused17, unused17, unused17] }
+        ports group17 : feedback { pins = [26] }
+        ports group18 : io2 { pins = [27..29] selector = [unused17, unused17, unused17] }
+        ports group19 : feedback3 { pins = [30] }
+        ports group20 : feedback4 { pins = [20] signals = [30] }
+        ports group21 : feedback5 { pins = [30] }
+        ports group22 : supply { pins = [31] selector = [unused17] }
+        ports group23 : feedback3 { pins = [32] }
+        ports group24 : feedback4 { pins = [22] signals = [32] }
+        ports group25 : feedback5 { pins = [32] }
+        ports group26 : feedback3 { pins = [33] }
+        ports group27 : feedback4 { pins = [23] signals = [33] }
+        ports group28 : feedback2 { pins = [32] signals = [33] }
+        ports group29 : feedback { pins = [33] }
+        ports group30 : ground { pins = [34] selector = [unused17] }
+        ports group31 : supply { pins = [35] selector = [unused17] }
+        ports group32 : io2 { pins = [36] selector = [unused17] }
+        ports group33 : feedback3 { pins = [37] }
+        ports group34 : feedback4 { pins = [27] signals = [37] }
+        ports group35 : feedback5 { pins = [37] }
+        ports group36 : ground { pins = [38] selector = [unused17] }
+        ports group37 : io2 { pins = [39..42] selector = [unused17, unused17, unused17, unused17] }
+        ports group38 : supply { pins = [43] selector = [unused17] }
+        ports group39 : io2 { pins = [44..47] selector = [unused17, unused17, unused17, unused17] }
+        ports group40 : ground { pins = [48] selector = [unused17] }
+        ports group41 : io2 { pins = [49] selector = [unused17] }
+        ports group42 : ground { pins = [50] selector = [unused17] }
+        ports group43 : io2 { pins = [51, 52] selector = [unused17, unused17] }
+        ports group44 : supply { pins = [53] selector = [unused17] }
+        ports group45 : io2 { pins = [54..56] selector = [unused17, unused17, unused17] }
+        ports group46 : ground { pins = [57, 58] selector = [unused17, unused17] }
+        ports group47 : io2 { pins = [59..62] selector = [unused17, unused17, unused17, unused17] }
+        ports group48 : supply { pins = [63] selector = [unused17] }
+        ports group49 : io2 { pins = [64, 65] selector = [unused17, unused17] }
+        ports group50 : ground { pins = [66] selector = [unused17] }
+        ports group51 : clock_input { pins = [67] selector = [unused17] }
+        ports group52 : unspecified { pins = [68] selector = [unused17] }
+        ports group53 : register_feedback {
+            pins = [69..255]
+            selector = [unused17, unused17, unused17, unused17, unused17, unused17, unused17, unused17, unused17,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072,
+                131072, 131072, 131072, 131072, 131072, 131072, 131072, 131072]
+        }
+    }
+    logic {
+        reserved { address = unused17 selector = unused17 }
+    }
+}

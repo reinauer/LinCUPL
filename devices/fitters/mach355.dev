@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_MACH355 {
+    architecture = external_fitter
+
+    package { pins = 144 drawing_style = 1 internal_nodes = 96 }
+    fuses { count = 43740 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 96
+        register_resources = 96
+        clocked_resources = 96
+        product_rows = 480
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = 241
+        download = jedec
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 96 }
+    exchange {
+        format = 10
+        executable = "machfitr"
+        options = [alternate_keywords, jedec_keyword, omit_plus]
+    }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "r", "s", "reg"]
+        values = ["REG", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "C", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "C", "OE", "J", "K", "R", "S", "FB"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability io {
+        view view1 { role = feedback }
+        view view2 { role = register_feedback }
+        view view3 { function = int role = register_feedback }
+        view view4 { function = io role = combinational }
+        view view5 { function = iod role = combinational }
+        view view6 { function = iol role = combinational }
+        view view7 { function = dq }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : io { pins = [1..3] }
+        ports group3 : supply { pins = [4] }
+        ports group4 : unspecified { pins = [5, 6] }
+        ports group5 : ground { pins = [7] }
+        ports group6 : clock_input { pins = [8, 9] }
+        ports group7 : io { pins = [10, 11] }
+        ports group8 : supply { pins = [12] }
+        ports group9 : io { pins = [13, 14] }
+        ports group10 : ground { pins = [15] }
+        ports group11 : io { pins = [16..21] }
+        ports group12 : supply { pins = [22] }
+        ports group13 : ground { pins = [23] }
+        ports group14 : io { pins = [24..29] }
+        ports group15 : ground { pins = [30] }
+        ports group16 : unspecified { pins = [31, 32] }
+        ports group17 : supply { pins = [33] }
+        ports group18 : io { pins = [34..37] }
+        ports group19 : ground { pins = [38] }
+        ports group20 : io { pins = [39..42] }
+        ports group21 : supply { pins = [43] }
+        ports group22 : io { pins = [44, 45] }
+        ports group23 : ground { pins = [46] }
+        ports group24 : io { pins = [47..52] }
+        ports group25 : supply { pins = [53] }
+        ports group26 : ground { pins = [54, 55] }
+        ports group27 : supply { pins = [56] }
+        ports group28 : io { pins = [57..62] }
+        ports group29 : ground { pins = [63] }
+        ports group30 : io { pins = [64, 65] }
+        ports group31 : supply { pins = [66] }
+        ports group32 : io { pins = [67..70] }
+        ports group33 : ground { pins = [71] }
+        ports group34 : io { pins = [72..75] }
+        ports group35 : supply { pins = [76] }
+        ports group36 : unspecified { pins = [77, 78] }
+        ports group37 : ground { pins = [79] }
+        ports group38 : io { pins = [80..85] }
+        ports group39 : ground { pins = [86] }
+        ports group40 : supply { pins = [87] }
+        ports group41 : io { pins = [88..93] }
+        ports group42 : ground { pins = [94] }
+        ports group43 : io { pins = [95, 96] }
+        ports group44 : supply { pins = [97] }
+        ports group45 : io { pins = [98, 99] }
+        ports group46 : clock_input { pins = [100, 101] }
+        ports group47 : ground { pins = [102] }
+        ports group48 : unspecified { pins = [103, 104] }
+        ports group49 : supply { pins = [105] }
+        ports group50 : io { pins = [106..109] }
+        ports group51 : ground { pins = [110] }
+        ports group52 : io { pins = [111..114] }
+        ports group53 : supply { pins = [115] }
+        ports group54 : io { pins = [116, 117] }
+        ports group55 : ground { pins = [118] }
+        ports group56 : io { pins = [119..124] }
+        ports group57 : supply { pins = [125] }
+        ports group58 : ground { pins = [126, 127] }
+        ports group59 : supply { pins = [128] }
+        ports group60 : io { pins = [129..134] }
+        ports group61 : ground { pins = [135] }
+        ports group62 : io { pins = [136, 137] }
+        ports group63 : supply { pins = [138] }
+        ports group64 : io { pins = [139..142] }
+        ports group65 : ground { pins = [143] }
+        ports group66 : io { pins = [144] }
+        ports group67 : register_feedback { pins = [145..228] }
+    }
+    logic {
+        reserved {  }
+    }
+}
+
+device mach355 : FITTER_MACH355 {
+}

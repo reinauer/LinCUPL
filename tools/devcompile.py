@@ -11,11 +11,19 @@ from devlang.syntax import Error, parse, symbol
 from devlang.model import models
 from devlang.binary import library
 from devlang.compare import compare_libraries
-from devlang import catalog, interface
+from devlang import catalog, interface, fitter
 
 
 def compile_text(text, filename='<input>', devices=None):
     tree = parse(text, filename)
+    if any(d.fields.get('architecture') == symbol('external_fitter') for d in tree.children):
+        entries = fitter.compile_tree(tree)
+        if devices:
+            missing = set(devices) - {e['name'] for e in entries}
+            if missing:
+                raise Error(f'unknown device selection: {", ".join(sorted(missing))}')
+            entries = [e for e in entries if e['name'] in devices]
+        return catalog.pack_library(entries)
     if any('representation' in d.fields for d in tree.children):
         lower = interface if any(d.fields.get('representation') == symbol('interface')
                                  for d in tree.children) else catalog
@@ -67,7 +75,9 @@ def hardware_entries(source, definitions, entries, selected):
                         ', '.join(sorted(wanted - positions.keys())))
         text = path.read_text(encoding='utf-8')
         tree = parse(text, str(path))
-        if any('representation' in device.fields for device in tree.children):
+        if any('representation' in device.fields or
+               device.fields.get('architecture') == symbol('external_fitter')
+               for device in tree.children):
             raise Error('hardware replacement must use a hardware description')
         compiled = catalog.entries(compile_text(text, str(path), wanted))
         for entry in compiled:
@@ -78,6 +88,44 @@ def hardware_entries(source, definitions, entries, selected):
             except Error as exc:
                 raise Error(f'{entry["name"]}: {exc}') from exc
             entries[index] = dict(original, image=image)
+    return entries
+
+
+def fitter_entries(source, definitions, entries, selected, reserved):
+    """Install declared fitter contracts without altering their metadata."""
+    if not isinstance(definitions, list) or not definitions:
+        raise Error('fitter families require a nonempty list')
+    positions = {entry['name']: i for i, entry in enumerate(entries)}
+    seen = set(reserved)
+    for definition in definitions:
+        if (not isinstance(definition, dict) or set(definition) != {'file', 'devices'} or
+                not isinstance(definition['file'], str) or
+                not isinstance(definition['devices'], list) or not definition['devices'] or
+                any(not isinstance(n, str) or not n for n in definition['devices'])):
+            raise Error('fitter family requires file and nonempty devices')
+        names = definition['devices']
+        if len(set(names)) != len(names) or seen.intersection(names):
+            raise Error('duplicate fitter replacement')
+        seen.update(names)
+        relative = Path(definition['file'])
+        path = source / relative
+        if (relative.is_absolute() or source.resolve() not in path.resolve().parents or
+                path.suffix != '.dev'):
+            raise Error('fitter file must be a .dev file inside its catalog set')
+        wanted = set(names).intersection(selected) if selected else set(names)
+        if not wanted:
+            continue
+        if not wanted <= positions.keys():
+            raise Error('fitter replacement has no catalog entry')
+        compiled = fitter.compile_tree(parse(path.read_text(encoding='utf-8'), str(path)))
+        if {e['name'] for e in compiled} != set(names):
+            raise Error('fitter registration must name exactly its source devices')
+        for entry in compiled:
+            if entry['name'] in wanted:
+                index = positions[entry['name']]
+                if catalog.records(entries[index]['image'])[3][0][17] != 9:
+                    raise Error('fitter description cannot replace a native device')
+                entries[index] = dict(entries[index], image=entry['image'])
     return entries
 
 
@@ -131,10 +179,12 @@ def directory_entries(source, selected, depth=0, hardware=True):
         raise Error('unsupported catalog manifest')
     format_name = manifest.get('format')
     if format_name in ('lincupl-device-catalog-set-1', 'lincupl-device-catalog-set-2',
-                       'lincupl-device-catalog-set-3'):
+                       'lincupl-device-catalog-set-3', 'lincupl-device-catalog-set-4'):
         expected_fields = {'format', 'catalogs', 'hardware'}
-        if format_name.endswith('-3'):
+        if format_name.endswith('-3') or (format_name.endswith('-4') and 'interfaces' in manifest):
             expected_fields.add('interfaces')
+        if format_name.endswith('-4'):
+            expected_fields.add('fitters')
         if not format_name.endswith('-1') and set(manifest) != expected_fields:
             raise Error('catalog set fields do not match its format')
         if format_name.endswith('-1') and 'hardware' in manifest:
@@ -155,9 +205,12 @@ def directory_entries(source, selected, depth=0, hardware=True):
                     seen.add(entry['name'])
         if not format_name.endswith('-1') and hardware:
             entries = hardware_entries(source, manifest['hardware'], entries, selected)
-            if format_name.endswith('-3'):
-                entries = interface_entries(source, manifest['interfaces'], entries, selected,
-                                            {n for d in manifest['hardware'] for n in d['devices']})
+            reserved = {n for d in manifest['hardware'] for n in d['devices']}
+            if format_name.endswith('-4'):
+                entries = fitter_entries(source, manifest['fitters'], entries, selected, reserved)
+                reserved.update(n for d in manifest['fitters'] for n in d['devices'])
+            if format_name.endswith(('-3', '-4')) and 'interfaces' in manifest:
+                entries = interface_entries(source, manifest['interfaces'], entries, selected, reserved)
         return entries
     if manifest.get('format') != 'lincupl-device-catalog-1':
         raise Error('unsupported catalog manifest')

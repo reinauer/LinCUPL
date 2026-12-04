@@ -1,0 +1,925 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_OTHER {
+    architecture = external_fitter
+
+    package { pins = 24 internal_nodes = 60 }
+    fuses { count = 14088 }
+    signature { bits = 64 first_fuse = 14024 }
+    compiler {
+        revision = 2
+        register_resources = 20
+        clocked_resources = 20
+        product_rows = 80
+        initial_term_capacity = 70
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 20 }
+    exchange {
+        format = 8
+        executable = "ict7024"
+        options = [tool_header, jedec_keyword, omit_plus, omit_pin_zero]
+    }
+    extensions {
+        names = ["oe", "io", "d", "t", "ar", "ap", "j", "k", "ck", "iod", "iol", "dq", "lq", "ffm"]
+        functions = [oe, io, d, t, ar, ap, j, k, ck, iod, iol, dq, lq, ffm]
+    }
+    aliases {
+        names = ["d", "t", "j", "k", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck",
+            "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux",
+            "lemux", "oemux", "ce", "reg", "ffm", "apmux", "armux"]
+        values = ["D", "T", "J", "K", "", "Q", "Q", "Q", "OE", "AR", "AP", "PR", "RE", "C", "LH",
+            "PIN", "Q", "Q", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "CE", "Q", "FC",
+            "AP", "AR"]
+    }
+    arguments { kinds = [pla_file, literal, file_suffix, none] values = ["", "-log", ".log", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability io {
+        view view1 { role = register_feedback }
+        view view2 { role = feedback }
+        view view3 { function = io role = feedback }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability io2 {
+        view view1 { role = registered }
+        view view2 { role = combinational }
+        view view3 { function = io role = combinational }
+    }
+
+    capability registered {
+        view view1 { role = registered }
+    }
+
+    capability register_feedback2 {
+        view view1 { role = register_feedback }
+        view view2 { role = feedback }
+    }
+
+    capability io3 {
+        view view1 { role = feedback }
+        view view2 { role = register_feedback }
+        view view3 { function = io role = combinational }
+        view view4 { function = int role = register_feedback }
+        view view5 { function = dfb role = register_feedback }
+        view view6 { function = tfb role = register_feedback }
+    }
+
+    capability io4 {
+        view view1 { role = register_feedback }
+        view view2 { role = combinational }
+        view view3 { function = io role = combinational }
+    }
+
+    capability repeated_registered_3_views {
+        view view1 { role = registered }
+        view view2 { role = combinational }
+        view view3 { role = combinational repeat = yes }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [1] }
+        ports group3 : io { pins = [2..11] }
+        ports group4 : ground { pins = [12] }
+        ports group5 : clock_input { pins = [13] }
+        ports group6 : io { pins = [14..23] }
+        ports group7 : supply { pins = [24] }
+        ports group8 : register_feedback {
+            pins = [32..41, 44..53, 62..71, 74..83]
+            signals = [25..64]
+        }
+    }
+    logic {
+        reserved {  }
+    }
+}
+
+device f7024 : FITTER_OTHER {
+}
+
+device f7128 : FITTER_OTHER {
+    package { pins = 28 internal_nodes = 144 }
+    fuses { count = 8488 }
+    signature {  }
+    compiler {
+        revision = 2
+        extra_nodes_b = 12
+        register_resources = 48
+        clocked_resources = 12
+        product_rows = 68
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 12 }
+    exchange {
+        format = 8
+        executable = "ict7128"
+        options = [tool_header, jedec_keyword, omit_plus, omit_pin_zero]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [1] }
+        ports group3 : unspecified { pins = [2..6] }
+        ports group4 : supply { pins = [7] }
+        ports group5 : unspecified { pins = [8..14] }
+        ports group6 : io { pins = [15..20] }
+        ports group7 : ground { pins = [21] }
+        ports group8 : io { pins = [22..27] }
+        ports group9 : clock_input { pins = [28] }
+        ports group10 : register_feedback {
+            pins = [45..50, 52..57, 62..66, 68..80, 82..87]
+            signals = [29..64]
+        }
+    }
+}
+
+device f7140 : FITTER_OTHER {
+    package { pins = 40 internal_nodes = 144 }
+    fuses { count = 22103 }
+    signature { bits = 16 first_fuse = 22087 }
+    compiler {
+        revision = 2
+        extra_nodes_b = 24
+        register_resources = 48
+        clocked_resources = 24
+        product_rows = 120
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 24 }
+    exchange {
+        format = 8
+        executable = "ict7140"
+        options = [tool_header, jedec_keyword, omit_plus, omit_pin_zero]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [1] }
+        ports group3 : unspecified { pins = [2..4] }
+        ports group4 : io2 { pins = [5..16] }
+        ports group5 : unspecified { pins = [17..19] }
+        ports group6 : ground { pins = [20] }
+        ports group7 : clock_input { pins = [21] }
+        ports group8 : unspecified { pins = [22..24] }
+        ports group9 : io2 { pins = [25..36] }
+        ports group10 : unspecified { pins = [37..39] }
+        ports group11 : supply { pins = [40] }
+        ports group12 : registered {
+            pins = [55..66, 75..86, 102..104, 117..119, 122..124, 137..139, 105..116, 125..136]
+            signals = [41..100]
+        }
+    }
+}
+
+device f2552 : FITTER_OTHER {
+    package { pins = 68 internal_nodes = 36 }
+    fuses { count = 51624 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 52
+        clocked_resources = 16
+        product_rows = 226
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 24 }
+    exchange { format = 12 executable = "pmlfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "j", "k", "oe", "ck", "ap", "ar", "dq"]
+        functions = [d, j, k, oe, ck, ap, ar, dq]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", ""]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : register_feedback2 { pins = [1..3] }
+        ports group3 : supply { pins = [4] }
+        ports group4 : register_feedback2 { pins = [5..7] }
+        ports group5 : unspecified { pins = [8..14] }
+        ports group6 : ground { pins = [15] }
+        ports group7 : unspecified { pins = [16..19] }
+        ports group8 : clock_input { pins = [20] }
+        ports group9 : supply { pins = [21] }
+        ports group10 : clock_input { pins = [22..24] }
+        ports group11 : unspecified { pins = [25, 26] }
+        ports group12 : supply { pins = [27] }
+        ports group13 : unspecified { pins = [28..31] }
+        ports group14 : ground { pins = [32] }
+        ports group15 : unspecified { pins = [33..35] }
+        ports group16 : clock_input { pins = [36] }
+        ports group17 : unspecified { pins = [37] }
+        ports group18 : supply { pins = [38] }
+        ports group19 : unspecified { pins = [39..45] }
+        ports group20 : register_feedback2 { pins = [46..48] }
+        ports group21 : ground { pins = [49] }
+        ports group22 : register_feedback2 { pins = [50..54] }
+        ports group23 : supply { pins = [55] }
+        ports group24 : clock_input { pins = [56] }
+        ports group25 : register_feedback2 { pins = [57..64] }
+        ports group26 : clock_input { pins = [65] }
+        ports group27 : ground { pins = [66] }
+        ports group28 : register_feedback2 { pins = [67, 68] }
+        ports group29 : register_feedback { pins = [69..104] }
+    }
+}
+
+device f2852 : FITTER_OTHER {
+    package { pins = 84 internal_nodes = 36 }
+    fuses { count = 51624 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 52
+        clocked_resources = 16
+        product_rows = 226
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 40 }
+    exchange { format = 12 executable = "pmlfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "j", "k", "oe", "ck", "ap", "ar", "dq"]
+        functions = [d, j, k, oe, ck, ap, ar, dq]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", ""]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : register_feedback2 { pins = [1..3] }
+        ports group3 : supply { pins = [4] }
+        ports group4 : register_feedback2 { pins = [5..7] }
+        ports group5 : register_feedback { pins = [8..11] }
+        ports group6 : unspecified { pins = [12..18] }
+        ports group7 : ground { pins = [19] }
+        ports group8 : unspecified { pins = [20..23] }
+        ports group9 : clock_input { pins = [24] }
+        ports group10 : supply { pins = [25] }
+        ports group11 : clock_input { pins = [26..28] }
+        ports group12 : unspecified { pins = [29..32] }
+        ports group13 : supply { pins = [33] }
+        ports group14 : unspecified { pins = [34..39] }
+        ports group15 : ground { pins = [40] }
+        ports group16 : unspecified { pins = [41..43] }
+        ports group17 : clock_input { pins = [44] }
+        ports group18 : unspecified { pins = [45] }
+        ports group19 : supply { pins = [46] }
+        ports group20 : unspecified { pins = [47..49] }
+        ports group21 : register_feedback { pins = [50..57] }
+        ports group22 : register_feedback2 { pins = [58..60] }
+        ports group23 : ground { pins = [61] }
+        ports group24 : register_feedback2 { pins = [62..66] }
+        ports group25 : supply { pins = [67] }
+        ports group26 : clock_input { pins = [68] }
+        ports group27 : register_feedback2 { pins = [69, 70] }
+        ports group28 : register_feedback { pins = [71..74] }
+        ports group29 : register_feedback2 { pins = [75..80] }
+        ports group30 : clock_input { pins = [81] }
+        ports group31 : ground { pins = [82] }
+        ports group32 : register_feedback2 { pins = [83, 84] }
+        ports group33 : register_feedback { pins = [85..120] }
+    }
+}
+
+device max5032 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 3
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation {  }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "PLA2TDF" options = [tool_header, output_keyword] }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["ap", "ar", "ck", "d", "t", "l", "oe", "ar", "ap", "sp", "sr", "ck", "io", "iock",
+            "ckmux", "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["ap", "ar", "c", "D", "T", "G", "OE", "AR", "AP", "SP", "SR", "C", "PIN", "C",
+            "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+}
+
+device epm7032 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 4
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation {  }
+    prom { data_width = 199 }
+    exchange {
+        format = 2
+        executable = "pla2tdf"
+        options = [tool_header, short_labels, copy_tt2, omit_plus]
+    }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["ap", "ar", "ck", "d", "t", "l", "oe", "ar", "ap", "sp", "sr", "ck", "io", "iock",
+            "ckmux", "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["AP", "AR", "C", "D", "T", "G", "OE", "AR", "AP", "AP", "AR", "C", "PIN", "C",
+            "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+}
+
+device p8x12 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation {  }
+    prom { data_width = 199 }
+    exchange {
+        format = 2
+        executable = "PLA2QDIF"
+        arguments = "PLAFITTER"
+        options = [tool_header, output_keyword]
+    }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["ap", "ar", "ck", "d", "t", "l", "oe", "ar", "ap", "sp", "sr", "ck", "io", "iock",
+            "ckmux", "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["ap", "ar", "c", "D", "T", "G", "OE", "AR", "AP", "SP", "SR", "C", "PIN", "C",
+            "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device p8x12a : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation {  }
+    prom { data_width = 199 }
+    exchange {
+        format = 2
+        executable = "PLA2QDIF"
+        arguments = "PLAFITTER"
+        options = [tool_header, output_keyword]
+    }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["ap", "ar", "ck", "d", "t", "l", "oe", "ar", "ap", "sp", "sr", "ck", "io", "iock",
+            "ckmux", "lemux", "oemux", "j", "k", "ce", "reg"]
+        values = ["ap", "ar", "c", "D", "T", "G", "OE", "AR", "AP", "SP", "SR", "C", "PIN", "C",
+            "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device ga2000 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "pla2xnf" part = "2k" }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases { names = [] values = [] }
+    arguments { kinds = [file_suffix, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device ga3000 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "pla2xnf" part = "3k" }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases { names = [] values = [] }
+    arguments { kinds = [file_suffix, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device ga4000 : FITTER_OTHER {
+    package { pins = 200 internal_nodes = 100 }
+    fuses { count = 99999 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 199 }
+    exchange { format = 2 executable = "pla2xnf" part = "4k" }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases { names = [] values = [] }
+    arguments { kinds = [file_suffix, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device nfx740_44 : FITTER_OTHER {
+    package { pins = 44 internal_nodes = 40 }
+    fuses { count = 15852 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 40
+        clocked_resources = 30
+        product_rows = 512
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 30 }
+    exchange { format = 7 executable = "flexfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "io", "int", "ck", "ckmux", "ce", "dfb", "tfb", "oe", "oemux", "le",
+            "lemux", "ap", "ar", "sp", "sr", "ffm"]
+        functions = [d, t, io, int, ck, ckmux, ce, dfb, tfb, oe, oemux, le, lemux, ap, ar, sp, sr,
+            ffm]
+    }
+    aliases {
+        names = ["d", "t", "l", "j", "k", "r", "s", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr",
+            "ck", "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "dfb",
+            "tfb", "ckmux", "lemux", "oemux", "ce", "ffm", "reg"]
+        values = ["D", "T", "G", "J", "K", "R", "S", "R", "R", "L", "OE", "AR", "AP", "SP", "SR",
+            "C", "LE", "PIN", "R", "L", "AR", "AP", "SP", "SR", "C", "FB", "FB", "FB", "C", "LE",
+            "OE", "CE", "FC", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : io3 { pins = [2..11] }
+        ports group4 : supply { pins = [12] }
+        ports group5 : clock_input { pins = [13] }
+        ports group6 : ground { pins = [14, 15] }
+        ports group7 : io3 { pins = [16..20] }
+        ports group8 : unspecified { pins = [21, 22] }
+        ports group9 : supply { pins = [23] }
+        ports group10 : io3 { pins = [24..33] }
+        ports group11 : supply { pins = [34] }
+        ports group12 : clock_input { pins = [35] }
+        ports group13 : ground { pins = [36, 37] }
+        ports group14 : io3 { pins = [38..42] }
+        ports group15 : unspecified { pins = [43, 44] }
+        ports group16 : register_feedback { pins = [45..84] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device nfx740_68 : FITTER_OTHER {
+    package { pins = 68 internal_nodes = 40 }
+    fuses { count = 15852 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 40
+        clocked_resources = 40
+        product_rows = 512
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 40 }
+    exchange { format = 7 executable = "flexfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "io", "int", "ck", "ckmux", "ce", "dfb", "tfb", "oe", "oemux", "le",
+            "lemux", "ap", "ar", "sp", "sr", "ffm"]
+        functions = [d, t, io, int, ck, ckmux, ce, dfb, tfb, oe, oemux, le, lemux, ap, ar, sp, sr,
+            ffm]
+    }
+    aliases {
+        names = ["d", "t", "l", "j", "k", "r", "s", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr",
+            "ck", "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "dfb",
+            "tfb", "ckmux", "lemux", "oemux", "ce", "ffm", "reg"]
+        values = ["D", "T", "G", "J", "K", "R", "S", "R", "R", "L", "OE", "AR", "AP", "SP", "SR",
+            "C", "LE", "PIN", "R", "L", "AR", "AP", "SP", "SR", "C", "FB", "FB", "FB", "C", "LE",
+            "OE", "CE", "FC", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2..4] }
+        ports group4 : io3 { pins = [5..14] }
+        ports group5 : unspecified { pins = [15, 16] }
+        ports group6 : supply { pins = [17, 18] }
+        ports group7 : clock_input { pins = [19] }
+        ports group8 : ground { pins = [20, 21] }
+        ports group9 : io3 { pins = [22..31] }
+        ports group10 : unspecified { pins = [32, 33] }
+        ports group11 : ground { pins = [34] }
+        ports group12 : supply { pins = [35] }
+        ports group13 : unspecified { pins = [36..38] }
+        ports group14 : io3 { pins = [39..48] }
+        ports group15 : unspecified { pins = [49, 50] }
+        ports group16 : supply { pins = [51, 52] }
+        ports group17 : clock_input { pins = [53] }
+        ports group18 : ground { pins = [54, 55] }
+        ports group19 : io3 { pins = [56..65] }
+        ports group20 : unspecified { pins = [66, 67] }
+        ports group21 : ground { pins = [68] }
+        ports group22 : register_feedback { pins = [69..108] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device nfx780_84 : FITTER_OTHER {
+    package { pins = 84 internal_nodes = 80 }
+    fuses { count = 31704 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 80
+        clocked_resources = 60
+        product_rows = 1024
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 60 }
+    exchange { format = 7 executable = "flexfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "io", "int", "ck", "ckmux", "ce", "dfb", "tfb", "oe", "oemux", "le",
+            "lemux", "ap", "ar", "sp", "sr", "ffm"]
+        functions = [d, t, io, int, ck, ckmux, ce, dfb, tfb, oe, oemux, le, lemux, ap, ar, sp, sr,
+            ffm]
+    }
+    aliases {
+        names = ["d", "t", "l", "j", "k", "r", "s", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr",
+            "ck", "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "dfb",
+            "tfb", "ckmux", "lemux", "oemux", "ce", "ffm", "reg"]
+        values = ["D", "T", "G", "J", "K", "R", "S", "R", "R", "L", "OE", "AR", "AP", "SP", "SR",
+            "C", "LE", "PIN", "R", "L", "AR", "AP", "SP", "SR", "C", "FB", "FB", "FB", "C", "LE",
+            "OE", "CE", "FC", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : io3 { pins = [1] }
+        ports group3 : supply { pins = [2] }
+        ports group4 : clock_input { pins = [3] }
+        ports group5 : ground { pins = [4] }
+        ports group6 : io3 { pins = [5..9] }
+        ports group7 : unspecified { pins = [10, 11] }
+        ports group8 : io3 { pins = [12..16] }
+        ports group9 : ground { pins = [17] }
+        ports group10 : io3 { pins = [18..22] }
+        ports group11 : ground { pins = [23] }
+        ports group12 : supply { pins = [24..26] }
+        ports group13 : io3 { pins = [27, 28] }
+        ports group14 : ground { pins = [29] }
+        ports group15 : io3 { pins = [30..37] }
+        ports group16 : ground { pins = [38] }
+        ports group17 : io3 { pins = [39..43] }
+        ports group18 : supply { pins = [44] }
+        ports group19 : clock_input { pins = [45] }
+        ports group20 : ground { pins = [46] }
+        ports group21 : io3 { pins = [47..51] }
+        ports group22 : unspecified { pins = [52, 53] }
+        ports group23 : io3 { pins = [54..58] }
+        ports group24 : ground { pins = [59] }
+        ports group25 : io3 { pins = [60..64] }
+        ports group26 : ground { pins = [65] }
+        ports group27 : supply { pins = [66..68] }
+        ports group28 : io3 { pins = [69, 70] }
+        ports group29 : ground { pins = [71] }
+        ports group30 : io3 { pins = [72..79] }
+        ports group31 : ground { pins = [80] }
+        ports group32 : io3 { pins = [81..84] }
+        ports group33 : register_feedback { pins = [85..164] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device kufx780_132 : FITTER_OTHER {
+    package { pins = 132 internal_nodes = 80 }
+    fuses { count = 31704 }
+    signature {  }
+    compiler {
+        revision = 1
+        register_resources = 80
+        clocked_resources = 80
+        product_rows = 1024
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    prom { data_width = 80 }
+    exchange { format = 7 executable = "flexfit" options = [tool_header, jedec_keyword] }
+    extensions {
+        names = ["d", "t", "io", "int", "ck", "ckmux", "ce", "dfb", "tfb", "oe", "oemux", "le",
+            "lemux", "ap", "ar", "sp", "sr", "ffm"]
+        functions = [d, t, io, int, ck, ckmux, ce, dfb, tfb, oe, oemux, le, lemux, ap, ar, sp, sr,
+            ffm]
+    }
+    aliases {
+        names = ["d", "t", "l", "j", "k", "r", "s", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr",
+            "ck", "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "dfb",
+            "tfb", "ckmux", "lemux", "oemux", "ce", "ffm", "reg"]
+        values = ["D", "T", "G", "J", "K", "R", "S", "R", "R", "L", "OE", "AR", "AP", "SP", "SR",
+            "C", "LE", "PIN", "R", "L", "AR", "AP", "SP", "SR", "C", "FB", "FB", "FB", "C", "LE",
+            "OE", "CE", "FC", "Q"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1..5] }
+        ports group3 : io3 { pins = [6..10] }
+        ports group4 : ground { pins = [11] }
+        ports group5 : io3 { pins = [12..16] }
+        ports group6 : ground { pins = [17, 18] }
+        ports group7 : supply { pins = [19..21] }
+        ports group8 : io3 { pins = [22..26] }
+        ports group9 : ground { pins = [27] }
+        ports group10 : io3 { pins = [28..32] }
+        ports group11 : unspecified { pins = [33..38] }
+        ports group12 : io3 { pins = [39..43] }
+        ports group13 : ground { pins = [44] }
+        ports group14 : io3 { pins = [45..49] }
+        ports group15 : supply { pins = [50, 51] }
+        ports group16 : clock_input { pins = [52] }
+        ports group17 : ground { pins = [53] }
+        ports group18 : io3 { pins = [54..58] }
+        ports group19 : ground { pins = [59] }
+        ports group20 : io3 { pins = [60..64] }
+        ports group21 : unspecified { pins = [65..71] }
+        ports group22 : io3 { pins = [72..76] }
+        ports group23 : ground { pins = [77] }
+        ports group24 : io3 { pins = [78..82] }
+        ports group25 : ground { pins = [83, 84] }
+        ports group26 : supply { pins = [85..87] }
+        ports group27 : io3 { pins = [88..90] }
+        ports group28 : io3 { pins = [91] signals = [92] }
+        ports group29 : io3 { pins = [92] }
+        ports group30 : ground { pins = [93] }
+        ports group31 : io3 { pins = [94..98] }
+        ports group32 : unspecified { pins = [99..104] }
+        ports group33 : io3 { pins = [105..109] }
+        ports group34 : ground { pins = [110] }
+        ports group35 : io3 { pins = [111..115] }
+        ports group36 : supply { pins = [116, 117] }
+        ports group37 : clock_input { pins = [118] }
+        ports group38 : ground { pins = [119] }
+        ports group39 : io3 { pins = [120..124] }
+        ports group40 : ground { pins = [125] }
+        ports group41 : io3 { pins = [126..130] }
+        ports group42 : unspecified { pins = [131, 132] }
+        ports group43 : register_feedback { pins = [133..212] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device f7024lcc : FITTER_OTHER {
+    package { pins = 28 internal_nodes = 20 }
+    compiler {
+        revision = 1
+        register_resources = 20
+        clocked_resources = 20
+        product_rows = 80
+        initial_term_capacity = 70
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    exchange {
+        format = 8
+        executable = "ict7024"
+        options = [tool_header, jedec_keyword, omit_plus, omit_pin_zero]
+        part = "f7024c"
+    }
+    aliases {
+        names = ["d", "t", "j", "k", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck",
+            "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux",
+            "lemux", "oemux", "ce", "reg", "ffm"]
+        values = ["D", "T", "J", "K", "", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH",
+            "PIN", "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "CE", "Q", "FC"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [2] signals = [1] }
+        ports group3 : io4 { pins = [3..7, 9..13] signals = [2..11] }
+        ports group4 : ground { pins = [14] signals = [12] }
+        ports group5 : clock_input { pins = [16] signals = [13] }
+        ports group6 : io4 { pins = [17..21, 23..27] signals = [14..23] }
+        ports group7 : supply { pins = [28] signals = [24] }
+        ports group8 : register_feedback {
+            pins = [33..37, 39..43, 47..51, 53..57, 63..67, 69..73, 77..81, 83..87]
+            signals = [25..64]
+        }
+        ports group9 : not_connected { pins = [1, 8, 15, 22] signals = [65, 67..69] }
+    }
+}
+
+device f7140lcc : FITTER_OTHER {
+    package { pins = 44 internal_nodes = 36 }
+    fuses { count = 22103 }
+    signature { bits = 16 first_fuse = 22087 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 24
+        register_resources = 48
+        clocked_resources = 24
+        product_rows = 120
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    prom { data_width = 24 }
+    exchange {
+        format = 8
+        executable = "ict7140"
+        options = [tool_header, jedec_keyword, omit_plus, omit_pin_zero]
+        part = "f7140c"
+    }
+    aliases {
+        names = ["d", "t", "j", "k", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck",
+            "le", "io", "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux",
+            "lemux", "oemux", "ce", "reg", "ffm"]
+        values = ["D", "T", "J", "K", "", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH",
+            "PIN", "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "CE", "Q", "FC"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : clock_input { pins = [2] signals = [1] }
+        ports group3 : unspecified { pins = [3..5] signals = [2..4] }
+        ports group4 : repeated_registered_3_views { pins = [6..16, 18] signals = [5..16] }
+        ports group5 : unspecified { pins = [19..21] signals = [17..19] }
+        ports group6 : ground { pins = [22] signals = [20] }
+        ports group7 : clock_input { pins = [24] signals = [21] }
+        ports group8 : unspecified { pins = [25..27] signals = [22..24] }
+        ports group9 : repeated_registered_3_views { pins = [28..38, 40] signals = [25..36] }
+        ports group10 : unspecified { pins = [41..43] signals = [37..39] }
+        ports group11 : supply { pins = [44] signals = [40] }
+        ports group12 : registered {
+            pins = [56..66, 68, 78..88, 90, 103..105, 119..121, 125..127, 141..143, 106..116, 118,
+                128..138, 140]
+            signals = [41..100]
+        }
+        ports group13 : supply { pins = [1] signals = [101] }
+        ports group14 : ground { pins = [17, 23, 39] signals = [102..104] }
+    }
+}

@@ -1,0 +1,189 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_LSI1024 {
+    architecture = external_fitter
+
+    package { pins = 68 drawing_style = 1 internal_nodes = 96 }
+    fuses { count = 24480 }
+    compiler {
+        revision = 2
+        register_resources = 144
+        clocked_resources = 48
+        product_rows = 480
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 48 }
+    exchange {
+        format = 4
+        executable = "plsifit"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_device, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "j", "k", "oe", "oemux", "ck", "ckmux", "ar", "dq", "lq", "io", "iod",
+            "iol", "iock", "ioar"]
+        functions = [d, t, j, k, oe, oemux, ck, ckmux, ar, dq, lq, io, iod, iol, iock, ioar]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "D", "C", "LH", "OE", "J", "K", "CE", "Q"]
+    }
+    arguments { kinds = [file_suffix, part_name, none] values = [".tt2", "", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability io {
+        view view1 { role = feedback }
+        view view2 { role = register_feedback }
+        view view3 { function = io role = feedback }
+        view view4 { function = iod role = feedback }
+        view view5 { function = iol role = feedback }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability negative_supply {
+        view view1 { role = negative_supply }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2] }
+        ports group4 : io { pins = [3..14] }
+        ports group5 : unspecified { pins = [15] }
+        ports group6 : clock_input { pins = [16] }
+        ports group7 : supply { pins = [17] }
+        ports group8 : ground { pins = [18] }
+        ports group9 : negative_supply { pins = [19, 20] }
+        ports group10 : unspecified { pins = [21] }
+        ports group11 : io { pins = [22..32] }
+        ports group12 : io { pins = [33] signals = [32] }
+        ports group13 : unspecified { pins = [34] }
+        ports group14 : ground { pins = [35] }
+        ports group15 : supply { pins = [36] }
+        ports group16 : io { pins = [37..48] }
+        ports group17 : unspecified { pins = [49] }
+        ports group18 : clock_input { pins = [50, 51] }
+        ports group19 : ground { pins = [52] }
+        ports group20 : supply { pins = [53] }
+        ports group21 : clock_input { pins = [54] }
+        ports group22 : unspecified { pins = [55] }
+        ports group23 : io { pins = [56..67] }
+        ports group24 : supply { pins = [68] }
+        ports group25 : register_feedback { pins = [69..164] }
+    }
+    logic {
+        reserved { selector = unused17 }
+    }
+}
+
+device ispl1024_90lj68 : FITTER_LSI1024 {
+}
+
+device ispl1024_80lj68 : FITTER_LSI1024 {
+}
+
+device ispl1024_60lh68 : FITTER_LSI1024 {
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2] }
+        ports group4 : io { pins = [3..14] }
+        ports group5 : unspecified { pins = [15] }
+        ports group6 : clock_input { pins = [16] }
+        ports group7 : supply { pins = [17] }
+        ports group8 : ground { pins = [18] }
+        ports group9 : negative_supply { pins = [19, 20] }
+        ports group10 : unspecified { pins = [21] }
+        ports group11 : io { pins = [22..33] }
+        ports group12 : unspecified { pins = [34] }
+        ports group13 : ground { pins = [35] }
+        ports group14 : supply { pins = [36] }
+        ports group15 : io { pins = [37..48] }
+        ports group16 : unspecified { pins = [49] }
+        ports group17 : clock_input { pins = [50, 51] }
+        ports group18 : ground { pins = [52] }
+        ports group19 : supply { pins = [53] }
+        ports group20 : clock_input { pins = [54] }
+        ports group21 : unspecified { pins = [55] }
+        ports group22 : io { pins = [56..67] }
+        ports group23 : supply { pins = [68] }
+        ports group24 : register_feedback { pins = [69..164] }
+    }
+}
+
+device ispl1024_60lj68 : FITTER_LSI1024 {
+}
+
+device ispl1024_60lj68i : FITTER_LSI1024 {
+}
+
+device plsi1024_90lj68 : FITTER_LSI1024 {
+}
+
+device plsi1024_80lj68 : FITTER_LSI1024 {
+}
+
+device plsi1024_60lh68 : FITTER_LSI1024 {
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : unspecified { pins = [2] }
+        ports group4 : io { pins = [3..14] }
+        ports group5 : unspecified { pins = [15] }
+        ports group6 : clock_input { pins = [16] }
+        ports group7 : supply { pins = [17] }
+        ports group8 : ground { pins = [18] }
+        ports group9 : negative_supply { pins = [19, 20] }
+        ports group10 : unspecified { pins = [21] }
+        ports group11 : io { pins = [22..33] }
+        ports group12 : unspecified { pins = [34] }
+        ports group13 : ground { pins = [35] }
+        ports group14 : supply { pins = [36] }
+        ports group15 : io { pins = [37..48] }
+        ports group16 : unspecified { pins = [49] }
+        ports group17 : clock_input { pins = [50, 51] }
+        ports group18 : ground { pins = [52] }
+        ports group19 : supply { pins = [53] }
+        ports group20 : clock_input { pins = [54] }
+        ports group21 : unspecified { pins = [55] }
+        ports group22 : io { pins = [56..67] }
+        ports group23 : supply { pins = [68] }
+        ports group24 : register_feedback { pins = [69..164] }
+    }
+}
+
+device plsi1024_60lj68 : FITTER_LSI1024 {
+}
+
+device plsi1024_60lj68i : FITTER_LSI1024 {
+}

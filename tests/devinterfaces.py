@@ -45,7 +45,7 @@ def category(image):
 def main():
     bindir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     manifest = json.loads((ROOT / 'devices/manifest.json').read_text())
-    hardware = {n for h in manifest['hardware'] for n in h['devices']}
+    hardware = {n for h in manifest['hardware'] + manifest.get('fitters', []) for n in h['devices']}
     archive = catalog.entries(devcompile.compile_directory(ROOT / 'devices', hardware=False))
     originals = {e['name']: e for e in archive}
     folder = ROOT / 'devices' / manifest['interfaces']

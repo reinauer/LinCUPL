@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_MACH435 {
+    architecture = external_fitter
+
+    package { pins = 84 drawing_style = 1 internal_nodes = 128 }
+    fuses { count = 54096 }
+    compiler {
+        revision = 3
+        extra_nodes_b = 128
+        register_resources = 128
+        clocked_resources = 64
+        product_rows = 720
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 64 }
+    exchange {
+        format = 10
+        executable = "machfitr"
+        options = [alternate_keywords, jedec_keyword, omit_plus]
+    }
+    extensions {
+        names = ["d", "t", "l", "dq", "lq", "ap", "ar", "ck", "ckmux", "le", "lemux", "oe", "oemux",
+            "int", "io", "iod", "iol", "iock"]
+        functions = [d, t, l, dq, lq, ap, ar, ck, ckmux, le, lemux, oe, oemux, int, io, iod, iol,
+            iock]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "r", "s", "reg"]
+        values = ["REG", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "C", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "C", "OE", "J", "K", "R", "S", "FB"]
+    }
+    arguments { kinds = [pla_file, none] values = ["", ""] }
+
+    capability not_connected {
+        view view1 { role = not_connected }
+    }
+
+    capability ground {
+        view view1 { role = ground }
+    }
+
+    capability supply {
+        view view1 { role = supply }
+    }
+
+    capability io {
+        view view1 { role = feedback }
+        view view2 { role = register_feedback }
+        view view3 { function = int role = register_feedback }
+        view view4 { function = io role = combinational }
+        view view5 { function = iod role = combinational }
+        view view6 { function = iol role = combinational }
+        view view7 { function = dq }
+        view view8 { function = lq }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input }
+    }
+
+    capability unspecified {
+        view view1 {  }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : ground { pins = [1] }
+        ports group3 : supply { pins = [2] }
+        ports group4 : io { pins = [3..10] }
+        ports group5 : ground { pins = [11] }
+        ports group6 : io { pins = [12..19] }
+        ports group7 : clock_input { pins = [20] }
+        ports group8 : supply { pins = [21] }
+        ports group9 : ground { pins = [22] }
+        ports group10 : clock_input { pins = [23] }
+        ports group11 : io { pins = [24..31] }
+        ports group12 : ground { pins = [32] }
+        ports group13 : io { pins = [33..40] }
+        ports group14 : unspecified { pins = [41] }
+        ports group15 : ground { pins = [42] }
+        ports group16 : supply { pins = [43] }
+        ports group17 : ground { pins = [44] }
+        ports group18 : io { pins = [45..52] }
+        ports group19 : ground { pins = [53] }
+        ports group20 : io { pins = [54..61] }
+        ports group21 : clock_input { pins = [62] }
+        ports group22 : supply { pins = [63] }
+        ports group23 : ground { pins = [64] }
+        ports group24 : clock_input { pins = [65] }
+        ports group25 : io { pins = [66..73] }
+        ports group26 : ground { pins = [74] }
+        ports group27 : io { pins = [75..82] }
+        ports group28 : unspecified { pins = [83] }
+        ports group29 : supply { pins = [84] }
+        ports group30 : register_feedback { pins = [85..212] }
+    }
+    logic {
+        reserved {  }
+    }
+}
+
+device mach435 : FITTER_MACH435 {
+}

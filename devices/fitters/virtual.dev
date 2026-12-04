@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: BSD-2-Clause
+format = 1
+
+family FITTER_VIRTUAL {
+    architecture = external_fitter
+
+    package { pins = 44 drawing_style = 1 internal_nodes = 255 }
+    fuses { count = 99999 }
+    compiler {
+        revision = 1
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = 109
+        download = jedec
+    }
+    simulation { power_up = low }
+    sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
+    prom { data_width = 32 }
+    exchange {
+        format = 1
+        executable = "find1504"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    extensions {
+        names = ["d", "t", "s", "r", "oe", "oemux", "ck", "ckmux", "ar", "dq", "lq", "io", "iod",
+            "iol", "iock", "ioar", "dfb", "lfb"]
+        functions = [d, t, s, r, oe, oemux, ck, ckmux, ar, dq, lq, io, iod, iol, iock, ioar, dfb,
+            lfb]
+    }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg", "dfb", "lfb"]
+        values = ["REG", "T", "L", "R", "R", "L", "OE", "AR", "AP", "P", "SR", "C", "LE", "PIN",
+            "R", "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q", "DFB",
+            "LFB"]
+    }
+    arguments { kinds = [none] values = [""] }
+
+    capability not_connected {
+        parameters = [selector]
+        view view1 { role = not_connected selector = selector }
+    }
+
+    portmap {
+        ports group1 : not_connected { pins = [0] selector = [unused16] }
+    }
+    logic {
+        reserved { address = unused16 selector = unused16 }
+    }
+}
+
+device atfvirtual : FITTER_VIRTUAL {
+}
+
+device virtual : FITTER_VIRTUAL {
+    package { pins = 200 internal_nodes = 255 }
+    compiler {
+        revision = 1
+        extra_nodes_b = 255
+        register_resources = 255
+        clocked_resources = 199
+        product_rows = 5000
+        initial_term_capacity = 2000
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec_and_hl
+    }
+    simulation { output_polarity_mode = 1 power_up = low }
+    prom { data_width = 199 }
+    exchange { format = 1 options = [tool_header, jedec_keyword] }
+    extensions { names = [] functions = [] }
+    aliases {
+        names = ["d", "t", "l", "dq", "tq", "lq", "oe", "ar", "ap", "sp", "sr", "ck", "le", "io",
+            "iod", "iol", "ioar", "ioap", "iosp", "iosr", "iock", "int", "ckmux", "lemux", "oemux",
+            "j", "k", "ce", "reg", "dfb", "tfb"]
+        values = ["D", "T", "G", "R", "R", "L", "OE", "AR", "AP", "PR", "RE", "C", "LH", "PIN", "R",
+            "L", "AR", "AP", "PR", "RE", "C", "X", "C", "LH", "OE", "J", "K", "CE", "Q", "DFB",
+            "TFB"]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] selector = [0] }
+    }
+    logic {
+        reserved {  }
+    }
+}

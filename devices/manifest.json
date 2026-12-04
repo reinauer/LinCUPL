@@ -1,5 +1,5 @@
 {
-  "format": "lincupl-device-catalog-set-3",
+  "format": "lincupl-device-catalog-set-4",
   "catalogs": ["Atmel", "cupl"],
   "hardware": [
     {
@@ -300,6 +300,466 @@
     {
       "file": "families/pal_ecl_multiple_clock.dev",
       "devices": ["p1016rm4"]
+    }
+  ],
+  "fitters": [
+    {
+      "file": "fitters/cypress.dev",
+      "devices": [
+        "c258",
+        "c259",
+        "c330",
+        "c331",
+        "c332",
+        "c335",
+        "c336",
+        "c337",
+        "c338",
+        "c339",
+        "c371",
+        "c372",
+        "c373",
+        "c373t",
+        "c374",
+        "c374t",
+        "c375"
+      ]
+    },
+    {
+      "file": "fitters/f1500.dev",
+      "devices": [
+        "f1500",
+        "f1500a",
+        "f1500t",
+        "f1500at"
+      ]
+    },
+    {
+      "file": "fitters/f1502.dev",
+      "devices": [
+        "f1502plcc44",
+        "f1502ispplcc44",
+        "f1502tqfp44",
+        "f1502isptqfp44"
+      ]
+    },
+    {
+      "file": "fitters/f1504.dev",
+      "devices": [
+        "f1504plcc44",
+        "f1504ispplcc44",
+        "f1504tqfp44",
+        "f1504isptqfp44",
+        "f1504plcc68",
+        "f1504ispplcc68",
+        "f1504plcc84",
+        "f1504ispplcc84",
+        "f1504qfp100",
+        "f1504ispqfp100",
+        "f1504tqfp100",
+        "f1504isptqfp100"
+      ]
+    },
+    {
+      "file": "fitters/f1508.dev",
+      "devices": [
+        "f1508plcc84",
+        "f1508ispplcc84",
+        "f1508qfp100",
+        "f1508ispqfp100",
+        "f1508tqfp100",
+        "f1508isptqfp100",
+        "f1508pqfp160",
+        "f1508isppqfp160",
+        "f1508plcc68",
+        "f1508ispplcc68"
+      ]
+    },
+    {
+      "file": "fitters/lsi1016.dev",
+      "devices": [
+        "ispl1016_110lj44",
+        "ispl1016_90lj44",
+        "ispl1016_80lj44",
+        "ispl1016_60lh44",
+        "ispl1016_60lj44",
+        "ispl1016_60lj44i",
+        "plsi1016_110lj44",
+        "plsi1016_90lj44",
+        "plsi1016_80lj44",
+        "plsi1016_60lh44",
+        "plsi1016_60lj44",
+        "plsi1016_60lj44i",
+        "ispl1016_90lt44",
+        "ispl1016_80lt44",
+        "ispl1016_60lt44",
+        "plsi1016_90lt44",
+        "plsi1016_80lt44",
+        "plsi1016_60lt44"
+      ]
+    },
+    {
+      "file": "fitters/lsi1024.dev",
+      "devices": [
+        "ispl1024_90lj68",
+        "ispl1024_80lj68",
+        "ispl1024_60lh68",
+        "ispl1024_60lj68",
+        "ispl1024_60lj68i",
+        "plsi1024_90lj68",
+        "plsi1024_80lj68",
+        "plsi1024_60lh68",
+        "plsi1024_60lj68",
+        "plsi1024_60lj68i"
+      ]
+    },
+    {
+      "file": "fitters/lsi1032.dev",
+      "devices": [
+        "ispl1032_90lj84",
+        "ispl1032_80lj84",
+        "ispl1032_60lg84",
+        "ispl1032_60lj84",
+        "ispl1032_60lj84i",
+        "plsi1032_90lj84",
+        "plsi1032_80lj84",
+        "plsi1032_60lg84",
+        "plsi1032_60lj84",
+        "plsi1032_60lj84i",
+        "ispl1032_90lt100",
+        "ispl1032_80lt100",
+        "ispl1032_60lt100",
+        "plsi1032_90lt100",
+        "plsi1032_80lt100",
+        "plsi1032_60lt100"
+      ]
+    },
+    {
+      "file": "fitters/lsi1048.dev",
+      "devices": [
+        "ispl1048_80lq120",
+        "ispl1048_70lq120",
+        "ispl1048_50lq120",
+        "ispl1048_50lq20i",
+        "plsi1048_80lq120",
+        "plsi1048_70lq120",
+        "plsi1048_50lq120",
+        "plsi1048_50lq12i",
+        "ispl1048c_70lq28",
+        "ispl1048c_50lg33",
+        "ispl1048c_50lq28",
+        "ispl1048c_50lq8i",
+        "plsi1048c_70lq28",
+        "plsi1048c_50lg33",
+        "plsi1048c_50lq28",
+        "plsi1048c_50lq8i"
+      ]
+    },
+    {
+      "file": "fitters/lsi2032.dev",
+      "devices": [
+        "ispl2032_150lj44",
+        "ispl2032_135lj44",
+        "ispl2032_110lj44",
+        "ispl2032_80lj44",
+        "plsi2032_150lj44",
+        "plsi2032_135lj44",
+        "plsi2032_110lj44",
+        "plsi2032_80lj44",
+        "ispl2032_150lt44",
+        "ispl2032_135lt44",
+        "ispl2032_110lt44",
+        "ispl2032_80lt44",
+        "plsi2032_150lt44",
+        "plsi2032_135lt44",
+        "plsi2032_110lt44",
+        "plsi2032_80lt44"
+      ]
+    },
+    {
+      "file": "fitters/lsi2064.dev",
+      "devices": [
+        "ispl2064_125lj84",
+        "ispl2064_100lj84",
+        "ispl2064_80lj84",
+        "plsi2064_125lj84",
+        "plsi2064_100lj84",
+        "plsi2064_80lj84",
+        "ispl2064_12lt100",
+        "ispl2064_10lt100",
+        "ispl2064_80lt100"
+      ]
+    },
+    {
+      "file": "fitters/lsi2096.dev",
+      "devices": [
+        "ispl2096_12lq128",
+        "ispl2096_10lq128",
+        "ispl2096_80lq128",
+        "plsi2096_12lq128",
+        "plsi2096_10lq128",
+        "plsi2096_80lq128"
+      ]
+    },
+    {
+      "file": "fitters/lsi2128.dev",
+      "devices": [
+        "ispl2128_10lm160",
+        "ispl2128_80lm160",
+        "plsi2128_10lm160",
+        "plsi2128_80lm160"
+      ]
+    },
+    {
+      "file": "fitters/lsi3256.dev",
+      "devices": [
+        "ispl3256_70lg167",
+        "ispl3256_50lg167",
+        "ispl3256_70lm160",
+        "ispl3256_50lm160",
+        "plsi3256_70lg167",
+        "plsi3256_50lg167",
+        "plsi3256_70lm160",
+        "plsi3256_50lm160"
+      ]
+    },
+    {
+      "file": "fitters/lsi_generic.dev",
+      "devices": [
+        "plsi",
+        "isplsi"
+      ]
+    },
+    {
+      "file": "fitters/mach110.dev",
+      "devices": [
+        "mach110"
+      ]
+    },
+    {
+      "file": "fitters/mach111.dev",
+      "devices": [
+        "mach111"
+      ]
+    },
+    {
+      "file": "fitters/mach120.dev",
+      "devices": [
+        "mach120"
+      ]
+    },
+    {
+      "file": "fitters/mach130.dev",
+      "devices": [
+        "mach130"
+      ]
+    },
+    {
+      "file": "fitters/mach131.dev",
+      "devices": [
+        "mach131"
+      ]
+    },
+    {
+      "file": "fitters/mach210.dev",
+      "devices": [
+        "mach210"
+      ]
+    },
+    {
+      "file": "fitters/mach215.dev",
+      "devices": [
+        "mach215"
+      ]
+    },
+    {
+      "file": "fitters/mach220.dev",
+      "devices": [
+        "mach220"
+      ]
+    },
+    {
+      "file": "fitters/mach221.dev",
+      "devices": [
+        "mach221"
+      ]
+    },
+    {
+      "file": "fitters/mach230.dev",
+      "devices": [
+        "mach230"
+      ]
+    },
+    {
+      "file": "fitters/mach231.dev",
+      "devices": [
+        "mach231"
+      ]
+    },
+    {
+      "file": "fitters/mach355.dev",
+      "devices": [
+        "mach355"
+      ]
+    },
+    {
+      "file": "fitters/mach435.dev",
+      "devices": [
+        "mach435"
+      ]
+    },
+    {
+      "file": "fitters/mach445.dev",
+      "devices": [
+        "mach445"
+      ]
+    },
+    {
+      "file": "fitters/mach446.dev",
+      "devices": [
+        "mach446"
+      ]
+    },
+    {
+      "file": "fitters/mach465.dev",
+      "devices": [
+        "mach465"
+      ]
+    },
+    {
+      "file": "fitters/other.dev",
+      "devices": [
+        "f7024",
+        "f7128",
+        "f7140",
+        "f2552",
+        "f2852",
+        "max5032",
+        "epm7032",
+        "p8x12",
+        "p8x12a",
+        "ga2000",
+        "ga3000",
+        "ga4000",
+        "nfx740_44",
+        "nfx740_68",
+        "nfx780_84",
+        "kufx780_132",
+        "f7024lcc",
+        "f7140lcc"
+      ]
+    },
+    {
+      "file": "fitters/virtual.dev",
+      "devices": [
+        "atfvirtual",
+        "virtual"
+      ]
+    },
+    {
+      "file": "fitters/xc7236.dev",
+      "devices": [
+        "xc7236pc44",
+        "xc7236apc44"
+      ]
+    },
+    {
+      "file": "fitters/xc7272.dev",
+      "devices": [
+        "xc7272apg84",
+        "xc7272pg84",
+        "xc7272apc84",
+        "xc7272pc68",
+        "xc7272pc84",
+        "xc7272apc68"
+      ]
+    },
+    {
+      "file": "fitters/xc73108.dev",
+      "devices": [
+        "xc73108pq100",
+        "xc73108bg225",
+        "xc73108pg144",
+        "xc73108pq160",
+        "xc73108pc84"
+      ]
+    },
+    {
+      "file": "fitters/xc7318.dev",
+      "devices": [
+        "xc7318pc44",
+        "xc7318pq44"
+      ]
+    },
+    {
+      "file": "fitters/xc7336.dev",
+      "devices": [
+        "xc7336pc44",
+        "xc7336pq44"
+      ]
+    },
+    {
+      "file": "fitters/xc7354.dev",
+      "devices": [
+        "xc7354pc68",
+        "xc7354pc44"
+      ]
+    },
+    {
+      "file": "fitters/xc7372.dev",
+      "devices": [
+        "xc7372pc68",
+        "xc7372pc84"
+      ]
+    },
+    {
+      "file": "fitters/xc95108.dev",
+      "devices": [
+        "xc95108pq160",
+        "xc95108pc84",
+        "xc95108pq100"
+      ]
+    },
+    {
+      "file": "fitters/xc95144.dev",
+      "devices": [
+        "xc95144pq100",
+        "xc95144pq160"
+      ]
+    },
+    {
+      "file": "fitters/xc95180.dev",
+      "devices": [
+        "xc95180pq160",
+        "xc95180hq208"
+      ]
+    },
+    {
+      "file": "fitters/xc95216.dev",
+      "devices": [
+        "xc95216pq160",
+        "xc95216hq208"
+      ]
+    },
+    {
+      "file": "fitters/xc95288.dev",
+      "devices": [
+        "xc95288hq208"
+      ]
+    },
+    {
+      "file": "fitters/xc9536.dev",
+      "devices": [
+        "xc9536pc44",
+        "xc9536vq44"
+      ]
+    },
+    {
+      "file": "fitters/xc9572.dev",
+      "devices": [
+        "xc9572pc84",
+        "xc9572pq100"
+      ]
     }
   ],
   "interfaces": "interfaces"
