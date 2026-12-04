@@ -1454,7 +1454,8 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
             strcasecmp(name, "g16z8lcc") == 0 || strcasecmp(name, "g16z8mslcc") == 0 ? 28 : 24,
             strcasecmp(name, "g16z8ms") == 0 || strcasecmp(name, "g16z8mslcc") == 0 ? 2 : 0);
     if (strcasecmp(name, "v2500b") == 0 || strcasecmp(name, "v2500blcc") == 0 ||
-        strcasecmp(name, "v2500c") == 0 || strcasecmp(name, "v2500clcc") == 0) {
+        strcasecmp(name, "v2500c") == 0 || strcasecmp(name, "v2500clcc") == 0 ||
+        strcasecmp(name, "v2500cppk") == 0 || strcasecmp(name, "v2500cppklcc") == 0) {
         correct_2500_buried_functions(image, got);
     }
     if (strncasecmp(name, "v750", 4) == 0) {
