@@ -2527,6 +2527,14 @@ An undriven disabled pad has unknown feedback; enabling the output again
 exposes the retained register state. Numeric stimuli still produce a
 direction mismatch when the output actively drives the pin.
 
+The configurable pins 12, 13, 18 and 19 retain a D register when their
+outputs are combinational. Their `.dfb` references use that register's
+Q-bar array path, independently of output polarity, output enable and
+the live pad value. ABS simulation preserves this distinction instead of
+using the combinational node's feedback polarity. The regression checks
+all four cells, declaration and equation polarity, common reset/preset,
+unknown data and disabled pads against complete emitted fuse maps.
+
 ## PLS159 shared-array sequencer
 
 `pls159.dev` describes the original DIP20 PLS159: four dedicated inputs,
