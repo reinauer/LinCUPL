@@ -450,12 +450,15 @@ static int dump_header(dump_t *d)
     put(&d->out, "  symbols        %u\n", rd16(hdr + CF_HDR_SYMBOLS));
     extra = cf_header_extra(hdr);
     if (extra != 0) {
+        /* only the bytes the file holds are read */
+        unsigned long avail = (unsigned long)remaining(d);
+        size_t want = extra <= avail ? extra : (size_t)avail;
         size_t got;
-        char *strings = malloc(extra);
+        char *strings = malloc(want + 1);
         if (strings == NULL) {
             return 0;
         }
-        got = fread(strings, 1, extra, d->fp);
+        got = fread(strings, 1, want, d->fp);
         put(&d->out, "  header strings %u bytes\n", extra);
         put_header_strings(d, strings, got);
         free(strings);
@@ -477,8 +480,8 @@ static int dump_header(dump_t *d)
         free(d->syms);
         free(d->labels);
         d->nsyms = 0;
-        d->syms = calloc(nsyms + 1, sizeof(*d->syms));
-        d->labels = calloc(nsyms + 1, sizeof(*d->labels));
+        d->syms = calloc((size_t)nread + 1, sizeof(*d->syms));
+        d->labels = calloc((size_t)nread + 1, sizeof(*d->labels));
         if (d->syms == NULL || d->labels == NULL) {
             return 0;
         }
