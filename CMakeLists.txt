@@ -1109,6 +1109,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_device_bounds.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_driver_errors csim_library_bounds csim_device_bounds PROPERTIES TIMEOUT 120)
+    add_test(NAME csim_equal_range
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_equal_range.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_equal_range PROPERTIES TIMEOUT 120)
     set(_fitter_test_sources ${LINCUPL_FIT150X_SOURCES})
     list(REMOVE_ITEM _fitter_test_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/fit150x/main.c")
     add_library(fit150x_test_objects OBJECT ${_fitter_test_sources})

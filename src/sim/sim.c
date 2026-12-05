@@ -665,12 +665,17 @@ void list_pad_front(list_t *list, int count, int kind)
 }
 
 /* Text nodes <stem><n> for n running from first towards last, excluding
- * first itself and including last. */
+ * first itself and including last. Equal ends ("q2..2") give an empty
+ * list: the range is first alone. (The original counted through the whole
+ * int range there and hung.) */
 list_t *list_name_range(const char *stem, int first, int last, int kind, int flags)
 {
     int step = (last - first >= 0) ? 1 : -1;
     int index = first;
     list_t *list = list_new();
+    if (first == last) {
+        return list;
+    }
     do {
         list_node_t *node;
         index += step;

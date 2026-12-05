@@ -53,7 +53,9 @@ vectors are not used with the wrong design by mistake.</p>
 <pre class="syntax">ORDER: item, item, ... ;</pre>
 <p>The items are pin and node names, fields, <tt>%</tt><i>n</i> for
 <i>n</i> blanks in the listing, and texts in double quotes that are
-printed as they are.  The statement may span several lines.  Each
+printed as they are.  A numbered range such as <tt>q3..0</tt> stands for
+<tt>q3, q2, q1, q0</tt>; a range with equal ends (<tt>q2..2</tt>) is the
+single signal <tt>q2</tt>.  The statement may span several lines.  Each
 signal takes one column in the vectors; a field takes one quoted value
 (see below).  Blanks between the values of a vector are ignored, so they
 can be grouped freely.</p>
