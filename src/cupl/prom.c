@@ -140,7 +140,12 @@ static void add_prom_term(const uint16_t *out, const uint16_t *care, uint16_t *v
 void build_prom_map(void)
 {
     s_width = (int)(attr8(0x0a) % 0x11);
-    s_nwords = (int)attr16(ATTR_NROWS);
+    unsigned nwords = attr16(ATTR_NROWS);
+    /* each word takes s_width fuses of the map */
+    if (nwords > fuse_count() / (unsigned)(s_width > 0 ? s_width : 1)) {
+        fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
+    }
+    s_nwords = (int)nwords;
     s_addr_bits = (int)attr8(0x09);
     s_words = alloc_zeroed((size_t)s_nwords + 1, sizeof(uint16_t), "creating rom bit map");
     s_prom_built = 1;

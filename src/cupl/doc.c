@@ -16,6 +16,12 @@ static int s_col;                   /* output column of the product-term listing
 
 /* fuse plot */
 #define PLOT_REGS 256
+/* Line feeds one plot record may ask for.  The shipped programs ask for at
+ * most 3; a larger count comes from a damaged library. */
+#define PLOT_MAX_NEWLINES 0x100
+/* Fuses that select one character of a plot record: the value is kept to
+ * 16 bits.  The shipped programs use at most 3. */
+#define PLOT_MAX_CHAR_FUSES 16
 static FILE *s_plot_fp;
 static char *s_plot_name;
 static int s_plot_line_reg;         /* register that counts the lines of a block */
@@ -609,6 +615,24 @@ static const uint8_t *plot_rec(int i)
     return sec_data(SEC_8) + (ptrdiff_t)i * PLOT_REC_SIZE;
 }
 
+/* Line feed count of a plot record */
+static uint32_t plot_newlines(uint32_t count)
+{
+    if (count > PLOT_MAX_NEWLINES) {
+        fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
+    }
+    return count;
+}
+
+/* Write the line feeds a plot record asks for */
+static void plot_line_feeds(uint32_t count)
+{
+    count = plot_newlines(count);
+    for (uint32_t k = 0; k < count; k++) {
+        stream_printf(s_plot_fp, "\n");
+    }
+}
+
 static int32_t *plot_reg(uint32_t index)
 {
     return &s_plot_reg[index % PLOT_REGS];
@@ -631,6 +655,7 @@ static int find_plot_rec(int field, unsigned value)
  * is deliberate: the generated files depend on it. */
 static void misplaced_newlines(uint32_t count)
 {
+    count = plot_newlines(count);
     for (uint32_t i = 0; i < count; i++) {
         trace_printf("%s", "");
     }
@@ -644,6 +669,10 @@ static void plot_fuses(const uint8_t *rec, int backward)
     unsigned nchars = (unsigned)strlen(chars) & 0xffff;
     unsigned width = rd16(rec + PLOT_C);
     unsigned total = rd16(rec + PLOT_D);
+    /* a record plots at most every fuse of the device */
+    if (width > PLOT_MAX_CHAR_FUSES || total > fuse_count()) {
+        fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
+    }
     uint32_t pos = (uint32_t)*plot_reg(rd32(rec + PLOT_A)) + rd32(rec + PLOT_B);
     if (backward) {
         pos = pos + total - width;
@@ -680,9 +709,7 @@ static int plot_setup(int i)
             stream_printf(s_plot_fp, "%s ", (const char *)rec);
             break;
         case 10:
-            for (uint32_t k = 0; k < rd32(rec + PLOT_A); k++) {
-                stream_printf(s_plot_fp, "\n");
-            }
+            plot_line_feeds(rd32(rec + PLOT_A));
             break;
         case 0x0e:
             *plot_reg(rd32(rec + PLOT_A)) = (int32_t)rd32(rec + PLOT_B);
@@ -703,12 +730,15 @@ static int plot_setup(int i)
 }
 
 /* Write one line of a block */
-static void plot_line(int i)
+static void plot_line(int start)
 {
+    /* Branch offsets span int32_t; keep the sum outside that range until
+     * the record bounds are checked again. */
+    int64_t i = start;
     int count = (int)sec_count(SEC_8);
     int running = 1;
     while (running && i >= 0 && i < count + 1) {
-        const uint8_t *rec = plot_rec(i);
+        const uint8_t *rec = plot_rec((int)i);
         int32_t *ra = plot_reg(rd32(rec + PLOT_A));
         int32_t *rc = plot_reg(rd32(rec + PLOT_C));
         uint32_t b = rd32(rec + PLOT_B);
@@ -735,9 +765,7 @@ static void plot_line(int i)
             *rc = (int32_t)((uint32_t)*rc + d);
             break;
         case 10:
-            for (uint32_t k = 0; k < rd32(rec + PLOT_A); k++) {
-                stream_printf(s_plot_fp, "\n");
-            }
+            plot_line_feeds(rd32(rec + PLOT_A));
             break;
         case 0x0c:
             *ra = (int32_t)((uint32_t)*ra + b);
@@ -821,7 +849,7 @@ static void write_plot_legend(void)
 }
 
 /* HL file, named after the design unless the 'n' option is given */
-static void open_plot_file(const char *ext)
+static FILE *open_plot_file(const char *ext)
 {
     if (!(g.options & OPT_N)) {
         if (strcmp(g.design_name, "no_name") == 0) {
@@ -831,10 +859,30 @@ static void open_plot_file(const char *ext)
     } else {
         s_plot_name = make_path(source_dir(g.args[5]), g.args[5], ext);
     }
-    s_plot_fp = open_file(s_plot_name, "wt");
-    if (s_plot_fp == NULL) {
+    FILE *fp = open_file(s_plot_name, "wt");
+    if (fp == NULL) {
         fatal_error(ERR_OPEN, s_plot_name);
     }
+    return fp;
+}
+
+/* The .doc file with the fuse plot title; the file and its header are
+ * created first if they are not there yet */
+static FILE *open_doc_plot(void)
+{
+    if (g.doc_fp == NULL) {
+        doc_open();
+        write_title(g.doc_fp, g.design_name, 0x4f, '*');
+        stream_printf(g.doc_fp, "\n");
+        print_banner(g.doc_fp);
+    } else {
+        stream_printf(g.doc_fp, "\f");
+    }
+    FILE *fp = g.doc_fp;
+    write_title(fp, "Fuse Plot", 0x4f, '=');
+    stream_printf(fp, "\n");
+    fflush(fp);
+    return fp;
 }
 
 /* Kind 9 is the fuse plot in the .doc file, kind 1 the HL file */
@@ -845,23 +893,7 @@ static void run_plot(int kind, const char *ext)
         report_error(1017, "no data on special format ");
         return;
     }
-    s_plot_fp = NULL;
-    if (kind == 9) {
-        if (g.doc_fp == NULL) {
-            doc_open();
-            write_title(g.doc_fp, g.design_name, 0x4f, '*');
-            stream_printf(g.doc_fp, "\n");
-            print_banner(g.doc_fp);
-        } else {
-            stream_printf(g.doc_fp, "\f");
-        }
-        s_plot_fp = g.doc_fp;
-        write_title(s_plot_fp, "Fuse Plot", 0x4f, '=');
-        stream_printf(s_plot_fp, "\n");
-        fflush(s_plot_fp);
-    } else {
-        open_plot_file(ext);
-    }
+    s_plot_fp = kind == 9 ? open_doc_plot() : open_plot_file(ext);
     if (kind == 1) {
         out_putc(2, s_plot_fp);
     }
@@ -874,7 +906,8 @@ static void run_plot(int kind, const char *ext)
     for (;;) {
         while (s_plot_reg[s_plot_line_reg] != 0) {
             plot_line(i);
-            s_plot_reg[s_plot_line_reg]--;
+            s_plot_reg[s_plot_line_reg] =
+                (int32_t)((uint32_t)s_plot_reg[s_plot_line_reg] - 1);
         }
         s_plot_group++;
         i = find_plot_rec(PLOT_GROUP, s_plot_group);

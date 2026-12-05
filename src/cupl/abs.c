@@ -80,6 +80,9 @@ static void put_header(void)
     wr16(hdr + CF_HDR_VERSION, CF_ABS_VERSION);
     wr16(hdr + CF_HDR_SYMBOLS, (unsigned)g.nsyms);
     size_t extra = cf_header_extra(g.hdr);
+    if (extra > g.hdr_strings_len) {    /* the strings read with the header */
+        fatal_error(ERR_INVALID_FILE, "intermediate file");
+    }
     wr16(hdr + CF_HDR_EXTRA, (unsigned)extra);
     /* library directory entry: flag, size, offset */
     memcpy(hdr + CF_HDR_DEVICE + DL_ENTRY_FLAGS, g.hdr + CF_HDR_DEVICE + DL_ENTRY_FLAGS, 9);

@@ -109,10 +109,11 @@ void dev_reset(void)
     memset(s_bus_used, 0, sizeof(s_bus_used));
 }
 
-/* Index of the cell of a pin in s_cells, or -1 */
+/* Index of the cell of a pin in s_cells, or -1.  The pin column is never
+ * changed; the table ends with pin 0xfffe in its last entry. */
 static int cell_index(unsigned pin)
 {
-    for (int i = 0; ((unsigned)s_cells[i][VC_PIN] & 0xffff) != 0xfffe; i++) {
+    for (int i = 0; i < V5000_CELLS && ((unsigned)s_cells[i][VC_PIN] & 0xffff) != 0xfffe; i++) {
         if (((unsigned)s_cells[i][VC_PIN] & 0xffff) == pin) {
             return i;
         }
@@ -553,7 +554,7 @@ static void write_cell_modes(void)
     if (idx < 0) {
         return;
     }
-    for (; ((unsigned)s_cells[idx][VC_PIN] & 0xffff) < 0x42; idx++, fuse += IO_MODE_STRIDE) {
+    for (; idx < V5000_CELLS && ((unsigned)s_cells[idx][VC_PIN] & 0xffff) < 0x42; idx++, fuse += IO_MODE_STRIDE) {
         unsigned mode = (unsigned)s_cells[idx][VC_MODE] & 0xff;
         set_fuse(fuse, mode & 1);
         set_fuse(fuse + 3, (mode >> 1) & 1);
@@ -597,8 +598,10 @@ static void write_default_clocks(void)
                     }
                     write_fuse_row(row, node32(term, NODE_ROW_FUSE), (int)width);
                     unsigned select = node16(ce, NODE_SEL_VALUE);
-                    for (unsigned bit = 0; bit < node8(ce, NODE_ROW_WIDTH); bit++) {
-                        set_fuse(node32(ce, NODE_ROW_FUSE) + bit, select & 1);
+                    uint32_t first = node32(ce, NODE_ROW_FUSE);
+                    int bits = fuses_in_map(first, (int)node8(ce, NODE_ROW_WIDTH));
+                    for (int bit = 0; bit < bits; bit++) {
+                        set_fuse(first + (uint32_t)bit, select & 1);
                         select >>= 1;
                     }
                     break;

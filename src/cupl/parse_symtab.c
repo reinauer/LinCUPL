@@ -480,8 +480,9 @@ static void load_device(device_t *dev, const char *name)
     dev->have_entry = 1;
 
     int loaded = 0;
-    if (dl_seek_image(dev->fp, dev->entry)) {
-        dev->data_size = dl_image_size(dev->entry);
+    uint32_t size = dl_image_size(dev->entry);
+    if (size < DL_MAX_IMAGE_SIZE && dl_seek_image(dev->fp, dev->entry)) {
+        dev->data_size = size;
         dev->data = parse_alloc_tracked(dev->data_size, "device library processing");
         loaded = dl_first_block_read(dl_read_device_image(dev->fp, dev->entry, dev->data, dev->data_size),
                                      dev->data_size);

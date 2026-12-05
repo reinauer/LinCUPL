@@ -261,7 +261,7 @@ static int cuplk_device_uses_vsima(const char *dev_name, const char *lib_path)
     if (!fp) return 0;
     if (dl_read_header(fp, hdr) == DL_OK && dl_find_device(fp, dev_name, DL_IGNORE_CASE, entry)) {
         sec_size = dl_image_size(entry);
-        if (sec_size >= 0x48u && dl_seek_image(fp, entry)) {
+        if (sec_size >= 0x48u && sec_size < DL_MAX_IMAGE_SIZE && dl_seek_image(fp, entry)) {
             sec_data = (uint8_t *)malloc(sec_size);
         }
         if (sec_data && dl_read_device_image(fp, entry, sec_data, sec_size) != sec_size) {
@@ -273,7 +273,7 @@ static int cuplk_device_uses_vsima(const char *dev_name, const char *lib_path)
     if (!sec_data) return 0;
     uint32_t sub_off = rd32(sec_data + DL_INFO_OFFSET);
     int is_vsima = 0;
-    if (sub_off + 0x12u <= sec_size && sec_data[sub_off + 0x11u] == '\t') {
+    if (sub_off <= sec_size && sec_size - sub_off >= 0x12u && sec_data[sub_off + 0x11u] == '\t') {
         is_vsima = 1;
     }
     free(sec_data);

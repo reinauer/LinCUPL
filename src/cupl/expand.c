@@ -119,6 +119,7 @@ char expand_in_name[16];
 char expand_out_name[16];
 uint8_t expand_header[CF_HEADER_SIZE];
 uint8_t *expand_header_extra;
+unsigned expand_header_extra_size;
 char *expand_device_name;
 
 /* Symbols */

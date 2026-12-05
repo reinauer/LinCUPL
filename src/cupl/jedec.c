@@ -93,9 +93,22 @@ void text_set_fuse(uint32_t pos, unsigned value)
     }
 }
 
+/* How many of 'count' consecutive fuses from 'fuse' on lie inside the map.
+ * set_fuse() ignores the others, so a loop over fuses whose count comes
+ * from the device record can stop there without changing the map. */
+int fuses_in_map(uint32_t fuse, int count)
+{
+    size_t bits = g.fuses == NULL ? 0 : g.fuses_size * 8;
+    if (count <= 0 || fuse >= bits) {
+        return 0;
+    }
+    return (size_t)count < bits - fuse ? count : (int)(bits - fuse);
+}
+
 /* Write a value into consecutive fuses, low bit first */
 static void set_fuse_bits(uint32_t fuse, unsigned value, int count)
 {
+    count = fuses_in_map(fuse, count);
     for (int i = 0; i < count; i++) {
         set_fuse(fuse++, value & 1);
         value >>= 1;
@@ -109,7 +122,8 @@ static void set_fuse_bits_split(uint32_t fuse, unsigned value, int count)
     set_fuse(fuse, value & 1);
     fuse += 1 + (value >> 8);
     value &= 0xff;
-    for (int i = 0; i < ((count - 1) & 0xffff) && count != 1; i++) {
+    count = fuses_in_map(fuse, (count - 1) & 0xffff);
+    for (int i = 0; i < count; i++) {
         value >>= 1;
         set_fuse(fuse++, value & 1);
     }
@@ -770,6 +784,9 @@ static int term_is_constant(const uint16_t *care)
 
 static void put_row(uint8_t *row, unsigned col, unsigned value)
 {
+    if (col >= ROW_BUF) {
+        fatal_error(1025, "");
+    }
     row[col] = (uint8_t)value;
     if (row_state.text_mode) {
         text_set_fuse(col + row_state.fuse, value);
@@ -1161,7 +1178,7 @@ static void blow_array(or_array_t *oa)
     row_state.or_fuse = 0;
     if (g.dev_xl78c800) {
         uint32_t f = node32(orn, NODE_ROW_FUSE);
-        for (int i = 0; i < row_state.and_width; i++) {
+        for (int i = 0, n = fuses_in_map(f, row_state.and_width); i < n; i++) {
             set_fuse(f++, 1);
         }
         xl_base = node32(orn, NODE_ROW_FUSE);
@@ -1331,7 +1348,8 @@ static void atf2500_default_clocks(void)
             }
         }
         if (!explicit_clock) {
-            for (unsigned col = 0; col < node8(rows, NODE_ROW_WIDTH); col++)
+            int width = fuses_in_map(first, (int)node8(rows, NODE_ROW_WIDTH));
+            for (unsigned col = 0; col < (unsigned)width; col++)
                 set_fuse(first + col, col != pin8(clock_pin, PIN_TRUE_COL));
         }
     }
@@ -1340,7 +1358,7 @@ static void atf2500_default_clocks(void)
 /* Allocate the map and set the default and initial fuse values */
 static void init_fuse_map(void)
 {
-    uint32_t nfuses = attr32(ATTR_NFUSES);
+    uint32_t nfuses = fuse_count();
     unsigned dflt = attr8(ATTR_DEFAULT_FUSE);
     if (dflt > 1) {
         report_error(1004, "invalid default JEDEC value");
@@ -1586,9 +1604,9 @@ void build_fuse_map(void)
     FILE *fp = open_file("fuse.tmp", "r");
     if (fp != NULL) {
         uint8_t rec[5];
-        while (fread(rec, 4, 1, fp) != 0) {
-            rec[4] = 0;
-            if (fread(rec + 4, 1, 1, fp) == 0) {
+        while (fread(rec, 4, 1, fp) == 1) {
+            /* a value missing at the end of the file counts as 0 */
+            if (fread(rec + 4, 1, 1, fp) != 1) {
                 rec[4] = 0;
             }
             set_fuse(rd32(rec), rec[4]);
@@ -1676,7 +1694,7 @@ static void write_jedec_header(void)
     s_transmit_sum = jedsum_char(s_transmit_sum, 2);
     banner_lines(jed_text, NULL, "", "\n%-16s%s\n");
     jed_field("*QP%u \n", attr8(ATTR_NPINS));
-    jed_field("*QF%lu \n", attr32(ATTR_NFUSES));
+    jed_field("*QF%lu \n", (unsigned long)fuse_count());
     jed_field((g.options & OPT_G) ? "*G1 \n" : "*G0 \n", 0);
     jed_field("*F%1d \n", 0);
 }
@@ -1712,7 +1730,7 @@ static void write_fuse_line(uint32_t fuse, int width, uint32_t count)
 /* 32 fuses per line; lines without a blown fuse are left out */
 static void write_fuse_lines(void)
 {
-    uint32_t count = attr32(ATTR_NFUSES);
+    uint32_t count = fuse_count();
     uint32_t fuse = 0;
     while (fuse < count) {
         uint32_t next = next_blown_fuse(fuse, count);
@@ -1738,7 +1756,7 @@ static void add_fuse_sum(uint32_t count)
 static void write_jedec_fuses(void)
 {
     write_fuse_lines();
-    add_fuse_sum(attr32(ATTR_NFUSES));
+    add_fuse_sum(fuse_count());
     jed_field("*C%04x\n*", jedsum_fuses_value(&s_fuse_sum));
     out_putc(3, s_jed_fp);
     s_transmit_sum = jedsum_char(s_transmit_sum, 3);

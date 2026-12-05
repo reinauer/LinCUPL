@@ -53,6 +53,18 @@ static const struct {
     { "ap", ".SETF", 5 }, { "sp", ".SETF", 3 }, { "ar", ".RSTF", 7 }, { "sr", ".RSTF", 6 }
 };
 
+/* Pin numbers 1..n of the device's pins, and of its nodes after them if
+ * with_nodes is set: a bound for loops over pin numbers.  They lie within
+ * the pin and node numbers checked when the device was loaded. */
+static int device_pin_numbers(int with_nodes)
+{
+    unsigned n = attr8(ATTR_NPINS) + (with_nodes ? attr16(ATTR_NNODES) : 0);
+    if (n > (unsigned)pin_number_limit()) {
+        fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
+    }
+    return (int)n;
+}
+
 /* Symbol with the given name and extension, including the first two */
 static symbol_t *find_any_symbol(const char *name, const char *ext)
 {
@@ -241,8 +253,8 @@ static void pds_write_chip(void)
         count = used <= highest ? highest : used;
         nodes = gnd = vcc = 0;
     } else {
-        count = (int)attr8(ATTR_NPINS);
-        nodes = (int)attr16(ATTR_NNODES);
+        count = device_pin_numbers(0);
+        nodes = device_pin_numbers(1) - count;
         gnd = (int)attr8(2);
         vcc = (int)attr8(3);
     }
@@ -448,7 +460,7 @@ static int trailing_number(const char *name)
 /* No other pin has this name */
 static int pdif_name_is_unique(const char *name, int pin)
 {
-    for (int i = 1; i <= (int)attr8(ATTR_NPINS); i++) {
+    for (int i = 1; i <= device_pin_numbers(0); i++) {
         if (i != pin && strcmp(name, s_pins[i].name) == 0) {
             return 0;
         }
@@ -550,7 +562,7 @@ static void pdif_classify(void)
         } while (!unique && len > 2);
         lincupl_strupr(name);
     }
-    for (int pin = 1; pin <= (int)attr8(ATTR_NPINS); pin++) {
+    for (int pin = 1; pin <= device_pin_numbers(0); pin++) {
         int len = (int)strlen(s_pins[pin].name);
         if (s_pins[pin].inverted && len + 1 < (int)sizeof(s_pins[0].name)) {
             strcat(s_pins[pin].name, "'");
@@ -606,7 +618,7 @@ static void pdif_environment(FILE *fp)
 
 static int pdif_npins(void)
 {
-    return (int)attr8(ATTR_NPINS);
+    return device_pin_numbers(0);
 }
 
 static int left_gap(void)
@@ -1101,7 +1113,7 @@ static void edif_write_contents(void)
 {
     FILE *fp = s_edf_fp;
     const symbol_t *enable = NULL;
-    int total = (int)(attr8(ATTR_NPINS) + attr16(ATTR_NNODES));
+    int total = device_pin_numbers(1);
     out_printf(fp, "    (contents\n");
     for (int i = 0; i < g.nsyms; i++) {
         const symbol_t *s = &g.syms[i];
@@ -1235,7 +1247,7 @@ void write_edif(void)
         fatal_error(ERR_OPEN, s_edf_name);
     }
     FILE *fp = s_edf_fp;
-    int device_pins = (int)(attr8(ATTR_NPINS) + attr16(ATTR_NNODES));
+    int device_pins = device_pin_numbers(1);
     s_edf_npins = device_pins + 1;
     for (int i = 0; i < g.nsyms; i++) {
         if (g.syms[i].pin >= s_edf_npins) {

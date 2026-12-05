@@ -66,6 +66,9 @@ void expand_write_section_header(void)
     uint8_t out[CF_HEADER_SIZE];
     uint8_t *entry = out + CF_HDR_DEVICE;
     unsigned extra = cf_header_extra(expand_header);
+    if (extra > expand_header_extra_size) {     /* the strings read with the header */
+        expand_fatal_error(ERR_INVALID_FILE, "intermediate file");
+    }
     memset(out, 0, sizeof(out));
     wr16(out + CF_HDR_MAGIC, CF_MAGIC_CM);
     wr16(out + CF_HDR_SYMBOLS, (unsigned)(expand_symbol_count + expand_extra_count));

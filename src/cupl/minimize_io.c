@@ -32,9 +32,11 @@ static char g_cc_name[9];              /* CC<pid>, target of the pass-through re
 static char g_out_buf[9];              /* CC<pid>, output */
 const char *minimize_out_name;
 static FILE *g_in;
+static long g_in_size;                 /* bytes in CM<pid> */
 static FILE *g_out;
 static uint8_t g_header[CF_HEADER_SIZE]; /* header of the current design */
 static const char *g_device;           /* device name from the file header */
+static unsigned g_symbols;             /* symbol records of the current design */
 static int g_designs_done;             /* design headers copied */
 
 static frame_t *g_frames;              /* frames being minimized */
@@ -90,6 +92,9 @@ static int read_device(dl_handle_t *lib)
         return 0;
     }
     lib->rec_size = dl_image_size(lib->dir_entry);
+    if (lib->rec_size >= DL_MAX_IMAGE_SIZE) {
+        return 0;
+    }
     lib->rec_buf = minimize_alloc_tracked(lib->rec_size, "device library processing");
     return dl_first_block_read(dl_read_device_image(lib->fp, lib->dir_entry, lib->rec_buf, lib->rec_size),
                                lib->rec_size);
@@ -154,6 +159,19 @@ static void open_input(void)
     if (g_in == NULL) {
         minimize_fatal_error(ERR_OPEN, minimize_cm_name);
     }
+    if (fseek(g_in, 0, SEEK_END) != 0 || (g_in_size = ftell(g_in)) < 0 || fseek(g_in, 0, SEEK_SET) != 0) {
+        minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
+    }
+}
+
+/* Fail unless CM<pid> still holds 'count' records of 'width' bytes; checked
+ * before a count read from the file is used to allocate */
+static void need_records(unsigned count, uint64_t width)
+{
+    long pos = ftell(g_in);
+    if (pos < 0 || pos > g_in_size || count > (uint64_t)(g_in_size - pos) / width) {
+        minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
+    }
 }
 
 /* create CC<pid> */
@@ -178,8 +196,9 @@ static uint8_t *read_file_header(void)
     }
     unsigned extra_size = cf_header_extra(g_header);
     if (extra_size != 0) {
+        need_records(extra_size, 1);
         extra = minimize_alloc_tracked(extra_size, "symbol table");
-        if (fread(extra, extra_size, 1, g_in) == 0) {
+        if (fread(extra, 1, extra_size, g_in) != extra_size) {
             minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
         }
     }
@@ -225,7 +244,7 @@ void minimize_copy_design_header(void)
     if (!cf_write_header(g_out, g_header)) {
         minimize_fatal_error(ERR_DISK_WRITE, minimize_out_name);
     }
-    if (extra_size != 0 && fwrite(extra, extra_size, 1, g_out) == 0) {
+    if (extra_size != 0 && fwrite(extra, 1, extra_size, g_out) != extra_size) {
         minimize_fatal_error(ERR_DISK_WRITE, minimize_out_name);
     }
     check_output();
@@ -238,11 +257,16 @@ void minimize_copy_design_header(void)
 
     /* the symbol records are copied as they are */
     unsigned symbols = rd16(g_header + CF_HDR_SYMBOLS);
-    uint8_t *table = minimize_alloc_tracked((size_t)symbols * CF_SYMBOL_SIZE, "symbol table");
-    if (symbols == 0 || fread(table, CF_SYMBOL_SIZE, symbols, g_in) == 0) {
+    if (symbols == 0) {
         minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
     }
-    if (fwrite(table, CF_SYMBOL_SIZE, symbols, g_out) == 0) {
+    need_records(symbols, CF_SYMBOL_SIZE);
+    g_symbols = symbols;
+    uint8_t *table = minimize_alloc_tracked((size_t)symbols * CF_SYMBOL_SIZE, "symbol table");
+    if (fread(table, CF_SYMBOL_SIZE, symbols, g_in) != symbols) {
+        minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
+    }
+    if (fwrite(table, CF_SYMBOL_SIZE, symbols, g_out) != symbols) {
         minimize_fatal_error(ERR_DISK_WRITE, minimize_out_name);
     }
     check_output();
@@ -335,9 +359,17 @@ int minimize_read_frame(frame_t *f)
     if (f->flags & CF_FRAME_END_OF_FILE) {
         return -1;
     }
+    /* a frame has one bit per symbol of its design (expand writes the
+     * header's symbol count), and its rows must be in the file before they
+     * are allocated */
+    if (f->num_vars > g_symbols) {
+        minimize_fatal_error(ERR_INVALID_FILE, minimize_cm_name);
+    }
+    need_records(f->num_rows, (uint64_t)(3 * cf_plane_words(f->num_vars)) * sizeof(uint16_t));
     alloc_frame_rows(f);
-    /* a short frame is taken as far as it goes */
-    if (cf_read_words(g_in, f->data, (size_t)f->total_words) == 0) {
+    /* a frame without words counts as a failed read, as before */
+    size_t got = cf_read_words(g_in, f->data, (size_t)f->total_words);
+    if (got == 0 || got != (size_t)f->total_words) {
         minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
     }
     return 1;
@@ -819,9 +851,11 @@ void minimize_io_reset(void)
     strcpy(g_out_buf, "CCXXXXXX");
     minimize_out_name = NULL;
     g_in = NULL;
+    g_in_size = 0;
     g_out = NULL;
     memset(g_header, 0, sizeof(g_header));
     g_device = "";
+    g_symbols = 0;
     g_designs_done = 0;
     g_frames = NULL;
     g_num_inputs = 0;

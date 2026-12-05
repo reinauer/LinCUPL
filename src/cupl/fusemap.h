@@ -65,6 +65,7 @@
 #define print_banner_with   cuplc_print_banner_with
 #define header_string       cuplc_header_string
 #define set_fuse            cuplc_set_fuse
+#define fuses_in_map        cuplc_fuses_in_map
 #define get_fuse            cuplc_get_fuse
 #define terms_before_split  cuplc_terms_before_split
 #define text_set_fuse       cuplc_text_set_fuse
@@ -325,6 +326,11 @@ typedef struct {
     const uint8_t *dir_entry;   /* 26 bytes, inside the intermediate header */
     uint8_t *rec;               /* device record */
     size_t rec_size;
+    /* Checked against the record when it is loaded (fusemap.c) */
+    unsigned sec_count[DL_SECTIONS];    /* records of each section */
+    uint32_t sec_offset[DL_SECTIONS];   /* offset of the records in rec */
+    int pin_limit;                      /* see pin_number_limit() */
+    uint32_t nfuses;                    /* ATTR_NFUSES */
 } device_lib_t;
 
 /* Entry of the OR-array table */
@@ -361,6 +367,7 @@ struct cuplc_state {
     /* intermediate file */
     char temp_name[16];             /* "CC" + pid */
     FILE *temp_fp;
+    long temp_size;                 /* bytes */
     uint8_t hdr[CF_HEADER_SIZE];
     char *hdr_strings;              /* Name, Partno, ... NUL separated */
     size_t hdr_strings_len;
@@ -409,11 +416,12 @@ struct cuplc_state {
 extern struct cuplc_state g;
 
 /* -------------------------------------------------------------------------
- * Device record access
+ * Device record access.  The section counts and offsets, the pin number
+ * limit and the fuse count are those checked when the record was loaded:
+ * every record of the sections the phase reads lies within the record.
  * ------------------------------------------------------------------------- */
-static inline unsigned sec_count(int sec) { return rd16(g.lib.rec + (size_t)sec * DL_SECTION_HEADER_SIZE + 4); }
-static inline unsigned sec_rec_size(int sec) { return rd16(g.lib.rec + (size_t)sec * DL_SECTION_HEADER_SIZE + 6); }
-static inline uint8_t *sec_data(int sec) { return g.lib.rec + rd32(g.lib.rec + (size_t)sec * DL_SECTION_HEADER_SIZE + 8); }
+static inline unsigned sec_count(int sec) { return g.lib.sec_count[sec]; }
+static inline uint8_t *sec_data(int sec) { return g.lib.rec + g.lib.sec_offset[sec]; }
 
 static inline uint8_t *attr_ptr(int off) { return sec_data(SEC_ATTR) + off; }
 static inline unsigned attr8(int off) { return rd8(attr_ptr(off)); }
@@ -436,12 +444,12 @@ static inline int npins(void) { return (int)sec_count(SEC_PIN); }
 static inline int nnodes(void) { return (int)sec_count(SEC_NODE); }
 static inline int device_type(void) { return (int)attr8(ATTR_TYPE); }
 
-/* Number of pin/node numbers of the device: pins + nodes + extras */
-static inline int pin_number_limit(void)
-{
-    return (int)(attr16(ATTR_NNODES) + attr8(ATTR_NPINS) + attr8(ATTR_NEXTRA1) + attr8(ATTR_NEXTRA2)
-                 + attr8(ATTR_NEXTRA3));
-}
+/* Number of pin/node numbers of the device: pins + nodes + extras
+ * (at most UINT16_MAX) */
+static inline int pin_number_limit(void) { return g.lib.pin_limit; }
+
+/* Number of fuses of the device (at most JED_MAX_FUSES) */
+static inline uint32_t fuse_count(void) { return g.lib.nfuses; }
 
 static inline int sym_index(const symbol_t *s) { return (int)(s - g.syms); }
 
@@ -492,6 +500,7 @@ int find_node_variant(int kind, const symbol_t *sym);
 int find_extension_pair(const symbol_t *sym, unsigned number, unsigned ext);
 
 void set_fuse(uint32_t fuse, unsigned value);
+int fuses_in_map(uint32_t fuse, int count);
 int get_fuse(uint32_t fuse);
 void text_set_fuse(uint32_t pos, unsigned value);
 

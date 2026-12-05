@@ -1074,6 +1074,24 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/backpin.py"
             "$<TARGET_FILE:backpin>")
     set_tests_properties(backpin PROPERTIES TIMEOUT 60)
+    add_test(NAME fuse_plot_arithmetic
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fuse_plot_arithmetic.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    add_test(NAME cupl_plot_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_plot_bounds.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    add_test(NAME cupl_fusemap_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_fusemap_bounds.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(fuse_plot_arithmetic cupl_plot_bounds cupl_fusemap_bounds PROPERTIES TIMEOUT 120)
+    if(NOT WIN32)
+        add_executable(cupl_minimize_input_test tests/cupl_minimize_input.c)
+        target_link_libraries(cupl_minimize_input_test PRIVATE cupl_phases)
+        target_compile_options(cupl_minimize_input_test PRIVATE ${_cli_warn_flags})
+        add_test(NAME cupl_minimize_input
+            COMMAND cupl_minimize_input_test "${CMAKE_CURRENT_BINARY_DIR}/share/lincupl/lincupl.dl")
+        set_tests_properties(cupl_minimize_input PROPERTIES TIMEOUT 60)
+    endif()
     add_test(NAME fit150x_builtin
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_builtin.py"
             "$<TARGET_FILE_DIR:cupl>")

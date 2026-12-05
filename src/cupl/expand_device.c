@@ -71,7 +71,7 @@ void expand_open_library(void)
 static int read_device_image(void)
 {
     uint32_t length = dl_image_size(expand_lib_entry);
-    if (!dl_seek_image(expand_lib_file, expand_lib_entry)) {
+    if (length >= DL_MAX_IMAGE_SIZE || !dl_seek_image(expand_lib_file, expand_lib_entry)) {
         return 0;
     }
     expand_dev = expand_alloc_tracked(length, "device library processing");

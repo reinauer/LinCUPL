@@ -354,6 +354,7 @@ extern char expand_in_name[16];         /* "CBXXXXXX" */
 extern char expand_out_name[16];        /* "CMXXXXXX" */
 extern uint8_t expand_header[CF_HEADER_SIZE];
 extern uint8_t *expand_header_extra;
+extern unsigned expand_header_extra_size;      /* bytes, as read */
 extern char *expand_device_name;        /* inside expand_header */
 
 /* expand.c: symbols */

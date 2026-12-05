@@ -29,6 +29,7 @@
  *     a warning.
  */
 #include "fusemap.h"
+#include "jedread.h"
 #include "locate.h"
 #include "strutil.h"
 #include "cupl_phases.h"
@@ -376,7 +377,22 @@ static FILE *open_intermediate(void)
     if (fp == NULL) {
         fatal_error(ERR_OPEN, g.temp_name);
     }
+    if (fseek(fp, 0, SEEK_END) != 0 || (g.temp_size = ftell(fp)) < 0 || fseek(fp, 0, SEEK_SET) != 0) {
+        fatal_error(ERR_DISK_READ, g.temp_name);
+    }
     return fp;
+}
+
+/* A number of records of 'size' bytes about to be read from the
+ * intermediate file; a count the rest of the file cannot hold is a short
+ * file, reported before anything is allocated for it */
+static size_t intermediate_count(size_t count, size_t size)
+{
+    long pos = ftell(g.temp_fp);
+    if (pos < 0 || pos > g.temp_size || count > (size_t)(g.temp_size - pos) / size) {
+        fatal_error(ERR_DISK_READ, g.temp_name);
+    }
+    return count;
 }
 
 /* Read the fixed header and the strings that follow it.  Returns 0 if the
@@ -390,7 +406,7 @@ static int read_header(void)
         report_error(ERR_INVALID_FILE, "intermediate file");
         return 0;
     }
-    size_t extra = cf_header_extra(g.hdr);
+    size_t extra = intermediate_count(cf_header_extra(g.hdr), 1);
     if (extra != 0) {
         g.hdr_strings = alloc_tracked(extra + 1, "symbol table");
         g.hdr_strings_len = extra;
@@ -407,7 +423,7 @@ static void load_design(void)
     if (!read_header()) {
         fatal_error(-1, "");
     }
-    g.nsyms = (int)rd16(g.hdr + CF_HDR_SYMBOLS);
+    g.nsyms = (int)intermediate_count(rd16(g.hdr + CF_HDR_SYMBOLS), CF_SYMBOL_SIZE);
     g.device_name = (char *)g.hdr + CF_HDR_DEVICE;
     g.design_name = (char *)g.hdr + CF_HDR_DESIGN;
     g.hdr[CF_HDR_DEVICE - 1] = '\0';
@@ -467,9 +483,14 @@ static int read_equation(equation_t *eq)
     if (eq->flags & EQ_END_OF_FILE) {
         return -1;
     }
-    eq->group_words = cf_plane_words(eq->nvars);
+    /* The groups of a term hold one bit for each symbol of the design;
+     * all loops over the bits of a term run to g.nsyms. */
+    if (eq->nvars != g.nsyms) {
+        fatal_error(ERR_INVALID_FILE, "intermediate file");
+    }
+    eq->group_words = cf_plane_words(g.nsyms);
     eq->term_words = eq->group_words * 3;
-    eq->total_words = eq->nterms * eq->term_words;
+    eq->total_words = (int)intermediate_count((size_t)eq->nterms * (size_t)eq->term_words, 2);
     /* one spare term so that an empty list still has a first term to look at */
     eq->terms = alloc_zeroed((size_t)eq->total_words + (size_t)eq->term_words, sizeof(uint16_t), "frame allocation");
     if (cf_read_words(g.temp_fp, eq->terms, (size_t)eq->total_words) != (size_t)eq->total_words) {
@@ -537,6 +558,13 @@ static void open_device_library(void)
     }
 }
 
+/* Record size of each section the phase reads (0: not read) */
+static const unsigned k_section_rec_size[DL_SECTIONS] = {
+    [SEC_ATTR] = 0x98, [SEC_4] = 0x15, [SEC_5] = 0x28, [SEC_PIN] = PIN_REC_SIZE,
+    [SEC_NODE] = NODE_REC_SIZE, [SEC_8] = 0x1b, [SEC_INIT] = 9, [SEC_EXT_PAIR] = PAIR_REC_SIZE,
+    [SEC_OUTPUT] = 0x18, [SEC_12] = 0x16
+};
+
 /* Read the record the directory entry points at */
 static int read_device_record(void)
 {
@@ -544,14 +572,61 @@ static int read_device_record(void)
         return 0;
     }
     uint32_t size = dl_image_size(g.lib.dir_entry);
-    if (!dl_seek_image(g.lib.fp, g.lib.dir_entry)) {
+    if (size < DL_SECTIONS * DL_SECTION_HEADER_SIZE || size >= DL_MAX_IMAGE_SIZE
+        || !dl_seek_image(g.lib.fp, g.lib.dir_entry)) {
         return 0;
     }
-    /* The section offsets are not checked; the spare space after the record
-     * keeps a short or damaged record from being read past its end. */
+    /* The spare space after the record terminates strings that fill their
+     * fields at its end. */
     g.lib.rec_size = size;
     g.lib.rec = alloc_tracked((size_t)size + 0x10000, "device library processing");
-    return dl_read_device_image(g.lib.fp, g.lib.dir_entry, g.lib.rec, size) > 0;
+    return dl_read_device_image(g.lib.fp, g.lib.dir_entry, g.lib.rec, size) == size;
+}
+
+/* Check that the records of every section the phase reads lie within the
+ * device record (the attribute record is read even if the section claims
+ * none) and that the pin number limit and the fuse count are in range,
+ * and keep the checked values for the accessors in fusemap.h */
+static void check_device_record(void)
+{
+    const char *name = (const char *)g.lib.dir_entry;
+    for (int sec = 0; sec < DL_SECTIONS; sec++) {
+        unsigned rec_size = k_section_rec_size[sec];
+        if (rec_size == 0) {
+            continue;
+        }
+        const uint8_t *head = g.lib.rec + (size_t)sec * DL_SECTION_HEADER_SIZE;
+        unsigned count = rd16(head + 4);
+        uint32_t offset = rd32(head + 8);
+        if (offset > g.lib.rec_size || count > (g.lib.rec_size - offset) / rec_size
+            || (sec == SEC_ATTR && g.lib.rec_size - offset < rec_size)) {
+            fatal_error(ERR_BAD_LIBRARY, name);
+        }
+        g.lib.sec_count[sec] = count;
+        g.lib.sec_offset[sec] = offset;
+    }
+    unsigned limit = attr16(ATTR_NNODES) + attr8(ATTR_NPINS) + attr8(ATTR_NEXTRA1) + attr8(ATTR_NEXTRA2)
+                     + attr8(ATTR_NEXTRA3);
+    uint32_t nfuses = attr32(ATTR_NFUSES);
+    /* pin and node numbers are 16-bit; a larger fuse map could not be
+     * read back from the JEDEC file */
+    if (limit > UINT16_MAX || nfuses > JED_MAX_FUSES) {
+        fatal_error(ERR_BAD_LIBRARY, name);
+    }
+    g.lib.pin_limit = (int)limit;
+    g.lib.nfuses = nfuses;
+}
+
+/* Pin, node and OR-array references of the symbols name records of the
+ * device (a negative index names none) */
+static void check_symbol_records(void)
+{
+    for (int i = 0; i < g.nsyms; i++) {
+        const symbol_t *s = &g.syms[i];
+        if (s->pin_index >= npins() || s->node_index >= nnodes() || s->or_index >= nnodes()) {
+            fatal_error(ERR_INVALID_FILE, "intermediate file");
+        }
+    }
 }
 
 /* Load the record of the target device and close the library.  Devices of
@@ -561,6 +636,8 @@ static void load_device(void)
     if (!read_device_record()) {
         fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
     }
+    check_device_record();
+    check_symbol_records();
     if (device_type() == DEVT_8 || device_type() == DEVT_VIRTUAL) {
         g.args[7] = "1";
     }
@@ -846,7 +923,12 @@ static void choose_demorgan_forms(void)
 /* Hang every product-term list on the OR array of its output */
 static void assign_or_arrays(void)
 {
-    g.nor_arrays = (int)attr16(ATTR_NOR_ARRAYS);
+    unsigned narrays = attr16(ATTR_NOR_ARRAYS);
+    /* every OR array is programmed through fuses of the map */
+    if (narrays > fuse_count()) {
+        fatal_error(ERR_BAD_LIBRARY, (const char *)g.lib.dir_entry);
+    }
+    g.nor_arrays = (int)narrays;
     g.or_arrays = alloc_zeroed((size_t)g.nor_arrays + 1, sizeof(or_array_t), "creating bit map");
     for (int i = 0; i < g.nsyms; i++) {
         symbol_t *s = &g.syms[i];
@@ -1513,7 +1595,7 @@ static int process_device(void)
         if (more <= 0) {
             break;
         }
-        int owner = first_set_bit(0, eq->nvars, TERM_OUT(eq, 0));
+        int owner = first_set_bit(0, g.nsyms, TERM_OUT(eq, 0));
         if (owner < 0 || owner >= g.nsyms) {
             fatal_error(1011, "");
         }

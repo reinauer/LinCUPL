@@ -20,6 +20,24 @@ static pset g_irred_fullset;           /* row template of ftautology() */
  * ========================================================================= */
 static int tautology(cubelist_t T);
 
+/* The cubes of T that are (covered = 1) or are not (covered = 0) marked
+ * SET_COVERED, as a new cube list */
+static cubelist_t component_part(cubelist_t T, int covered)
+{
+    cubelist_t part = minimize_cubelist_alloc(minimize_cubelist_slots(T));
+    pset *pdest = part + 2;
+    pset p;
+    part[0] = set_copy(new_cube(), T[0]);
+    for (pset *T1 = T + 2; (p = *T1) != NULL; T1++) {
+        if (TESTP(p, SET_COVERED) == covered) {
+            *pdest++ = p;
+        }
+    }
+    *pdest = NULL;
+    minimize_cubelist_set_end(part, pdest);
+    return part;
+}
+
 /* try to split the cover into two parts that share no variable */
 static int taut_components(cubelist_t T)
 {
@@ -50,28 +68,14 @@ static int taut_components(cubelist_t T)
         return 2;
     }
 
-    for (int covered = 1; covered >= 0; covered--) {
-        cubelist_t part = minimize_cubelist_alloc(minimize_cubelist_slots(T));
-        pset *pdest = part + 2;
-        part[0] = set_copy(new_cube(), T[0]);
-        for (pset *T1 = T + 2; (p = *T1) != NULL; T1++) {
-            if (TESTP(p, SET_COVERED) == covered) {
-                *pdest++ = p;
-            }
-        }
-        *pdest = NULL;
-        minimize_cubelist_set_end(part, pdest);
-        if (covered) {
-            if (tautology(part)) {
-                minimize_cubelist_free(T);
-                return 1;
-            }
-        } else {
-            minimize_cubelist_free(T);
-            return tautology(part);
-        }
+    /* the covered part first; the rest only if that is no tautology */
+    if (tautology(component_part(T, 1))) {
+        minimize_cubelist_free(T);
+        return 1;
     }
-    return 0;
+    cubelist_t rest = component_part(T, 0);
+    minimize_cubelist_free(T);
+    return tautology(rest);
 }
 
 /* returns 2 if the cover has to be split */

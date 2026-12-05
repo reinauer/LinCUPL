@@ -40,6 +40,20 @@ static void read_symbol(symbol_t *sym)
     sym->attr2 = rec.attr2;
 }
 
+/* A count of 'size'-byte records about to be read from the CB file; more
+ * than the rest of the file holds is a short file, reported before
+ * anything is allocated for it */
+static unsigned input_records(unsigned count, size_t size)
+{
+    long pos = ftell(expand_in);
+    long end = -1;
+    if (pos < 0 || fseek(expand_in, 0, SEEK_END) != 0 || (end = ftell(expand_in)) < pos
+        || fseek(expand_in, pos, SEEK_SET) != 0 || count > (unsigned long)(end - pos) / size) {
+        expand_fatal_error(ERR_DISK_READ, expand_in_name);
+    }
+    return count;
+}
+
 /* Read the header and the symbol table of the next design section.  The
  * table ends with a SYM_END record, which is not counted. */
 void expand_read_section_header(void)
@@ -59,15 +73,16 @@ void expand_read_section_header(void)
         expand_fatal_error(-1, "");
     }
     expand_header[CF_HDR_EXTRA - 1] = '\0'; /* keep the device name terminated */
-    unsigned extra = cf_header_extra(expand_header);
+    unsigned extra = input_records(cf_header_extra(expand_header), 1);
+    expand_header_extra_size = extra;
     if (extra != 0) {
         expand_header_extra = expand_alloc_tracked(extra, "symbol table");
-        if (fread(expand_header_extra, extra, 1, expand_in) == 0) {
+        if (fread(expand_header_extra, 1, extra, expand_in) != extra) {
             expand_fatal_error(ERR_DISK_READ, expand_in_name);
         }
     }
 
-    int count = (int)rd16(expand_header + CF_HDR_SYMBOLS);
+    int count = (int)input_records(rd16(expand_header + CF_HDR_SYMBOLS), CF_CB_SYMBOL_SIZE);
     expand_symbol_count = count;
     expand_symbol_alloc = count > 0 ? count : 1;
     expand_symbols = expand_alloc_tracked((size_t)expand_symbol_alloc * sizeof(symbol_t), "symbol table");
