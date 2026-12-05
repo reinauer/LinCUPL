@@ -985,6 +985,9 @@ static int alloc_place_preassigned(FitEntity *ent)
                 fprintf(g_fit_report, "Unable to place all foldbacks on Block %s\n",
                         alloc_block_letter(b + 1));
             g_equiv_verbose = 0;
+            /* The reference fitter left the limit at 0x28 here, so a later
+             * pass (logic doubling) skipped its search over the limits. */
+            g_fit_route_limit = saved_limit;
             return 0;
         }
     }
