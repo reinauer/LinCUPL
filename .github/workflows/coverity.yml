@@ -1,0 +1,73 @@
+name: Coverity Scan
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverity-scan
+  cancel-in-progress: false
+
+jobs:
+  coverity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check Coverity credentials
+        env:
+          COVERITY_SCAN_TOKEN: ${{ secrets.COVERITY_SCAN_TOKEN }}
+          COVERITY_SCAN_EMAIL: ${{ secrets.COVERITY_SCAN_EMAIL }}
+        run: |
+          if [[ -z "$COVERITY_SCAN_TOKEN" || -z "$COVERITY_SCAN_EMAIL" ]]; then
+            echo "::error::Set COVERITY_SCAN_TOKEN and COVERITY_SCAN_EMAIL in repository Actions secrets. See doc/coverity.md."
+            exit 1
+          fi
+
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3 qt6-base-dev qt6-tools-dev qt6-tools-dev-tools
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build/coverity -G Ninja
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+          -DLINCUPL_BUILD_GUI=ON
+
+      - name: Capture and submit
+        uses: reinauer/coverity-scan-action@v1
+        with:
+          project: ${{ vars.COVERITY_SCAN_PROJECT || github.repository }}
+          email: ${{ secrets.COVERITY_SCAN_EMAIL }}
+          token: ${{ secrets.COVERITY_SCAN_TOKEN }}
+          working-directory: build/coverity
+          configure: --gcc
+          command: >-
+            cmake --build . --clean-first --parallel 3
+            --target cupl csim cbld backpin cfitr jedinspect jedcompare
+            fit1502 fit1504 fit1508 lincupl linsim
+
+      - name: Verify capture was produced
+        run: |
+          test -s build/coverity/cov-int/build-log.txt
+          test -s build/coverity/cov-int.tgz
+
+      - name: Save capture diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverity-capture-diagnostics
+          path: |
+            build/coverity/cov-int/build-log.txt
+            build/coverity/CMakeCache.txt
+            build/coverity/compile_commands.json
+          if-no-files-found: ignore
+          retention-days: 14
