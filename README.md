@@ -1,5 +1,7 @@
 # LinCUPL
 
+[![Coverity](https://img.shields.io/coverity/scan/lincupl.svg)](https://scan.coverity.com/projects/lincupl)
+
 LinCUPL is a CUPL toolchain for programmable logic on Linux, macOS and
 Windows. It compiles CUPL designs (`.pld`) into JEDEC fuse maps for PAL, GAL
 and other SPLDs, the ATF750 and ATF2500, and the ATF1502/1504/1508 CPLDs. It also
