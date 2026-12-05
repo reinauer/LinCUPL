@@ -15,6 +15,7 @@ constexpr int kDlDirEntrySize = 26;         // 0x1a
 constexpr int kDlMinFileSize = kDlHeaderSize + kDlDirMaxEntries * kDlDirEntrySize; // 26199
 constexpr int kDlNumSections = 13;
 constexpr int kDlSecHdrSize = 20;
+constexpr uint32_t kDlExtNameSize = 20;     // extension record: name field + code byte
 
 uint16_t readU16LE(const uint8_t *p) {
     return static_cast<uint16_t>(static_cast<uint16_t>(p[0]) |
@@ -134,12 +135,16 @@ bool DeviceLibrary::loadLibrary(const QString &dlPath, QString *errorOut) {
         const uint16_t extRSize = readU16LE(rec + 0x56);
         const uint32_t extOff = readU32LE(rec + 0x58);
         const uint32_t stride = (extRSize > 0) ? extRSize : 0x15u;
+        // number of whole records between the section offset and the end of the image
+        const uint32_t extFit = extOff <= recSize ? (recSize - extOff) / stride : 0;
 
-        if (extCnt > 0 &&
-            static_cast<uint64_t>(extOff) + static_cast<uint64_t>(extCnt) * stride <= recSize) {
+        // the name is read from its field only, whatever the record size
+        const int nameLen = static_cast<int>(std::min(stride, kDlExtNameSize));
+
+        if (extCnt > 0 && extCnt <= extFit) {
             for (uint16_t j = 0; j < extCnt; ++j) {
                 const uint8_t *extPtr = rec + extOff + static_cast<uint32_t>(j) * stride;
-                const QString ext = readBoundedCString(extPtr, static_cast<int>(stride)).toUpper();
+                const QString ext = readBoundedCString(extPtr, nameLen).toUpper();
                 if (!ext.isEmpty() && !info.extensions.contains(ext)) {
                     info.extensions.append(ext);
                 }

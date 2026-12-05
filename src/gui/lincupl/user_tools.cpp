@@ -134,13 +134,15 @@ QString resolveProgram(const QString &command) {
     return found.isEmpty() ? command : found;
 }
 
+// Programs have icons of their own only on Windows (any executable) and
+// macOS (application bundles); elsewhere every tool gets the generic icon.
 QIcon iconFor(const UserTool &tool) {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     const QFileInfo fi(resolveProgram(tool.command));
-    bool ownIcon = false;
 #if defined(Q_OS_WIN)
-    ownIcon = fi.isFile();
-#elif defined(Q_OS_MACOS)
-    ownIcon = fi.isDir() && fi.suffix().compare(QStringLiteral("app"), Qt::CaseInsensitive) == 0;
+    const bool ownIcon = fi.isFile();
+#else
+    const bool ownIcon = fi.isDir() && fi.suffix().compare(QStringLiteral("app"), Qt::CaseInsensitive) == 0;
 #endif
     if (ownIcon) {
         const QIcon icon = QFileIconProvider().icon(fi);
@@ -148,6 +150,9 @@ QIcon iconFor(const UserTool &tool) {
             return icon;
         }
     }
+#else
+    Q_UNUSED(tool);
+#endif
     return lincuplIcon(QStringLiteral("tool"));
 }
 
