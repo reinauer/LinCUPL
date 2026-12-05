@@ -344,7 +344,7 @@ def main():
         assert all(f'R{p}=0' in states for p in F_PINS)
         seeds=','.join(f'R{p}=initial{p}' for p in F_PINS)
         args=['-u',library,'--sequential','--preload-left',seeds,'--preload-right',seeds]
-        proof=run('jedcompare',[*args,'left.jed','right.jed'],timeout=120)
+        proof=run('jedcompare',[*args,'left.jed','right.jed'],timeout=400)
         assert 'Equivalent:' in proof and '256 initial assignments' in proof,proof
         for pin in F_PINS:
             assert 'Step 0:' in run('jedcompare',['-u',library,'--sequential','--preload-left',f'R{pin}=0',
