@@ -318,7 +318,10 @@ int phase_read_char(FILE *fp)
         c = fgetc(fp);
     } while (c == '\r');
     if (c == 0x1a) {
-        fseek(fp, 0, SEEK_END);
+        /* Ctrl-Z ends the file: later reads see the end as well */
+        if (fseek(fp, 0, SEEK_END) != 0) {
+            return EOF;
+        }
         c = fgetc(fp);
     }
     return c;
