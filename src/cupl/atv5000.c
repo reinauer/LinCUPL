@@ -139,6 +139,13 @@ static int32_t *cell_mode(int index)
     return &s_cells[index][VC_MODE];
 }
 
+/* Mode word of I/O cell io, counted from the cell of pin 4 */
+static int32_t *io_cell_mode(int io)
+{
+    int base = cell_index(4);
+    return cell_mode(base < 0 || io < 0 || io >= IO_CELL_COUNT ? -1 : base + io);
+}
+
 static int term_is_false(const uint16_t *care, const uint16_t *val)
 {
     return (term_bit(care, 0) && term_bit(val, 0)) || (term_bit(care, 1) && !term_bit(val, 1));
@@ -459,9 +466,10 @@ static void blow_v5000_term(const uint16_t *care, const uint16_t *val, int owner
 }
 
 /* Internal register numbering reverses in the first and third quadrants.
- * Its D-mode selector identifies the physical I/O cell without relying on
- * the order of the node records or the placement table. */
-static int register_parent(unsigned pin)
+ * Its D-mode selector identifies the physical I/O cell (0 to IO_CELL_COUNT - 1,
+ * counted from the cell of pin 4) without relying on the order of the node
+ * records or the placement table. */
+static int register_io_cell(unsigned pin)
 {
     for (int i = 0; i < nnodes(); i++) {
         if (node16(i, NODE_NUMBER) != pin || node8(i, NODE_EXT) != 1) {
@@ -469,7 +477,7 @@ static int register_parent(unsigned pin)
         }
         uint32_t fuse = node32(i, NODE_ROW_FUSE);
         if (fuse >= IO_MODE_BASE && fuse < IO_MODE_BASE + IO_CELL_COUNT * IO_MODE_STRIDE) {
-            return cell_index(4) + (int)((fuse - IO_MODE_BASE) / IO_MODE_STRIDE);
+            return (int)((fuse - IO_MODE_BASE) / IO_MODE_STRIDE);
         }
     }
     fatal_error(1026, "internal register cell");
@@ -499,13 +507,13 @@ static void place_array(or_array_t *oa)
         const symbol_t *s = &g.syms[eq->symbol];
         unsigned number = node16(s->node_index, NODE_NUMBER);
         if (number > 0xc4) {
-            *cell_mode(register_parent(number - IO_CELL_COUNT)) = 1;
+            *io_cell_mode(register_io_cell(number - IO_CELL_COUNT)) = 1;
         }
         if (number < 0x91 && number > 0x5c) {
-            *cell_mode(register_parent(number)) &= ~2;
+            *io_cell_mode(register_io_cell(number)) &= ~2;
         }
         if (number < 0xc5 && number > 0x90) {
-            *cell_mode(register_parent(number)) |= 1;
+            *io_cell_mode(register_io_cell(number)) |= 1;
         }
         if (node8(orn, NODE_B24) == 3) {
             placed++;
@@ -550,15 +558,17 @@ static void place_array(or_array_t *oa)
 static void write_cell_modes(void)
 {
     uint32_t fuse = IO_MODE_BASE;
-    int idx = cell_index(4);
-    if (idx < 0) {
+    int base = cell_index(4);
+    if (base < 0) {
         return;
     }
-    for (; idx < V5000_CELLS && ((unsigned)s_cells[idx][VC_PIN] & 0xffff) < 0x42; idx++, fuse += IO_MODE_STRIDE) {
-        unsigned mode = (unsigned)s_cells[idx][VC_MODE] & 0xff;
+    for (int io = 0; io < IO_CELL_COUNT && base + io < V5000_CELLS &&
+                     ((unsigned)s_cells[base + io][VC_PIN] & 0xffff) < 0x42;
+         io++, fuse += IO_MODE_STRIDE) {
+        unsigned mode = (unsigned)s_cells[base + io][VC_MODE] & 0xff;
         set_fuse(fuse, mode & 1);
         set_fuse(fuse + 3, (mode >> 1) & 1);
-        if (s_bus_used[idx - cell_index(4)]) {
+        if (s_bus_used[io]) {
             /* The independent B bus is selected only in registered-pad
              * mode, including when the pad itself is unused. */
             set_fuse(fuse + 6, 0);
@@ -624,14 +634,14 @@ void v5000_build(void)
         const symbol_t *s = &g.syms[i];
         if ((s->flags & 0x40) && s->node_index >= 0 &&
             s->pin >= 197 && s->pin <= 248) {
-            int parent = register_parent(s->pin - IO_CELL_COUNT) - cell_index(4);
+            int parent = register_io_cell(s->pin - IO_CELL_COUNT);
             if (parent >= 0 && parent < IO_CELL_COUNT) s_bus_used[parent] = 1;
         }
         if ((s->flags & 0x40) && s->node_index >= 0 &&
             s->pin >= 93 && s->pin <= 196 &&
             (node8(s->node_index, NODE_EXT) == 1 ||
              node8(s->node_index, NODE_EXT) == 0x1b)) {
-            int parent = register_parent(s->pin) - cell_index(4);
+            int parent = register_io_cell(s->pin);
             if (parent >= 0 && parent < IO_CELL_COUNT) {
                 if (s->pin <= 144) s_secondary_used[parent] = 1;
                 else s_primary_used[parent] = 1;

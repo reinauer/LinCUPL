@@ -273,7 +273,8 @@ static int cuplk_device_uses_vsima(const char *dev_name, const char *lib_path)
     if (!sec_data) return 0;
     uint32_t sub_off = rd32(sec_data + DL_INFO_OFFSET);
     int is_vsima = 0;
-    if (sub_off <= sec_size && sec_size - sub_off >= 0x12u && sec_data[sub_off + 0x11u] == '\t') {
+    /* sec_size >= 0x48, so the subtraction cannot wrap */
+    if (sub_off < sec_size - 0x11u && sec_data[sub_off + 0x11u] == '\t') {
         is_vsima = 1;
     }
     free(sec_data);

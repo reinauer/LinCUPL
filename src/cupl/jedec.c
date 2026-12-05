@@ -1369,7 +1369,9 @@ static void init_fuse_map(void)
     g.node_sym_by_pin = alloc_zeroed((size_t)limit + 1 + 0x10000, sizeof(symbol_t *), "creating jedec map");
     g.fuses_size = (size_t)(nfuses >> 3) + 2;
     g.fuses = alloc_zeroed(g.fuses_size, 1, "creating jedec map");
-    g.row_limit = (int)attr16(ATTR_NROWS);
+    /* a 16-bit field; the explicit bound covers the allocation below */
+    unsigned nrows = attr16(ATTR_NROWS);
+    g.row_limit = nrows <= 0xffffu ? (int)nrows : 0xffff;
     g.row_list = alloc_zeroed((size_t)g.row_limit + 1, sizeof(uint32_t), "creating jedec map");
     g.row_count = 0;
     if (g.is_prom_like) {

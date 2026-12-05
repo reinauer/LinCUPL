@@ -164,14 +164,15 @@ static void open_input(void)
     }
 }
 
-/* Fail unless CM<pid> still holds 'count' records of 'width' bytes; checked
- * before a count read from the file is used to allocate */
-static void need_records(unsigned count, uint64_t width)
+/* Fail unless CM<pid> still holds 'count' records of 'width' bytes; a count
+ * read from the file is allocated from what this returns */
+static unsigned need_records(unsigned count, uint64_t width)
 {
     long pos = ftell(g_in);
     if (pos < 0 || pos > g_in_size || count > (uint64_t)(g_in_size - pos) / width) {
         minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
     }
+    return count;
 }
 
 /* create CC<pid> */
@@ -185,8 +186,9 @@ static void open_output(void)
     }
 }
 
-/* read the file header and the block that follows it */
-static uint8_t *read_file_header(void)
+/* read the file header and the block that follows it; its size is left
+ * in *extra_size */
+static uint8_t *read_file_header(unsigned *extra_size)
 {
     uint8_t *extra = NULL;
     if (!cf_read_header(g_in, g_header)) {
@@ -194,14 +196,14 @@ static uint8_t *read_file_header(void)
     } else if (rd16(g_header + CF_HDR_MAGIC) != CF_MAGIC_CM) {
         minimize_fatal_error(ERR_INVALID_FILE, minimize_cm_name);
     }
-    unsigned extra_size = cf_header_extra(g_header);
-    if (extra_size != 0) {
-        need_records(extra_size, 1);
-        extra = minimize_alloc_tracked(extra_size, "symbol table");
-        if (fread(extra, 1, extra_size, g_in) != extra_size) {
+    unsigned size = need_records(cf_header_extra(g_header), 1);
+    if (size != 0) {
+        extra = minimize_alloc_tracked(size, "symbol table");
+        if (fread(extra, 1, size, g_in) != size) {
             minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
         }
     }
+    *extra_size = size;
     return extra;
 }
 
@@ -225,13 +227,16 @@ static void pass_through(void)
 /* 0 if the file was passed through unchanged */
 static int check_input(void)
 {
-    uint8_t *extra = read_file_header();
+    unsigned extra_size;
+    uint8_t *extra = read_file_header(&extra_size);
     phase_free(extra);
     if (g_designs_done == 0 && g_header[CF_HDR_FORMAT] == ':') {
         pass_through();
         return 0;
     }
-    fseek(g_in, 0, SEEK_SET);
+    if (fseek(g_in, 0, SEEK_SET) != 0) {
+        minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
+    }
     return 1;
 }
 
@@ -239,8 +244,8 @@ static int check_input(void)
  * after it and the symbol table of a design to the output */
 void minimize_copy_design_header(void)
 {
-    uint8_t *extra = read_file_header();
-    unsigned extra_size = cf_header_extra(g_header);
+    unsigned extra_size;
+    uint8_t *extra = read_file_header(&extra_size);
     if (!cf_write_header(g_out, g_header)) {
         minimize_fatal_error(ERR_DISK_WRITE, minimize_out_name);
     }
@@ -256,11 +261,10 @@ void minimize_copy_design_header(void)
     phase_free(extra);
 
     /* the symbol records are copied as they are */
-    unsigned symbols = rd16(g_header + CF_HDR_SYMBOLS);
-    if (symbols == 0) {
+    if (rd16(g_header + CF_HDR_SYMBOLS) == 0) {
         minimize_fatal_error(ERR_DISK_READ, minimize_cm_name);
     }
-    need_records(symbols, CF_SYMBOL_SIZE);
+    unsigned symbols = need_records(rd16(g_header + CF_HDR_SYMBOLS), CF_SYMBOL_SIZE);
     g_symbols = symbols;
     uint8_t *table = minimize_alloc_tracked((size_t)symbols * CF_SYMBOL_SIZE, "symbol table");
     if (fread(table, CF_SYMBOL_SIZE, symbols, g_in) != symbols) {
@@ -339,6 +343,16 @@ static void alloc_frame_rows(frame_t *f)
     f->data = minimize_alloc_tracked((size_t)f->total_words * sizeof(uint16_t), "frame allocation");
 }
 
+/* A frame has one bit per symbol of its design (expand writes the header's
+ * symbol count); a frame covering more symbols is not a CM file */
+static unsigned frame_vars(unsigned nvars)
+{
+    if (nvars > g_symbols) {
+        minimize_fatal_error(ERR_INVALID_FILE, minimize_cm_name);
+    }
+    return nvars;
+}
+
 /* read the next frame; 1 = frame, 0 = end of a design,
  * -1 = end of the file */
 int minimize_read_frame(frame_t *f)
@@ -359,13 +373,11 @@ int minimize_read_frame(frame_t *f)
     if (f->flags & CF_FRAME_END_OF_FILE) {
         return -1;
     }
-    /* a frame has one bit per symbol of its design (expand writes the
-     * header's symbol count), and its rows must be in the file before they
-     * are allocated */
-    if (f->num_vars > g_symbols) {
-        minimize_fatal_error(ERR_INVALID_FILE, minimize_cm_name);
-    }
-    need_records(f->num_rows, (uint64_t)(3 * cf_plane_words(f->num_vars)) * sizeof(uint16_t));
+    /* the rows must be in the file before they are allocated */
+    unsigned vars = frame_vars(header.nvars);
+    f->num_vars = (uint16_t)vars;
+    f->num_rows = (uint16_t)need_records(header.nrows,
+                                         (uint64_t)(3 * cf_plane_words((int)vars)) * sizeof(uint16_t));
     alloc_frame_rows(f);
     /* a frame without words counts as a failed read, as before */
     size_t got = cf_read_words(g_in, f->data, (size_t)f->total_words);

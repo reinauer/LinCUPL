@@ -714,11 +714,16 @@ static int plot_setup(int i)
         case 0x0e:
             *plot_reg(rd32(rec + PLOT_A)) = (int32_t)rd32(rec + PLOT_B);
             break;
-        case 0x13:
-            for (uint32_t k = rd32(rec + PLOT_A); k < rd32(rec + PLOT_B) && k < PLOT_REGS; k++) {
+        case 0x13: {
+            uint32_t end = rd32(rec + PLOT_B);
+            if (end > PLOT_REGS) {
+                end = PLOT_REGS;
+            }
+            for (uint32_t k = rd32(rec + PLOT_A); k < end; k++) {
                 s_plot_reg[k] = (int32_t)rd32(rec + PLOT_C);
             }
             break;
+        }
         case 0x15:
             write_prom_plot(s_plot_fp);
             break;

@@ -928,9 +928,13 @@ void parse_write_output(void)
     }
     for (symtab_t *table = g_parse_first_table; table != NULL; table = table->next) {
         write_table(table);
-        fseek(g_out, 0, SEEK_SET);
+        if (fseek(g_out, 0, SEEK_SET) != 0) {
+            parse_fatal_error(ERR_DISK_WRITE, g_parse_out_name);
+        }
         write_header(table, table->nsyms + g_demorgan_count + 3 + g_companion_count, 0);
-        fseek(g_out, 0, SEEK_END);
+        if (fseek(g_out, 0, SEEK_END) != 0) {
+            parse_fatal_error(ERR_DISK_WRITE, g_parse_out_name);
+        }
         write_op(table->next == NULL ? TOK_FINI : TOK_XEND, 0);
     }
     fflush(g_out);
