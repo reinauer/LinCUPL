@@ -3172,12 +3172,16 @@ static void configure_atf(void)
             model_array(rd16(dev_node(state->preset) + NODE_ARRAY), r->preset);
             model_array(rd16(dev_node(state->clock) + NODE_ARRAY), r->clock_terms);
             if (model_choice(r->clock)) {
+                unsigned array;
                 if (r->clock_gated) {
-                    g_jed.gated_clock[rd16(dev_node(state->clock) + NODE_ARRAY)] = r->clock_pin;
+                    array = rd16(dev_node(state->clock) + NODE_ARRAY);
                 } else {
                     state->clock_select = (int16_t)model_node(numbers[role], NT_CLOCK_SELECT, -1);
-                    g_jed.gated_clock[rd16(dev_node(state->clock_select) + NODE_ARRAY)] = r->clock_pin;
+                    array = rd16(dev_node(state->clock_select) + NODE_ARRAY);
                 }
+                if (array >= sizeof(g_jed.gated_clock))
+                    fatal_error(ERR_JEDEC_DEVICE, "ATF clock array out of range");
+                g_jed.gated_clock[array] = r->clock_pin;
             }
         }
         if (pin->node >= 0 && combinational && !array_rows(rd16(dev_node(pin->enable))))
