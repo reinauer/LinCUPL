@@ -348,8 +348,12 @@ void jed150x_step(int pass);
 void jed150x_truth_pins(sim_truth_t *table);
 /* Start of section n inside the device record: rec + u32(rec + n*20 + 8). */
 const uint8_t *dev_section(int n);
-/* Number of records in section n: u16(rec + n*20 + 4). */
+/* Number of records in section n: u16(rec + n*20 + 4).  A count whose
+ * records do not fit in the image is fatal (ERR_BAD_LIBRARY). */
 int dev_section_count(int n);
+/* Size of the term table (OR arrays): header word +0x27, checked like the
+ * section counts. */
+int dev_array_count(void);
 /* The single header record (section 3); e.g. byte +0x11, +0x12, word +0x19. */
 const uint8_t *dev_header(void);
 /* Pin record i (section 6): word +0, +2; byte +4 (cell type), +5, ... */

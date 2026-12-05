@@ -767,24 +767,18 @@ void strip_trailing_number(char *dst, const char *src)
     *dst = '\0';
 }
 
-/* <stem><index>, at most 32 characters. */
+/* <stem><index>, cut to its first 32 characters (dst holds at least 33). */
 void make_indexed_name(char *dst, const char *stem, int index)
 {
-    char digits[40];
-    int room;
-    snprintf(digits, sizeof(digits), "%d", index);
-    strcpy(dst, stem);
-    room = 0x20 - (int)strlen(stem);
-    if (room > 0) {
-        strncat(dst, digits, (size_t)room);
-    }
-    dst[0x20] = '\0';
+    snprintf(dst, 0x21, "%s%d", stem, index);
 }
 
-/* Digits of `text` in the given base; letters are upper-cased in place. */
+/* Digits of `text` in the given base; letters are upper-cased in place.
+ * The value is taken modulo 2^32: the caller uses it as 32 bits, which
+ * are returned in an int as two's complement. */
 static int parse_digits(char *text, unsigned base)
 {
-    int value = 0;
+    uint32_t value = 0;
     for (char *p = text; *p != '\0'; p++) {
         unsigned digit;
         if (is_alpha(*p)) {
@@ -801,9 +795,12 @@ static int parse_digits(char *text, unsigned base)
             report_error(ERR_BAD_NUMBER, text);
             digit = 0;
         }
-        value = (int)((unsigned)value * base + digit);
+        value = (uint32_t)(((uint64_t)value * base + digit) & 0xffffffffu);
     }
-    return value;
+    if (value <= INT_MAX) {
+        return (int)value;
+    }
+    return (int)(value - (uint32_t)INT_MAX - 1u) - INT_MAX - 1;
 }
 
 /* base_token is the token code of HEX (0x11), OCTAL (0x12), DECIMAL (0x13)

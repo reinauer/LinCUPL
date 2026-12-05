@@ -498,11 +498,39 @@ static void admit_v5000_model(void)
 
 static const devdecode_plane_bank_t *plane_bank(const uint8_t *a);
 
+/* The most product terms of an array: ra13p8, a PROM with 13 address
+ * inputs, has the largest arrays of the libraries. */
+#define MAX_ARRAY_TERMS 8192
+
+/* Number of product terms (rows) of the array record `a` */
+static int array_terms(const uint8_t *a)
+{
+    unsigned terms = rd16(a + NODE_MAX_TERMS);
+    if (terms > MAX_ARRAY_TERMS) {
+        fatal_error(ERR_BAD_LIBRARY, g_args[2]);
+    }
+    return (int)terms;
+}
+
+/* The ATV5000 cell view (prepare_v5000) numbers its arrays below
+ * V5_ARRAY_CAPACITY; this is the index of record `a` in g_jed.vrows. */
+static int v5000_array(const uint8_t *a)
+{
+    unsigned array = rd16(a + NODE_ARRAY);
+    if (array >= V5_ARRAY_CAPACITY) {
+        fatal_error(ERR_JEDEC_DEVICE, "ATV5000 array outside the cell view");
+    }
+    return (int)array;
+}
+
 static uint32_t array_row(const uint8_t *a, int row, int *width)
 {
-    int array = rd16(a + NODE_ARRAY);
     *width = a[NODE_ROW_WIDTH];
     if (g_jed.v5000) {
+        int array = v5000_array(a);
+        if (row < 0 || row >= DEVV5_DATA_TERMS) {
+            fatal_error(ERR_JEDEC_DEVICE, "ATV5000 row outside the cell view");
+        }
         *width = g_jed.vrows[array].width[row];
         return g_jed.vrows[array].first[row];
     }
@@ -520,7 +548,7 @@ static int array_column(const uint8_t *a, const column_t *c, int width)
 {
     if (c->true_col >= width || c->comp_col >= width) return 0;
     return !g_jed.v5000 || c->quadrant == 5 ||
-           c->quadrant == g_jed.vrows[rd16(a + NODE_ARRAY)].quadrant;
+           c->quadrant == g_jed.vrows[v5000_array(a)].quadrant;
 }
 
 /* Construct the selected cell view from model-derived products and routes.
@@ -1733,7 +1761,8 @@ static int selected_array(const uint8_t *a)
 static const uint8_t *array_record(int array)
 {
     if (g_jed.v5000)
-        return array > 0 && array < (int)rd16(dev_header() + HDR_ARRAYS) ? dev_node(g_jed.varray[array]) : NULL;
+        return array > 0 && array < dev_array_count() && array < V5_ARRAY_CAPACITY ?
+               dev_node(g_jed.varray[array]) : NULL;
     for (int i = 0; i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         if (n[NODE_TYPE] == NT_ARRAY && (int)rd16(n + NODE_ARRAY) == array && selected_array(n)) {
@@ -1748,6 +1777,10 @@ static const uint8_t *array_record(int array)
  * input and its complement are both in the product). */
 static int row_is_false(uint32_t first, int width)
 {
+    /* a product term row has at most MAX_COLUMNS column pairs */
+    if (width < 0 || width > 2 * MAX_COLUMNS) {
+        fatal_error(ERR_BAD_LIBRARY, g_args[2]);
+    }
     if (g_jed.atf || g_jed.v5000) {
         for (int c = 0; c + 1 < width; c += 2) {
             if (!fuse(first + c) && !fuse(first + c + 1))
@@ -1775,7 +1808,7 @@ static int array_rows(int array)
     const uint8_t *a = array_record(array);
     int rows = 0;
     if (a != NULL) {
-        int terms = (int)rd16(a + NODE_MAX_TERMS);
+        int terms = array_terms(a);
         for (int r = 0; r < terms; r++) {
             int width;
             uint32_t first = array_row(a, r, &width);
@@ -1813,7 +1846,7 @@ static int node_has_terms(int node)
 {
     const uint8_t *a = array_record(rd16(dev_node(node) + NODE_ARRAY));
     if (!a) return 0;
-    for (int r = 0; r < (int)rd16(a + NODE_MAX_TERMS); r++) {
+    for (int r = 0, terms = array_terms(a); r < terms; r++) {
         int width;
         uint32_t first = array_row(a, r, &width);
         if (node_row_connected(a, node, r) && !row_is_false(first, width)) return 1;
@@ -2461,6 +2494,10 @@ static void collect_pins(void)
             pin->column = (int16_t)g_jed.ncolumns++;
         }
     }
+    /* g_jed.pins holds pin numbers up to MAX_PINS */
+    if (g_jed.nsignals < 0 || g_jed.nsignals > MAX_PINS) {
+        fatal_error(ERR_BAD_LIBRARY, g_args[2]);
+    }
     if (g_jed.v8) {
         /* The model owns the mode-specific physical column routing. */
         g_jed.ncolumns = 0;
@@ -2546,7 +2583,7 @@ static void scan_arrays(void)
             continue;
         }
         array_row(a, 0, &width);
-        terms = (int)rd16(a + NODE_MAX_TERMS);
+        terms = array_terms(a);
         const devdecode_plane_bank_t *bank = plane_bank(a);
         if (g_jed.plane && a[NODE_OR_WIDTH] &&
             (!bank || bank->routing.columns != a[NODE_OR_WIDTH] ||
@@ -2584,8 +2621,8 @@ static void scan_arrays(void)
                     fatal_error(ERR_JEDEC_FILE, "PAL product term steered to both outputs");
                 if (!connected) continue;
             }
-            if (g_jed.v5000 && g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin) {
-                int clock = g_jed.vrows[rd16(a + NODE_ARRAY)].clock_pin;
+            if (g_jed.v5000 && g_jed.vrows[v5000_array(a)].clock_pin) {
+                int clock = g_jed.vrows[v5000_array(a)].clock_pin;
                 for (int c = 0; c < g_jed.ncolumns; c++)
                     if (g_jed.columns[c].pin == clock) g_jed.columns[c].used = 1;
             }
@@ -3197,7 +3234,9 @@ static void retain_v5000(void)
                 if (nodes[k] < 0) continue;
                 int array = rd16(dev_node(nodes[k]) + NODE_ARRAY);
                 const uint8_t *a = array_record(array);
-                for (int r = 0; r < (int)rd16(a + NODE_MAX_TERMS); r++) {
+                if (!a) fatal_error(ERR_JEDEC_DEVICE, "ATV5000 node without its array");
+                array = v5000_array(a);
+                for (int r = 0, terms = array_terms(a); r < terms; r++) {
                     int width;
                     uint32_t row = array_row(a, r, &width);
                     if (row_is_false(row, width)) continue;
@@ -3838,7 +3877,7 @@ static frame_t *build_frame(int array)
                 g_jed.pal22rx8 || g_jed.pal20x || g_jed.pal20xrp || g_jed.pal22xp10 || g_jed.pal32 ? a[NODE_SPLIT_TERMS] : 0;
     int steered = (g_jed.steering || g_jed.m16 || g_jed.pla) && a[NODE_OR_WIDTH];
     int rows = clock_select || buffer_select || enable_select ? 1 :
-               split || steered ? (int)rd16(a + NODE_MAX_TERMS) : array_rows(array);
+               split || steered ? array_terms(a) : array_rows(array);
     f->w8 = split != 0;
     f->index = (uint16_t)array;
     f->nsyms = g_nsyms;
@@ -3957,7 +3996,7 @@ static frame_t *build_frame(int array)
 /* The term table: a frame for every array that drives a symbol */
 static void build_frames(void)
 {
-    g_nterms = (int)rd16(dev_header() + HDR_ARRAYS);
+    g_nterms = dev_array_count();
     g_terms = alloc_tracked(((size_t)g_nterms + 1) * sizeof(term_entry_t), "initialization");
     g_total_rows = 0;
     for (int array = 0; array < g_nterms; array++) {

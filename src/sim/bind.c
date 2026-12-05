@@ -45,10 +45,27 @@ typedef struct {
 static conn_search_t g_search;
 int g_counter_cells[6];             /* the six counter cells of the f507 */
 
+/* Record counts of the sections bind.c walks; dev_section_count() rejects
+ * a count whose records do not fit in the device image. */
+static int conn_count(void)
+{
+    return dev_section_count(DEV_SEC_CONNECTIONS);
+}
+
+static int node_count(void)
+{
+    return dev_section_count(DEV_SEC_NODES);
+}
+
+static int pin_count(void)
+{
+    return dev_section_count(DEV_SEC_PINS);
+}
+
 static const uint8_t *conn_rec(int i)
 {
     static const uint8_t k_empty[CONN_SIZE];
-    if (i < 0 || i >= dev_section_count(DEV_SEC_CONNECTIONS)) {
+    if (i < 0 || i >= conn_count()) {
         return k_empty;
     }
     return dev_section(DEV_SEC_CONNECTIONS) + (size_t)i * CONN_SIZE;
@@ -68,7 +85,7 @@ static void search_from(const uint8_t *rec)
 /* Next connection entry describing the cell itself. */
 static int next_own_connection(void)
 {
-    int count = dev_section_count(DEV_SEC_CONNECTIONS);
+    int count = conn_count();
     for (int i = g_search.own < 0 ? 0 : g_search.own + 1; i < count; i++) {
         const uint8_t *c = conn_rec(i);
         if (g_search.number == rd16(c + 2) && g_search.type == c[5] && g_search.term == rd16(c)) {
@@ -85,7 +102,7 @@ static int next_own_connection(void)
  * own number is preferred. */
 static int next_role_connection(int role)
 {
-    int count = dev_section_count(DEV_SEC_CONNECTIONS);
+    int count = conn_count();
     int first = -1;
     for (int i = g_search.cur < 0 ? 0 : g_search.cur + 1; i < count; i++) {
         const uint8_t *c = conn_rec(i);
@@ -108,7 +125,7 @@ static int next_role_connection(int role)
 /* Same, for a given cell number. */
 static int next_role_connection_numbered(int role, unsigned number)
 {
-    int count = dev_section_count(DEV_SEC_CONNECTIONS);
+    int count = conn_count();
     for (int i = g_search.cur < 0 ? 0 : g_search.cur + 1; i < count; i++) {
         const uint8_t *c = conn_rec(i);
         if (g_search.group == rd16(c + 7) && g_search.member != rd16(c + 9) && rd16(c + 2) == number &&
@@ -754,7 +771,7 @@ static void retarget_node(int sym, int type)
 {
     sym_t *s = &g_syms[sym];
     const uint8_t *own = dev_node(s->node_rec);
-    int count = dev_section_count(DEV_SEC_NODES);
+    int count = node_count();
     if (g_vsima) {
         /* vsima: the node record of the same-named node with that extension */
         for (int i = 0; i < g_nsyms; i++) {
@@ -865,7 +882,7 @@ static void bind_register_aliases(void)
                  * with the physical output, not its product array. */
                 const uint8_t *input = dev_pin(alias->pin_rec);
                 if (input[PIN_KIND] != 23) continue;
-                for (int p = 0; p < dev_section_count(DEV_SEC_PINS); p++) {
+                for (int p = 0, np = pin_count(); p < np; p++) {
                     const uint8_t *pin = dev_pin(p);
                     if (rd16(pin + 2) == c->number && pin[4] == 0 &&
                         pin[PIN_KIND] == 23 && pin[6] == c->node_type &&
@@ -877,7 +894,7 @@ static void bind_register_aliases(void)
                 }
                 continue;
             }
-            for (int n = 0; n < dev_section_count(DEV_SEC_NODES); n++) {
+            for (int n = 0, nn = node_count(); n < nn; n++) {
                 const uint8_t *node = dev_node(n);
                 if (rd16(node + 2) == alias->pin && rd16(node) == c->term && node[4] == c->node_type) {
                     g_cells[j].register_alias = c->register_alias;
@@ -959,7 +976,7 @@ static void bind_output_enable(int sym, int owner, int *oe_pin, int *oe_term)
             for (int i = 0; i < g_nsyms; i++) {
                 const sym_t *s = &g_syms[i];
                 if (s->node_rec < 0 || !(s->flags & 0x40)) continue;
-                for (int n = 0; n < dev_section_count(7); n++) {
+                for (int n = 0, nn = node_count(); n < nn; n++) {
                     if (dl_pls_bank_enable_node(g_device_name, dev_header(),
                             dev_node(s->node_rec), dev_node(n)) == fuse) {
                         /* An explicit member controls the entire bank,
@@ -1056,7 +1073,7 @@ static void bind_prom_enables(int sym)
         cell->node_type != 0 || !search_from_symbol(sym, 0)) {
         return;
     }
-    int count = dev_section_count(DEV_SEC_CONNECTIONS);
+    int count = conn_count();
     if (count == 0) return;
     cell->prom_enables = alloc_tracked((size_t)count * sizeof(int), "PROM enables");
     while (next_own_connection() >= 0) {

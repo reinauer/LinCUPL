@@ -642,6 +642,15 @@ static void open_source(const char *name)
     g_source->at_eof = 0;
 }
 
+/* Continue reading the source at a position taken with ftell by a loop or a
+ * macro; if the file cannot be positioned there the loop cannot go on. */
+static void seek_source(long pos)
+{
+    if (pos < 0 || fseek(g_source->fp, pos, SEEK_SET) != 0) {
+        fatal_error(ERR_READ, g_source->name);
+    }
+}
+
 /* -------------------------------------------------------------------------
  * Parser
  * ------------------------------------------------------------------------- */
@@ -2121,7 +2130,7 @@ static void act_until_end(list_node_t *tok)
         eval_condition();
     }
     if (g_block->cond == 0) {
-        fseek(g_source->fp, g_block->pos, SEEK_SET);
+        seek_source(g_block->pos);
     } else {
         pop_block();
     }
@@ -2155,7 +2164,7 @@ static void act_endw(list_node_t *tok)
         g_block->cond = 0;
     }
     if (g_block->cond == 1) {
-        fseek(g_source->fp, g_block->pos, SEEK_SET);
+        seek_source(g_block->pos);
     }
     pop_block();
     list_append(tok, &g_pushback);
@@ -2221,7 +2230,7 @@ static void act_endf(list_node_t *tok)
         pop_block();
     } else {
         g_block->cur = (uint16_t)(g_block->cur + (unsigned)g_block->step);
-        fseek(g_source->fp, g_block->for_pos, SEEK_SET);
+        seek_source(g_block->for_pos);
     }
 }
 
@@ -2854,7 +2863,7 @@ static void act_call_end(list_node_t *tok)
         }
     }
     g_call->return_pos = ftell(g_source->fp);
-    fseek(g_source->fp, g_call->macro->body_pos, SEEK_SET);
+    seek_source(g_call->macro->body_pos);
 }
 
 /* $MEND reached while running a call: return. */
@@ -2864,7 +2873,7 @@ static void act_mend(list_node_t *tok)
     if (g_call == NULL) {
         fatal_error(0x3f8, "parser actions");
     }
-    fseek(g_source->fp, g_call->return_pos, SEEK_SET);
+    seek_source(g_call->return_pos);
     g_call = g_call->prev;
     release_strings(g_strings_mark);
 }

@@ -113,60 +113,6 @@ static void driver_fatal(short code, const char *detail) {
     longjmp(g_fatal_jmp, 1);
 }
 
-/* Build path from dir, base_name (stripped of ext/dir), and ext */
-static char *make_path(const char *dir_part, const char *name_part, const char *ext_part) {
-    size_t nlen = strlen(name_part);
-    char *tmp = (char *)malloc(nlen + 1);
-    if (!tmp) {
-        driver_fatal(8, "initialization");
-    }
-    char *dst = tmp;
-    for (const char *p = name_part; *p != '.' && *p != '\0'; p++) {
-        *dst++ = *p;
-    }
-    *dst = '\0';
-
-    const char *sep = lincupl_path_sep(tmp);
-    const char *base = sep != NULL ? sep + 1 : tmp;
-
-    size_t out_sz = strlen(dir_part) + strlen(base) + strlen(ext_part) + 4;
-    char *out = (char *)malloc(out_sz);
-    if (!out) {
-        free(tmp);
-        driver_fatal(8, "initialization");
-    }
-    out[0] = '\0';
-    if (strlen(dir_part) != 0) {
-        strcpy(out, dir_part);
-        const char *last_bs = strrchr(dir_part, '\\');
-        const char *last_fs = strrchr(dir_part, '/');
-        const char *last_sep = last_bs;
-        if (last_fs && (!last_sep || last_fs > last_sep)) last_sep = last_fs;
-        if (!last_sep || *(last_sep + 1) != '\0') {
-            strcat(out, "/");
-        }
-    }
-    strcat(out, base);
-    strcat(out, ext_part);
-    free(tmp);
-    return out;
-}
-
-/* Extract directory prefix (including trailing slash) or "" */
-static char *get_dir(const char *path) {
-    size_t len = lincupl_path_dir_len(path);
-    if (len == 0) {
-        return "";
-    }
-    char *out = (char *)malloc(len + 1);
-    if (!out) {
-        driver_fatal(8, "initialization");
-    }
-    memcpy(out, path, len);
-    out[len] = '\0';
-    return out;
-}
-
 /*
  * Look up `dev_name` in the .dl library and copy the 152-byte header record
  * of its entry (section_data + *(int32_t *)(section_data + 0x44)) into
@@ -204,7 +150,7 @@ static int lookup_device_in_lib(uint8_t *out_buf, const char *dev_name, const ch
     }
 
     uint32_t sec_size = dl_image_size(entry);
-    if (sec_size < 0x48u || !dl_seek_image(fp, entry)) {
+    if (sec_size < 0x48u || sec_size >= DL_MAX_IMAGE_SIZE || !dl_seek_image(fp, entry)) {
         fclose(fp);
         return 12;
     }
@@ -294,22 +240,23 @@ static void init_args(const struct csim_options *opt) {
     if (strcmp(g_na[4], "&") == 0) {
         char base_name[256];
         lincupl_split_path(g_na[5], NULL, 0, base_name, sizeof(base_name), NULL, 0);
-        char *dir_prefix = get_dir(g_na[5]);
-        char *abs_path = make_path(dir_prefix, base_name, ".abs");
+        char abs_path[PATH_MAX + sizeof(base_name) + sizeof(".abs")];
+        size_t dir_len = lincupl_path_dir_len(g_na[5]);
+        const char *separator = dir_len && g_na[5][dir_len - 1] != '/' &&
+                                g_na[5][dir_len - 1] != '\\' ? "/" : "";
+        char *dot = strchr(base_name, '.');
+        if (dot) *dot = '\0';
+        snprintf(abs_path, sizeof(abs_path), "%.*s%s%s.abs", (int)dir_len,
+                 g_na[5], separator, base_name);
         int rc = check_abs(abs_path, g_na[2]);
-        if (rc == 2 && dir_prefix[0] != '\0') {
-            char *cwd_abs = make_path("", base_name, ".abs");
+        if (rc == 2 && dir_len != 0) {
+            char cwd_abs[sizeof(base_name) + sizeof(".abs")];
+            snprintf(cwd_abs, sizeof(cwd_abs), "%s.abs", base_name);
             int rc2 = check_abs(cwd_abs, g_na[2]);
             if (rc2 != 2) {
-                free(abs_path);
-                abs_path = cwd_abs;
+                snprintf(abs_path, sizeof(abs_path), "%s", cwd_abs);
                 rc = rc2;
-            } else {
-                free(cwd_abs);
             }
-        }
-        if (dir_prefix[0] != '\0') {
-            free(dir_prefix);
         }
         switch (rc) {
             case 1:
@@ -347,7 +294,6 @@ static void init_args(const struct csim_options *opt) {
                 driver_fatal(0, "undefined error");
                 break;
         }
-        free(abs_path);
     } else {
         uint8_t dev_info[0x26 * 4];
         memset(dev_info, 0, sizeof(dev_info));

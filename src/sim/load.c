@@ -9,6 +9,7 @@
 
 static FILE *g_abs_file;
 static char *g_abs_name;
+static long g_abs_size;             /* bytes in the .abs file */
 static size_t g_dev_rec_size;
 
 size_t device_image_size(void) { return g_dev_rec_size; }
@@ -41,9 +42,48 @@ const uint8_t *dev_section(int n)
     return off < g_dev_rec_size ? g_dev_rec + off : k_empty;
 }
 
+/* Bytes per record of the image sections (devlib.h; sections 0-2 describe
+ * the library file and hold no records of the image), and the most records
+ * a section may have: the largest library section has 2456 (connections),
+ * the private cell views jedload.c builds stay below 2000. */
+static const uint8_t k_record_size[DL_SECTIONS] = {
+    [DEV_SEC_HEADER] = 152, [4] = 21, [5] = 40, [DEV_SEC_PINS] = DEV_PIN_REC_SIZE,
+    [DEV_SEC_NODES] = DEV_NODE_REC_SIZE, [8] = 27, [9] = 9, [10] = 13, [11] = 24,
+    [DEV_SEC_ALIASES] = 22
+};
+#define DEV_MAX_RECORDS 0x4000
+
+/* The most OR arrays (term table entries) of a device: the libraries have
+ * up to 825, the ATV5000 cell view up to 1024. */
+#define DEV_MAX_ARRAYS 0x1000
+
 int dev_section_count(int n)
 {
-    return g_dev_rec == NULL ? 0 : (int)rd16(g_dev_rec + n * DL_SECTION_HEADER_SIZE + 4);
+    unsigned count;
+    uint32_t off;
+    if (g_dev_rec == NULL || n < 0 || n >= DL_SECTIONS || k_record_size[n] == 0) {
+        return 0;
+    }
+    count = rd16(g_dev_rec + n * DL_SECTION_HEADER_SIZE + 4);
+    if (count == 0) {
+        return 0;
+    }
+    /* the records must lie inside the image */
+    off = rd32(g_dev_rec + n * DL_SECTION_HEADER_SIZE + 8);
+    if (count > DEV_MAX_RECORDS || off >= g_dev_rec_size ||
+        (size_t)count * k_record_size[n] > g_dev_rec_size - off) {
+        fatal_error(ERR_BAD_LIBRARY, g_args[2]);
+    }
+    return (int)count;
+}
+
+int dev_array_count(void)
+{
+    unsigned count = rd16(dev_header() + 0x27);
+    if (count > DEV_MAX_ARRAYS) {
+        fatal_error(ERR_BAD_LIBRARY, g_args[2]);
+    }
+    return (int)count;
 }
 
 const uint8_t *dev_header(void)
@@ -106,7 +146,7 @@ static void load_device(void)
     /* read the device record */
     size = dl_image_size(g_lib.entry);
     got = 0;
-    if (dl_seek_image(g_lib.fp, g_lib.entry) && size < 0x1000000) {
+    if (dl_seek_image(g_lib.fp, g_lib.entry) && size < DL_MAX_IMAGE_SIZE) {
         g_dev_rec_size = size;
         g_dev_rec = alloc_tracked((size_t)size + 0x200, "device library processing");
         got = dl_read_device_image(g_lib.fp, g_lib.entry, g_dev_rec, size);
@@ -177,9 +217,20 @@ void close_abs_file(void)
 
 static void abs_read(void *dst, size_t size, size_t count)
 {
-    if (size == 0 || count == 0 || fread(dst, size, count, g_abs_file) == 0) {
+    if (size == 0 || count == 0 || fread(dst, size, count, g_abs_file) != count) {
         fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
     }
+}
+
+/* Bytes left in the .abs file.  A field claiming more data than that
+ * would end the file, which is reported as a short read. */
+static size_t abs_left(void)
+{
+    long pos = ftell(g_abs_file);
+    if (pos < 0 || pos > g_abs_size) {
+        fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
+    }
+    return (size_t)(g_abs_size - pos);
 }
 
 /* Open the .abs file and read its header. */
@@ -206,6 +257,10 @@ static void read_abs_header(void)
     if (g_abs_file == NULL) {
         fatal_error(ERR_OPEN, g_abs_name);
     }
+    if (fseek(g_abs_file, 0, SEEK_END) != 0 || (g_abs_size = ftell(g_abs_file)) < 0 ||
+        fseek(g_abs_file, 0, SEEK_SET) != 0) {
+        fatal_error(ERR_OPEN, g_abs_name);
+    }
     if (!cf_read_header(g_abs_file, header)) {
         fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
     }
@@ -222,6 +277,9 @@ static void read_abs_header(void)
     g_abs_jedec_name[0x1d] = '\0';
     extra = cf_header_extra(header);
     if (extra != 0) {
+        if (extra > abs_left()) {
+            fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
+        }
         g_abs_extra = alloc_tracked(extra + 1, "symbol table");
         abs_read(g_abs_extra, extra, 1);
     }
@@ -319,13 +377,17 @@ static frame_t *read_frame(void)
         }
         return f;
     }
+    /* A short frame ends the file, so that the next frame header cannot be
+     * read: it is refused before its rows are allocated. */
+    if ((size_t)f->total_words > abs_left() / 2) {
+        fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
+    }
     f->rows = alloc_tracked((size_t)f->total_words * 2 + 2, "frame allocation");
     f->byte_size = f->total_words * 2 + CF_FRAME_SIZE;
     f->plane0 = f->rows;
     f->plane1 = f->plane0 + plane_words;
     f->plane2 = f->plane1 + plane_words;
-    /* a short frame is taken as far as it goes */
-    if (cf_read_words(g_abs_file, f->rows, (size_t)f->total_words) == 0) {
+    if (cf_read_words(g_abs_file, f->rows, (size_t)f->total_words) != (size_t)f->total_words) {
         fatal_error(ERR_UNEXPECTED_EOF, g_abs_name);
     }
     return f;
@@ -358,7 +420,7 @@ static void read_frames(void)
             }
         }
     } else {
-        g_nterms = (int)rd16(dev_header() + 0x27);
+        g_nterms = dev_array_count();
     }
     g_terms = alloc_tracked((size_t)g_nterms * sizeof(term_entry_t), "initialization");
     g_total_rows = 0;

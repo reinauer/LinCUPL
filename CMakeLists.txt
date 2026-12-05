@@ -1092,6 +1092,16 @@ if(Python3_EXECUTABLE)
             COMMAND cupl_minimize_input_test "${CMAKE_CURRENT_BINARY_DIR}/share/lincupl/lincupl.dl")
         set_tests_properties(cupl_minimize_input PROPERTIES TIMEOUT 60)
     endif()
+    add_test(NAME csim_driver_errors
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_driver_errors.py"
+            "$<TARGET_FILE_DIR:csim>")
+    add_test(NAME csim_library_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_library_bounds.py"
+            "$<TARGET_FILE_DIR:csim>")
+    add_test(NAME csim_device_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_device_bounds.py"
+            "$<TARGET_FILE_DIR:csim>")
+    set_tests_properties(csim_driver_errors csim_library_bounds csim_device_bounds PROPERTIES TIMEOUT 120)
     add_test(NAME fit150x_builtin
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_builtin.py"
             "$<TARGET_FILE_DIR:cupl>")
