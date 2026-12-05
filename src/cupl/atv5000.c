@@ -559,7 +559,7 @@ static void write_cell_modes(void)
 {
     uint32_t fuse = IO_MODE_BASE;
     int base = cell_index(4);
-    if (base < 0) {
+    if (base < 0 || base >= V5000_CELLS) {
         return;
     }
     for (int io = 0; io < IO_CELL_COUNT && base + io < V5000_CELLS &&

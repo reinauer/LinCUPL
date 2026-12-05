@@ -363,15 +363,16 @@ int minimize_read_frame(frame_t *f)
     }
     f->flags = header.flags;
     f->field2 = header.or_array;
-    f->num_vars = header.nvars;
-    f->num_rows = header.nrows;
     f->field8 = header.has_xor;
     f->field10 = header.max_terms;
-    if (f->flags & CF_FRAME_END_OF_DESIGN) {
-        return 0;
-    }
-    if (f->flags & CF_FRAME_END_OF_FILE) {
-        return -1;
+    if (f->flags & (CF_FRAME_END_OF_DESIGN | CF_FRAME_END_OF_FILE)) {
+        /* expand writes the end markers without symbols or rows */
+        if (header.nvars != 0 || header.nrows != 0) {
+            minimize_fatal_error(ERR_INVALID_FILE, minimize_cm_name);
+        }
+        f->num_vars = 0;
+        f->num_rows = 0;
+        return (f->flags & CF_FRAME_END_OF_DESIGN) ? 0 : -1;
     }
     /* the rows must be in the file before they are allocated */
     unsigned vars = frame_vars(header.nvars);
