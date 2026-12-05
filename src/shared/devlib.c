@@ -45,7 +45,7 @@ int dl_pls_bank_enable_node(const char *name, const uint8_t *header,
 
 int dl_read_header(FILE *fp, uint8_t *header)
 {
-    if (fread(header, DL_HEADER_SIZE, 1, fp) == 0) {
+    if (fread(header, 1, DL_HEADER_SIZE, fp) != DL_HEADER_SIZE) {
         return DL_NO_HEADER;
     }
     if (rd16(header) != DL_MAGIC) {
@@ -64,7 +64,7 @@ int dl_find_device(FILE *fp, const char *name, int match, uint8_t *entry)
     }
     for (int i = 0; i < DL_MAX_ENTRIES; i++) {
         char entry_name[DL_ENTRY_NAME_SIZE + 1];
-        if (fread(entry, DL_ENTRY_SIZE, 1, fp) == 0) {
+        if (fread(entry, 1, DL_ENTRY_SIZE, fp) != DL_ENTRY_SIZE) {
             break;
         }
         memcpy(entry_name, entry, DL_ENTRY_NAME_SIZE);

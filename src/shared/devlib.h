@@ -46,6 +46,8 @@ extern "C" {
 #define DL_SECTION_HEADER_SIZE 20
 #define DL_INFO_OFFSET 0x44         /* image offset of the device information */
 #define DL_READ_BLOCK 0x8000        /* images are read in blocks of this size */
+#define DL_MAX_IMAGE_SIZE 0x1000000u /* readers reject images of this size or
+                                      * more; shipped images are < 150 KB */
 
 /* dl_read_header() results; DL_CANNOT_OPEN is for callers that report a
  * failed open together with them */

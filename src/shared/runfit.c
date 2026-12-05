@@ -215,7 +215,11 @@ int runfit_spawn(const char *const *progs, char *const argv[], const char *fitte
     if (pipe(err_pipe) != 0) {
         return RUNFIT_NOT_STARTED;
     }
-    fcntl(err_pipe[1], F_SETFD, FD_CLOEXEC);
+    if (fcntl(err_pipe[1], F_SETFD, FD_CLOEXEC) != 0) {
+        close(err_pipe[0]);
+        close(err_pipe[1]);
+        return RUNFIT_NOT_STARTED;
+    }
 
     pid_t pid = fork();
     if (pid < 0) {
@@ -225,10 +229,8 @@ int runfit_spawn(const char *const *progs, char *const argv[], const char *fitte
     }
     if (pid == 0) {
         close(err_pipe[0]);
-        if (fitter_dir != NULL) {
-            setenv("FITTERDIR", fitter_dir, 0);
-        }
-        for (int i = 0; progs[i] != NULL; i++) {
+        int env_ok = fitter_dir == NULL || setenv("FITTERDIR", fitter_dir, 0) == 0;
+        for (int i = 0; env_ok && progs[i] != NULL; i++) {
             execvp(progs[i], argv);
         }
         int err = errno;

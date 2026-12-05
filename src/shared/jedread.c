@@ -82,8 +82,10 @@ static char *read_all(FILE *fp, size_t *len_out)
 /* Set the state of one fuse; 0 if memory runs out */
 static int set_fuse(fuse_list_t *list, unsigned long fuse, int state)
 {
-    if (fuse >= list->size) {
-        unsigned long size = list->size != 0 ? list->size : 0x2000;
+    /* no states are allocated until the first fuse is listed */
+    unsigned long allocated = list->state != NULL ? list->size : 0;
+    if (fuse >= allocated) {
+        unsigned long size = allocated != 0 ? allocated : 0x2000;
         unsigned char *bigger;
         while (size <= fuse) {
             size *= 2;
@@ -92,7 +94,7 @@ static int set_fuse(fuse_list_t *list, unsigned long fuse, int state)
         if (bigger == NULL) {
             return 0;
         }
-        memset(bigger + list->size, FUSE_UNSET, size - list->size);
+        memset(bigger + allocated, FUSE_UNSET, size - allocated);
         list->state = bigger;
         list->size = size;
     }

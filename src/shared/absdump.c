@@ -304,7 +304,7 @@ static void load_device(dump_t *d, const uint8_t *hdr)
         return;
     }
     size = dl_image_size(entry);
-    if (size >= 0x1000000 || size < DL_SECTIONS * DL_SECTION_HEADER_SIZE || !dl_seek_image(fp, entry) ||
+    if (size >= DL_MAX_IMAGE_SIZE || size < DL_SECTIONS * DL_SECTION_HEADER_SIZE || !dl_seek_image(fp, entry) ||
         (d->image = malloc(size)) == NULL) {
         put(&d->out, "  library        %s: the entry of %s cannot be read\n", d->lib_path, name);
         fclose(fp);
@@ -469,9 +469,11 @@ static int dump_header(dump_t *d)
     load_device(d, hdr);
     put(&d->out, "\n");
 
-    /* the symbol table follows */
+    /* the symbol table follows; only the records the file holds are read */
     {
         unsigned nsyms = rd16(hdr + CF_HDR_SYMBOLS);
+        unsigned long in_file = (unsigned long)remaining(d) / CF_SYMBOL_SIZE;
+        unsigned nread = nsyms <= in_file ? nsyms : (unsigned)in_file;
         free(d->syms);
         free(d->labels);
         d->nsyms = 0;
@@ -481,15 +483,15 @@ static int dump_header(dump_t *d)
             return 0;
         }
         d->declared_nsyms = (int)nsyms;
-        for (unsigned i = 0; i < nsyms; i++) {
-            if (remaining(d) < CF_SYMBOL_SIZE) {
-                return 2;
-            }
+        for (unsigned i = 0; i < nread; i++) {
             if (!cf_read_symbol(d->fp, &d->syms[i], CF_SYMBOL_SIZE)) {
                 error_line(d, "symbol %u cannot be read", i);
                 return 0;
             }
             d->nsyms = (int)i + 1;
+        }
+        if (nread < nsyms) {
+            return 2;
         }
     }
     return 1;
@@ -996,6 +998,12 @@ static int dump_records(dump_t *d)
                 f.nvars, f.nrows, f.has_xor, f.max_terms);
             return 1;
         }
+        /* a variable is a symbol: cupl writes nvars equal to the symbol count */
+        if (f.nvars > d->nsyms) {
+            error_line(d, "the record at offset 0x%lx covers %u variables, the symbol table has %d", offset,
+                       f.nvars, d->nsyms);
+            return 0;
+        }
         rw = 3 * cf_plane_words(f.nvars);
         if (d->row_words < 0) {
             d->row_words = rw;
@@ -1004,7 +1012,7 @@ static int dump_records(dump_t *d)
                        "(csim stops: pt width mismatch)", offset, rw, d->row_words);
         }
         words = (size_t)f.nrows * (size_t)rw;
-        if (words * 2 > (size_t)remaining(d)) {
+        if (words > (size_t)remaining(d) / 2) {
             words = (size_t)remaining(d) / 2;
         }
         w = calloc(words + 1, sizeof(uint16_t));
@@ -1051,15 +1059,19 @@ char *absdump_stream(FILE *fp, const char *lib_path, int *complete)
     d.base = ftell(fp);
     if (d.base >= 0 && fseek(fp, 0, SEEK_END) == 0) {
         d.size = ftell(fp) - d.base;
-        fseek(fp, d.base, SEEK_SET);
+        if (fseek(fp, d.base, SEEK_SET) != 0) {
+            error_line(&d, "the file cannot be read from offset 0x%lx", d.base);
+            section = -1;
+        }
     } else {
         d.base = 0;
         d.size = 0x7fffffff;
     }
-    for (;;) {
+    while (section >= 0) {
         uint8_t next[2];
         long pos;
         int status;
+        int is_abs;
         if (section > 0) {
             put(&d.out, "\nNext design section (offset 0x%lx)\n\n", position(&d));
         }
@@ -1082,11 +1094,14 @@ char *absdump_stream(FILE *fp, const char *lib_path, int *complete)
             break;
         }
         pos = position(&d);
-        if (fread(next, 1, 2, fp) == 2 && rd16(next) == CF_MAGIC_ABS) {
-            fseek(fp, d.base + pos, SEEK_SET);
+        is_abs = fread(next, 1, 2, fp) == 2 && rd16(next) == CF_MAGIC_ABS;
+        if (fseek(fp, d.base + pos, SEEK_SET) != 0) {
+            error_line(&d, "the file cannot be read from offset 0x%lx", pos);
+            break;
+        }
+        if (is_abs) {
             continue;
         }
-        fseek(fp, d.base + pos, SEEK_SET);
         put(&d.out, "Bytes after the end record (%ld), not read by csim:\n", remaining(&d));
         put_rest_hex(&d, "  ", (size_t)remaining(&d));
         break;
@@ -1102,10 +1117,11 @@ char *absdump_stream(FILE *fp, const char *lib_path, int *complete)
         return NULL;
     }
     if (d.out.buf == NULL) {
-        put(&d.out, "%s", "");
-        if (d.out.oom) {
+        d.out.buf = malloc(1);
+        if (d.out.buf == NULL) {
             return NULL;
         }
+        d.out.buf[0] = '\0';
     }
     return d.out.buf;
 }
