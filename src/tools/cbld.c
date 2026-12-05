@@ -567,9 +567,11 @@ static void open_source_lib(const char *src_name) {
         note_msg(8, "");
     }
     wr16(g_target_hdr + 2, src_key);
+    /* the revision strings end within their field 0x15..0x26; the source's
+     * is checked by copy_header_string below, so compare only the field */
     if (g_target_hdr[0x15] != '\0') {
-        if (strcmp((const char *)(g_src_lib.hdr_buf + 0x15),
-                   (const char *)(g_target_hdr + 0x15)) != 0) {
+        if (strncmp((const char *)(g_src_lib.hdr_buf + 0x15),
+                    (const char *)(g_target_hdr + 0x15), 0x26 - 0x15) != 0) {
             note_msg(9, "");
         }
     }
