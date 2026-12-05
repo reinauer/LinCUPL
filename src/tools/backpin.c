@@ -134,7 +134,8 @@ static void print_error_msg(FILE *fp_default, int msg_idx, int err_code, int lin
 static void report_error(int err_code, const char *arg, int line_no) {
     g_err_cnt++;
     g_had_error = 1;
-    int msg_idx = (err_code < 1000) ? err_code : 0;
+    int msg_idx = err_code >= 0 &&
+        (size_t)err_code < sizeof(k_error_msgs) / sizeof(k_error_msgs[0]) ? err_code : 0;
     print_error_msg(stdout, msg_idx, err_code, line_no, arg);
 }
 
@@ -454,8 +455,13 @@ static int read_device_library(const char *dev_name, const char *lib_path) {
         fatal_error(16, dev_name, 0);
     }
 
+    /* The image must lie within the file before its size is allocated. */
     uint32_t rec_size = dl_image_size(dir_entry);
-    if (rec_size < 0x48u || !dl_seek_image(fp, dir_entry)) {
+    long start = -1, end = -1;
+    if (rec_size < 0x48u || !dl_seek_image(fp, dir_entry) ||
+        (start = ftell(fp)) < 0 || fseek(fp, 0, SEEK_END) != 0 ||
+        (end = ftell(fp)) < start || (uint64_t)(end - start) < rec_size ||
+        fseek(fp, start, SEEK_SET) != 0) {
         fclose(fp);
         fatal_error(15, dev_name, 0);
     }

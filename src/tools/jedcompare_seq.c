@@ -246,8 +246,9 @@ static int input_trace(const seq_graph_t *graph, size_t parent, uint32_t input,
         return 2;
     }
     trace[depth] = input;
+    /* the same chain again: it fills trace[depth - 1] down to trace[0] */
     size_t i = depth;
-    for (size_t n = parent; graph->nodes[n].parent != NO_PARENT; n = graph->nodes[n].parent)
+    for (size_t n = parent; i > 0; n = graph->nodes[n].parent)
         trace[--i] = graph->nodes[n].input;
     print_preload(preload, root);
     if (output) printf("Not equivalent: P%u is %c versus %c\n", output, left, right);

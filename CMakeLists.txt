@@ -1074,6 +1074,13 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/backpin.py"
             "$<TARGET_FILE:backpin>")
     set_tests_properties(backpin PROPERTIES TIMEOUT 60)
+    add_test(NAME backpin_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/backpin_bounds.py"
+            "$<TARGET_FILE:backpin>")
+    add_test(NAME cbld_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cbld_bounds.py"
+            "$<TARGET_FILE:cbld>")
+    set_tests_properties(backpin_bounds cbld_bounds PROPERTIES TIMEOUT 120)
     add_test(NAME fuse_plot_arithmetic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fuse_plot_arithmetic.py"
             "$<TARGET_FILE_DIR:cupl>")

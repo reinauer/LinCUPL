@@ -54,6 +54,7 @@ typedef struct {
     uint8_t          *dir_buf;                    /* 1000 * 26 bytes */
     uint8_t          *cur_dir_entry;
     uint8_t          *rec_buf;                    /* current device record */
+    uint32_t          rec_size;                   /* its size, within the file */
     int32_t           field_1c;
     int32_t           field_20;
     int32_t           field_24;
@@ -245,15 +246,8 @@ static void format_note(FILE *stream, const char *fmt_tail, int msg_idx, int err
 }
 
 static void dispatch_diag(int code, const char *fmt_tail, int is_note, const char *extra) {
-    int msg_idx;
-    int err_num;
-    if (code >= 1000) {
-        msg_idx = 0;
-        err_num = code;
-    } else {
-        msg_idx = code;
-        err_num = code;
-    }
+    int msg_idx = code >= 0 && (size_t)code < sizeof(k_err_msgs) / sizeof(k_err_msgs[0]) ? code : 0;
+    int err_num = code;
     if (is_note) {
         format_note(stdout, fmt_tail, msg_idx, err_num, extra);
     } else {
@@ -274,7 +268,10 @@ static void cleanup_target_on_error(void) {
     if (g_target_path != NULL && g_target_fp != NULL) {
         fclose(g_target_fp);
         g_target_fp = NULL;
-        remove(g_target_path);
+        /* a partial library that cannot be removed is reported */
+        if (remove(g_target_path) != 0) {
+            error_msg(14, g_target_path);
+        }
     }
 }
 
@@ -320,7 +317,13 @@ static int open_and_check_lib(int16_t interface_ver, const char *path, dl_handle
     if (lib->hdr_buf == NULL) {
         fatal_error(15, "device library initialization");
     }
-    return dl_read_header(lib->fp, lib->hdr_buf);
+    int rc = dl_read_header(lib->fp, lib->hdr_buf);
+    if (rc == DL_OK &&
+        (memchr(lib->hdr_buf + 4, '\0', 17) == NULL ||
+         memchr(lib->hdr_buf + 0x15, '\0', 17) == NULL ||
+         memchr(lib->hdr_buf + 0x26, '\0', DL_HEADER_SIZE - 0x26) == NULL))
+        return DL_NO_HEADER;
+    return rc;
 }
 
 static int write_lib_directory(const uint8_t *dir_buf, FILE *fp) {
@@ -335,10 +338,15 @@ static int read_lib_directory(dl_handle_t *lib) {
     if (lib->dir_buf == NULL) {
         fatal_error(15, "device library processing");
     }
-    if (fread(lib->dir_buf, DL_ENTRY_SIZE, DL_MAX_ENTRIES, lib->fp) == DL_MAX_ENTRIES) {
-        return 1;
+    if (fread(lib->dir_buf, DL_ENTRY_SIZE, DL_MAX_ENTRIES, lib->fp) != DL_MAX_ENTRIES)
+        return 0;
+    for (int i = 0; i < DL_MAX_ENTRIES; i++) {
+        const uint8_t *entry = lib->dir_buf + i * DL_ENTRY_SIZE;
+        if ((entry[DL_ENTRY_FLAGS] & 1u) &&
+            memchr(entry, '\0', DL_ENTRY_NAME_SIZE + 1) == NULL)
+            return 0;
     }
-    return 0;
+    return 1;
 }
 
 /* decodes the 13 packed section headers at the start of the device record */
@@ -359,20 +367,39 @@ static void unpack_sec_headers(dl_handle_t *lib) {
     }
 }
 
-/* seek to cur_dir_entry offset and read device record */
-static int read_device_record_seek(dl_handle_t *lib) {
+/* seek to cur_dir_entry offset and read the whole device record */
+static void read_device_record_seek(dl_handle_t *lib, const char *path) {
     lib->field_24 = 0;
     uint32_t rec_size = dl_image_size(lib->cur_dir_entry);
-    if (!dl_seek_image(lib->fp, lib->cur_dir_entry)) {
-        return 0;
-    }
-    lib->rec_buf = (uint8_t *)malloc(rec_size ? rec_size : 1);
+    if (rec_size < DL_SECTIONS * DL_SECTION_HEADER_SIZE ||
+        !dl_seek_image(lib->fp, lib->cur_dir_entry))
+        fatal_error(6, path);
+    long start = ftell(lib->fp);
+    if (start < 0 || fseek(lib->fp, 0, SEEK_END) != 0)
+        fatal_error(6, path);
+    long end = ftell(lib->fp);
+    if (end < start || (uint64_t)(end - start) < rec_size ||
+        fseek(lib->fp, start, SEEK_SET) != 0)
+        fatal_error(6, path);
+    lib->rec_buf = (uint8_t *)malloc(rec_size);
     if (lib->rec_buf == NULL) {
         fatal_error(15, "device library processing");
     }
     size_t got = dl_read_image(lib->fp, lib->rec_buf, rec_size);
+    if (got != rec_size || ferror(lib->fp))
+        fatal_error(6, path);
+    lib->rec_size = rec_size;
     unpack_sec_headers(lib);
-    return (got == rec_size && ferror(lib->fp) == 0) ? 1 : 0;
+}
+
+/* Check only the section being interpreted; copying keeps the raw image. */
+static const uint8_t *list_section(unsigned index, unsigned min_size) {
+    const dl_sec_hdr_mem_t *section = &g_list_lib.sections[index];
+    uint32_t size = g_list_lib.rec_size;
+    if (section->rsize < min_size || section->roff > size ||
+        section->cnt > (size - section->roff) / section->rsize)
+        fatal_error(6, g_lib_path);
+    return g_list_lib.rec_buf + section->roff;
 }
 
 /* find device in directory (the name is lower-cased in place) */
@@ -507,10 +534,20 @@ static void add_dir_entry_to_target(const uint8_t *src_entry) {
         wr32(dst + 0x16, prev_off + prev_size);
         g_target_dir_cur = dst;
     }
-    strcpy((char *)dst, (const char *)src_entry);
+    memcpy(dst, src_entry, DL_ENTRY_NAME_SIZE + 1);
     dst[DL_ENTRY_FLAGS] = src_entry[DL_ENTRY_FLAGS];
     wr32(dst + 0x12, rd32(src_entry + DL_ENTRY_LENGTH));
     g_target_dev_cnt++;
+}
+
+/* copies the string of header field [start, end) up to its NUL, which
+ * open_and_check_lib() found within the field; later bytes are kept */
+static void copy_header_string(uint8_t *dst, const uint8_t *src, size_t start, size_t end) {
+    const uint8_t *nul = (const uint8_t *)memchr(src + start, '\0', end - start);
+    if (nul == NULL) {
+        fatal_error(1006, "");
+    }
+    memcpy(dst + start, src + start, (size_t)(nul - (src + start)) + 1);
 }
 
 /* opens a source library and takes its access key, revision strings and
@@ -536,8 +573,8 @@ static void open_source_lib(const char *src_name) {
             note_msg(9, "");
         }
     }
-    strcpy((char *)(g_target_hdr + 0x15), (const char *)(g_src_lib.hdr_buf + 0x15));
-    strcpy((char *)(g_target_hdr + 0x26), (const char *)(g_src_lib.hdr_buf + 0x26));
+    copy_header_string(g_target_hdr, g_src_lib.hdr_buf, 0x15, 0x26);
+    copy_header_string(g_target_hdr, g_src_lib.hdr_buf, 0x26, DL_HEADER_SIZE);
     wr16(g_target_hdr, rd16(g_src_lib.hdr_buf));
     if (!read_lib_directory(&g_src_lib)) {
         fatal_error(6, g_src_path);
@@ -565,10 +602,9 @@ static void copy_single_device(char *dev_name) {
         error_msg(11, dev_name);
         return;
     }
-    read_device_record_seek(&g_src_lib);
+    read_device_record_seek(&g_src_lib, g_src_path);
     add_dir_entry_to_target(g_src_lib.cur_dir_entry);
-    uint32_t rec_size = rd32(g_src_lib.cur_dir_entry + DL_ENTRY_LENGTH);
-    if (!write_device_record(g_src_lib.rec_buf, rec_size, g_target_fp)) {
+    if (!write_device_record(g_src_lib.rec_buf, g_src_lib.rec_size, g_target_fp)) {
         fatal_error(14, g_target_path);
     }
     g_src_lib.rec_buf = NULL;
@@ -579,10 +615,9 @@ static void copy_all_devices(void) {
     g_src_lib.cur_dir_entry = g_src_lib.dir_buf;
     for (int i = 0; i < DL_MAX_ENTRIES; i++) {
         if ((g_src_lib.cur_dir_entry[DL_ENTRY_FLAGS] & 1u) != 0) {
-            read_device_record_seek(&g_src_lib);
+            read_device_record_seek(&g_src_lib, g_src_path);
             add_dir_entry_to_target(g_src_lib.cur_dir_entry);
-            uint32_t rec_size = rd32(g_src_lib.cur_dir_entry + DL_ENTRY_LENGTH);
-            if (!write_device_record(g_src_lib.rec_buf, rec_size, g_target_fp)) {
+            if (!write_device_record(g_src_lib.rec_buf, g_src_lib.rec_size, g_target_fp)) {
                 fatal_error(14, g_target_path);
             }
             g_src_lib.rec_buf = NULL;
@@ -664,17 +699,21 @@ static void print_ext_header(void) {
     printf("------------  ----------------------\n");
 }
 
+/* an extension record (section 4) is a name field of this size and a code */
+#define EXT_NAME_SIZE 20
+
 static void print_ext_device_row(const char *dev_name) {
-    uint32_t roff = rd32(g_list_lib.rec_buf + 0x58);
-    uint16_t cnt  = rd16(g_list_lib.rec_buf + 0x54);
-    const char *ext_ptr = (const char *)(g_list_lib.rec_buf + roff);
+    uint16_t cnt = g_list_lib.sections[4].cnt;
+    const char *ext_ptr = cnt ? (const char *)list_section(4, EXT_NAME_SIZE + 1) : NULL;
     printf("%-12s   ", dev_name);
     for (int i = 0; i < (int)cnt; i++) {
-        char buf[32];
-        strcpy(buf, ext_ptr);
+        char buf[EXT_NAME_SIZE];
+        if (memchr(ext_ptr, '\0', sizeof(buf)) == NULL)
+            fatal_error(6, g_lib_path);
+        memcpy(buf, ext_ptr, sizeof(buf));
         lincupl_strupr(buf);
         printf("%s ", buf);
-        ext_ptr += 0x15;
+        ext_ptr += g_list_lib.sections[4].rsize;
     }
     printf("\n");
 }
@@ -757,15 +796,14 @@ static void list_devices_long(void) {
     }
 
     for (int idx = 0; idx < DL_MAX_ENTRIES; idx++) {
-        if (rd32(g_list_lib.cur_dir_entry + DL_ENTRY_LENGTH) == 0) {
-            break;
-        }
         if (!has_filter) {
             if ((g_list_lib.cur_dir_entry[DL_ENTRY_FLAGS] & 1u) != 0) {
-                read_device_record_seek(&g_list_lib);
-                uint32_t sec3_off = rd32(g_list_lib.rec_buf + DL_INFO_OFFSET);
+                read_device_record_seek(&g_list_lib, g_lib_path);
+                if (g_list_lib.sections[3].cnt == 0)
+                    fatal_error(6, g_lib_path);
+                const uint8_t *info = list_section(3, 0x1f);
                 print_long_device_row((const char *)g_list_lib.cur_dir_entry,
-                                      g_list_lib.rec_buf + sec3_off);
+                                      info);
                 free(g_list_lib.rec_buf);
                 g_list_lib.rec_buf = NULL;
             }
@@ -773,11 +811,13 @@ static void list_devices_long(void) {
             for (int i = 3; i < 16 && g_dev_filter[i] != NULL; i++) {
                 if ((g_list_lib.cur_dir_entry[DL_ENTRY_FLAGS] & 1u) != 0 &&
                     strcmp((const char *)g_list_lib.cur_dir_entry, g_dev_filter[i]) == 0) {
-                    read_device_record_seek(&g_list_lib);
+                    read_device_record_seek(&g_list_lib, g_lib_path);
                     g_dev_found[i] = 1;
-                    uint32_t sec3_off = rd32(g_list_lib.rec_buf + DL_INFO_OFFSET);
+                    if (g_list_lib.sections[3].cnt == 0)
+                        fatal_error(6, g_lib_path);
+                    const uint8_t *info = list_section(3, 0x1f);
                     print_long_device_row((const char *)g_list_lib.cur_dir_entry,
-                                          g_list_lib.rec_buf + sec3_off);
+                                          info);
                     free(g_list_lib.rec_buf);
                     g_list_lib.rec_buf = NULL;
                 }
@@ -818,7 +858,7 @@ static void list_devices_ext(void) {
     for (int idx = 0; idx < DL_MAX_ENTRIES; idx++) {
         if (!has_filter) {
             if ((g_list_lib.cur_dir_entry[DL_ENTRY_FLAGS] & 1u) != 0) {
-                read_device_record_seek(&g_list_lib);
+                read_device_record_seek(&g_list_lib, g_lib_path);
                 print_ext_device_row((const char *)g_list_lib.cur_dir_entry);
                 free(g_list_lib.rec_buf);
                 g_list_lib.rec_buf = NULL;
@@ -827,7 +867,7 @@ static void list_devices_ext(void) {
             for (int i = 3; i < 16 && g_dev_filter[i] != NULL; i++) {
                 if ((g_list_lib.cur_dir_entry[DL_ENTRY_FLAGS] & 1u) != 0 &&
                     strcmp((const char *)g_list_lib.cur_dir_entry, g_dev_filter[i]) == 0) {
-                    read_device_record_seek(&g_list_lib);
+                    read_device_record_seek(&g_list_lib, g_lib_path);
                     g_dev_found[i] = 1;
                     print_ext_device_row((const char *)g_list_lib.cur_dir_entry);
                     free(g_list_lib.rec_buf);
