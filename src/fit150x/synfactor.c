@@ -340,10 +340,13 @@ static FitList *factor_div_quotient_cubes(FitList *f, FitList *divisor, int nwor
 /* the terms of lists[0] that occur in every other list (copies) */
 static FitList *factor_div_intersect_quotients(FitList *lists, int nwords)
 {
-    FitList *acc = list_map_copy_x(lists->items[0], fac_copy_pterm, FIT_INT2PTR(nwords));
+    FitList *acc;
     int i, j;
 
-    for (i = 1; i < LCOUNT(lists); i++) {
+    if (lists == NULL || lists->count == 0)
+        return NULL;
+    acc = list_map_copy_x(lists->items[0], fac_copy_pterm, FIT_INT2PTR(nwords));
+    for (i = 1; i < lists->count; i++) {
         FitList *next = list_create();
 
         for (j = 0; j < LCOUNT(acc); j++) {
@@ -373,15 +376,16 @@ void factor_divide(FitList *f, FitList *divisor, int nwords, FitList **quotient,
         *remainder = f;
         return;
     }
+    /* divisible: divisor has terms; the lists made here are never NULL */
     common = factor_div_common_cubes(f, divisor, nwords);
     qcubes = factor_div_quotient_cubes(f, divisor, nwords);
     all = list_create();
     per = list_create();
-    for (i = 0; i < LCOUNT(divisor); i++) {
+    for (i = 0; i < divisor->count; i++) {
         FitList *l;
 
-        k = LCOUNT(all);
-        for (j = 0; j < LCOUNT(common); j++) {
+        k = all->count;
+        for (j = 0; j < common->count; j++) {
             if (pterm_equal(divisor->items[i], common->items[j], FIT_INT2PTR(nwords)) != 0) {
                 list_add(all, pterm_copy(qcubes->items[j], nwords));
                 total++;
@@ -404,7 +408,7 @@ void factor_divide(FitList *f, FitList *divisor, int nwords, FitList **quotient,
     list_free_all(remainder, fac_free_pterm);
     *remainder = rest;
 
-    for (i = 0; i < LCOUNT(per); i++) {
+    for (i = 0; i < per->count; i++) {
         FitList *l = per->items[i];
 
         list_free_all(&l, fac_free_pterm);
@@ -1355,9 +1359,10 @@ static void factor_extract_kernels(FitEntity *e, FitList **funcs, int pass, int 
     FitList *idx;
     int n, i;
 
+    /* *funcs is the list factor_one_pass created; it is never NULL */
     if (g_fac_kind == 3 && g_fac_criterion == 0)
         n = LCOUNT(e->outputs);
-    else if (*funcs != NULL && (*funcs)->count != 0)
+    else if ((*funcs)->count != 0)
         n = (*funcs)->count;
     else
         n = LCOUNT(e->fcts);
@@ -1367,7 +1372,7 @@ static void factor_extract_kernels(FitEntity *e, FitList **funcs, int pass, int 
         for (i = 0; i < n; i++)
             list_add(idx, FIT_INT2PTR(i));
     }
-    if (*funcs == NULL || (*funcs)->count == 0) {
+    if ((*funcs)->count == 0) {
         for (i = 0; i < LCOUNT(e->fcts); i++)
             list_add(*funcs, fcttree_to_pterms3(((FitFct *)e->fcts->items[i])->tree[0],
                                                 e->inputs, NULL, e->locals));
@@ -1550,7 +1555,8 @@ static void factor_cube_loop(FitEntity *e, FitList **flat, FitList **funcs, FitL
         FitPTerm *cube;
         int sel, i, done;
 
-        if (*cubes == NULL || (*cubes)->count == 0)
+        /* *cubes is the list factor_one_pass created; it is never NULL */
+        if ((*cubes)->count == 0)
             factor_find_common_cubes_all(*flat, g_fac_nvars, g_fac_all_cubes, g_fac_cube_limit,
                                          cubes, g_fac_cube_gain, e, *funcs);
         sel = factor_select_best(e, *funcs, *cubes, 1, pass, g_fac_cube_gain, g_fac_cube_choose);
@@ -1585,8 +1591,9 @@ static void factor_extract_cubes(FitEntity *e, int pass, FitList **flat, FitList
     else
         n = LCOUNT(*funcs);
 
-    if (*flat == NULL || (*flat)->count == 0) {
-        if (*funcs == NULL || (*funcs)->count == 0) {
+    /* *flat and *funcs are the lists factor_one_pass created; never NULL */
+    if ((*flat)->count == 0) {
+        if ((*funcs)->count == 0) {
             for (i = 0; i < LCOUNT(e->fcts); i++)
                 list_add(*funcs, fcttree_to_pterms3(((FitFct *)e->fcts->items[i])->tree[0],
                                                     e->inputs, NULL, e->locals));
@@ -1598,7 +1605,7 @@ static void factor_extract_cubes(FitEntity *e, int pass, FitList **flat, FitList
         for (i = 0; i < n; i++)
             list_append(*flat, (*funcs)->items[i]);
     }
-    if (*flat != NULL && (*flat)->count != 0)
+    if ((*flat)->count != 0)
         factor_cube_loop(e, flat, funcs, cubes, pass, changed);
 }
 

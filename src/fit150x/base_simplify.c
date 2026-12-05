@@ -118,18 +118,12 @@ static int fct_is_const(FitFct *f, int *value, int *inv)
  * with the NOT pushed down */
 static void fct_take_tree(FitFct *f, FitFct *target, int inv)
 {
-    FitFctTree *neg;
-
     if (inv == 0) {
         f->tree[0] = target->tree[0];
         return;
     }
-    neg = fcttree_new();
-    neg->u.children = list_create();
-    neg->sel = FIT_SEL_NOT;
-    list_add(neg->u.children, target->tree[0]);
-    neg->user = util_calloc(1, 2 * sizeof(void *));
-    f->tree[0] = fcttree_propagate_inv(neg, 0);
+    /* the same as propagating a NOT node over target's tree */
+    f->tree[0] = fcttree_propagate_inv(target->tree[0], 1);
 }
 
 /* every leaf `id` becomes "!x", x being a new leaf with selector
@@ -212,7 +206,7 @@ static void entity_drop_unused_locals(FitEntity *e)
             int used = 0, deleted = 0;
             int id = ((FitVariable *)e->locals->items[li])->id;
 
-            if (uses == NULL || uses->count == 0) {
+            if (uses->count == 0) {
                 for (int i = 0; i < (e->fcts == NULL ? 0 : e->fcts->count); i++) {
                     FitList *ids = list_create();
                     FitFct *f = e->fcts->items[i];
@@ -254,8 +248,7 @@ static void entity_drop_unused_locals(FitEntity *e)
             lpos++;
         } while (li < (e->locals == NULL ? 0 : e->locals->count));
     } while (removed != 0);
-    if (uses != NULL)
-        list_free_all(&uses, list_destroy_cb);
+    list_free_all(&uses, list_destroy_cb);
 }
 
 /* replace the signal of `victim` by the signal of `keep`
@@ -482,7 +475,7 @@ FitEntity *entity_simplified_copy(FitEntity *e)
     tt2_compact_entity(c);
     entity_remove_aliases(c, &changes);
     flatten_fold_entity(c);
-    if (c->fcts == NULL || c->fcts->count < 1000)
+    if (c->fcts != NULL && c->fcts->count < 1000)
         entity_merge_equal(c);
     entity_drop_unused_locals(c);
     c->n_local = c->locals == NULL ? 0 : c->locals->count;

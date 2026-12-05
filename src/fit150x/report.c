@@ -1048,6 +1048,8 @@ static const char *report_pin_options(const FitSlot *s)
 static void report_write_mc_table(FitEntity *ent, FitList *slots, FitList *rows)
 {
     FILE *f = g_fit_report;
+    const FitPackageDesc *pkg = dev_current_package();
+    int balls = pkg != NULL && pkg->balls != NULL;
     unsigned w_pin = 9, w_fb = 8, w_fold = 9, w_casc = 0xb;
     int i;
 
@@ -1088,7 +1090,7 @@ static void report_write_mc_table(FitEntity *ent, FitList *slots, FitList *rows)
             fprintf(f, "MC0");
         else
             fprintf(f, "MC%d", i);
-        if (dev_current_package()->balls != NULL) {
+        if (balls) {
             char number[16];
             fprintf(f, "%*s%-5s", i < 10 || g_dev->n_macrocells < i ? 3 :
                     i < 100 ? 2 : 1, "", dev_pin_name(row->pin, number, sizeof(number)));
@@ -1098,7 +1100,7 @@ static void report_write_mc_table(FitEntity *ent, FitList *slots, FitList *rows)
             fprintf(f, "  %d", row->pin);
         else
             fprintf(f, " %d", row->pin);
-        if (dev_current_package()->balls != NULL)
+        if (balls)
             pad = 1;
         else if (row->pin < 10)
             pad = 5;

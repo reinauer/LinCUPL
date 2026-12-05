@@ -631,9 +631,7 @@ void *list_extreme(FitList *l, int mode, FitListCmp cmp)
 /* inserts item so that it becomes position pos (1..count + 1) */
 int list_insert_at(FitList *l, void *item, int pos)
 {
-    int count = l == NULL ? 0 : l->count;
-
-    if (count + 1 < pos || pos < 1) {
+    if (l == NULL || l->count + 1 < pos || pos < 1) {
         util_report_error(FIT_ERR_PLAIN, "in ListInsertInList !!\n");
         return 0;
     }

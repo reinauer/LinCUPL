@@ -690,6 +690,7 @@ static int place_uim_trial(FitList *cands, FitUimSlot *u, int pos)
     void *x;
     int i, conflicts = 0;
 
+    /* the caller passes the list it is scanning, so the copy is not NULL */
     cands = list_map_copy(cands, copy_list_cb);
     chosen = list_create();
     l = PLACE_LIST(cands, pos - 1);
@@ -705,7 +706,7 @@ static int place_uim_trial(FitList *cands, FitUimSlot *u, int pos)
         list_free_all(&cands, destroy_list_cb);
         return 0;
     }
-    for (i = 0; i < PLACE_COUNT(cands); i++) {
+    for (i = 0; i < cands->count; i++) {
         l = PLACE_LIST(cands, i);
         if (i != pos - 1 && l != NULL && l->count == 1) {
             x = l->items[0];
@@ -725,7 +726,7 @@ static int place_uim_trial(FitList *cands, FitUimSlot *u, int pos)
     } while (place_uim_drop_taken(chosen, cands) != 0);
     seen = list_create();
     list_add(seen, u);
-    for (i = 0; i < PLACE_COUNT(cands); i++) {
+    for (i = 0; i < cands->count; i++) {
         l = PLACE_LIST(cands, i);
         if (i != pos - 1 && l != NULL && l->count == 1) {
             x = l->items[0];
@@ -791,8 +792,9 @@ static int place_uim_pick(FitList *all, FitList *chosen, FitList *cands)
 
     u = place_uim_find_unique(cands, all, chosen, &pos);
     if (u != NULL) {
+        /* place_uim_count_lists only reports a list with several entries */
         l = PLACE_LIST(cands, pos - 1);
-        while (l != NULL && l->count != 0)
+        while (l->count != 0)
             list_del_shift(l, 1);
         u->i18 = 6;
         /* name_pos is set by place_uim_take_singles before anything reads it. */
@@ -821,7 +823,7 @@ static int place_uim_pick(FitList *all, FitList *chosen, FitList *cands)
             }
             if (pos != 1000) {
                 u = (FitUimSlot *)l->items[pos - 1];
-                while (l != NULL && l->count != 0)
+                while (l->count != 0)
                     list_del_shift(l, 1);
                 u->i18 = 6;
                 u->name_pos = i + 1;
@@ -984,8 +986,8 @@ FitList *place_collect_block_signals(void)
     for (b = 0; b < g_dev->n_blocks; b++) {
         j = 0;
         pos = 1;
-        l = PLACE_LIST(g_fit_block_fanin, b);
-        while (j < PLACE_COUNT(l)) {
+        l = PLACE_LIST(g_fit_block_fanin, b);   /* fit_drv_pass makes one per block */
+        while (j < l->count) {
             id = l->items[j];
             if (list_find(g_opt.global_oe, id, list_ptr_eq) == 0) {
                 n = place_count_blocks_needing(FIT_PTR2INT(id));

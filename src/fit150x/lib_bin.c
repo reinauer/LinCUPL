@@ -32,12 +32,20 @@
  */
 #include "lib_priv.h"
 
+/* Limits of the format: a file is rejected (read as truncated) when a
+ * count, string length or nesting depth exceeds them.  The text library
+ * atmel.std has 197 gates with a handful of pins each. */
+#define LIBBIN_MAX_GATES   0x10000  /* gates in one library */
+#define LIBBIN_MAX_ITEMS   0x1000   /* entries of any other list */
+#define LIBBIN_MAX_STRING  0x10000  /* bytes of one string, NUL included */
+#define LIBBIN_MAX_DEPTH   256      /* nesting of expressions and trees */
+
 /* one 32-bit word */
 static int libbin_read_word(FILE *f, int *out)
 {
     unsigned char b[4];
 
-    if (fread(b, 4, 1, f) == 0)
+    if (fread(b, 1, sizeof b, f) != sizeof b)
         return 0;
     *out = (int)((unsigned)b[0] | ((unsigned)b[1] << 8) | ((unsigned)b[2] << 16)
                  | ((unsigned)b[3] << 24));
@@ -49,10 +57,23 @@ static int libbin_read_float(FILE *f, float *out)
     unsigned char b[4];
     unsigned bits;
 
-    if (fread(b, 4, 1, f) == 0)
+    if (fread(b, 1, sizeof b, f) != sizeof b)
         return 0;
     bits = (unsigned)b[0] | ((unsigned)b[1] << 8) | ((unsigned)b[2] << 16) | ((unsigned)b[3] << 24);
     memcpy(out, &bits, sizeof *out);    /* IEEE single on every host this builds for */
+    return 1;
+}
+
+/* a count word, 0 when it is negative or above max */
+static int libbin_read_count(FILE *f, int max, int *out)
+{
+    int n;
+
+    if (!libbin_read_word(f, &n))
+        return 0;
+    if (n < 0 || n > max)
+        return 0;
+    *out = n;
     return 1;
 }
 
@@ -63,15 +84,15 @@ static int libbin_read_string(FILE *f, char **out)
     int len;
     char *s;
 
-    if (!libbin_read_word(f, &len))
+    if (!libbin_read_count(f, LIBBIN_MAX_STRING, &len))
         return 0;
     if (len == 0) {
         *out = NULL;
         return 1;
     }
-    s = util_calloc((size_t)(unsigned)len + 1, 1);
+    s = util_calloc((size_t)len + 1, 1);
     *out = s;
-    if (fread(s, 1, (size_t)(unsigned)len, f) < (size_t)(unsigned)len) {
+    if (fread(s, 1, (size_t)len, f) != (size_t)len) {
         free(s);
         *out = NULL;
         return 0;
@@ -95,12 +116,16 @@ static int libbin_read_name(FILE *f, char *dst, size_t size)
     return 1;
 }
 
-static int libbin_read_expr_list(FILE *f, FitList **out);
+static int libbin_read_expr_list(FILE *f, FitList **out, int depth);
 
-static int libbin_read_expr(FILE *f, FitLibExpr **out)
+/* depth counts the enclosing expressions */
+static int libbin_read_expr(FILE *f, FitLibExpr **out, int depth)
 {
-    FitLibExpr *e = util_calloc(1, sizeof *e);
+    FitLibExpr *e;
 
+    if (depth > LIBBIN_MAX_DEPTH)
+        return 0;
+    e = util_calloc(1, sizeof *e);
     *out = e;
     if (!libbin_read_name(f, e->text, sizeof e->text))
         return 0;
@@ -108,7 +133,7 @@ static int libbin_read_expr(FILE *f, FitLibExpr **out)
         return 0;
     if (!libbin_read_word(f, &e->bin_word))
         return 0;
-    if (!libbin_read_expr_list(f, &e->children))
+    if (!libbin_read_expr_list(f, &e->children, depth + 1))
         return 0;
     for (int i = 0; i < 4; i++)
         if (!libbin_read_word(f, &e->bin_words[i]))
@@ -116,19 +141,21 @@ static int libbin_read_expr(FILE *f, FitLibExpr **out)
     return 1;
 }
 
-static int libbin_read_expr_list(FILE *f, FitList **out)
+static int libbin_read_expr_list(FILE *f, FitList **out, int depth)
 {
     int n;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
         FitLibExpr *e = NULL;
+        int ok = libbin_read_expr(f, &e, depth);
 
-        if (!libbin_read_expr(f, &e))
+        if (e != NULL)
+            list_add(*out, e);      /* a partial entry is freed with the list */
+        if (!ok)
             return 0;
-        list_add(*out, e);
     }
     return 1;
 }
@@ -138,7 +165,7 @@ static int libbin_read_floats(FILE *f, FitList **out)
 {
     int n;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
@@ -170,17 +197,18 @@ static int libbin_read_pins(FILE *f, FitList **out)
     FitList *first_timing = NULL;
     int n, shared;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     if (!libbin_read_word(f, &shared))
         return 0;
     for (int i = 1; i <= n; i++) {
         FitLibPin *p = NULL;
+        int ok = libbin_read_pin(f, &p);
 
-        if (!libbin_read_pin(f, &p))
+        list_add(*out, p);          /* a partial entry is freed with the list */
+        if (!ok)
             return 0;
-        list_add(*out, p);
         if (i == 1) {
             if (shared == 1)
                 first_timing = p->timing;
@@ -193,12 +221,16 @@ static int libbin_read_pins(FILE *f, FitList **out)
     return 1;
 }
 
-static int libbin_read_tree_list(FILE *f, FitList **out);
+static int libbin_read_tree_list(FILE *f, FitList **out, int depth);
 
-static int libbin_read_tree(FILE *f, FitFctTree **out)
+/* depth counts the enclosing nodes */
+static int libbin_read_tree(FILE *f, FitFctTree **out, int depth)
 {
-    FitFctTree *t = util_calloc(1, sizeof *t);
+    FitFctTree *t;
 
+    if (depth > LIBBIN_MAX_DEPTH)
+        return 0;
+    t = util_calloc(1, sizeof *t);
     *out = t;
     if (!libbin_read_word(f, &t->sel))
         return 0;
@@ -218,22 +250,24 @@ static int libbin_read_tree(FILE *f, FitFctTree **out)
         t->u.children = (FitList *)(void *)name;    /* pin name, as in lib_expr_to_tree */
         return 1;
     }
-    return libbin_read_tree_list(f, &t->u.children);
+    return libbin_read_tree_list(f, &t->u.children, depth + 1);
 }
 
-static int libbin_read_tree_list(FILE *f, FitList **out)
+static int libbin_read_tree_list(FILE *f, FitList **out, int depth)
 {
     int n;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
         FitFctTree *t = NULL;
+        int ok = libbin_read_tree(f, &t, depth);
 
-        if (!libbin_read_tree(f, &t))
+        if (t != NULL)
+            list_add(*out, t);      /* a partial entry is freed with the list */
+        if (!ok)
             return 0;
-        list_add(*out, t);
     }
     return 1;
 }
@@ -251,11 +285,11 @@ static int libbin_read_comb(FILE *f, void **out)
         return 0;
     if (!libbin_read_float(f, &c->max_fanout))
         return 0;
-    if (!libbin_read_expr(f, &c->expr))
+    if (!libbin_read_expr(f, &c->expr, 0))
         return 0;
     if (!libbin_read_pins(f, &c->pins))
         return 0;
-    return libbin_read_tree(f, &c->tree);
+    return libbin_read_tree(f, &c->tree, 0);
 }
 
 static int libbin_read_outpin(FILE *f, FitLibOutPin **out)
@@ -274,15 +308,16 @@ static int libbin_read_outpins(FILE *f, FitList **out)
 {
     int n;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
         FitLibOutPin *o = NULL;
+        int ok = libbin_read_outpin(f, &o);
 
-        if (!libbin_read_outpin(f, &o))
+        list_add(*out, o);          /* a partial entry is freed with the list */
+        if (!ok)
             return 0;
-        list_add(*out, o);
     }
     return 1;
 }
@@ -315,7 +350,7 @@ static int libbin_read_strings(FILE *f, FitList **out)
 {
     int n;
 
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_ITEMS, &n))
         return 0;
     *out = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
@@ -430,8 +465,9 @@ int libbin_is_binary(FILE *f)
     return 0;
 }
 
-/* The rest of a binary library after the two magic words.  A
- * gate that fails to read is not added to the list (and not freed). */
+/* The rest of a binary library after the two magic words.  A gate that
+ * fails to read is still added to the list, so that the caller's cleanup
+ * releases what was read of it. */
 int libbin_read_library(FILE *f, FitList **gates, FitLibHeader **header)
 {
     FitLibHeader *h = util_calloc(1, sizeof *h);
@@ -444,15 +480,16 @@ int libbin_read_library(FILE *f, FitList **gates, FitLibHeader **header)
     if (!libbin_read_float(f, &fanout))
         return 0;
     g_lib_default_fanout = fanout;
-    if (!libbin_read_word(f, &n))
+    if (!libbin_read_count(f, LIBBIN_MAX_GATES, &n))
         return 0;
     *gates = list_create_sized(n);
     for (int i = 1; i <= n; i++) {
         FitLibGate *g = NULL;
+        int ok = libbin_read_gate(f, &g);
 
-        if (!libbin_read_gate(f, &g))
+        list_add(*gates, g);        /* a partial gate is freed with the list */
+        if (!ok)
             return 0;
-        list_add(*gates, g);
     }
     return 1;
 }

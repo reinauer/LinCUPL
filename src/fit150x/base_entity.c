@@ -76,13 +76,22 @@ int entity_table_new_slot(int *slot)
     return 0;
 }
 
-/* releases the gate list of a "stdcell" library handle */
+/* releases the library handle and everything it owns */
 static void lib_handle_release(void **object)
 {
     FitLibHandle *h = *object;
 
-    if (h != NULL && h->kind == 1)
+    if (h == NULL)
+        return;
+    if (h->kind == 1) {
+        FitLibHeader *header = h->info;
+
         list_free_all(&h->gates, lib_gate_free);
+        lib_header_free(&header);
+    }
+    free(h->file);
+    free(h);
+    *object = NULL;
 }
 
 /* stores an object in a slot, releasing the entity or library the slot
@@ -257,17 +266,16 @@ static void lib_warn_duplicate_gates(FitList *gates)
  * a reader for. */
 int lib_open(const char *file, const char *name, char *fmt, FitLibHandle **out)
 {
-    char *path, *fmt_copy = NULL;
+    char *path;
     FILE *f;
     FitList *gates = NULL;
     FitLibHeader *header = NULL;
     FitLibHandle *h;
     int slot, type, k;
 
-    if (fmt == NULL) {
-        util_str_append(&fmt_copy, "stdcell");
-        fmt = fmt_copy;
-    }
+    *out = NULL;
+    if (fmt == NULL)
+        fmt = "stdcell";
     path = util_strdup(file);
     f = file_open_read(path);
     if (f == NULL) {
@@ -280,24 +288,24 @@ int lib_open(const char *file, const char *name, char *fmt, FitLibHandle **out)
                 gates = lib_builtin_atf150x();
             } else {
                 util_report_error(FIT_ERR_FILE_NOT_FOUND, file);
-                return 0;
+                goto failed;
             }
         }
     }
     k = util_str_choice(fmt, 3, "PAL", "MACH", "stdcell");
     if (k == 1 || k == 2) {
         /* there are no readers for these formats */
-        return 0;
+        goto failed;
     }
     if (k != 3) {
         util_report_error(FIT_ERR_PARAM_VALUE, "allowed values for -ofmt are PAL/MACH/stdcell");
-        return 0;
+        goto failed;
     }
     if (f != NULL) {
         util_fclose(f);
         f = NULL;
         if (lib_parse_file(path, &gates, &header) == 0)
-            return 0;
+            goto failed;
     }
     if (name == NULL) {
         slot = 2;
@@ -305,41 +313,27 @@ int lib_open(const char *file, const char *name, char *fmt, FitLibHandle **out)
     } else {
         slot = entity_table_find(name, &type);
         if (slot == -1 && entity_table_new_slot(&slot) == 0)
-            return 0;
+            goto failed;
     }
     h = util_calloc(1, sizeof(*h));
-    *out = h;
-    h->file = util_strdup(path);
-    switch (util_str_choice(fmt, 4, "PAL", "MACH", "stdcell", "xilinx")) {
-    case 1:
-        h->kind = 2;
-        h->gates = gates;
-        break;
-    case 2:
-        h->kind = 5;
-        h->gates = gates;
-        break;
-    case 3:
-        h->kind = 1;
-        h->gates = gates;
-        h->info = header;
-        break;
-    case 4:
-        printf("\aNot implemented\n");
-        return 0;
-    default:
-        fprintf(g_msg, "\aSomething went wrong in LibInterfReadLib");
-        return 0;
-    }
+    h->file = path;
+    h->kind = 1;
+    h->gates = gates;
+    h->info = header;
     entity_table_store(slot, name, path, FIT_ENT_LIBRARY, h);
-    if (h->kind == 1) {
-        if (header != NULL && header->comment != NULL)
-            fprintf(g_msg, "%s\n", header->comment);
-        lib_warn_duplicate_gates(h->gates);
-    }
+    *out = h;
+    if (header != NULL && header->comment != NULL)
+        fprintf(g_msg, "%s\n", header->comment);
+    lib_warn_duplicate_gates(h->gates);
+    return 1;
+
+failed:
     if (f != NULL)
         util_fclose(f);
-    return 1;
+    free(path);
+    list_free_all(&gates, lib_gate_free);
+    lib_header_free(&header);
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */

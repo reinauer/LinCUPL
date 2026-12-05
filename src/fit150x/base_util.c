@@ -115,10 +115,11 @@ int file_accessible(const char *path, const char *mode)
     return 1;
 }
 
+/* best effort: a temporary file that cannot be removed is left behind */
 static void file_remove_if_exists(const char *path)
 {
     if (file_accessible(path, "r") != 0)
-        remove(path);
+        (void)remove(path);
 }
 
 /* a number between 1 and 1000 derived from the time of the first

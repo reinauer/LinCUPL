@@ -9,6 +9,7 @@
  * EDIF and EQN use separate scanners with source locations and bounded
  * storage.
  */
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -117,11 +118,20 @@ static int lex_char_allowed(char c)
     return lex_is_extra_char(c);
 }
 
-/* one character of the input; end of file reads as (char)-1 */
+/* one character of the input; end of file reads as (char)-1.  A byte
+ * above CHAR_MAX (signed char) is mapped to the negative char it has
+ * always been read as, without an out-of-range conversion. */
 static char lex_getc(void)
 {
     int c = file_getc_text(g_lex_in);
-    char ch = (char)c;      /* EOF becomes (char)-1 */
+    char ch;
+
+    if (c == EOF)
+        ch = (char)-1;
+    else if (c > CHAR_MAX)
+        ch = (char)(c - (UCHAR_MAX + 1));
+    else
+        ch = (char)c;
 
     g_lex_line += ch == '\n';
     return ch;

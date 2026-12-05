@@ -252,7 +252,7 @@ FitList *fcttree_to_pterms(FitFctTree *t, FitList *vars)
             int na, ns, np;
 
             sub = fcttree_to_pterms(t->u.children->items[i], vars);
-            na = acc == NULL ? 0 : acc->count;
+            na = acc->count;
             ns = sub == NULL ? 0 : sub->count;
             prod = pterm_list_and(acc, sub, nwords);
             np = prod == NULL ? 0 : prod->count;

@@ -110,7 +110,8 @@ void lib_outpin_free(void **outpin_ref)
     if (o == NULL)
         return;
     free(o->name);
-    lib_pins_free(o->pins);         /* the list o->pins itself is not freed */
+    lib_pins_free(o->pins);
+    list_destroy(&o->pins);
     free(o);
     *outpin_ref = NULL;
 }
@@ -135,7 +136,8 @@ static void lib_comb_free(void **cell_ref)
 
     if (c == NULL)
         return;
-    lib_pins_free(c->pins);         /* the list c->pins itself is not freed */
+    lib_pins_free(c->pins);
+    list_destroy(&c->pins);
     if (c->tree != NULL)
         fcttree_free(&c->tree);     /* the names held by its ID nodes are not freed */
     expr = c->expr;
@@ -144,7 +146,6 @@ static void lib_comb_free(void **cell_ref)
     *cell_ref = NULL;
 }
 
-/* every string but q is released */
 static void lib_seq_free(void **cell_ref)
 {
     FitLibSeq *s = *cell_ref;
@@ -161,6 +162,7 @@ static void lib_seq_free(void **cell_ref)
     lib_free_if(s->mux_a);
     lib_free_if(s->mux_b);
     lib_free_if(s->mux_sel);
+    lib_free_if(s->q);
     lib_free_if(s->qn);
     lib_free_if(s->z);
     if (s->outs != NULL)
@@ -432,7 +434,8 @@ static FitLibExpr *lib_parse_and(FitList *names)
         lex_next_token();
         next = lib_parse_factor(names);
         g_lex_failed |= (next == NULL);
-        if (g_lex_failed == 0)
+        /* the flag is never cleared here: node exists while it is 0 */
+        if (node != NULL && g_lex_failed == 0)
             list_add(node->children, next);
     }
     if (g_lex_failed == 0)
@@ -473,7 +476,7 @@ static FitLibExpr *lib_parse_or(FitList *names)
         next = lib_parse_and(names);
         /* a null term (end of the file) is not appended; the ';' check
          * that follows then fails */
-        if (g_lex_failed == 0 && next != NULL)
+        if (node != NULL && g_lex_failed == 0 && next != NULL)
             list_add(node->children, next);
     }
     if (g_lex_failed != 0) {
@@ -554,7 +557,8 @@ static FitList *lib_parse_timing(void)
 
         if (!lib_parse_real(&v)) {
             lex_error(1, "Timing parameter is not real", 0);
-            return NULL;            /* l is not freed */
+            list_free_all(&l, util_free_ptr);
+            return NULL;
         }
         item = util_calloc(1, sizeof *item);
         *item = v;
@@ -589,14 +593,14 @@ static void *lib_strdup_item(void *s)      /* FitListCopy around util_strdup */
 static FitList *lib_parse_pins(FitList *names, int mode)
 {
     FitList *rest = list_map_copy(names, lib_strdup_item);
-    FitList *pins;
+    FitList *pins = NULL;
     FitList *timing;
     int phase = 0;
     int total, first, done;
 
     lex_expect(KW_PIN);
     if (g_lex_failed != 0)
-        return NULL;
+        goto failed;
     pins = list_create_sized(LCOUNT(names));
     if (g_lex_token == FIT_TOK_STAR) {
         FitList *shared = NULL;
@@ -604,12 +608,12 @@ static FitList *lib_parse_pins(FitList *names, int mode)
         lex_next_token();
         if (!lib_pin_phase(&phase)) {
             lex_error(1, "Unknown Pin Phase (INV, NONINV or UNKNOWN allowed)", 0);
-            return NULL;
+            goto failed;
         }
         lex_next_token();
         timing = lib_parse_timing();
         if (g_lex_failed != 0)
-            return NULL;
+            goto failed;
         for (int i = 0; i < LCOUNT(rest); i++) {
             FitLibPin *p = util_calloc(1, sizeof *p);
 
@@ -649,29 +653,29 @@ static FitList *lib_parse_pins(FitList *names, int mode)
                 fprintf(g_msg, "\n");
             }
             if (g_lex_failed != 0)
-                return NULL;
+                goto failed;
             lex_next_token();
         } else {
             first = 0;
         }
         if (g_lex_token != FIT_TOK_IDENT) {
             lex_error(1, "Variable or * expected", 0);
-            return NULL;
+            goto failed;
         }
         pos = list_find(rest, g_lex_text, lib_str_ieq);
         if (pos == 0) {
             lex_error_text("Undefined (or already declared) variable in Pin List : ", g_lex_text);
-            return NULL;
+            goto failed;
         }
         lex_next_token();
         if (!lib_pin_phase(&phase)) {
             lex_error(1, "Unknown Pin Phase (INV, NONINV or UNKNOWN allowed)", 0);
-            return NULL;
+            goto failed;
         }
         lex_next_token();
         timing = lib_parse_timing();
         if (g_lex_failed != 0)
-            return NULL;
+            goto failed;
         p = util_calloc(1, sizeof *p);
         p->phase = phase;
         p->name = util_strdup(rest->items[pos - 1]);
@@ -680,9 +684,14 @@ static FitList *lib_parse_pins(FitList *names, int mode)
         free(rest->items[pos - 1]);
         list_del_insert(rest, pos);
     }
-    if (rest != NULL)
-        list_destroy(&rest);        /* names without a PIN line are not freed */
+    list_free_all(&rest, util_free_ptr);
     return pins;
+
+failed:
+    list_free_all(&rest, util_free_ptr);
+    lib_pins_free(pins);
+    list_destroy(&pins);
+    return NULL;
 }
 
 /* GATE (the keyword has been read) */
@@ -804,11 +813,11 @@ static FitList *lib_parse_related_outputs(FitList *inputs, FitList *outputs, int
 {
     FitList *seen = list_create();
     FitList *result = list_create();
+    char *name = NULL;
 
     for (;;) {
         FitLibOutPin *o;
         FitList *pins;
-        char *name = NULL;
         float fanout = 0.0f;
         int ok;
 
@@ -820,28 +829,35 @@ static FitList *lib_parse_related_outputs(FitList *inputs, FitList *outputs, int
         ok = lib_take_pin_name(&name, 1, seen);
         if (list_find(outputs, name, lib_str_ieq) == 0) {
             lex_error(1, "Undefined OutPut Pin", 0);
-            return NULL;
+            goto failed;
         }
         if (!ok)
-            return NULL;
+            goto failed;
         lex_next_token();
         if (!lib_parse_real(&fanout)) {
             lex_error(1, "Max Fanout is not Real", 0);
-            return NULL;
+            goto failed;
         }
         if (g_lex_token != KW_PIN) {
             lex_error(1, "PIN expected", 0);
-            return NULL;
+            goto failed;
         }
         pins = lib_parse_pins(inputs, mode);
         if (g_lex_failed != 0)
-            return NULL;
+            goto failed;
         o = util_calloc(1, sizeof *o);
         o->name = name;
         o->max_fanout = fanout;
         o->pins = pins;
         list_add(result, o);
+        name = NULL;
     }
+
+failed:
+    free(name);
+    list_destroy(&seen);
+    list_free_all(&result, lib_outpin_free);
+    return NULL;
 }
 
 /* the common end of the PGATE and UGATE parsers: the related outputs as a
@@ -867,11 +883,11 @@ static FitLibSeq *lib_parse_seq(int kind)
     s->name = lib_parse_name();
     if (!lib_parse_real(&area)) {
         lex_error(1, "Area is not real", 0);
-        return NULL;
+        goto failed;
     }
     s->area = area;
     if (!lib_take_pin_name(&s->clk, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     switch (g_lex_token) {
     case KW_RECK: s->clk_kind = FIT_CLK_RECK; break;
@@ -880,71 +896,81 @@ static FitLibSeq *lib_parse_seq(int kind)
     case KW_L0:   s->clk_kind = FIT_CLK_L0;   break;
     default:
         lex_error(1, "Type of clock expected", 0);
-        return NULL;
+        goto failed;
     }
     lex_next_token();
     if (!lib_take_opt_pin(&s->ar, &s->ar_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->ap, &s->ap_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->ce, &s->ce_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->oe, &s->oe_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     switch (kind) {
     case FIT_GATE_TFF:
         if (!lib_take_opt_pin(&s->d, NULL, 1, inputs))
-            return NULL;
+            goto failed;
         break;
     case FIT_GATE_DFF:
     case FIT_GATE_LATCH:
         if (!lib_take_pin_name(&s->d, 1, inputs))
-            return NULL;
+            goto failed;
         break;
     case FIT_GATE_JK:
     case FIT_GATE_RS:
     case FIT_GATE_RSL:
         if (!lib_take_opt_pin(&s->j, &s->j_pol, 1, inputs))
-            return NULL;
+            goto failed;
         lex_next_token();
         if (!lib_take_opt_pin(&s->k, &s->k_pol, 1, inputs))
-            return NULL;
+            goto failed;
         break;
     case FIT_GATE_DMUX:
     case FIT_GATE_LMUX:
         if (!lib_take_pin_name(&s->mux_sel, 1, inputs))
-            return NULL;
+            goto failed;
         lex_next_token();
         if (!lib_take_pin_name(&s->mux_a, 1, inputs))
-            return NULL;
+            goto failed;
         lex_next_token();
         if (!lib_take_pin_name(&s->mux_b, 1, inputs))
-            return NULL;
+            goto failed;
         break;
     default:
         break;
     }
     lex_next_token();
     if (!lib_take_opt_pin(&s->q, NULL, 1, outputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->qn, NULL, 1, outputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->z, NULL, 1, outputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     g_timing_count = 8;
     s->outs = lib_take_related_outputs(inputs, outputs, kind);
     if (s->outs == NULL)
-        return NULL;
+        goto failed;
     list_destroy(&inputs);
     list_destroy(&outputs);
     return s;
+
+failed:
+    list_destroy(&inputs);
+    list_destroy(&outputs);
+    {
+        void *cell = s;
+
+        lib_seq_free(&cell);
+    }
+    return NULL;
 }
 
 /* THG, ITHG:  name real in oe out */
@@ -956,29 +982,39 @@ static FitLibSeq *lib_parse_th(void)
     float area = 0.0f;
 
     if (!lib_take_pin_name(&s->name, 0, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_parse_real(&area)) {
         lex_error(1, "Area is not real", 0);
-        return NULL;
+        goto failed;
     }
     s->area = area;
     if (!lib_take_pin_name(&s->d, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&s->oe, &s->oe_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_pin_name(&s->q, 1, outputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     g_timing_count = 8;
     s->outs = lib_take_related_outputs(inputs, outputs, FIT_GATE_TH);
     if (s->outs == NULL)
-        return NULL;
+        goto failed;
     list_destroy(&inputs);
     list_destroy(&outputs);
     return s;
+
+failed:
+    list_destroy(&inputs);
+    list_destroy(&outputs);
+    {
+        void *cell = s;
+
+        lib_seq_free(&cell);
+    }
+    return NULL;
 }
 
 /* buffer type keyword; *pad_is_output says which side the pad
@@ -1001,42 +1037,52 @@ static int lib_buf_type(int *type, int *pad_is_output, const char *msg)
 static FitLibBuf *lib_parse_buf(void)
 {
     FitLibBuf *b = util_calloc(1, sizeof *b);
-    FitList *inputs, *outputs;
+    FitList *inputs = NULL, *outputs = NULL;
     float area = 0.0f;
     int pad_is_output = 0;
 
     if (!lib_buf_type(&b->type, &pad_is_output, "Type Of Buffer expected"))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_pin_name(&b->name, 0, NULL))
-        return NULL;
+        goto failed;
     inputs = list_create();
     outputs = list_create();
     lex_next_token();
     if (!lib_parse_real(&area)) {
         lex_error(1, "Area is not real", 0);
-        return NULL;
+        goto failed;
     }
     b->area = area;
     if (!lib_take_opt_pin(&b->in, NULL, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&b->out, NULL, 1, outputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&b->pad, NULL, 1, pad_is_output ? outputs : inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     if (!lib_take_opt_pin(&b->oe, &b->oe_pol, 1, inputs))
-        return NULL;
+        goto failed;
     lex_next_token();
     g_timing_count = 6;
     b->outs = lib_take_related_outputs(inputs, outputs, FIT_GATE_BUF);
     if (b->outs == NULL)
-        return NULL;
+        goto failed;
     list_destroy(&inputs);
     list_destroy(&outputs);
     return b;
+
+failed:
+    list_destroy(&inputs);
+    list_destroy(&outputs);
+    {
+        void *cell = b;
+
+        lib_buf_free(&cell);
+    }
+    return NULL;
 }
 
 /* PGATE (the keyword has been read) */
@@ -1147,43 +1193,40 @@ static FitLibGate *lib_parse_ugate(void)
 {
     FitLibUGate *u = util_calloc(1, sizeof *u);
     FitLibGate *g;
-    FitList *inputs, *outputs, *outs;
+    FitList *words = NULL;
     float area = 0.0f;
     int dont_touch = 0, dont_use = 0;
 
     if (!lib_parse_int(&dont_touch)) {
         lex_error(1, "Don't Touch is not integer", 0);
-        return NULL;
+        goto failed;
     }
     if (!lib_parse_int(&dont_use)) {
         lex_error(1, "Don't Use is not integer", 0);
-        return NULL;
+        goto failed;
     }
     u->name = lib_parse_name();
     if (!lib_parse_real(&area)) {
         lex_error(1, "Area is not real", 0);
-        return NULL;
+        goto failed;
     }
     u->area = area;
-    inputs = lib_parse_pin_list();
-    outputs = lib_parse_pin_list();
-    if (inputs == NULL || outputs == NULL)
-        return NULL;
-    u->inputs = list_map_copy(inputs, lib_strdup_item);
-    u->outputs = outputs;
+    u->inputs = lib_parse_pin_list();
+    u->outputs = lib_parse_pin_list();
+    if (u->inputs == NULL || u->outputs == NULL)
+        goto failed;
     g_timing_count = 8;
-    outs = lib_parse_related_outputs(inputs, outputs, FIT_GATE_UNKNOWN);
-    if (outs == NULL)
-        return NULL;
-    u->outs = outs;
+    u->outs = lib_parse_related_outputs(u->inputs, u->outputs, FIT_GATE_UNKNOWN);
+    if (u->outs == NULL)
+        goto failed;
     u->adder = 0;
     if (util_str_icmp(g_lex_text, "UGATE_IS") == 0) {
-        FitList *words = list_create();
+        words = list_create();
 
         lex_next_token();
         if (util_str_icmp(g_lex_text, "adder1") != 0 && util_str_icmp(g_lex_text, "adder2") != 0) {
             lex_error(1, "UGATE_IS must be adder1 or adder2", 0);
-            return NULL;
+            goto failed;
         }
         if (util_str_icmp(g_lex_text, "adder1") == 0)
             u->adder = 1;
@@ -1204,7 +1247,7 @@ static FitLibGate *lib_parse_ugate(void)
         lex_next_token();
         if (!lib_ugate_is_matches(u, words)) {
             lex_error(1, "incorrect UGATE_IS specification", 0);
-            return NULL;
+            goto failed;
         }
         list_free_all(&words, util_free_ptr);
     }
@@ -1214,6 +1257,15 @@ static FitLibGate *lib_parse_ugate(void)
     g->dont_use = dont_use;
     g->cell = u;
     return g;
+
+failed:
+    list_free_all(&words, util_free_ptr);
+    {
+        void *cell = u;
+
+        lib_ugate_free(&cell);
+    }
+    return NULL;
 }
 
 /* ------------------------------------------------------------------ */

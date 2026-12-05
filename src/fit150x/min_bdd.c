@@ -327,10 +327,10 @@ static int bdd_cache_lookup(int op, int slot, FitBddNode *a, int a_mark, FitBddN
 static void bdd_cache_store(int op, int slot, FitBddNode *a, int a_mark, FitBddNode *b,
                             int b_mark, FitBddNode *res, int res_mark)
 {
-    FitList *entries = g_bdd_cache->items[slot];
+    FitList *entries = g_bdd_cache->items[slot];   /* bdd_cache_create made every slot */
     BddCacheEntry *e;
 
-    if (entries == NULL || entries->count < BDD_CACHE_SLOT_MAX) {
+    if (entries->count < BDD_CACHE_SLOT_MAX) {
         e = bdd_cache_entry_alloc(g_bdd_cache_blocks);
         list_add(entries, e);
     } else {

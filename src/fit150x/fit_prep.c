@@ -721,12 +721,12 @@ static void fit_prep_complement_hoisted(FitEntity *ent)
 }
 
 /* 1 when the two entities have the same numbers of inputs, outputs and
- * functions; 0 when both are NULL. */
+ * functions; 0 when either is NULL. */
 static int fit_prep_same_shape(FitEntity *a, FitEntity *b)
 {
     int n;
 
-    if (a == NULL && b == NULL)
+    if (a == NULL || b == NULL)
         return 0;
     if (a->n_in != b->n_in)
         return 0;

@@ -532,7 +532,7 @@ static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
     char *name = both, *value = both + 12;
     const char *arg = argv[*pi];
     int seen = 0, overflow = 0;
-    size_t vi = 0, len;
+    size_t vi = 0, len, first_eq = 0, last_eq = 0;
 
     if (arg == NULL) {
         /* "-str" was the last argument: stop as on a crash, with "INTERNAL
@@ -588,6 +588,9 @@ static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
         char c = arg[u];
 
         if (c == '=') {
+            if (!seen)
+                first_eq = u;
+            last_eq = u;
             seen = 1;
             vi = 0;
             if (u >= 24)
@@ -612,10 +615,10 @@ static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
          * value after the last one */
         char *copy = util_strdup(arg);
 
-        *strchr(copy, '=') = '\0';
+        copy[first_eq] = '\0';
         util_str_append(cmd, copy);
         util_str_append(cmd, " ");
-        main_append_value(cmd, strrchr(arg, '=') + 1);
+        main_append_value(cmd, arg + last_eq + 1);
         free(copy);
         return 1;
     }
@@ -1812,15 +1815,15 @@ static int main_fit_job(FitList *params)
 static void main_run_job(const char *command)
 {
     static FitList *params;     /* static: its value must survive the longjmp */
-    int entered;
     char *silent;
     int r;
 
-    setjmp(g_job_jmp);
-    entered = g_job_entered;
-    g_job_entered++;
-    if (entered != 0)
+    /* a longjmp comes back with g_job_entered already counted */
+    if (setjmp(g_job_jmp) != 0 || g_job_entered != 0) {
+        g_job_entered++;
         return;
+    }
+    g_job_entered++;
     params = NULL;
     util_job_init();
     r = main_parse_command(command, &params);

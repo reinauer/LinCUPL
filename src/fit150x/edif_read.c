@@ -66,10 +66,10 @@ static void token_char(EdRead *r, EdNode *n, char **token,
 {
     if (*length == 65535 || ch == 0)
         ed_error(r, n, "invalid or oversized token");
-    if (*length + 1 >= *capacity) {
+    if (*token == NULL || *length + 1 >= *capacity) {
         size_t size = *capacity ? *capacity * 2 : 64;
         char *copy = ed_alloc(r, size);
-        if (*length)
+        if (*token != NULL && *length)
             memcpy(copy, *token, *length);
         *token = copy;
         *capacity = size;

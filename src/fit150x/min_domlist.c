@@ -170,18 +170,12 @@ static int domlist_pterm_has_var_in(const FitPTerm *pt, const unsigned *vs, int 
     return 0;
 }
 
-/* is the term compatible with the cube (a, b)?  For every
+/* is the term compatible with the cube (a, b) of n words?  For every
  * variable of the cube (a == b) the term must not have the variable, or
- * have it with bits == a ^ x.  With n >= 1 the cube has n words; with
- * n <= 0 it is the single word -n of the term against a[0], b[0]. */
+ * have it with bits == a ^ x. */
 static int domlist_pterm_matches(const FitPTerm *pt, const unsigned *a, const unsigned *b,
                                  int n, unsigned x)
 {
-    if (n < 1) {
-        unsigned u = pt->bits[-n];
-
-        return ((pt->care[-n] ^ u) | (a[0] ^ u ^ x) | (b[0] ^ a[0])) == 0xffffffffu;
-    }
     for (int k = 0; k < n; k++) {
         unsigned u = pt->bits[k];
 
@@ -206,6 +200,23 @@ static void domlist_select(const DomView *view, const unsigned *a, const unsigne
         FitPTerm *pt = items[i];
 
         if (domlist_pterm_matches(pt, a, b, n, x))
+            list_add(out, pt);
+    }
+}
+
+/* domlist_select for a cube of one word: word w of each term against
+ * (a, b) */
+static void domlist_select_word(const DomView *view, int w, unsigned a, unsigned b,
+                                FitList *out, unsigned x)
+{
+    void **items = view->items;
+    int count = view->count;
+
+    for (int i = 0; i < count; i++) {
+        FitPTerm *pt = items[i];
+        unsigned u = pt->bits[w];
+
+        if (((pt->care[w] ^ u) | (a ^ u ^ x) | (b ^ a)) == 0xffffffffu)
             list_add(out, pt);
     }
 }
@@ -310,7 +321,7 @@ static int domlist_tautology(void **items, int count, int nw, unsigned *vs)
     view.items = items;
 
     while (domlist_find_univar(&view, vs, nw, &ubits, &ucare, &idx)) {
-        domlist_select(&view, &ubits, &ucare, -idx, out, 0);
+        domlist_select_word(&view, idx, ubits, ucare, out, 0);
         if (out->count == 0) {
             list_destroy(&out);
             return 0;
@@ -336,8 +347,8 @@ static int domlist_tautology(void **items, int count, int nw, unsigned *vs)
             idx = domlist_best_var(&view, vs, nw, &ubits);
             zero = list_create_sized(view.count);
             ucare = 0xffffffffu;
-            domlist_select(&view, &ubits, &ucare, -idx, zero, 0);
-            domlist_select(&view, &ubits, &ucare, -idx, out, 0xffffffffu);
+            domlist_select_word(&view, idx, ubits, ucare, zero, 0);
+            domlist_select_word(&view, idx, ubits, ucare, out, 0xffffffffu);
             domlist_varset_remove(vs, ~(ubits ^ ucare), idx, nw);
             first = zero;
             second = out;
@@ -668,9 +679,8 @@ static FitPTerm *domlist_same_forms(const DomView *view, int nw, const unsigned 
     return f;
 }
 
-/* never seen running; called from factor_kernel_loop (synfactor.c) and
- * from domlist_merge_covers.  Returns a new list of new terms; `vs` is
- * consumed. */
+/* Complement the cover restricted to `vs`.  Returns a new list of new
+ * terms; `vs` is consumed. */
 FitList *domlist_factor_cover(FitList *pterms, int n_words, unsigned *varset)
 {
     int nw = n_words;
@@ -683,6 +693,12 @@ FitList *domlist_factor_cover(FitList *pterms, int n_words, unsigned *varset)
     int covered = 0;
     FitList *result;
 
+    /* An empty sum is false, so its complement is the constant true.
+     * There is no variable to split on in this case. */
+    if (min_count(pterms) == 0) {
+        list_add(out, pterm_new(nw));
+        return out;
+    }
     view.count = min_count(pterms);
     view.items = pterms != NULL ? pterms->items : NULL;
 
@@ -696,7 +712,7 @@ FitList *domlist_factor_cover(FitList *pterms, int n_words, unsigned *varset)
             lits->bits[idx] &= ~ubits;
             lits->care[idx] &= ~ubits;
         }
-        domlist_select(&view, &ubits, &ucare, -idx, out, 0);
+        domlist_select_word(&view, idx, ubits, ucare, out, 0);
         if (out->count == 0)
             goto single;
         if (!domlist_varset_remove(vs, ~(ubits ^ ucare), idx, nw) ||
@@ -729,8 +745,8 @@ FitList *domlist_factor_cover(FitList *pterms, int n_words, unsigned *varset)
 
             idx = domlist_best_var(&view, vs, nw, &ubits);
             ucare = 0xffffffffu;
-            domlist_select(&view, &ubits, &ucare, -idx, zero, 0);
-            domlist_select(&view, &ubits, &ucare, -idx, out, 0xffffffffu);
+            domlist_select_word(&view, idx, ubits, ucare, zero, 0);
+            domlist_select_word(&view, idx, ubits, ucare, out, 0xffffffffu);
             domlist_varset_remove(vs, ~(ubits ^ ucare), idx, nw);
             vs2 = bitvec_copy_new(vs, nw);
             r0 = domlist_factor_cover(zero, nw, vs2);

@@ -84,7 +84,7 @@ FitList *vars_new_generated(int n, int *next_id, int name_kind, int first_number
             first_number++;
         }
         v = var_new(0);
-        strcpy(v->name, name);
+        util_str_copy_n(v->name, name, sizeof v->name, 0);
         free(name);
         v->id = *next_id;
         (*next_id)++;

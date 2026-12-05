@@ -556,7 +556,7 @@ static void assign_pin(EdRead *r, const char *name, int pin_number)
 static void constraints(EdRead *r, FitList *params)
 {
     char *option = param_get(params, "pinfile"), *input_name = param_get(params, "i");
-    const char *base = g_opt.out_base ? g_opt.out_base : input_name;
+    const char *base = g_opt.out_base ? g_opt.out_base : input_name ? input_name : "";
     char *path = ed_alloc(r, strlen(base) + (option ? strlen(option) : 0) + 8);
     FILE *file;
     int enabled = option != NULL;

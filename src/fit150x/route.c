@@ -737,9 +737,10 @@ static void route_fix_block(FitEntity *ent, FitList *failed, int block, FitList 
     }
 }
 
-/* One repair step. */
-static void route_repair_step(FitEntity *ent, FitList *cands, FitList *failed, FitList *names)
+/* One repair step on g_route_failed_ids, which it replaces. */
+static void route_repair_step(FitEntity *ent, FitList *cands, FitList *names)
 {
+    FitList *failed = g_route_failed_ids;
     FitList *macro_names, *pin_names;
     int b;
 
@@ -750,7 +751,8 @@ static void route_repair_step(FitEntity *ent, FitList *cands, FitList *failed, F
         if (g_route_progress != 0)
             goto reroute;
     }
-    list_destroy(&failed);
+    /* the list itself goes; g_route_failed_ids is set again below */
+    list_destroy(&g_route_failed_ids);
     failed = list_create();
     route_clear_uim();
     route_commit_reverse(ent, cands, names, failed);
@@ -899,7 +901,7 @@ void route_repair(FitEntity *ent, FitList *cands, FitList *failed, FitList *name
     g_fit_retry_count = 0;
     best = route_count_failed(failed);
     while (g_fit_route_failed != 0 && g_route_progress != 0) {
-        route_repair_step(ent, g_route_cands, g_route_failed_ids, g_route_names);
+        route_repair_step(ent, g_route_cands, g_route_names);
         n = route_count_failed(g_route_failed_ids);
         if (n < best) {
             best = n;
@@ -914,7 +916,7 @@ void route_repair(FitEntity *ent, FitList *cands, FitList *failed, FitList *name
     for (g_fit_retry_count = 1;
          g_fit_route_failed != 0 && g_route_progress != 0 && g_fit_retry_count < 0xb;
          g_fit_retry_count++)
-        route_repair_step(ent, g_route_cands, g_route_failed_ids, g_route_names);
+        route_repair_step(ent, g_route_cands, g_route_names);
     g_fit_retry_count = saved_retry;
     if (g_fit_route_failed != 0) {
         TRACE("route_repair\n");

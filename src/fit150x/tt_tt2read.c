@@ -181,8 +181,12 @@ static FitVariable *tt2_read_variable(void)
     }
     if (!g_lex_failed) {
         v = var_new(0);
-        strcpy(v->name, g_lex_text);
-        v->id = -1;
+        if (strlen(g_lex_text) >= sizeof v->name) {
+            lex_error(1, "Variable name is too long", 0);
+        } else {
+            strcpy(v->name, g_lex_text);
+            v->id = -1;
+        }
     }
     lex_next_token();
     if (g_lex_token == FIT_TOK_LBRACKET) {
@@ -234,6 +238,8 @@ static void read_polarity_suffix(FitVariable *v)
 {
     TtNodeDecl *decl;
 
+    if (g_lex_failed)
+        return;
     if (g_lex_text[0] != '-' && g_lex_text[0] != '+')
         return;
     if (v == NULL)
@@ -429,6 +435,10 @@ static int tt2_read_header(unsigned *n_in, unsigned *n_out, char **type, unsigne
         case KW_TYPE:
             if (!tt2_section_once(&seen_type, ".type"))
                 return 0;
+            if (strlen(g_lex_text) >= sizeof type_text) {
+                lex_error(1, "PLA type is too long", 0);
+                return 0;
+            }
             strcpy(type_text, g_lex_text);
             lex_next_token();
             continue;

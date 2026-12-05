@@ -1340,6 +1340,7 @@ static void fit_drv_place_global_fold(FitEntity *ent)
     for (i = 0; i < LN(g_opt.global_fold); i++) {
         int id = FIT_PTR2INT(g_opt.global_fold->items[i]);
         FitVariable *v = entity_var_by_id(ent, id);
+        FitSlot *slot;
         int k;
 
         if (v == NULL)
@@ -1351,8 +1352,12 @@ static void fit_drv_place_global_fold(FitEntity *ent)
             continue;
         }
         k = list_find(g_preassign, v->name, place_name_eq);
-        if (k != 0
-            && dev_find_global_oe(place_slot_of_pin(preassign_at(k)->pin), 0, 1) == 0) {
+        if (k == 0)
+            continue;
+        slot = place_slot_of_pin(preassign_at(k)->pin);
+        if (slot == NULL)   /* no slot: stop */
+            fit_internal_error("fit_drv_place_global_fold: preassigned pin without slot");
+        if (dev_find_global_oe(slot, 0, 1) == 0) {
             FitVariable *nv = lib_new_variable(ent, 2, 0);
             FitFct *old = entity_find_fct(ent, id);
             FitFct *fct = fct_new();

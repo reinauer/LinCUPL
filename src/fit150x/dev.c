@@ -370,8 +370,13 @@ static void dev_draw_package(const FitPackageDesc *pkg)
     int i;
 
     memset(g_draw, 0, sizeof g_draw);
-    for (i = 0; i < pkg->n_drawing_lines; i++)
-        strcpy(&g_draw[pkg->drawing_row[i] * pkg->drawing_stride], pkg->drawing[i]);
+    for (i = 0; i < pkg->n_drawing_lines; i++) {
+        size_t off = (size_t)pkg->drawing_row[i] * (size_t)pkg->drawing_stride;
+
+        /* a line may run into the following rows, never past the buffer */
+        if (off < sizeof g_draw)
+            snprintf(&g_draw[off], sizeof g_draw - off, "%s", pkg->drawing[i]);
+    }
     for (i = 0; i < pkg->drawing_cut_rows; i++)
         g_draw[i * pkg->drawing_stride + pkg->drawing_cut] = '\0';
 }

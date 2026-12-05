@@ -1102,6 +1102,35 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_device_bounds.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(csim_driver_errors csim_library_bounds csim_device_bounds PROPERTIES TIMEOUT 120)
+    set(_fitter_test_sources ${LINCUPL_FIT150X_SOURCES})
+    list(REMOVE_ITEM _fitter_test_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/fit150x/main.c")
+    add_library(fit150x_test_objects OBJECT ${_fitter_test_sources})
+    target_link_libraries(fit150x_test_objects PRIVATE lincupl_shared)
+    target_compile_options(fit150x_test_objects PRIVATE ${_cli_warn_flags})
+    if(MSVC)
+        target_compile_options(fit150x_test_objects PRIVATE
+            "/FI${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_test_alloc.h")
+    else()
+        target_compile_options(fit150x_test_objects PRIVATE
+            -include "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_test_alloc.h")
+    endif()
+    foreach(_test IN ITEMS library domlist)
+        add_executable(fit150x_${_test}_test
+            tests/fit150x_${_test}.c tests/fit150x_test_support.c
+            $<TARGET_OBJECTS:fit150x_test_objects>)
+        target_include_directories(fit150x_${_test}_test PRIVATE src/fit150x)
+        target_link_libraries(fit150x_${_test}_test PRIVATE lincupl_shared)
+        if(NOT WIN32)
+            target_link_libraries(fit150x_${_test}_test PRIVATE m)
+        endif()
+    endforeach()
+    add_test(NAME fit150x_library
+        COMMAND fit150x_library_test "${CMAKE_CURRENT_BINARY_DIR}/fit150x-library-test.std")
+    add_test(NAME fit150x_domlist COMMAND fit150x_domlist_test)
+    add_test(NAME fit150x_tt_bounds
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_tt_bounds.py"
+            "$<TARGET_FILE:fit1502>")
+    set_tests_properties(fit150x_library fit150x_domlist fit150x_tt_bounds PROPERTIES TIMEOUT 120)
     add_test(NAME fit150x_builtin
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_builtin.py"
             "$<TARGET_FILE_DIR:cupl>")

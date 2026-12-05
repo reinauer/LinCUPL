@@ -625,24 +625,29 @@ static int tt2_merge_pin_input(FitVariable *v, FitList *dotted, FitEntity *entit
     FitVariable *plain;
 
     tt2_split_extension(v->name, &ext, &base);
-    if (!ext_is(ext, ".PIN"))
+    if (!ext_is(ext, ".PIN")) {
+        free(base);
         return 0;
+    }
     signals = tt2_collect_siblings(dotted, base, ext);
     list_add(signals, v);
     if (!tt2_only_pin_feedback(signals)) {
         list_destroy(&signals);
+        free(base);
         return 0;
     }
     plain = entity_find_var(entity, base);
     if (plain == NULL) {
         list_del_shift(dotted, list_find(dotted, v, var_same_name));
-        strcpy(v->name, base);
+        /* base is a prefix of v->name, so it always fits */
+        util_str_copy_n(v->name, base, sizeof v->name, 0);
     } else {
         flatten_replace_id(v->id, plain->id, entity);
         list_del_shift(entity->inputs, list_find(entity->inputs, v, var_same_name));
         list_del_shift(dotted, list_find(dotted, v, var_same_name));
     }
     list_destroy(&signals);
+    free(base);
     return 1;
 }
 
