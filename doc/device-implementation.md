@@ -505,6 +505,36 @@ each and simulates it from the ABS and JEDEC files, and checks sequential
 comparison with and without latch preloads and the fuse-count and
 package guards.
 
+## Intel 85C508 decoder latches
+
+`native_logic_pc508.dev` describes the Intel 85C508 (`pc508`). Each of
+its eight output latches is fed by a single NAND product term over the
+sixteen dedicated inputs: "a true condition on a p-term drives the output
+low". The latches follow their data while ALE (pin 15) is high and hold
+it after ALE falls. Outputs 18-25 (O8-O1) are always driven and do not
+feed the array; pin 1 is the programming supply. Row k of the 256-fuse
+map drives pin 18 + k. The data sheet gives no JEDEC column order; the
+catalog's, which pairs the true and complement literals of each input,
+matches WinCUPL for designs using every input in both phases and every
+output. Pages 3-38 through 3-44 of the Intel 1989 Microcomputer
+Programmable Logic Handbook give the pinout and logic diagram.
+
+The catalog entry, which WinCUPL uses, starts the latches low in
+simulation. The data sheet states that "no logic high/low state is
+guaranteed at power up". LinCUPL marks the power-up state unknown, so
+simulation shows X until ALE first opens the latches and sequential
+comparison needs latch preloads. This header byte is the only record
+change, and compiled maps are unchanged.
+
+A small generated table (`devdecode_latch.h`) supplies the fuse-map
+decoder: fuse and pin counts, the latch gate, each latch's fixed polarity
+and product row, and the input columns, all taken from the native
+description, whose live records must match its signature. `csim_pc508`
+checks independently constructed raw maps for every row, input and
+literal phase, the erased-row and AND cases, a compiled design through
+ABS and JEDEC simulation with the unknown start, sequential comparison
+with latch preloads and the fuse-count and package guards.
+
 ## LCC ECL latch master reset
 
 The native reader corrects the master-reset pin and connection polarity
@@ -3316,8 +3346,9 @@ registers, disabled pads, faults and sequential comparison. `devdecode_m16`
 checks source-coupled generation, full archival-image admission, metadata
 compatibility, changed-wiring rejection and load-only simulation/proofs.
 
-There are no emitted-image differences for these 33 entries: all section
-records, priorities, workspace capacities, initialization and formatting
+Apart from the reviewed 85C508 power-up state (see "Intel 85C508
+decoder latches"), there are no emitted-image differences for these 33
+entries: all section records, priorities, workspace capacities, initialization and formatting
 programs match their archival descriptions. EP1200 retains the unusual
 7551-starting product operand in an explicit compiler address contract;
 it overlaps the neighboring array and is not claimed as an independently
@@ -3326,7 +3357,7 @@ remain explicit and bounded. This conversion does not resolve those
 placement contracts or add JEDEC decoders for every listed architecture.
 
 `devnative_logic` compares every standalone and default image against the
-archive, exercises all 33 through the native library reader, and compares
+archive, allowing only that byte, exercises all 33 through the native library reader, and compares
 complete compiler maps and diagnostics across all three libraries. Its
 cases cover input literals, physical and buried output functions, polarity
 choices and constant equations. Existing `csim_m16v8` coverage separately

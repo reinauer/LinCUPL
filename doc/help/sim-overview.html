@@ -380,6 +380,12 @@ an active-high output when blown (1). /OE (pin 14, LCC pin 17) releases
 all outputs; the latches keep feeding the array, Q-bar on the true column.
 Latches start unknown; sequential comparison accepts explicit or symbolic
 preloads.</li>
+<li><b>Intel 85C508.</b> <tt>pc508</tt> maps have 256 fuses; specify the
+device name. Each of the eight latches is fed by one NAND product term
+(a true term drives the output low) and follows it while ALE (pin 15) is
+high. The outputs are always driven and do not feed the array. No
+power-up state is guaranteed, so the latches start unknown; sequential
+comparison accepts explicit or symbolic preloads.</li>
 <li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
 <tt>p1020g8lcc</tt> maps support shared product steering, low-transparent
 latch banks, combinational bypass and physical output feedback; startup

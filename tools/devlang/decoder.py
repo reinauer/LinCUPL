@@ -193,5 +193,7 @@ def generate(models):
     out.append(generate_plane(models))
     from .decoder_ecl import generate as generate_ecl
     out.append(generate_ecl(models))
+    from .decoder_latch import generate as generate_latch
+    out.append(generate_latch(models))
     from .decoder_v5000 import generate as generate_v5000
     return '\n'.join(out).encode('ascii') + generate_feedback(models) + generate_pls(models) + generate_v5000(models)

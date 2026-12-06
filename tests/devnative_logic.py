@@ -13,8 +13,23 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
-from devlang import catalog
+from devlang import binary, catalog
 from defects import fuses
+
+# The one reviewed record change: the Intel 85C508 guarantees no output
+# state at power-up (Intel 1989 Microcomputer Programmable Logic Handbook,
+# pp. 3-38 to 3-44), so its header says unknown instead of the catalog's low.
+POWER_UP = 49
+
+
+def reviewed(name, image):
+    """The archival image of a reviewed generated image."""
+    if name != 'pc508':
+        return image
+    records = catalog.records(image)
+    assert records[3][0][POWER_UP] == 0, 'pc508 power-up must be unknown'
+    records[3][0][POWER_UP] = 1
+    return binary.image(records)
 
 # Independently exercised starting designs keep every family represented,
 # including devices with only bidirectional inputs or latch outputs.
@@ -104,11 +119,12 @@ def main():
     generated = {e['name']: e for e in standalone}
     current = {e['name']: e for e in default}
     for name in names:
-        assert generated[name]['image'] == old[name]['image'], ('standalone image changed', name)
-        assert current[name]['image'] == old[name]['image'], ('default image changed', name)
+        assert reviewed(name, generated[name]['image']) == old[name]['image'], ('standalone image changed', name)
+        assert reviewed(name, current[name]['image']) == old[name]['image'], ('default image changed', name)
         assert current[name]['flags'] == old[name]['flags'], ('directory flags changed', name)
     if bindir is None:
-        print(f'PASS: {len(names)} native logic images preserve every archival byte')
+        print(f'PASS: {len(names)} native logic images preserve every archival byte '
+              'apart from the reviewed pc508 power-up')
         return
     extension = '.exe' if os.name == 'nt' else ''
     env = dict(os.environ, LINCUPL_SHARE=str(bindir.parent / 'share/lincupl'))
@@ -132,7 +148,9 @@ def main():
                 assert p.returncode == 0, (name, p.stdout, p.stderr)
                 loaded.append(image.read_bytes())
                 checks += 1
-            assert loaded[0] == loaded[1] == loaded[2], ('native reader image changed', name)
+            assert loaded[1] == loaded[2], ('native reader image changed', name)
+            changed = sum(x != y for x, y in zip(loaded[0], loaded[1]))
+            assert len(loaded[0]) == len(loaded[1]) and changed == (name == 'pc508'), name
             header = catalog.records(old[name]['image'])[3][0]
             nfuses = struct.unpack_from('<I', header, 21)[0]
             successes = 0

@@ -15,7 +15,7 @@ family FAMILY_LOGIC_PC508 {
         initial_term_capacity = 70
         download = jedec
     }
-    simulation { power_up = low }
+    simulation { power_up = unknown }
     sequence { next_function = l next_count = 1 input_function = l input_count = 1 }
     prom { data_width = 8 }
     array plane1 { first_fuse = 0 rows = 8 columns = 32 }

@@ -121,13 +121,19 @@ FAMILIES = {
 }
 
 
-REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc'}
+REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'}
 
 
 def archival_graph(name, image):
-    """Undo the reviewed polarity correction of a native graph image."""
+    """Undo the reviewed corrections of a native graph image."""
     if name not in REVIEWED_GRAPHS:
         return image
+    if name == 'pc508':
+        # The 85C508 guarantees no power-up state (devnative_logic).
+        records = catalog.records(image)
+        assert records[3][0][49] == 0, name
+        records[3][0][49] = 1
+        return binary.image(records)
     # TIEPAL10H16ET6: the latch functions swap their selector values and
     # the active-high one inverts its feedback (csim_ecl_et6 audits it).
     records = catalog.records(image)
@@ -706,7 +712,8 @@ def main():
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
     print(f'PASS: 437 hardware and 223 fitter entries cover the complete catalog; '
-          f'{len(graph_names)} graph and {len(fitter_names)} fitter images preserve every byte; '
+          f'{len(graph_names)} graph and {len(fitter_names)} fitter images preserve every byte '
+          'apart from reviewed corrections; '
           f'{len(models)} geometry/behavior fixtures, metadata and selection checks')
 
 

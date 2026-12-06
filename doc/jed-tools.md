@@ -240,6 +240,11 @@ Current proof scope:
   with polarity fuses 1536-1541 (intact = active low) and a shared /OE;
   the latches feed the array also while the outputs are released. They
   start unknown, so sequential comparison needs latch preloads.
+- Intel 85C508 maps (`pc508`) with 256 fuses. A device name is required.
+  Eight latches, each fed by one NAND product term, follow their data
+  while ALE (pin 15) is high; the outputs are always driven and have no
+  feedback. They start unknown, so sequential comparison needs latch
+  preloads.
 - PAL18L4, PAL20L2 and PAL20L10 maps, including `lcc` and `mlcc`
   packages. A device name is required. The first two have dedicated
   active-low outputs with 6/4/4/6 and 8/8 product allocations and no

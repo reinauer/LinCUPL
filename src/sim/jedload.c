@@ -41,6 +41,7 @@
 #include "devdecode_plane.h"
 #include "devdecode_m16.h"
 #include "devdecode_pal_v.h"
+#include "devdecode_latch.h"
 #include "devdecode_v5000.h"
 #include "devdecode_ecl.h"
 
@@ -252,6 +253,7 @@ static struct {
     int fixed_pal;             /* fixed output cells, without mode fuses */
     int ecl_latch;             /* low-enable ECL storage capability */
     const devdecode_ecl_t *ecl; /* fixed ECL model, used only during loading */
+    const devdecode_latch_t *latch; /* gated fixed latches, named interface */
     int ecl_g8;                /* bypassable ECL latches with two gate banks */
     int pal22xp10;             /* combinational two-plus-six OR-XOR cells */
     int pal19;                 /* selectable input registers or latches */
@@ -367,6 +369,15 @@ static const devdecode_pal_v_t *pal_v_named(const char *name)
     for (size_t i = 0; i < lincupl_pal_v_decoder_count; i++)
         if (!strcasecmp(name, lincupl_pal_v_decoders[i].name))
             return &lincupl_pal_v_decoders[i];
+    return NULL;
+}
+
+/* The generated gated-latch model of the named interface. */
+static const devdecode_latch_t *latch_named(const char *name)
+{
+    for (size_t i = 0; i < lincupl_latch_decoder_count; i++)
+        if (!strcasecmp(name, lincupl_latch_decoders[i].name))
+            return &lincupl_latch_decoders[i];
     return NULL;
 }
 
@@ -1197,6 +1208,18 @@ static void admit_pal_sequence(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated PAL storage model");
 }
 
+static void admit_latch_model(void)
+{
+    const devdecode_latch_t *d = g_jed.latch;
+    if (!d) return;
+    uint64_t binding = devdecode_binding_profile(dev_header(), dev_section(DEV_SEC_PINS),
+            dev_section_count(DEV_SEC_PINS), dev_section(DEV_SEC_NODES),
+            dev_section_count(DEV_SEC_NODES), dev_section(SEC_CONNECTIONS),
+            dev_section_count(SEC_CONNECTIONS), DEVDECODE_BINDING_COMMON);
+    if (d->binding != binding)
+        fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated latch model");
+}
+
 static void admit_pal_v_model(void)
 {
     const devdecode_pal_v_t *d = g_jed.pal_v_decoder;
@@ -1599,10 +1622,18 @@ void jed_bind_cell_model(cell_t *cell)
             cell->model_latch_low = c->latch_low;
             cell->model_mask_low = c->mask_low;
         }
+    /* A high gate binds through the library's latch-enable connection. */
+    if (g_jed.latch && g_jed.latch->gate_low && cell->node_type == NT_LATCH) {
+        cell->model_clock = g_jed.latch->gate;
+        cell->model_latch_low = 1;
+    }
 }
 
+/* A dedicated storage control without an array column: ECL clocks,
+ * gates, resets and enables, and the gate of fixed latches. */
 static int ecl_control_pin(unsigned pin)
 {
+    if (g_jed.latch && pin == g_jed.latch->gate) return 1;
     if (g_jed.ecl)
         for (unsigned i = 0; i < g_jed.ecl->cell_count; i++) {
             const devdecode_ecl_cell_t *c = &g_jed.ecl->cells[i];
@@ -2084,6 +2115,16 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
     /* The structural candidate may be a different storage view. The
      * exact interface and its capabilities are checked before decoding. */
     g_jed.ecl_latch = g_jed.ecl != NULL;
+    if (g_jed.latch) {
+        if (g_jed.latch->fuses != fuses || g_jed.latch->pins != hdr[HDR_PINS]) {
+            *code = ERR_JEDEC_DEVICE;
+            snprintf(text, text_size, "%s", device);
+            return 0;
+        }
+        /* Fixed latches: the generic cell walk accepts their nodes. */
+        g_jed.fixed_pal = 1;
+        g_jed.ecl_latch = 1;
+    }
     g_jed.pal19 = generic && (generic->flags & DEVDECODE_GENERIC_INPUT_STORAGE);
     g_jed.pal20x = generic && (generic->flags & DEVDECODE_GENERIC_XOR);
     g_jed.pal20xrp = generic && (generic->flags & DEVDECODE_GENERIC_XRP);
@@ -2206,6 +2247,7 @@ static void load_jed_device(const char *name)
     g_jed.gal20x = xv_candidate(name);
     g_jed.plane = plane_candidate(name);
     g_jed.ecl = ecl_candidate(name);
+    g_jed.latch = latch_named(name);
     /* A renamed standalone interface can use the same hardware. This
      * candidate supplies capabilities only; admission still checks its
      * complete live structure before any design is built. */
@@ -2605,6 +2647,16 @@ static void collect_pins(void)
             g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
         }
     }
+    if (g_jed.latch) {
+        g_jed.ncolumns = 0;
+        for (int p = 1; p <= g_jed.nsignals; p++) g_jed.pins[p].column = -1;
+        for (unsigned i = 0; i < g_jed.latch->route_count; i++) {
+            const devdecode_latch_route_t *r = &g_jed.latch->routes[i];
+            column_t *c = &g_jed.columns[g_jed.ncolumns];
+            *c = (column_t){ .true_col = r->high, .comp_col = r->low, .pin = r->pin, .sym = -1 };
+            g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
+        }
+    }
     if (g_jed.power_pin) {
         /* Keep the disconnected PD columns in the row geometry. They
          * still make a row false when both literals are connected. */
@@ -2841,13 +2893,27 @@ static void configure_ecl_macrocells(void)
     }
 }
 
+static void configure_latch_macrocells(void)
+{
+    for (unsigned i = 0; i < g_jed.latch->cell_count; i++) {
+        const devdecode_latch_cell_t *c = &g_jed.latch->cells[i];
+        int node = model_node(c->pin, NT_LATCH, c->polarity);
+        jpin_t *pin = &g_jed.pins[c->pin];
+        pin->node = (int16_t)node;
+        pin->array = (int16_t)rd16(dev_node(node) + NODE_ARRAY);
+        model_array(pin->array, c->products);
+    }
+}
+
 static void configure_macrocells(void)
 {
     if (g_jed.v8) configure_v8_macrocells();
     if (g_jed.gal20x) configure_xv_macrocells();
     if (g_jed.plane) configure_plane_macrocells();
     if (g_jed.ecl) configure_ecl_macrocells();
-    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && !g_jed.plane && !g_jed.ecl && i < node_count(); i++) {
+    if (g_jed.latch) configure_latch_macrocells();
+    for (int i = 0; !g_jed.v8 && !g_jed.gal20x && !g_jed.plane && !g_jed.ecl && !g_jed.latch &&
+                    i < node_count(); i++) {
         const uint8_t *n = dev_node(i);
         int number = (int)rd16(n + NODE_NUMBER);
         jpin_t *pin;
@@ -5353,6 +5419,7 @@ void load_jedec_file(const char *jed_name, int flags)
         admit_pal_async();
         admit_m16_model();
         admit_pal_v_model();
+        admit_latch_model();
     }
     prepare_plane_rows();
     /* RM4 ORs a common clock with each register bank's local clock. */
@@ -5470,7 +5537,7 @@ void jedec_truth_pins(sim_truth_t *table)
                 continue;
             }
             table->role[p] = SIM_PIN_INPUT;
-            /* Dedicated ECL resets and storage gates have no array column. */
+            /* Dedicated resets and storage gates have no array column. */
             if ((pin->column >= 0 && g_jed.columns[pin->column].used) || kind == PIN_KIND_ENABLE ||
                 p == g_jed.global_enable || kind == PIN_KIND_POWER_DOWN ||
                 ecl_control_pin(p) ||
