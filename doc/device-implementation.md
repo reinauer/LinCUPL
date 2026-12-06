@@ -1916,6 +1916,16 @@ the output is disabled or the pin is used only as an input.
 | 37 | `active` | Active-function selection in expansion and mapping |
 | 38 | `alternate_step` | Alternate-node allocation/partner lookup in expansion and mapper |
 
+Records with the same `array` and `first_or_fuse` name one physical
+product term. A device with a single term for a control function has one
+such record per register, for example the ten `.ar` and the ten `.sp`
+records of the GAL22V10 or the per-bank preset and reset records of the
+PLS155. When a register has no equation of its own for such a term and
+another register's equation drives it, expansion adds note `[0028cb]`
+after WinCUPL's `[0016cb]`, and compiled-design simulation binds the
+other register's equation to it for `.ar`, `.ap`, `.sr` and `.sp`, as the
+fuse map behaves. WinCUPL's csim left such registers without the control.
+
 `NODE_B26` in the native C declarations means hexadecimal offset `0x26`,
 which is decimal **38**. It does not identify decimal byte 26 (`legacy_width`).
 

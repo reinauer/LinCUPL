@@ -443,9 +443,14 @@ GAL16V8, pin 13 of the GAL20V8) enables the outputs unless the vectors
 drive it, as in a design that does not declare the pin.</li>
 <li><b>Clock, reset and preset</b> are those of the device: GAL
 registers are clocked by the clock pin, and the reset and preset
-terms of a GAL22V10 act on all its registers.  (For a compiled design
-csim knows only what the design declares: a reset term written for some
-registers of a GAL22V10 does not reset the others there.)</li>
+terms of a GAL22V10 act on all its registers.  A compiled design is
+simulated the same way: a register without its own equation for a
+reset or preset term that the device shares (<tt>.ar</tt> and
+<tt>.sp</tt> of a GAL22V10, <tt>.sr</tt> and <tt>.ap</tt> of a
+PAL32VX10, ...) takes the equation another register gives that term, as
+cupl's note <a href="errors.html#shared"><tt>[0028cb]</tt></a> says.
+WinCUPL's csim applied such a term only to the registers with their own
+equation for it.</li>
 <li><b>The file</b> may come from other programs: files without STX and ETX, without a QF
 or F field, with fields in lower case or with other line ends are read,
 and notes, the security fuse and test vectors are skipped.  A file whose

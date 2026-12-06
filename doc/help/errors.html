@@ -57,6 +57,29 @@ its line.</p>
 <tr><td><i>target device not specified</i></td><td>No <tt>Device</tt> line and no device on the command line.</td></tr>
 <tr><td><i>line exceeds maximum length</i></td><td>A line longer than 255 characters.</td></tr>
 </table>
+
+<h2 id="shared">Shared reset and preset terms</h2>
+<p>Some devices have one product term for a function of several
+outputs: the GAL22V10 has a single asynchronous reset term and a single
+synchronous preset term for all ten registers, the PAL32VX10 one
+<tt>.sr</tt> and one <tt>.ap</tt> term, the ATF750C one <tt>.sp</tt>
+term, and the PLS155 one reset and one preset term for each pair of
+registers.  An output without its own equation for such a function gets
+the note <i>no expression assigned to</i>, as in WinCUPL.  When another
+output's equation drives the shared term, cupl adds a note that WinCUPL
+does not print, <tt>[0028cb]</tt>, right after it:</p>
+<pre class="output">[0016cb] Please note: no expression assigned to:  q1.ar
+[0028cb] Please note: shared term of q0.ar acts on:  q1.ar</pre>
+<p>Here the design has <tt>q0.ar = r;</tt> and no <tt>q1.ar</tt>
+equation.  The device resets <tt>q1</tt> as well whenever <tt>r</tt> is
+high, and so does csim, for the compiled design as for its fuse map
+(see <a href="sim-overview.html#jedec">simulating a JEDEC file</a>).
+Write the same equation for every output that shares the term
+(<tt>q0.ar = r; q1.ar = r;</tt>) to say so in the design; two different
+equations for one shared term fail with <i>excessive number of product
+terms</i>.  A shared term whose equation is the constant
+<tt>'b'0</tt> is unused, and there is no <tt>[0028cb]</tt> note.</p>
+
 <p>The simulator's messages for wrong output values are explained in
 <a href="sim-listing.html#errors">reading the simulation listing</a>.</p>
 <p class="seealso">See also: <a href="output-files.html#lst">the listing

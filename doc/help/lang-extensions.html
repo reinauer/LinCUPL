@@ -71,7 +71,10 @@ pin and one product term each for <tt>.ar</tt> and <tt>.sp</tt>: the
 reset and preset act on every registered output, and two different
 <tt>.ar</tt> expressions fail with <i>excessive number of product
 terms</i>.  Outputs without an <tt>.ar</tt> or <tt>.sp</tt> equation get
-the note <i>no expression assigned</i>, which is harmless.</p>
+the note <i>no expression assigned</i>, which is harmless; when another
+output gives the shared term an equation, the note
+<a href="errors.html#shared"><tt>[0028cb]</tt></a> after it says that
+this equation acts on the output too.</p>
 
 <h2 id="example">Flip-flop types</h2>
 <p>The <a href="virtual.html">virtual device</a> has every kind of
