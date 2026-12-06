@@ -7,6 +7,7 @@
 #include "sim_seq.h"
 
 #include <inttypes.h>
+#include <stdarg.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -426,6 +427,156 @@ static void free_pair(pair_t *pair)
 }
 
 /* ---------------------------------------------------------------------
+ * Sampled sequences
+ * --------------------------------------------------------------------- */
+
+static uint64_t splitmix64(uint64_t *x)
+{
+    uint64_t z = (*x += UINT64_C(0x9E3779B97F4A7C15));
+    z = (z ^ (z >> 30)) * UINT64_C(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)) * UINT64_C(0x94D049BB133111EB);
+    return z ^ (z >> 31);
+}
+
+/* Sequence k is independent of every other sequence and of how many
+ * were run before it, so --sample-start replays it alone. */
+static uint64_t sequence_seed(uint64_t seed, uint64_t k)
+{
+    uint64_t x = seed;
+    x = splitmix64(&x) ^ k;
+    return splitmix64(&x);
+}
+
+static unsigned below(uint64_t *rng, unsigned n)
+{
+    return (unsigned)(splitmix64(rng) % n);
+}
+
+/* A mix of uniform vectors, vectors biased to the density chosen for
+ * the sequence, and corners: all zero, all one and one-hot. */
+static void sample_vector(uint64_t *rng, unsigned density, unsigned char *bits, unsigned n)
+{
+    unsigned kind = below(rng, 16);
+    if (n == 0) return;
+    if (kind <= 1) {
+        memset(bits, (int)kind, n);
+    } else if (kind <= 3) {
+        memset(bits, 0, n);
+        bits[below(rng, n)] = 1;
+    } else if (kind <= 8) {
+        for (unsigned j = 0; j < n; j++) bits[j] = below(rng, 8) < density;
+    } else {
+        uint64_t word = 0;
+        for (unsigned j = 0; j < n; j++) {
+            if (j % 64 == 0) word = splitmix64(rng);
+            bits[j] = (unsigned char)(word & 1);
+            word >>= 1;
+        }
+    }
+}
+
+static void sample_trace(const pair_t *pair, const jed_sample_t *sample, uint64_t k,
+                         const unsigned char *trace, size_t steps)
+{
+    printf("Sampled input trace: sequence %" PRIu64 " of seed %" PRIu64
+           ", %zu steps (step 0 settles initial inputs)\n", k, sample->seed, steps);
+    for (size_t i = 0; i < steps; i++) {
+        printf("Step %zu:", i);
+        for (unsigned j = 0; j < pair->ninputs; j++)
+            printf(" P%u=%u", pair->inputs[j], trace[i * pair->ninputs + j]);
+        if (!pair->ninputs) printf(" (none)");
+        putchar('\n');
+    }
+    printf("Replay: --sample 1 --sample-start %" PRIu64 " --seed %" PRIu64
+           " --sample-length %" PRIu64 "\n", k, sample->seed, sample->length);
+}
+
+static int sample_pair(pair_t *pair, const jed_sample_t *sample)
+{
+    size_t total = pair->sizes[0] + pair->sizes[1], stride = total ? total : 1;
+    unsigned char *current = calloc(1, stride), *next = calloc(1, stride);
+    unsigned char *trace = malloc((size_t)sample->length * (pair->ninputs ? pair->ninputs : 1));
+    unsigned char input[SIM_TRUTH_PINS] = {0};
+    int result = 2;
+    if (!current || !next || !trace) {
+        fprintf(stderr, "jedcompare: inconclusive: cannot allocate sampled sequences\n");
+        goto done;
+    }
+    printf("Sampling: %" PRIu64 " sequences x %" PRIu64 " steps, seed %" PRIu64
+           ", first sequence %" PRIu64 "\n", sample->count, sample->length, sample->seed,
+           sample->start);
+    for (uint64_t n = 0; n < sample->count; n++) {
+        uint64_t k = sample->start + n;
+        uint64_t rng = sequence_seed(sample->seed, k);
+        uint32_t root = (uint32_t)(splitmix64(&rng) & ((UINT64_C(1) << pair->preload.nseeds) - 1));
+        unsigned density = 1 + below(&rng, 7);
+        if (!initial_pair(pair, current, root)) goto done;
+        for (size_t s = 0; s < sample->length; s++) {
+            unsigned char *bits = trace + s * pair->ninputs;
+            unsigned pin = 0;
+            int left = 0, right = 0;
+            sample_vector(&rng, density, bits, pair->ninputs);
+            for (unsigned j = 0; j < pair->ninputs; j++) input[pair->inputs[j]] = bits[j];
+            int step = step_pair(pair, current, next, input, &pin, &left, &right);
+            if (step >= 0) {
+                print_preload(&pair->preload, root);
+                if (step == 1) printf("Not equivalent: P%u is %c versus %c\n", pin, left, right);
+                sample_trace(pair, sample, k, trace, s + 1);
+                result = step;
+                goto done;
+            }
+            memcpy(current, next, total);
+        }
+    }
+    printf("No difference in %" PRIu64 " sequences x %" PRIu64 " steps (seed %" PRIu64
+           "). Not a proof.\n", sample->count, sample->length, sample->seed);
+    result = JED_SAMPLED;
+done:
+    free(current);
+    free(next);
+    free(trace);
+    return result;
+}
+
+/* Report a reached exploration limit: inconclusive, or the reason for
+ * falling back to sampling. Returns nonzero if sampling should run. */
+static int limit(const jed_sample_t *sample, const char *fmt, ...)
+{
+    va_list ap;
+    int sampling = sample && sample->count;
+    fprintf(stderr, sampling ? "jedcompare: exhaustive check incomplete: " :
+                               "jedcompare: inconclusive: ");
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    return sampling;
+}
+
+int jedcompare_sample_combinational(const char *const paths[2], const char *library,
+                                    const char *device, const jed_ignore_t *ignore,
+                                    const jed_sample_t *sample, int print_ignored)
+{
+    pair_t pair;
+    char reason[160];
+    memset(&pair, 0, sizeof(pair));
+    int result = load_pair(&pair, paths, library, device, ignore, 1);
+    if (result >= 0) goto done;
+    for (int i = 0; i < 2; i++) {
+        if (!sim_seq_combinational(pair.models[i], reason, sizeof(reason))) {
+            fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], reason);
+            result = 2;
+            goto done;
+        }
+    }
+    result = pair_interface(&pair, 0, print_ignored);
+    if (result >= 0) goto done;
+    result = sample_pair(&pair, sample);
+done:
+    free_pair(&pair);
+    return result;
+}
+
+/* ---------------------------------------------------------------------
  * Exhaustive reachable-state exploration
  * --------------------------------------------------------------------- */
 
@@ -464,7 +615,8 @@ static int input_trace(const seq_graph_t *graph, size_t parent, uint32_t input,
 int jedcompare_sequential(const char *const paths[2], const char *library,
                           const char *device, unsigned max_inputs,
                           size_t max_states, uint64_t max_transitions,
-                          const char *const preload_text[2], const jed_ignore_t *ignore)
+                          const char *const preload_text[2], const jed_ignore_t *ignore,
+                          const jed_sample_t *sample)
 {
     pair_t pair;
     unsigned char input[SIM_TRUTH_PINS] = {0};
@@ -473,7 +625,7 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
     seq_graph_t graph = {0};
     uint64_t transitions = 0;
     uint32_t roots = 1;
-    int result, found;
+    int result, sampling = 0, found;
     size_t slot;
 
     memset(&pair, 0, sizeof(pair));
@@ -490,14 +642,14 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
     unsigned ninputs = pair.ninputs;
     const unsigned *inputs = pair.inputs;
     if (ninputs > max_inputs) {
-        fprintf(stderr, "jedcompare: inconclusive: %u combined inputs exceed the limit of %u\n",
-                ninputs, max_inputs);
-        goto done;
+        sampling = limit(sample, "%u combined inputs exceed the limit of %u\n", ninputs, max_inputs);
+        if (!sampling) goto done;
     }
     if (!parse_pair_preload(&pair, preload_text)) goto done;
+    if (sampling) goto sample;
     roots = UINT32_C(1) << pair.preload.nseeds;
     if (roots > max_states || roots > max_transitions) {
-        fprintf(stderr, "jedcompare: inconclusive: %u preload assignments exceed exploration limits\n", roots);
+        if (limit(sample, "%u preload assignments exceed exploration limits\n", roots)) goto sample;
         goto done;
     }
     if (pair.sizes[0] > SIZE_MAX - pair.sizes[1]) goto memory_limit;
@@ -529,9 +681,9 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
         memcpy(current, graph.states + head * graph.stride, graph.state_size);
         for (uint32_t row = 0; row < (UINT32_C(1) << ninputs); row++) {
             if (transitions == max_transitions) {
-                fprintf(stderr, "jedcompare: inconclusive: transition limit of %" PRIu64
-                        " reached with unexplored transitions (%zu state pairs found)\n",
-                        max_transitions, graph.count);
+                if (limit(sample, "transition limit of %" PRIu64
+                          " reached with unexplored transitions (%zu state pairs found)\n",
+                          max_transitions, graph.count)) goto sample;
                 goto done;
             }
             transitions++;
@@ -551,8 +703,8 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
             slot = state_slot(&graph, next, &found);
             if (found) continue;
             if (graph.count == max_states) {
-                fprintf(stderr, "jedcompare: inconclusive: state limit of %zu reached with unexplored states\n",
-                        max_states);
+                if (limit(sample, "state limit of %zu reached with unexplored states\n",
+                          max_states)) goto sample;
                 goto done;
             }
             if (graph.count == graph.capacity && !reserve_states(&graph)) goto memory_limit;
@@ -565,7 +717,14 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
     result = 0;
     goto done;
 memory_limit:
-    fprintf(stderr, "jedcompare: inconclusive: cannot allocate states within the 512 MiB memory limit\n");
+    if (!limit(sample, "cannot allocate states within the 512 MiB memory limit\n")) goto done;
+sample:
+    /* Release the exploration buffers before running the sequences. */
+    free(graph.states);
+    free(graph.nodes);
+    free(graph.slots);
+    memset(&graph, 0, sizeof(graph));
+    result = sample_pair(&pair, sample);
 done:
     free(graph.states);
     free(graph.nodes);

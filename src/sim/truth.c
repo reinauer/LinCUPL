@@ -74,8 +74,10 @@ int build_truth_table(unsigned max_inputs, unsigned flags, sim_truth_t *table,
     jedec_truth_pins(table);
     if (!sim_combinational_reason(table, error, size))
         return 0;
-    if (table->ninputs > max_inputs)
+    if (table->ninputs > max_inputs) {
+        table->input_limit = 1;
         return fail(error, size, "%u used inputs exceed the limit of %u", table->ninputs, max_inputs);
+    }
     table->nrows = UINT32_C(1) << table->ninputs;
     table->values = malloc((size_t)table->nrows * table->noutputs + 1);
     if (!table->values)

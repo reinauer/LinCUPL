@@ -17,7 +17,9 @@ static void usage(FILE *out)
 {
     fprintf(out, "Usage: jedcompare [-u LIBRARY] [-d DEVICE] [--max-inputs N] [-i PINS]\n"
                  "                  [--sequential [--max-states N] [--max-transitions N]\n"
-                 "                   [--preload-left MAP] [--preload-right MAP]] LEFT RIGHT\n"
+                 "                   [--preload-left MAP] [--preload-right MAP]]\n"
+                 "                  [--sample N [--sample-length L] [--seed S] [--sample-start K]]\n"
+                 "                  LEFT RIGHT\n"
                  "       jedcompare [-u LIBRARY] [-d DEVICE] --list-state FILE\n"
                  "Prove physical pin equivalence of two JEDEC files.\n"
                  "Uses the same JEDEC device decoders and simulation model as csim -f.\n"
@@ -34,7 +36,11 @@ static void usage(FILE *out)
                  "--max-states bounds reachable state pairs (default 10000; maximum 1000000).\n"
                  "--max-transitions bounds paired steps (default 1000000; maximum 1000000000).\n"
                  "State exploration buffers are limited to 512 MiB. Reaching a limit is inconclusive.\n"
-                 "Exit status: 0 equivalent, 1 different, 2 inconclusive or error.\n");
+                 "--sample N instead runs N random input sequences when a limit stops the proof,\n"
+                 "--sample-length steps each (default 64), from --seed (default 1). Sequence K\n"
+                 "replays alone with --sample 1 --sample-start K. Sampling is not a proof.\n"
+                 "Exit status: 0 equivalent, 1 different, 2 inconclusive or error,\n"
+                 "3 no difference found by sampling (not a proof).\n");
 }
 
 /* Pin numbers, optionally written P<n>, separated by commas. */
@@ -79,8 +85,10 @@ static uint32_t project(uint32_t row, const unsigned *pins, unsigned count, cons
     return index;
 }
 
+/* Return the exit status, or -1 if sampling should replace the
+ * exhaustive check. */
 static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inputs,
-                   const jed_ignore_t *ignore)
+                   const jed_ignore_t *ignore, int sampling)
 {
     unsigned pins[SIM_TRUTH_PINS], count = 0;
     unsigned outputs[SIM_TRUTH_PINS][2], noutputs = 0;
@@ -103,8 +111,9 @@ static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inpu
         if (used[p]) pins[count++] = p;
     }
     if (count > max_inputs) {
-        fprintf(stderr, "jedcompare: inconclusive: %u combined inputs exceed the limit of %u\n", count, max_inputs);
-        return 2;
+        fprintf(stderr, "jedcompare: %s: %u combined inputs exceed the limit of %u\n",
+                sampling ? "exhaustive check incomplete" : "inconclusive", count, max_inputs);
+        return sampling ? -1 : 2;
     }
     for (uint32_t row = 0; row < (UINT32_C(1) << count); row++) {
         uint32_t ai = project(row, pins, count, a), bi = project(row, pins, count, b);
@@ -152,7 +161,9 @@ int main(int argc, char **argv)
     uint64_t max_transitions = JED_SEQ_DEFAULT_TRANSITIONS;
     const char *preload[2] = {NULL, NULL};
     jed_ignore_t ignore;
-    int sequential = 0, sequential_limits = 0, list_state = 0;
+    jed_sample_t sample = {0, JED_SAMPLE_DEFAULT_LENGTH, 1, 0};
+    int sequential = 0, sequential_limits = 0, list_state = 0, sample_options = 0;
+    int limited = 0;
     int npaths = 0, options = 1, result = 2;
 
     memset(&ignore, 0, sizeof(ignore));
@@ -195,6 +206,17 @@ int main(int argc, char **argv)
         } else if (options && (strcmp(arg, "-i") == 0 || strcmp(arg, "--ignore-pins") == 0) &&
                    i + 1 < argc) {
             if (!parse_pins(argv[++i], &ignore)) goto bad_usage;
+        } else if (options && strcmp(arg, "--sample") == 0 && i + 1 < argc) {
+            if (!parse_limit(argv[++i], 1, JED_SAMPLE_MAX_COUNT, &sample.count)) goto bad_usage;
+        } else if (options && strcmp(arg, "--sample-length") == 0 && i + 1 < argc) {
+            if (!parse_limit(argv[++i], 1, JED_SAMPLE_MAX_LENGTH, &sample.length)) goto bad_usage;
+            sample_options = 1;
+        } else if (options && strcmp(arg, "--seed") == 0 && i + 1 < argc) {
+            if (!parse_limit(argv[++i], 0, UINT64_MAX, &sample.seed)) goto bad_usage;
+            sample_options = 1;
+        } else if (options && strcmp(arg, "--sample-start") == 0 && i + 1 < argc) {
+            if (!parse_limit(argv[++i], 0, UINT64_MAX, &sample.start)) goto bad_usage;
+            sample_options = 1;
         } else if ((options && arg[0] == '-') || npaths == 2) {
             goto bad_usage;
         } else {
@@ -203,7 +225,8 @@ int main(int argc, char **argv)
     }
     if (npaths != (list_state ? 1 : 2) || (list_state && sequential_limits) ||
         strlen(device) >= sizeof(device_name) || (sequential_limits && !sequential) ||
-        (list_state && ignore.count))
+        (sample_options && !sample.count) || (list_state && (sample.count || ignore.count)) ||
+        sample.start > UINT64_MAX - sample.count)
         goto bad_usage;
     for (size_t i = 0; i <= strlen(device); i++)
         device_name[i] = device[i] >= 'A' && device[i] <= 'Z' ? device[i] - 'A' + 'a' : device[i];
@@ -221,13 +244,19 @@ int main(int argc, char **argv)
     }
     if (sequential) {
         result = jedcompare_sequential(paths, library, device_name, max_inputs,
-                                       max_states, max_transitions, preload, &ignore);
+                                       max_states, max_transitions, preload, &ignore, &sample);
         goto done;
     }
     for (int i = 0; i < 2; i++) {
         unsigned flags = ignore.count ? SIM_TRUTH_ALLOW_UNKNOWN : 0;
         if (!sim_jed_truth_ex(paths[i], library, device_name, max_inputs, flags,
                               &tables[i], error, sizeof(error))) {
+            /* Only a table too large to build may be sampled instead. */
+            if (sample.count && tables[i].input_limit) {
+                fprintf(stderr, "jedcompare: exhaustive check incomplete: %s: %s\n", paths[i], error);
+                limited = 1;
+                continue;
+            }
             fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], error);
             goto done;
         }
@@ -235,7 +264,14 @@ int main(int argc, char **argv)
         printf("%s: %s, %u used inputs, %u outputs\n", paths[i], tables[i].device,
                tables[i].ninputs, tables[i].noutputs);
     }
-    result = compare(&tables[0], &tables[1], max_inputs, &ignore);
+    if (!limited) {
+        result = compare(&tables[0], &tables[1], max_inputs, &ignore, sample.count != 0);
+        if (result >= 0) goto done;
+    }
+    /* compare() has checked and reported the interface unless a table
+     * was too large. */
+    result = jedcompare_sample_combinational(paths, library, device_name, &ignore, &sample,
+                                             limited);
 done:
     sim_truth_free(&tables[0]);
     sim_truth_free(&tables[1]);

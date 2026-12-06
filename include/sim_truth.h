@@ -31,6 +31,9 @@ typedef struct {
      * pin levels, encoded as the ASCII characters '0', '1' or 'Z', and
      * 'X' only with SIM_TRUTH_ALLOW_UNKNOWN. */
     unsigned char *values;
+    /* Set on failure when the map is admitted but its used inputs exceed
+     * the limit: only the size of the table prevented it. */
+    int input_limit;
 } sim_truth_t;
 
 /* Return 1 with a complete table, or 0 with a reason. No adjacent .pld or

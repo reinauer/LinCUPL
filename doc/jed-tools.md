@@ -167,7 +167,8 @@ Every simulation row starts afresh. A successful comparison requires a
 complete table with determinate outputs; identical unknown values never
 count as proof. The default bound is 16 combined used inputs (65,536
 assignments), adjustable from 0 through 20. Exceeding the bound produces an
-inconclusive result, with no sampling or partial-success fallback.
+inconclusive result, unless `--sample` (see below) asks for random input
+sequences instead; their absence of differences is not a proof.
 
 For example, comparing AND with OR reports a reproducible counterexample:
 
@@ -612,8 +613,10 @@ The combined-input limit applies in both modes. Reaching any
 limit returns inconclusive, even if every transition checked so far agrees.
 
 Exit status is 0 only for proven equivalence within this scope, 1 for a
-pin-interface difference or a counterexample, and 2 for an error,
-unsupported design, indeterminate output or exceeded exploration bound. The
+pin-interface difference or a counterexample, 2 for an error,
+unsupported design, indeterminate output or exceeded exploration bound, and
+3 when `--sample` replaced an exceeded bound and found no difference: not a
+proof. The
 proof is relative to csim's existing decoder and models; it is not an
 independent validation of those models or a physical device test.
 
@@ -645,3 +648,43 @@ Unknown levels can propagate: in `t16c` (see `tests/csim_jed/t16c.pld`)
 pin 12 reads the three-state pin 16, and pin 17 reads the three-state pin
 18, which in turn depends on pin 17. A sequential comparison of that map
 against itself needs `-i 12,17,18`.
+
+### Sampled fallback
+
+```sh
+jedcompare --sample 1000 original.jed revised.jed
+jedcompare --sequential --sample 200 --sample-length 128 --seed 7 left.jed right.jed
+jedcompare --sequential --sample 1 --sample-start 42 --seed 7 --sample-length 128 left.jed right.jed
+```
+
+`--sample N` is off by default. It runs only where the exhaustive check
+stops at a limit: too many combined inputs (in either mode), too many
+preload assignments, or the state, transition or memory limit of
+sequential exploration. The comparison then simulates N random input
+sequences of `--sample-length` steps (default 64, at most 100,000) on
+both maps from the same initial state, at most 1,000,000,000 sequences.
+A map that is unsupported, or whose compared outputs are unknown in a
+state the exhaustive check reached, is never sampled; it remains
+inconclusive. Combinational maps are sampled only if they pass the
+truth-table admission rules.
+
+Sequence K is generated from `--seed` (default 1) and K alone, so the
+same seed always gives byte-identical output, and `--sample-start K`
+replays a reported sequence. Each sequence draws its preload seed bits
+and a density at random; its steps mix uniformly random inputs, inputs
+biased to that density, and corner vectors (all zero, all one, one-hot).
+Input vectors hold one level per pin, so maps with more than 32 used
+inputs, such as ATF1508 designs, are sampled too. The seed is always
+printed:
+
+```text
+Sampling: 1000 sequences x 64 steps, seed 1, first sequence 0
+No difference in 1000 sequences x 64 steps (seed 1). Not a proof.
+```
+
+Sampling that finds no difference exits with status 3. This is not a
+proof: only status 0 means proven equivalence. A difference prints the
+initial assignment and the input trace of its sequence, with the options
+that replay it, and exits with status 1. An indeterminate compared output
+or a failed transition exits with status 2, after the trace that reached
+it.
