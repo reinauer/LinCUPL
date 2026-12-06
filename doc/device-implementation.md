@@ -3220,6 +3220,19 @@ forms are admitted; conflicting live fields are rejected. Graph pointers
 exist only during loading, so sequential snapshots contain the decoded
 frames and state rather than a pointer to the last loaded family.
 
+A bank enable left pin controlled reads /OE (pin 11) through a control
+term, like any array input, so the convention that an output enable no
+vector drives enables (`jedec_design_bound()`) did not reach it: the
+undriven input was unknown to the term. A design without pin 11 then
+showed every registered pad as X in fuse-map simulation, although the
+registers were clocked correctly, while ABS simulation left the outputs
+enabled. `jedec_hold_undriven_enables()` now drives such a pin at its
+enabling level in every vector that does not drive it, unless the .pld
+file declares it; a declared pin left out of ORDER stays unknown, as it
+is in ABS simulation. `csim_pls_oe` runs JK and D storage on all three
+devices with pin 11 undeclared, driven and undriven through both
+simulations.
+
 `devdecoders_pls` checks independent graph coordinates and JK equations,
 paired DL/graph mutations of columns, routed sums and selector encodings,
 invalid graph rejection, library admission and alternating three-family

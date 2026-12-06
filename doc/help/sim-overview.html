@@ -365,6 +365,17 @@ physical-row stuck-at fault IDs.</li>
 independent polarity and global enable. They require the exact device
 name and a matching fuse count; strict comparison also checks package
 numbering.</li>
+<li><b>PLS155, PLS157 and PLS159.</b> <tt>f155</tt>, <tt>f157</tt> and
+<tt>f159</tt> maps have 2108 fuses. The decoder covers the shared logic
+and control arrays, the complement array, JK and fold-back D storage,
+register banks with preset, reset, load and output enable, output
+polarity and pad feedback. The registers start low (the data sheet gives
+no power-up state), so the registered pads, which show inverted Q, start
+high. A bank left pin controlled is enabled by /OE on pin 11: if the
+design does not declare pin 11 and no vector drives <tt>P11</tt>, its
+outputs are enabled, as an omitted output enable is on other devices and
+in the compiled design. A declared pin 11 that the vectors leave out is
+unknown, and so are the outputs it controls.</li>
 <li><b>ECL PAL1016 sums.</b> <tt>p1016p4</tt>, <tt>p1016p8</tt>,
 <tt>p16p4c</tt>, <tt>p16p8c</tt> and the LCC28 views <tt>p16p4clcc</tt>
 and <tt>p16p8clcc</tt> have 2056 fuses; specify the device name. Each

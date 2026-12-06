@@ -1026,6 +1026,9 @@ static void apply_vector(void)
             fatal_error(0x3fe, VTEXT("", "module CONVERT"));
         }
     }
+    if (g_options & OPT_FUSEMAP) {
+        jedec_hold_undriven_enables();
+    }
 }
 
 /* Drive the clock pins to their level before (phase 2) or after (phase 3)

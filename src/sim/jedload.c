@@ -5373,6 +5373,30 @@ void jedec_design_bound(void)
     }
 }
 
+/* The PLS155/157/159 register banks are enabled through a control term
+ * that reads /OE (pin 11) like any array input, not through the level
+ * set above. An input that no vector drives is unknown to the array, so
+ * a design without pin 11 showed its registered outputs as X, while ABS
+ * simulation of the same design leaves them enabled. Give an undriven
+ * enable pin the enabling level in the input vector as well. A pin that
+ * the .pld file declares stays unknown until driven, as in ABS
+ * simulation, where it is a symbol of the design. */
+void jedec_hold_undriven_enables(void)
+{
+    if (!g_jed.pls) return;
+    for (int i = 0; i < g_nsyms; i++) {
+        unsigned pin = g_syms[i].pin;
+        if (g_syms[i].pin_rec < 0 || dev_pin(g_syms[i].pin_rec)[PIN_KIND] != PIN_KIND_ENABLE ||
+            pin < 1 || pin > (unsigned)g_jed.npins || g_jed.pins[pin].named ||
+            (g_vec_level[i] != LV_LOW && g_vec_level[i] != LV_HIGH))
+            continue;
+        int driven = 0;
+        for (int k = 0; k < g_value_count && !driven; k++)
+            driven = g_order[k].sym_index == i;
+        if (!driven) set_input_value(g_vec_level[i], i);
+    }
+}
+
 sym_t *jedec_pin_symbol(const char *name, int *inverted, int *node_level)
 {
     int ball = jed150x_ball_pin(name);

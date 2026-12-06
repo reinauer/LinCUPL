@@ -657,6 +657,9 @@ int build_truth_table(unsigned max_inputs, unsigned flags, sim_truth_t *table,
                       char *error, size_t error_size);
 /* After sim_allocate(): an output enable pin that no vector drives enables. */
 void jedec_design_bound(void);
+/* Each vector: an enable pin that the array reads and no vector drives
+ * keeps the enabling level jedec_design_bound() gave it. */
+void jedec_hold_undriven_enables(void);
 /* Resolve numbered pins and register aliases in ORDER. Set *inverted for
  * declared polarity and *node_level when observing a shared register before
  * its output buffer. Return NULL if the name cannot be resolved. */
