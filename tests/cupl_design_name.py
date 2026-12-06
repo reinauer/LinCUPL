@@ -26,7 +26,9 @@ with tempfile.TemporaryDirectory(prefix='cupl-design-name-') as tmp:
         result = run()
         assert result.returncode != 0, (name, result.stdout, result.stderr)
         assert 'invalid or duplicate header name' in result.stdout, name
-        assert not (root / (name + '.jed')).exists(), name
+        # Windows reports reserved device names such as CON.jed as existing,
+        # so the directory is listed instead.
+        assert not list(root.rglob('*.jed')), (name, list(root.rglob('*.jed')))
 
     # blanks in front of the ';' are not part of the name
     for statement in ('Name valid_name;', 'Name     valid_name ;', 'Name valid_name\t;'):

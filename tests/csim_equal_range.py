@@ -15,7 +15,8 @@ import tempfile
 def main():
     bindir = Path(sys.argv[1]).resolve()
     library = bindir.parent / 'share/lincupl/lincupl.dl'
-    env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
+    # A fixed time: the listings of two runs are compared, CREATED line included.
+    env = dict(os.environ, LINCUPL_SHARE=str(library.parent), SOURCE_DATE_EPOCH='1700000000')
     env.pop('LIBCUPL', None)
     with tempfile.TemporaryDirectory(prefix='csim-equal-range-') as tmp:
         work = Path(tmp)

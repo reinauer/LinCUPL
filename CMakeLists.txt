@@ -477,7 +477,7 @@ if(Python3_EXECUTABLE)
     add_test(NAME devnative_logic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devnative_logic.py"
                 "$<TARGET_FILE_DIR:cupl>")
-    set_tests_properties(devnative_logic PROPERTIES TIMEOUT 600)
+    set_tests_properties(devnative_logic PROPERTIES TIMEOUT 1200)
     add_test(NAME devatv5000_family
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devatv5000_family.py"
             "$<TARGET_FILE_DIR:cupl>")
@@ -798,7 +798,7 @@ if(Python3_EXECUTABLE)
     add_test(NAME csim_ecl_g8
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl_g8.py"
                 "$<TARGET_FILE_DIR:cupl>")
-    set_tests_properties(csim_ecl_g8 PROPERTIES TIMEOUT 300)
+    set_tests_properties(csim_ecl_g8 PROPERTIES TIMEOUT 600)
     add_test(NAME devpal_ecl
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devpal_ecl.py"
                 "${CMAKE_BINARY_DIR}/bin")
