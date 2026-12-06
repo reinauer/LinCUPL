@@ -27,6 +27,10 @@ A3 /PS low holds the registers of its bank low and wins over /PL;
 A4 a term with both steering fuses intact feeds both sums of its pair,
    one with both blown feeds neither;
 A5 registers start low, so every output starts high.
+Compiled designs on every device follow the same rules in ABS simulation
+(csim without -f), which WinCUPL did not: it started the registers
+unknown and loaded every register from its output column while /PL was
+low.
 p64r32pga maps whose live terms read inputs 29-32 are refused: the
 catalog gives those columns the PGA pins of inputs 25-28.
 """
@@ -214,6 +218,12 @@ class Model:
 
     def step(self, inputs, clocks=(), oe=None, pl=None, ps=None, drive=None):
         oe, pl, ps, drive = oe or {}, pl or {}, ps or {}, drive or {}
+        # A3: /PS is asynchronous, so the terms already read the reset
+        # registers at the clock edge.
+        for p in self.dev.outputs:
+            reset = self.dev.banks[self.dev.bank_of[p]][4]
+            if reset and ps.get(reset, 1) == 0:
+                self.q[p] = 0
         data = {p: self.data(p, inputs) for p in self.dev.outputs}
         for p in self.dev.outputs:
             if self.bypassed(p):
@@ -480,13 +490,14 @@ def check_compiled(r, name, clk, a, b, c, y, q, oe_y, oe_q):
         'y = a & !b # c & q;\nq.d = a & !q # b & c;\n')
     r.run('cupl', ['-jax', 'd'])
     rnd = random.Random(name)
-    # ABS starts the register unknown: the first clock sets q from b & c.
-    steps = [(0, 1, 1)] + [(rnd.randint(0, 1), rnd.randint(0, 1), rnd.randint(0, 1)) for _ in range(24)]
+    # Both simulations start the register low (A5): q, declared active
+    # low, reads 0 until the first clock.
+    steps = [(rnd.randint(0, 1), rnd.randint(0, 1), rnd.randint(0, 1)) for _ in range(25)]
     rows, qv = [], 0
     bits = read_jed(dev, r.work / 'd.jed')
     model = Model(dev, bits)
     for i, (av, bv, cv) in enumerate(steps):
-        clock = i == 0 or rnd.randint(0, 1)
+        clock = i > 0 and rnd.randint(0, 1)
         if clock:
             qv = (av & (1 - qv)) | (bv & cv)
         yv = (av & (1 - bv)) | (cv & qv)
@@ -505,6 +516,121 @@ def check_compiled(r, name, clk, a, b, c, y, q, oe_y, oe_q):
         # The 64R32's clocks, enables and resets make too many states for a
         # proof here; sample instead.
         r.run('jedcompare', ['--sequential', '--sample', 20, 'd.jed', 'd.jed'], 3)
+
+
+def check_compiled_banks(r, name):
+    """A compiled design with registers in every bank, through ABS and
+    JEDEC simulation of the same vectors, which the independent model of
+    its map predicts: power-up (A5), clocks, output enables, /PL (A2)
+    and /PS (A3), with active-high and active-low names."""
+    dev = Device(name)
+    rnd = random.Random('banks-' + name)
+    nb = len(dev.banks)
+    ins = dev.inputs[:6]
+    # Two registers per bank, one active low, from different pairs.
+    regs = [(dev.bank_pins(b)[0], dev.bank_pins(b)[3]) for b in range(nb)]
+    low = {q for _, q in regs}
+    names = {p: f'i{k}' for k, p in enumerate(ins)}
+    for b, (p, q) in enumerate(regs):
+        names[p], names[q] = f'p{b}', f'q{b}'
+    controls = []
+    for b, (_, clock, enable, preload, reset) in enumerate(dev.banks):
+        names[clock], names[enable], names[preload] = f'ck{b}', f'oe{b}', f'pl{b}'
+        controls += [clock, enable, preload]
+        if reset:
+            names[reset] = f'ps{b}'
+            controls.append(reset)
+    # Preload pins alternate in polarity; their vector values are logical.
+    inverted = low | {dev.banks[b][3] for b in range(1, nb, 2)}
+    equations = []
+    for b, (p, q) in enumerate(regs):
+        nxt = regs[(b + 1) % nb][0]
+        x, y, z = names[ins[b % 6]], names[ins[(b + 1) % 6]], names[ins[(b + 2) % 6]]
+        equations.append(f'p{b}.d = {x} & !q{b} # {y} & {names[nxt]};')
+        equations.append(f'q{b}.d = {z} # p{b} & !{x};')
+    pins = '\n'.join(f'pin {p}={"!" if p in inverted else ""}{n};' for p, n in sorted(names.items()))
+    (r.work / 'b.pld').write_text(
+        'Name b; Partno x; Date x; Revision x; Designer x; Company x; Assembly x; Location x;\n'
+        f'Device {name};\n{pins}\n' + '\n'.join(equations) + '\n')
+    r.run('cupl', ['-jax', 'b'])
+    model = Model(dev, read_jed(dev, r.work / 'b.jed'))
+    outputs = [p for pair in regs for p in pair]
+    order = ins + controls + outputs
+
+    def logical(pin, level):
+        if pin in inverted and level in (0, 1):
+            return 1 - level
+        if pin in inverted and level in ('H', 'L'):
+            return 'LH'[level == 'L']
+        return level
+
+    def step(inputs, clocks=(), oe=None, pl=None, ps=None, drive=None):
+        oe, pl, ps, drive = oe or {}, pl or {}, ps or {}, drive or {}
+        out = model.step(inputs, clocks=clocks, oe=oe, pl=pl, ps=ps, drive=drive)
+        levels = {p: inputs.get(p, 0) for p in ins}
+        for _, clock, enable, preload, reset in dev.banks:
+            levels[clock] = 'C' if clock in clocks else 0
+            levels[enable] = oe.get(enable, 0)
+            levels[preload] = pl.get(preload, 1)
+            if reset:
+                levels[reset] = ps.get(reset, 1)
+        levels.update({p: out[p] for p in outputs})
+        levels.update(drive)
+        lines.append(''.join('X' if levels[p] is X else str(logical(p, levels[p])) for p in order))
+        return out
+
+    lines = []
+    zero = {p: 0 for p in ins}
+    first = step(zero)
+    # A5: registers start low, every output high.
+    assert all(first[p] == 'H' for p in outputs), first
+    for _ in range(40):
+        inputs = {p: rnd.randint(0, 1) for p in ins}
+        clocks = tuple(b[1] for b in dev.banks if rnd.random() < 0.5)
+        oe = {b[2]: int(rnd.random() < 0.3) for b in dev.banks}
+        pl = {b[3]: int(rnd.random() > 0.3) for b in dev.banks}
+        ps = {b[4]: int(rnd.random() > 0.15) for b in dev.banks if b[4]}
+        drive = {}
+        for b, bank in enumerate(dev.banks):
+            if oe[bank[2]] and not pl[bank[3]]:
+                drive.update({p: rnd.randint(0, 1) for p in regs[b]})
+        step(inputs, clocks, oe, pl, ps, drive)
+    # Deterministic cases: a preload of an enabled bank changes nothing, an
+    # undriven (Z) pad loads X, /PS wins over /PL and the clock, an unknown
+    # /PS leaves only low registers defined.
+    b0 = dev.banks[0]
+    step(zero, oe={b0[2]: 1}, pl={b0[3]: 0}, drive={regs[0][0]: 1, regs[0][1]: 0})
+    held = step(zero)
+    assert held[regs[0][0]] == 'H' and held[regs[0][1]] == 'L', held
+    checked = len(lines) - 1
+    step(zero, pl={b0[3]: 0})
+    assert step(zero) == held
+    step(zero, oe={b0[2]: 1}, pl={b0[3]: 0}, drive={regs[0][1]: 1})
+    out = step(zero)
+    assert out[regs[0][0]] == 'X' and out[regs[0][1]] == 'H', out
+    if b0[4]:
+        step(zero, oe={b0[2]: 1}, pl={b0[3]: 0}, drive={regs[0][0]: 1, regs[0][1]: 0})
+        step({p: 1 for p in ins}, clocks=(b0[1],), oe={b0[2]: 1}, pl={b0[3]: 0}, ps={b0[4]: 0},
+             drive={regs[0][0]: 0, regs[0][1]: 0})
+        out = step(zero)
+        assert all(out[p] == 'H' for p in regs[0]), out
+        step(zero, oe={b0[2]: 1}, pl={b0[3]: 0}, drive={regs[0][0]: 1, regs[0][1]: 0})
+        step(zero, ps={b0[4]: X})
+        out = step(zero)
+        assert out[regs[0][0]] == 'H' and out[regs[0][1]] == 'X', out
+    header = ('Name b; Partno x; Date x; Revision x; Designer x; Company x; Assembly x; Location x;\n'
+              f'Device {name};\nORDER: ' + ', '.join(names[p] for p in order) + ';\nVECTORS:\n')
+    (r.work / 'b.si').write_text(header + '\n'.join(lines) + '\n')
+    r.run('csim', [name, 'b'])
+    r.run('csim', ['-f', name, 'b'])
+    # Each simulation reports a wrong expectation for a preloaded output.
+    for pin in regs[0]:
+        j = order.index(pin)
+        wrong = lines.copy()
+        wrong[checked] = lines[checked][:j] + 'LH'[lines[checked][j] == 'L'] + lines[checked][j + 1:]
+        (r.work / 'b.si').write_text(header + '\n'.join(wrong) + '\n')
+        assert 'user expected' in r.run('csim', [name, 'b'], 1)
+        assert 'user expected' in r.run('csim', ['-f', name, 'b'], 1)
 
 
 def check_sequential(r):
@@ -591,6 +717,8 @@ def main():
                      ('p64r32', 73, 1, 2, 3, 29, 71, 30, 72),
                      ('p64r32pga', 76, 1, 2, 3, 30, 74, 31, 75)):
             check_compiled(r, *args)
+        for name in DEVICES:
+            check_compiled_banks(r, name)
         check_sequential(r)
     print(f'PASS: {r.maps} raw MegaPAL maps, {r.checks} checks')
 

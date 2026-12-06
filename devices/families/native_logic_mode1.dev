@@ -1345,7 +1345,7 @@ device p32r16 : FAMILY_LOGIC_MODE1 {
         download = jedec
     }
     compiler_workspace { arrays = 10 }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     extension d1 { name = "d" function = d }
     array plane1 { first_fuse = 0 rows = 128 columns = 64 or_columns = 2 or_layout = separate }
@@ -1505,7 +1505,7 @@ device p64r32 : FAMILY_LOGIC_MODE1 {
         download = jedec
     }
     compiler_workspace { arrays = 20 signals = 89 }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     extension d1 { name = "d" function = d }
     array plane1 { first_fuse = 0 rows = 256 columns = 128 or_columns = 2 or_layout = separate }
@@ -1724,7 +1724,7 @@ device p32r16lcc : FAMILY_LOGIC_MODE1 {
         download = jedec
     }
     compiler_workspace { arrays = 10 signals = 44 }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     extension d1 { name = "d" function = d }
     array plane1 { first_fuse = 0 rows = 128 columns = 64 or_columns = 2 or_layout = separate }
@@ -1888,7 +1888,7 @@ device p64r32pga : FAMILY_LOGIC_MODE1 {
         download = jedec
     }
     compiler_workspace { arrays = 20 }
-    simulation { output_polarity_mode = 2 }
+    simulation { output_polarity_mode = 2 power_up = low }
     sequence { next_function = d next_count = 1 input_function = d input_count = 1 }
     extension d1 { name = "d" function = d }
     array plane1 { first_fuse = 0 rows = 256 columns = 128 or_columns = 2 or_layout = separate }

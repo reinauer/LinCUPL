@@ -17,6 +17,8 @@ const uint16_t k_invert_level[8] = { 0, 0, LV_HIGH, LV_LOW, 0, 0, LV_UNKNOWN, LV
 
 static int g_preload;               /* the vector is a register preload */
 static int g_preload_pin;           /* preload enable pin is active */
+static int g_abs_banks;             /* ABS: registers in preload banks */
+static void prepare_abs_banks(void);
 static uint32_t g_rand_seed;        /* state of the random generator (test value R) */
 
 /* -------------------------------------------------------------------------
@@ -107,6 +109,7 @@ void sim_reset(void)
     jed150x_reset();
     g_preload = 0;
     g_preload_pin = 0;
+    g_abs_banks = 0;
     /* seeded with 1; the original draws once before the first R */
     g_rand_seed = 1u * 0x015a4e35u + 1u;
     g_cells = NULL;
@@ -273,6 +276,7 @@ void sim_allocate(void)
     g_cells = alloc_tracked(n * sizeof(cell_t), what);
     bind_cells();
     pair_feedback_symbols();
+    prepare_abs_banks();
     g_power_hold = sim_power_down_symbol() >= 0 ? alloc_tracked(2 * n, what) : NULL;
     init_levels();
     memset(g_pin_reg_input, LV_UNKNOWN, n);
@@ -688,6 +692,141 @@ static void bad_test_value(const order_t *o, int index)
     set_input_unknown(index);
 }
 
+/* -------------------------------------------------------------------------
+ * Register banks with preload and reset pins (MMI MegaPAL)
+ * ------------------------------------------------------------------------- */
+
+/* The next raw Q of a bank register (MMI 1986 PAL/PLE Handbook, pp. 2-4
+ * and 2-119; doc/device-implementation.md, "MMI MegaPAL"). Levels are
+ * physical: `enable` is the bank's active-low output enable, `preload`
+ * and `reset` its /PL and /PS (LV_HIGH if absent), `pad` the level driven
+ * onto the register's pin. While /PL is low, a register of a disabled
+ * bank takes the complement of its pad, as the output buffer inverts;
+ * an enabled bank keeps its registers (assumption A2). /PS low holds the
+ * register low and wins over /PL (assumption A3). An unknown control
+ * gives an unknown register unless every choice gives the same level. */
+static int either(int active, int when_active, int otherwise)
+{
+    if (active == LV_LOW) return when_active;
+    if (active == LV_HIGH || when_active == otherwise) return otherwise;
+    return LV_UNKNOWN;
+}
+
+int bank_register_next(int state, int enable, int preload, int reset, int pad)
+{
+    int loaded = pad == LV_HIGH ? LV_LOW : pad == LV_LOW ? LV_HIGH : LV_UNKNOWN;
+    int next = either(preload, either(enable, state, loaded), state);
+    return either(reset, LV_LOW, next);
+}
+
+/* The same banks in ABS simulation, from the connection table of the
+ * device library (section 10, 13-byte records): a group whose head names
+ * a pin (byte 10) in the role of output enable (0x11), preload (0x19) or
+ * reset (0x1a) and whose members are D registers (role 1) on their pins.
+ * Only registers with both a preload and an output-enable pin form a
+ * bank. */
+enum {
+    BANK_SECTION = 10, BANK_RECORD = 13, BANK_MAX_PIN = 256,
+    BANK_ROLE_REGISTER = 1, BANK_ROLE_ENABLE = 0x11,
+    BANK_ROLE_PRELOAD = 0x19, BANK_ROLE_RESET = 0x1a
+};
+
+typedef struct {
+    uint16_t enable, preload, reset;    /* control pins, 0: none */
+} bank_pins_t;
+
+static bank_pins_t g_bank_pins[BANK_MAX_PIN];  /* by register pin */
+
+static void prepare_abs_banks(void)
+{
+    memset(g_bank_pins, 0, sizeof(g_bank_pins));
+    g_abs_banks = 0;
+    if (g_vsima || (g_options & OPT_FUSEMAP)) return;
+    int count = dev_section_count(BANK_SECTION);
+    const uint8_t *base = dev_section(BANK_SECTION);
+    for (int i = 0; i < count; i++) {
+        const uint8_t *head = base + (size_t)i * BANK_RECORD;
+        int role = rd16(head + 5);
+        if (head[10] != 1 || (role != BANK_ROLE_ENABLE && role != BANK_ROLE_PRELOAD &&
+                              role != BANK_ROLE_RESET)) continue;
+        for (int j = 0; j < count; j++) {
+            const uint8_t *m = base + (size_t)j * BANK_RECORD;
+            unsigned pin = rd16(m + 2);
+            if (j == i || rd16(m + 7) != rd16(head + 7) || m[10] != 0 ||
+                rd16(m + 5) != BANK_ROLE_REGISTER || pin == 0 || pin >= BANK_MAX_PIN) continue;
+            bank_pins_t *b = &g_bank_pins[pin];
+            uint16_t *slot = role == BANK_ROLE_ENABLE ? &b->enable :
+                             role == BANK_ROLE_PRELOAD ? &b->preload : &b->reset;
+            *slot = (uint16_t)rd16(head + 2);
+        }
+    }
+    for (int p = 0; p < BANK_MAX_PIN; p++) {
+        if (g_bank_pins[p].preload && g_bank_pins[p].enable) g_abs_banks = 1;
+        else g_bank_pins[p].preload = 0;
+    }
+}
+
+/* The vector's entry for the symbol of pin `pin`, NULL if none. */
+static const order_t *bank_order_entry(unsigned pin)
+{
+    for (int i = 0; pin && i < g_value_count; i++)
+        if (g_syms[g_order[i].sym_index].pin == pin) return &g_order[i];
+    return NULL;
+}
+
+/* The physical level a vector puts on a control pin, `idle` when the
+ * vector does not name it. A C or K pulse passes through low. */
+static int bank_control_level(unsigned pin, int idle)
+{
+    const order_t *o = bank_order_entry(pin);
+    if (!o) return idle;
+    if (o->value == T_VAL_C || o->value == T_VAL_K) return LV_LOW;
+    return g_vec_level[o->sym_index];
+}
+
+/* Is sym the output of a bank register? 0 and 1 drive its pad for a
+ * preload without reaching the array. */
+static int abs_bank_pad(int sym)
+{
+    if (!g_abs_banks || sym < 0 || sym >= g_nsyms) return 0;
+    unsigned pin = g_syms[sym].pin;
+    return pin < BANK_MAX_PIN && g_bank_pins[pin].preload != 0;
+}
+
+static int bank_pad(int sym)
+{
+    return (g_options & OPT_FUSEMAP) ? jedec_bank_pad(sym) : abs_bank_pad(sym);
+}
+
+/* Apply /PL and /PS after a vector; nonzero if a register changed. */
+static int abs_apply_bank_controls(void)
+{
+    int changed = 0;
+    if (!g_abs_banks) return 0;
+    for (int i = 0; i < g_nsyms; i++) {
+        const cell_t *c = &g_cells[i];
+        if (!c->bound || !c->is_node || c->node_state == NULL ||
+            (c->node_type != 1 && c->node_type != 0x15) || c->number >= BANK_MAX_PIN) continue;
+        const bank_pins_t *b = &g_bank_pins[c->number];
+        if (!b->preload) continue;
+        /* Only 0 and 1 drive the pad; vector values are logical. */
+        const order_t *o = bank_order_entry(c->number);
+        int pad = !o || (o->value != T_VAL_0 && o->value != T_VAL_1) ? LV_UNKNOWN :
+                  (o->value == T_VAL_1) != (o->positive != 1) ? LV_HIGH : LV_LOW;
+        int r = c->node_state->s[1];
+        int state = g_reg_state[r];
+        int next = bank_register_next(state, bank_control_level(b->enable, LV_LOW),
+                                      bank_control_level(b->preload, LV_HIGH),
+                                      b->reset ? bank_control_level(b->reset, LV_HIGH) : LV_HIGH,
+                                      pad);
+        if (next != state) {
+            g_reg_state[r] = g_reg_prev[r] = g_reg_before[r] = (uint8_t)next;
+            changed = 1;
+        }
+    }
+    return changed;
+}
+
 /* These ABS inputs retain logical variable polarity. Pin and clock
  * levels remain physical; only the equation input plane needs conversion. */
 static void set_vector_input_value(int value, int sym)
@@ -720,8 +859,8 @@ static void apply_vector(void)
         if (g_vsima) {
             continue;
         }
-        /* A decoded MegaPAL map models its bank preload and reset pins. */
-        if ((g_options & OPT_FUSEMAP) && jedec_bank_controls()) {
+        /* MegaPAL bank preload and reset pins act after the vector. */
+        if (((g_options & OPT_FUSEMAP) && jedec_bank_controls()) || g_abs_banks) {
             continue;
         }
         if (kind == 0x11 &&
@@ -841,7 +980,7 @@ static void apply_vector(void)
                 g_reg_state[sym] = (dev_header()[0x42] == 1) ? LV_LOW : LV_HIGH;
                 break;
             }
-            if ((g_options & OPT_FUSEMAP) && jedec_bank_pad(sym)) {
+            if (bank_pad(sym)) {
                 break;
             }
             if (cell != 3 && cell != 1) {
@@ -868,7 +1007,7 @@ static void apply_vector(void)
                     break;
                 }
             }
-            if ((g_options & OPT_FUSEMAP) && !g_preload && jedec_bank_pad(sym)) {
+            if (!g_preload && bank_pad(sym)) {
                 break;
             }
             if (cell != 3 && cell != 1 && !g_preload) {
@@ -1102,7 +1241,8 @@ void simulate_vector(void)
         }
     }
     /* Asynchronous bank preload and reset win over the clock. */
-    if (g_sim_on && (g_options & OPT_FUSEMAP) && jedec_apply_bank_controls()) {
+    if (g_sim_on && ((g_options & OPT_FUSEMAP) ? jedec_apply_bank_controls()
+                                               : abs_apply_bank_controls())) {
         update_cells(0);
         eval_pin_cells(PIN_CELLS_ALL, 0);
         remember_levels();

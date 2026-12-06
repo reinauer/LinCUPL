@@ -644,6 +644,10 @@ int jedec_apply_bank_controls(void);
 /* Whether symbol sym is the pin of such an output: 0 and 1 drive its pad
  * for a preload without reaching the array. */
 int jedec_bank_pad(int sym);
+/* The next raw Q of a MegaPAL bank register from its state and the
+ * physical levels of the bank's output enable, /PL and /PS and of its
+ * pad (core.c); shared by ABS and fuse-map simulation. */
+int bank_register_next(int state, int enable, int preload, int reset, int pad);
 /* Equations of a decoded map (equations.c): the clock pin symbol of the
  * storage driven by symbol sym or -1, and whether PLS JK storage was
  * lowered to D terms. */

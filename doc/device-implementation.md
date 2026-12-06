@@ -604,9 +604,31 @@ power-up; `--preload-left` and `--preload-right` set other starting
 states instead. `--list-state` names the storage `R<pin>`. Its values are
 raw Q, so `R4=0` means that pin 4 is high.
 
-ABS simulation (`csim` without `-f`) keeps CUPL's own model, which is
-different: a vector with /PL low loads every register from its output
-column regardless of bank and enable, and the registers start unknown.
+ABS simulation (`csim` without `-f`) follows the same rules. This is a
+deliberate difference from WinCUPL. There a vector with /PL low is a
+preload of every register from its output column, regardless of bank
+and output enable, and the registers start unknown. That happens because
+the catalog headers say `power_up = unknown`, and because CUPL treats
+the preload pin kind as a global preload. The native descriptions now
+say `power_up = low`. That header byte is the only record change, and
+compiled maps and absolute files are unchanged. `devnative_logic` and
+`devdefault` accept exactly that byte, and the decoder generator
+requires it. The ABS banks come from the connection table of the
+library: a group whose head is a pin in the role of output enable
+(`oe_term`), preload (`extension_25`) or reset (`extension_26`), with D
+registers as members. Only registers with both a preload and an
+output-enable pin take part, which leaves the PAL20RA10 preload alone.
+In such a design the preload pin no longer turns a vector into a
+preload. The vector is simulated normally, and its 0 and 1 values on
+the outputs of a bank only drive the pads. After the clock, each bank
+register takes the level that A2 and A3 give. Vector values are
+logical, so a 1 on an active-low output drives its pad low. In both
+simulations, an asynchronous /PS already holds the registers low before
+the clock edge, so other banks clock in the reset levels. /PL acts after
+the clock. The explicit `P` preload vector of the
+simulation language is unchanged. Assumption A1 cannot arise in a
+compiled design: the compiler refuses an equation that reads a bypassed
+output (`[0014cb]`).
 
 The PGA pinout of the PAL64R32 is not in the handbook. The catalog gives
 inputs 29-32 (array columns 112-126) the PGA pins 81-84 of inputs 25-28.
@@ -618,8 +640,10 @@ pins are not documented. The catalog pin numbers are unchanged.
 devices against a model of this circuit. It covers every row, steering
 choice, input column and phase, and register feedback, also while
 outputs are disabled. It checks each assumption and the PGA refusal. It
-runs a compiled design per device through ABS and JEDEC simulation and
-the independent model. It also covers sequential comparison with seeded
+runs compiled designs per device through ABS and JEDEC simulation of the
+same vectors and the independent model of their maps. These designs
+cover power-up, clocks, output enables, /PL, /PS and active-low names in
+every bank. It also covers sequential comparison with seeded
 preloads, combinational comparison of bypassed maps and the fuse-count
 and package guards. `jedsim_equations` round-trips `p32r16` and
 `p32r16lcc` maps. For the PAL64R32, the bank clocks, enables and resets

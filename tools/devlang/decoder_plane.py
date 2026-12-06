@@ -53,7 +53,8 @@ def generate(models):
             fuses, pins, cells, banks, routes = megapal.describe(m)
             family = next(b for b in m['declarations'] if b.kind == 'compiler').fields['family']
             # Non-exclusive steering (both intact fuses feed both sums),
-            # registers start low, no latch gates or PLA enable.
+            # registers start low (the record's power_up, which describe
+            # requires), no latch gates or PLA enable.
             emit(out, sets, devices, m, fuses, cells, banks, routes,
                  (fuses, pins, family, 0, 1, 0, 0, len(cells), len(banks), len(routes)))
             continue

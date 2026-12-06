@@ -5652,13 +5652,6 @@ static int driven_level(const jpin_t *pin)
     return (o->value == T_VAL_1) != (o->positive != 1) ? LV_HIGH : LV_LOW;
 }
 
-static int either(int active, int when_active, int otherwise)
-{
-    if (active == LV_LOW) return when_active;
-    if (active == LV_HIGH || when_active == otherwise) return otherwise;
-    return LV_UNKNOWN;
-}
-
 int jedec_apply_bank_controls(void)
 {
     int changed = 0;
@@ -5671,12 +5664,9 @@ int jedec_apply_bank_controls(void)
         int sym = pin->out_sym;
         int state = g_reg_state[sym];
         /* The pad drives P through an inverter: Q is the complement. */
-        int pad = driven_level(pin);
-        int loaded = pad == LV_UNKNOWN ? LV_UNKNOWN : pad == LV_HIGH ? LV_LOW : LV_HIGH;
-        /* An enabled bank (OE low) keeps its registers. */
-        int preload = either(control_level(c->output_enable), state, loaded);
-        int next = either(control_level(c->preload), preload, state);
-        next = either(control_level(c->reset), LV_LOW, next);
+        int next = bank_register_next(state, control_level(c->output_enable),
+                                      control_level(c->preload), control_level(c->reset),
+                                      driven_level(pin));
         if (next != state) {
             g_reg_state[sym] = g_reg_prev[sym] = g_reg_before[sym] = (uint8_t)next;
             changed = 1;

@@ -121,7 +121,8 @@ FAMILIES = {
 }
 
 
-REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'}
+MEGAPAL = {'p32r16', 'p32r16lcc', 'p64r32', 'p64r32pga'}
+REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'} | MEGAPAL
 
 
 def archival_graph(name, image):
@@ -133,6 +134,12 @@ def archival_graph(name, image):
         records = catalog.records(image)
         assert records[3][0][49] == 0, name
         records[3][0][49] = 1
+        return binary.image(records)
+    if name in MEGAPAL:
+        # MegaPAL registers power up low (devnative_logic).
+        records = catalog.records(image)
+        assert records[3][0][49] == 1, name
+        records[3][0][49] = 0
         return binary.image(records)
     # TIEPAL10H16ET6: the latch functions swap their selector values and
     # the active-high one inverts its feedback (csim_ecl_et6 audits it).

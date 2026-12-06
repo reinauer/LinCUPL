@@ -398,7 +398,10 @@ after /PL rises and wins over the clock; /PS (PAL64R32) holds its bank
 low and wins over /PL; a term with both steering fuses intact feeds both
 outputs. An undriven /PL or /PS is inactive. <tt>p64r32pga</tt> maps
 that read inputs 29-32 are refused, since their PGA pins are not
-documented. See the MegaPAL section of
+documented. Compiled designs (<tt>csim</tt> without <tt>-f</tt>) follow
+the same rules; WinCUPL instead started their registers unknown and
+loaded every register from its output column while /PL was low. See the
+MegaPAL section of
 <tt>doc/device-implementation.md</tt>.</li>
 <li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
 <tt>p1020g8lcc</tt> maps support shared product steering, low-transparent

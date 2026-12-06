@@ -27,6 +27,11 @@ def describe(model):
     declarations = model['declarations']
     fields = {b.kind: b.fields for b in declarations if b.kind in ('package', 'fuses')}
     signals = {b.name: b.fields for b in declarations if b.kind == 'signal' and b.name}
+    # "The registers power up to a logic LOW" (p. 2-119); ABS simulation
+    # reads the same record field.
+    simulation = next((b.fields for b in declarations if b.kind == 'simulation'), {})
+    require('power_up' in simulation and atom(simulation['power_up']) == 'low',
+            'MegaPAL registers power up low')
     require(len(model['graph'].arrays) == 1, 'MegaPAL devices have one product array')
     geometry = next(iter(model['graph'].arrays.values()))
     require(geometry.get('or_columns') == 2, 'MegaPAL terms steer to two OR gates')
