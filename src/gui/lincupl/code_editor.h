@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../common/line_endings.h"
+
 #include <QList>
 #include <QPlainTextEdit>
 #include <QSet>
@@ -21,6 +23,11 @@ public:
 
     void setCompanionOutput(bool isCompanion);
     bool isCompanionOutput() const { return m_isCompanionOutput; }
+
+    // Line end of the file as opened ("\r\n", "\n" or "\r"), written
+    // back on save.
+    void setLineEnding(const QString &ending) { m_lineEnding = ending; }
+    QString lineEnding() const { return m_lineEnding; }
 
     void setHighlightLanguage(CuplHighlighter::Language language);
 
@@ -81,6 +88,7 @@ private:
     CuplHighlighter *m_highlighter = nullptr;
     QString m_filePath;
     bool m_isCompanionOutput = false;
+    QString m_lineEnding = LineEndings::native();
     QSet<int> m_errorLines;
     QSet<int> m_warningLines;
 };

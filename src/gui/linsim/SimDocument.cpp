@@ -500,6 +500,7 @@ void parseWoFieldLines(const QString &woPath, QMap<QString, FieldDef> &fields) {
 
 void SimDocument::clear() {
     header = SimHeader{};
+    lineEnding = LineEndings::native();
     fileBase = BusRadix::Hex;
     hasExplicitBase = false;
     headerComments.clear();
@@ -768,6 +769,7 @@ bool SimDocument::loadFile(const QString &path, QString *errorOut) {
     if (ok) {
         filePath = QFileInfo(path).absoluteFilePath();
         loadedFromWo = isWo;
+        lineEnding = LineEndings::detect(raw);
         modified = false;
     }
     return ok;
@@ -1701,12 +1703,12 @@ QString SimDocument::serializeSi(const QString &targetSiPath) const {
 
 bool SimDocument::saveSiFile(const QString &path, QString *errorOut) {
     QFile f(path);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         if (errorOut) *errorOut = QStringLiteral("Could not write file: %1").arg(path);
         return false;
     }
     const QString siText = serializeSi(path);
-    f.write(siText.toLatin1());
+    f.write(LineEndings::encode(siText, lineEnding));
     f.close();
 
     filePath = QFileInfo(path).absoluteFilePath();

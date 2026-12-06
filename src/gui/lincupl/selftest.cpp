@@ -763,6 +763,41 @@ int run() {
     allOk &= check(win.openFile(tempPldPath, true), "Open .PLD in MainWindow editor", tempPldPath);
     QApplication::processEvents();
 
+    // Saving keeps the line ends a file had when it was opened
+    {
+        const struct { const char *name; QByteArray bytes; QByteArray ending; } files[] = {
+            { "crlf.pld", QByteArray("Name crlf;\r\nDevice g16v8;\r\n"), QByteArray("\r\n") },
+            { "lf.pld", QByteArray("Name lf;\nDevice g16v8;\n"), QByteArray("\n") },
+        };
+        for (const auto &file : files) {
+            const QString path = tempDir.filePath(QString::fromLatin1(file.name));
+            QFile out(path);
+            if (out.open(QIODevice::WriteOnly)) out.write(file.bytes);
+            out.close();
+            bool saved = win.openFile(path, true);
+            CodeEditor *ed = win.editorForPath(path);
+            if (ed) {
+                ed->appendPlainText(QStringLiteral("Pin 2 = a;"));
+                saved = saved && win.saveCurrentTab();
+            }
+            QFile in(path);
+            const QByteArray back = in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+            // every line end is the file's own: CR LF stays CR LF, LF gets no CR
+            const bool crlf = file.ending == "\r\n";
+            const bool kept = back.startsWith(file.bytes) && back.contains("Pin 2 = a;") &&
+                              (crlf ? back.count("\r\n") == back.count('\n') &&
+                                          back.count("\r\n") == back.count('\r')
+                                    : !back.contains('\r'));
+            allOk &= check(ed && saved && kept,
+                           "Saving keeps the file's line ends",
+                           QString::fromLatin1(file.name) + QStringLiteral(": ") +
+                               QString::fromLatin1(back.toPercentEncoding()));
+        }
+        // the steps below work on the design's tab
+        win.openFile(tempPldPath, true);
+        QApplication::processEvents();
+    }
+
     // Verify CuplHighlighter produced syntax format ranges on non-empty blocks
     {
         CodeEditor *pldEd = win.editorForPath(tempPldPath);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../common/line_endings.h"
+
 #include <QColor>
 #include <QHash>
 #include <QMap>
@@ -103,6 +105,7 @@ public:
 
     QString filePath; // current .si or .wo path
     bool loadedFromWo = false;
+    QString lineEnding = LineEndings::native(); // of the file as loaded; kept on save
     bool modified = false;
 
     void clear();

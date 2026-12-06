@@ -576,6 +576,7 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
             existing->setAlternateViews(decoded, text);
         } else if (companion || !existing->document()->isModified()) {
             existing->setPlainText(text);
+            existing->setLineEnding(LineEndings::detect(bytes));
             existing->document()->setModified(false);
         }
         updateTabTitle(idx);
@@ -590,6 +591,7 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
     auto *editor = new CodeEditor(m_tabWidget);
     editor->setFilePath(absPath);
     editor->setCompanionOutput(companion);
+    editor->setLineEnding(LineEndings::detect(bytes));
     if (!decoded.isEmpty()) {
         editor->setAlternateViews(decoded, text);
     } else {
@@ -626,8 +628,8 @@ void MainWindow::createNewTabWithContent(const QString &titleHint,
                                          const QString &savePath) {
     if (!savePath.isEmpty()) {
         QSaveFile sf(savePath);
-        if (sf.open(QIODevice::WriteOnly | QIODevice::Text)) {
-            sf.write(content.toLatin1());
+        if (sf.open(QIODevice::WriteOnly)) {
+            sf.write(LineEndings::encode(content, LineEndings::native()));
             if (sf.commit()) {
                 openFile(savePath, true);
                 return;
@@ -697,12 +699,13 @@ bool MainWindow::saveTab(int tabIndex, bool saveAs) {
     }
 
     QSaveFile out(targetPath);
-    if (!out.open(QIODevice::WriteOnly | QIODevice::Text)) {
+    if (!out.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(this, QStringLiteral("Save Failed"),
                               QStringLiteral("Could not write file:\n%1").arg(targetPath));
         return false;
     }
-    out.write(ed->toPlainText().toLatin1());
+    // the file keeps the line ends it had when it was opened
+    out.write(LineEndings::encode(ed->toPlainText(), ed->lineEnding()));
     if (!out.commit()) {
         QMessageBox::critical(this, QStringLiteral("Save Failed"),
                               QStringLiteral("Failed to commit file:\n%1").arg(targetPath));

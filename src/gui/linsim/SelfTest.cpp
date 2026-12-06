@@ -135,6 +135,30 @@ int runLinSimSelfTest() {
         return 1;
     }
 
+    // Saving a .si keeps the line ends it had when it was loaded
+    for (const QByteArray &ending : { QByteArray("\r\n"), QByteArray("\n") }) {
+        const QString path = QDir(tempDir.path()).filePath(QStringLiteral("ends.si"));
+        QFile out(path);
+        if (out.open(QIODevice::WriteOnly)) {
+            QByteArray text = "Name ends;\nPartno x;\nDevice g16v8;\n/* note */\nORDER: a, y;\nVECTORS:\n0 L\n1 H\n";
+            text.replace("\n", ending);
+            out.write(text);
+        }
+        out.close();
+        SimDocument doc;
+        QString err;
+        const bool ok = doc.loadFile(path, &err) && doc.saveSiFile(path, &err);
+        QFile in(path);
+        const QByteArray back = in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+        const bool crlf = ending == "\r\n";
+        const bool kept = back.contains("VECTORS") &&
+                          (crlf ? back.count("\r\n") == back.count('\n') && back.count("\r\n") == back.count('\r')
+                                : !back.contains('\r'));
+        st.check(ok && kept, crlf ? QStringLiteral("Saving a CR LF .si keeps CR LF")
+                                  : QStringLiteral("Saving an LF .si keeps LF"),
+                 err.isEmpty() ? QString::fromLatin1(back.toPercentEncoding()) : err);
+    }
+
     // 1. Parser validation across ALL 26 real Atmel .SI files, synthetic edge cases & corrupt inputs
     {
         SimDocument missingDoc;

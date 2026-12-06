@@ -45,6 +45,8 @@ set(LINSIM_SOURCES
     MainWindow.cpp
     ../common/cupl_highlighter.h
     ../common/cupl_highlighter.cpp
+    ../common/line_endings.h
+    ../common/line_endings.cpp
     SelfTest.h
     SelfTest.cpp
 )

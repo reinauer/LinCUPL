@@ -34,6 +34,8 @@ set(LINCUPL_SOURCES
     error_catalog.cpp
     ../common/cupl_highlighter.h
     ../common/cupl_highlighter.cpp
+    ../common/line_endings.h
+    ../common/line_endings.cpp
     code_editor.h
     code_editor.cpp
     compiler_options.h
