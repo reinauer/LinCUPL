@@ -429,10 +429,11 @@ false is an input, as cupl leaves unused macrocells.  Test values are
 checked as for a compiled design: the output of a register, for
 instance, cannot be given 0 or 1.  Product terms of a macrocell that the
 fuses make an input have no effect in the device; note
-<tt>[0039sa]</tt> names the pin.  cupl writes such a map for a design
-that is forced into the simple mode (<tt>g16v8s</tt>) and reads an output
-back: the compiled design simulates as it is written, the fuse map as
-the device behaves.</li>
+<tt>[0039sa]</tt> names the pin.  WinCUPL writes such a map for a
+design that is forced into the simple mode (<tt>g16v8s</tt>) and reads
+an output back: it makes that output an input, so the compiled design
+simulates as it is written and the fuse map as the device behaves.
+LinCUPL's cupl keeps the output in such a design.</li>
 <li><b>$TRACE</b> lists the equations as for the compiled design, if the
 pins have the names of the <tt>.pld</tt> file.  A reset or preset term
 that the design writes as always false (<tt>q.ar = 'b'0;</tt>) is not
