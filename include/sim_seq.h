@@ -11,9 +11,30 @@
 
 typedef struct sim_seq_model sim_seq_model_t;
 
+/* Load flags for sim_jed_seq_load_ex(). */
+enum {
+    /* Read pin names from the .pld next to the map (same directory and
+     * base name). Names never select the device, polarity or wiring: the
+     * device choice is the same as without this flag, and the names of
+     * a .pld for a device with another pin count are not used. */
+    SIM_LOAD_PLD_NAMES = 1u << 0
+};
+
 int sim_jed_seq_load(const char *path, const char *library, const char *device,
                      sim_seq_model_t **model, char *error, size_t size);
+int sim_jed_seq_load_ex(const char *path, const char *library, const char *device,
+                        unsigned flags, sim_seq_model_t **model,
+                        char *error, size_t size);
 const sim_truth_t *sim_seq_pins(const sim_seq_model_t *model);
+/* The .pld name of a physical pin, or NULL without one (no
+ * SIM_LOAD_PLD_NAMES, no file, or no declaration for the pin).
+ * *active_low, if given, is set for a declaration such as "Pin 18 = !y". */
+const char *sim_seq_pin_name(const sim_seq_model_t *model, unsigned pin,
+                             int *active_low);
+/* 1 if every output is a function of the current inputs alone: no
+ * registers, latches, power-down state or output feedback. This is the
+ * admission rule of sim_jed_truth(). Otherwise 0 with the reason. */
+int sim_seq_combinational(const sim_seq_model_t *model, char *reason, size_t size);
 size_t sim_seq_state_size(const sim_seq_model_t *model);
 void sim_seq_initial(sim_seq_model_t *model, unsigned char *state);
 /* State buffers have sim_seq_state_size() bytes. Inputs and outputs are
@@ -26,6 +47,36 @@ void sim_seq_initial(sim_seq_model_t *model, unsigned char *state);
 int sim_seq_step(sim_seq_model_t *model, const unsigned char *state,
                  const unsigned char *inputs, unsigned char *next,
                  unsigned char *outputs, char *error, size_t size);
+
+/* Drive codes and flags of sim_seq_step_ex(). */
+#define SIM_SEQ_X 'X'          /* unknown level */
+#define SIM_SEQ_RELEASE 'Z'    /* output pin: not driven from outside */
+enum {
+    /* Report indeterminate or unsettled outputs as 'X' instead of failing. */
+    SIM_SEQ_ALLOW_UNKNOWN = 1u << 0,
+    /* drive[] also applies to output pins: SIM_SEQ_RELEASE leaves the pin
+     * to the device; 0, 1 or SIM_SEQ_X drive it from outside, which the
+     * device sees through its pin feedback while the output is disabled.
+     * Without this flag the entries of output pins are ignored. */
+    SIM_SEQ_DRIVE_OUTPUTS = 1u << 1
+};
+/* Bits of the status[] entries of sim_seq_step_ex(). */
+enum {
+    SIM_SEQ_UNSTABLE = 1u << 0,  /* the output did not settle */
+    SIM_SEQ_CONFLICT = 1u << 1   /* driven from outside while enabled */
+};
+/* sim_seq_step() with three-valued inputs: drive[p] of a used input is 0,
+ * 1 or SIM_SEQ_X. outputs[p] is '0', '1', 'Z', or 'X' when the flags
+ * include SIM_SEQ_ALLOW_UNKNOWN; without that flag an 'X', an unsettled
+ * output or a drive conflict fails the step. status, if not NULL, gets
+ * SIM_TRUTH_PINS entries of SIM_SEQ_UNSTABLE/SIM_SEQ_CONFLICT bits; such
+ * outputs are reported as 'X'. A conflict leaves the device's response
+ * unspecified beyond that pin: treat the next state as suspect. */
+int sim_seq_step_ex(sim_seq_model_t *model, const unsigned char *state,
+                    unsigned char *next, const unsigned char *drive,
+                    unsigned flags, unsigned char *outputs,
+                    unsigned char *status, char *error, size_t size);
+
 /* Storage names identify raw register Q, before output polarity and OE.
  * powerup is ASCII '0', '1' or 'X'. Preload changes storage only, before
  * the first input-settling step; it does not apply controls or clock it.
@@ -35,6 +86,16 @@ int sim_seq_storage(const sim_seq_model_t *model, unsigned index,
                     char *name, size_t size, unsigned char *powerup);
 int sim_seq_preload(sim_seq_model_t *model, unsigned char *state,
                     unsigned index, unsigned value);
+/* Raw Q of storage element index in state: '0', '1' or 'X'; 0 for an
+ * invalid index. */
+int sim_seq_storage_value(const sim_seq_model_t *model,
+                          const unsigned char *state, unsigned index);
+/* Set raw Q to 0, 1 or SIM_SEQ_X in any state, before or after the
+ * first step. Like preload, it neither clocks nor applies controls; the
+ * outputs follow at the next step. Repeat the previous drive levels to
+ * re-settle without a clock edge. Returns 0 for an invalid index or value. */
+int sim_seq_set_storage(sim_seq_model_t *model, unsigned char *state,
+                        unsigned index, int value);
 void sim_seq_free(sim_seq_model_t *model);
 
 #endif

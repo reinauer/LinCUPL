@@ -887,9 +887,16 @@ static void jseq_initial(void *context, unsigned char *state)
     chip = saved;
 }
 
+static int drive_level(int code)
+{
+    return code == SIM_SEQ_X ? LV_UNKNOWN : code == SIM_SEQ_RELEASE ? LV_HIGHZ :
+           code ? LV_HIGH : LV_LOW;
+}
+
 static int jseq_step(void *context, const unsigned char *state,
-                 const unsigned char *inputs, unsigned char *next,
-                 unsigned char *outputs, char *error, size_t size)
+                     unsigned char *next, const unsigned char *inputs,
+                     unsigned flags, unsigned char *outputs,
+                     unsigned char *status, char *error, size_t size)
 {
     jseq_t *model = context;
     jdevice_t *saved = chip;
@@ -912,14 +919,16 @@ static int jseq_step(void *context, const unsigned char *state,
     memset(chip->keeper, LV_UNKNOWN, sizeof(chip->keeper));
     for (int p = 1; p <= chip->package->n_pins; p++)
         if (chip->termination[p] == 1) chip->keeper[p] = *state++;
+    (void)status;  /* the graph engine marks no single unsettled output */
     for (unsigned i = 0; i < model->pins.ninputs; i++) {
         unsigned p = model->pins.inputs[i];
-        if (inputs[p] > 1) {
-            snprintf(error, size, "P%u requires a binary input", p);
-            goto done;
-        }
-        drive[p] = inputs[p] ? LV_HIGH : LV_LOW;
+        drive[p] = (uint8_t)drive_level(inputs[p]);
     }
+    if (flags & SIM_SEQ_DRIVE_OUTPUTS)
+        for (unsigned i = 0; i < model->pins.noutputs; i++) {
+            unsigned p = model->pins.outputs[i];
+            drive[p] = (uint8_t)drive_level(inputs[p]);
+        }
     if (!initialized && chip->power_down) {
         /* A preload also changes the output level held when power-down
          * is asserted in the first vector. It does not clock storage. */
@@ -942,9 +951,7 @@ static int jseq_step(void *context, const unsigned char *state,
         case LV_LOW: outputs[p] = '0'; break;
         case LV_HIGH: outputs[p] = '1'; break;
         case LV_HIGHZ: outputs[p] = 'Z'; break;
-        default:
-            snprintf(error, size, "P%u is indeterminate in a reachable state", p);
-            goto done;
+        default: outputs[p] = 'X'; break;
         }
     }
     save_state(next, 1);
@@ -986,16 +993,28 @@ static int jseq_storage(const void *context, unsigned index, char *name,
     return 0;
 }
 
-static int jseq_preload(void *context, unsigned char *state,
-                         unsigned index, unsigned value)
+/* State layout of save_state(): storage index i is the i-th used
+ * macrocell, with Q and clock history. */
+static int jseq_set_storage(void *context, unsigned char *state,
+                            unsigned index, int value)
 {
     const jseq_t *model = context;
-    if (state[0] || index >= jseq_storage_count(model)) return 0;
-    state[1 + 2 * index] = value ? LV_HIGH : LV_LOW;
+    if (index >= jseq_storage_count(model)) return 0;
+    state[1 + 2 * index] = (unsigned char)(value == SIM_SEQ_X ? LV_UNKNOWN :
+                                           value ? LV_HIGH : LV_LOW);
     return 1;
+}
+
+static int jseq_storage_value(const void *context, const unsigned char *state,
+                              unsigned index)
+{
+    const jseq_t *model = context;
+    if (index >= jseq_storage_count(model)) return 0;
+    int level = state[1 + 2 * index];
+    return level == LV_LOW ? '0' : level == LV_HIGH ? '1' : 'X';
 }
 
 static const sim_seq_ops_t jseq_ops = {
     jseq_pins, jseq_size, jseq_initial, jseq_step, jseq_free,
-    jseq_storage_count, jseq_storage, jseq_preload
+    jseq_storage_count, jseq_storage, jseq_set_storage, jseq_storage_value
 };

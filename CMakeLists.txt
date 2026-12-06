@@ -397,6 +397,9 @@ target_compile_options(pls_model_seq_test PRIVATE ${_cli_warn_flags})
 add_executable(v5000_model_seq_test tests/v5000_model_seq.c)
 target_link_libraries(v5000_model_seq_test PRIVATE cupl_phases)
 target_compile_options(v5000_model_seq_test PRIVATE ${_cli_warn_flags})
+add_executable(seq_api_test tests/seq_api.c)
+target_link_libraries(seq_api_test PRIVATE cupl_phases)
+target_compile_options(seq_api_test PRIVATE ${_cli_warn_flags})
 if(Python3_EXECUTABLE)
     add_test(NAME cupl_keyword_field
         COMMAND "${Python3_EXECUTABLE}"
@@ -1214,6 +1217,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME jedcompare_generic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_generic.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(jedcompare_generic PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
+    add_test(NAME seq_api
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seq_api.py" "$<TARGET_FILE_DIR:jedcompare>")
+    set_tests_properties(seq_api PROPERTIES TIMEOUT 120)
     add_test(NAME jedcompare_latches
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_latches.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(jedcompare_latches PROPERTIES TIMEOUT 600)
@@ -1229,6 +1235,7 @@ if(Python3_EXECUTABLE)
     if(NOT LINCUPL_REQUIRE_TEST_DATA)
         set_tests_properties(jedcompare PROPERTIES SKIP_RETURN_CODE 77)
         set_tests_properties(jedcompare_seq PROPERTIES SKIP_RETURN_CODE 77)
+        set_tests_properties(seq_api PROPERTIES SKIP_RETURN_CODE 77)
     endif()
     add_test(
         NAME csim_jed

@@ -40,9 +40,10 @@ static int order_pin(unsigned pin, int token)
     return 1;
 }
 
-int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size_t size)
+/* Outputs that are functions of the current inputs alone. ATF150x maps
+ * have no csim cells; their storage is reported by jed150x_sequential(). */
+int sim_combinational_reason(const sim_truth_t *table, char *error, size_t size)
 {
-    jedec_truth_pins(table);
     if (jed150x_sequential() || sim_power_down_symbol() >= 0)
         return fail(error, size, "stateful design; use --sequential for reachable-state equivalence");
     for (unsigned i = 0; i < table->noutputs; i++) {
@@ -55,7 +56,7 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
         if (g_syms[sym].flags & 0x80)
             return fail(error, size, "P%u feeds the array; use --sequential to compare output feedback", pin);
     }
-    for (int i = 0; i < g_nsyms; i++) {
+    for (int i = 0; g_cells && i < g_nsyms; i++) {
         if (g_cells[i].pin_type == 0x17)
             return fail(error, size, "input registers are present; use --sequential for reachable-state equivalence");
         if (g_cells[i].pin_type == 0x18 || g_cells[i].pin_type == 0x34)
@@ -64,6 +65,15 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
             (g_cells[i].node_type == 1 || g_cells[i].node_type == 0x1b))
             return fail(error, size, "buried registers are present; use --sequential for reachable-state equivalence");
     }
+    return 1;
+}
+
+int build_truth_table(unsigned max_inputs, unsigned flags, sim_truth_t *table,
+                      char *error, size_t size)
+{
+    jedec_truth_pins(table);
+    if (!sim_combinational_reason(table, error, size))
+        return 0;
     if (table->ninputs > max_inputs)
         return fail(error, size, "%u used inputs exceed the limit of %u", table->ninputs, max_inputs);
     table->nrows = UINT32_C(1) << table->ninputs;
@@ -84,6 +94,9 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
     g_value_count = g_order_count;
     g_sim_on = 1;
     g_trace_level = 0;
+    uint8_t *unstable = NULL;
+    if (flags & SIM_TRUTH_ALLOW_UNKNOWN)
+        unstable = alloc_tracked((size_t)g_value_count + 1, "truth table");
     for (uint32_t row = 0; row < table->nrows; row++) {
         reset_simulation();
         memset(g_vec_level, LV_UNKNOWN, g_nsyms);
@@ -91,7 +104,10 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
         jedec_design_bound();
         for (unsigned i = 0; i < table->ninputs; i++)
             g_order[i].value = (row & (UINT32_C(1) << i)) ? T_VAL_1 : T_VAL_0;
+        if (unstable) memset(unstable, 0, (size_t)g_value_count);
+        g_seq_unstable = unstable;
         simulate_vector();
+        g_seq_unstable = NULL;
         if (g_error_count)
             return fail(error, size, "simulation failed at input assignment %u", row);
         for (unsigned i = 0; i < table->noutputs; i++) {
@@ -103,9 +119,13 @@ int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size
             case LV_HIGH: value = '1'; break;
             case LV_HIGHZ: value = 'Z'; break;
             default:
-                return fail(error, size, "P%u is indeterminate at input assignment %u",
-                            table->outputs[i], row);
+                if (!unstable)
+                    return fail(error, size, "P%u is indeterminate at input assignment %u",
+                                table->outputs[i], row);
+                value = 'X';
+                break;
             }
+            if (unstable && unstable[table->ninputs + i]) value = 'X';
             table->values[(size_t)row * table->noutputs + i] = value;
         }
     }

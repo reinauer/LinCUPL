@@ -100,22 +100,41 @@ static void legacy_initial(void *context, unsigned char *state)
     memcpy(state, m->initial, m->state_size);
 }
 
+static int drive_token(int code)
+{
+    return code == SIM_SEQ_X ? T_VAL_X : code ? T_VAL_1 : T_VAL_0;
+}
+
 static int legacy_step(void *context, const unsigned char *state,
-                        const unsigned char *inputs, unsigned char *next,
-                        unsigned char *outputs, char *error, size_t size)
+                       unsigned char *next, const unsigned char *drive,
+                       unsigned flags, unsigned char *outputs,
+                       unsigned char *status, char *error, size_t size)
 {
     legacy_seq_t *m = context;
+    unsigned char unstable[2 * SIM_TRUTH_PINS] = {0};
     activate(m);
     state_copy(m, (unsigned char *)state, 0);
-    for (unsigned i = 0; i < m->pins.ninputs; i++) {
-        unsigned p = m->pins.inputs[i];
-        if (inputs[p] > 1) {
-            snprintf(error, size, "P%u requires a binary input", p);
-            return 0;
+    for (unsigned i = 0; i < m->pins.ninputs; i++)
+        g_order[i].value = (int16_t)drive_token(drive[m->pins.inputs[i]]);
+    int external = 0;
+    for (unsigned i = 0; i < m->pins.noutputs; i++) {
+        order_t *o = &g_order[m->pins.ninputs + i];
+        unsigned p = m->pins.outputs[i];
+        o->value = T_VAL_STAR;
+        /* Only a bidirectional cell has a path from its pad into the
+         * array; the front end still reports conflicts at other pins. */
+        if ((flags & SIM_SEQ_DRIVE_OUTPUTS) && drive[p] != SIM_SEQ_RELEASE &&
+            g_cells[o->sym_index].kind == 3) {
+            o->value = (int16_t)drive_token(drive[p]);
+            external = 1;
         }
-        g_order[i].value = inputs[p] ? T_VAL_1 : T_VAL_0;
     }
-    if (!sim_seq_vector(error, size)) return 0;
+    if (flags & SIM_SEQ_ALLOW_UNKNOWN) g_seq_unstable = unstable;
+    g_seq_external_drive = external;
+    int result = sim_seq_vector(error, size);
+    g_seq_unstable = NULL;
+    g_seq_external_drive = 0;
+    if (!result) return 0;
     memset(outputs, 0, SIM_TRUTH_PINS);
     for (unsigned i = 0; i < m->pins.noutputs; i++) {
         unsigned p = m->pins.outputs[i];
@@ -124,9 +143,11 @@ static int legacy_step(void *context, const unsigned char *state,
         case LV_LOW: outputs[p] = '0'; break;
         case LV_HIGH: outputs[p] = '1'; break;
         case LV_HIGHZ: outputs[p] = 'Z'; break;
-        default:
-            snprintf(error, size, "P%u is indeterminate in a reachable state", p);
-            return 0;
+        default: outputs[p] = 'X'; break;
+        }
+        if (unstable[m->pins.ninputs + i]) {
+            status[p] |= SIM_SEQ_UNSTABLE;
+            outputs[p] = 'X';
         }
     }
     next[0] = 1;
@@ -153,24 +174,40 @@ static int legacy_storage(const void *context, unsigned i, char *name,
     *powerup = level == LV_LOW ? '0' : level == LV_HIGH ? '1' : 'X';
     return 1;
 }
-static int legacy_preload(void *context, unsigned char *state,
-                            unsigned i, unsigned value)
+static int level_of(int value)
+{
+    return value == SIM_SEQ_X ? LV_UNKNOWN : value ? LV_HIGH : LV_LOW;
+}
+static int legacy_set_storage(void *context, unsigned char *state,
+                              unsigned i, int value)
 {
     legacy_seq_t *m = context;
-    if (state[0] || i >= m->nstorage) return 0;
+    if (i >= m->nstorage) return 0;
+    /* The offsets locate the same bytes as these buffers after
+     * state_copy(); the other copies of Q are written alike. */
     activate(m);
     state_copy(m, state, 0);
     unsigned sym = m->storage[i].sym;
+    uint8_t level = (uint8_t)level_of(value);
     if (m->storage[i].input_storage)
-        g_reg_q[sym] = value ? LV_HIGH : LV_LOW;
+        g_reg_q[sym] = level;
     else
-        g_reg_state[sym] = g_reg_prev[sym] = g_reg_before[sym] = value ? LV_HIGH : LV_LOW;
+        g_reg_state[sym] = g_reg_prev[sym] = g_reg_before[sym] = level;
     state_copy(m, state, 1);
     return 1;
 }
+static int legacy_storage_value(const void *context, const unsigned char *state,
+                                unsigned i)
+{
+    const legacy_seq_t *m = context;
+    if (i >= m->nstorage) return 0;
+    int level = state[m->storage[i].offset];
+    return level == LV_LOW ? '0' : level == LV_HIGH ? '1' : 'X';
+}
 static const sim_seq_ops_t legacy_ops = {
     legacy_pins, legacy_size, legacy_initial, legacy_step, legacy_free,
-    legacy_storage_count, legacy_storage, legacy_preload
+    legacy_storage_count, legacy_storage, legacy_set_storage,
+    legacy_storage_value
 };
 
 static int add_order(unsigned pin, int token)

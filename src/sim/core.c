@@ -516,14 +516,19 @@ static int eval_outputs(const term_entry_t *t, int pass)
     return changed;
 }
 
-/* Report the outputs that did not settle. */
-static void report_unstable(void)
+/* Report the outputs that did not settle; return how many. The
+ * sequential API collects them in g_seq_unstable instead. */
+static int report_unstable(void)
 {
+    int count = 0;
     for (int i = 0; i < g_value_count; i++) {
         if (g_sig_unstable[g_order[i].sym_index] != 0) {
-            report_error_at(ERR_UNSTABLE, g_order[i].text_col, g_order[i].sym->name);
+            count++;
+            if (g_seq_unstable) g_seq_unstable[i] = 1;
+            else report_error_at(ERR_UNSTABLE, g_order[i].text_col, g_order[i].sym->name);
         }
     }
+    return count;
 }
 
 /* Latches feeding the array settle between combinational logic levels. */
@@ -591,9 +596,7 @@ static void settle(int pass)
         compare_results(0);
         print_vector(0, 1);
         if (++iteration >= MAX_SETTLE_PASSES) {
-            int errors = g_error_count;
-            report_unstable();
-            if (g_error_count == errors) report_error(ERR_UNSTABLE, "internal feedback");
+            if (!report_unstable()) report_error(ERR_UNSTABLE, "internal feedback");
             g_latch_settling = 0;
             return;
         }
@@ -650,7 +653,8 @@ void compare_results(int check)
             o->result = o->value;
             continue;
         }
-        if (check && o->value != token && o->value != T_VAL_STAR && o->value != T_VAL_N) {
+        if (check && o->value != token && o->value != T_VAL_STAR && o->value != T_VAL_N &&
+            !g_seq_external_drive) {
             char expected[2] = { (char)value_token_char((int8_t)o->value), '\0' };
             report_expected(o->text_col, expected[0] != '\0' ? expected : NULL, o->sym->name);
         }

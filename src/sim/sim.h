@@ -333,6 +333,14 @@ size_t device_image_size(void);
 struct phase_block;
 void sim_seq_take_allocations(struct phase_block *pool);
 int sim_seq_vector(char *error, size_t size);
+/* Sequential API only, NULL/0 for csim: g_seq_unstable has one byte per
+ * g_order entry; an output that does not settle is marked there instead
+ * of reported as an error. g_seq_external_drive suppresses the expected-
+ * value check of externally driven output pins. */
+SIM_EXTERN uint8_t *g_seq_unstable;
+SIM_EXTERN int g_seq_external_drive;
+/* The combinational admission rule of truth tables (sim_jed_truth). */
+int sim_combinational_reason(const sim_truth_t *table, char *error, size_t size);
 int jed150x_load(const uint8_t *fuses, unsigned nfuses, unsigned pins,
                 const char *name, const char *description);
 int jed150x_name_matches(const char *name, unsigned nfuses, unsigned pins);
@@ -618,9 +626,16 @@ int device_in_library(const char *name);  /* does the library have the entry? */
 /* Option f (jedload.c): build the design from <design>.jed and the library
  * entry of its device, in place of load_design(). */
 void load_design_jedec(void);
-void load_jedec_file(const char *path, int source_names);
+/* JLOAD_NAMES reads pin names from the adjacent .pld; JLOAD_INTERACTIVE
+ * is csim: the .pld may choose the device, mode differences are warnings,
+ * and a summary is printed. */
+enum { JLOAD_NAMES = 1, JLOAD_INTERACTIVE = 2 };
+void load_jedec_file(const char *path, int flags);
+/* The .pld name of a pin of the loaded map, NULL if it has none. */
+const char *jedec_pin_name(unsigned pin, int *active_low);
 void jedec_truth_pins(sim_truth_t *table);
-int build_truth_table(unsigned max_inputs, sim_truth_t *table, char *error, size_t error_size);
+int build_truth_table(unsigned max_inputs, unsigned flags, sim_truth_t *table,
+                      char *error, size_t error_size);
 /* After sim_allocate(): an output enable pin that no vector drives enables. */
 void jedec_design_bound(void);
 /* Resolve numbered pins and register aliases in ORDER. Set *inverted for

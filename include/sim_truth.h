@@ -28,7 +28,8 @@ typedef struct {
     unsigned ninputs, noutputs;
     uint32_t nrows;
     /* Row i drives inputs[j] with bit j of i. Each row contains noutputs
-     * pin levels, encoded as the ASCII characters '0', '1' or 'Z'. */
+     * pin levels, encoded as the ASCII characters '0', '1' or 'Z', and
+     * 'X' only with SIM_TRUTH_ALLOW_UNKNOWN. */
     unsigned char *values;
 } sim_truth_t;
 
@@ -40,6 +41,15 @@ typedef struct {
  * On either outcome the caller releases the result with sim_truth_free(). */
 int sim_jed_truth(const char *path, const char *library, const char *device,
                   unsigned max_inputs, sim_truth_t *table, char *error, size_t error_size);
+/* Flags of sim_jed_truth_ex(). */
+enum {
+    /* Record indeterminate or unsettled outputs as 'X' instead of failing.
+     * Registers and output feedback are still rejected. */
+    SIM_TRUTH_ALLOW_UNKNOWN = 1u << 0
+};
+int sim_jed_truth_ex(const char *path, const char *library, const char *device,
+                     unsigned max_inputs, unsigned flags, sim_truth_t *table,
+                     char *error, size_t error_size);
 void sim_truth_free(sim_truth_t *table);
 
 #ifdef __cplusplus

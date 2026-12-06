@@ -1004,11 +1004,22 @@ int sim_run(int vsima, int argc, char **argv)
 int sim_jed_truth(const char *path, const char *library, const char *device,
                   unsigned max_inputs, sim_truth_t *table, char *error, size_t error_size)
 {
+    return sim_jed_truth_ex(path, library, device, max_inputs, 0, table, error, error_size);
+}
+
+int sim_jed_truth_ex(const char *path, const char *library, const char *device,
+                     unsigned max_inputs, unsigned flags, sim_truth_t *table,
+                     char *error, size_t error_size)
+{
     volatile int result = 0;
     memset(table, 0, sizeof(*table));
     snprintf(error, error_size, "could not decode or simulate the JEDEC file");
     if (max_inputs > SIM_TRUTH_MAX_INPUTS) {
         snprintf(error, error_size, "input limit exceeds %u", SIM_TRUTH_MAX_INPUTS);
+        return 0;
+    }
+    if (flags & ~(unsigned)SIM_TRUTH_ALLOW_UNKNOWN) {
+        snprintf(error, error_size, "invalid truth table flags");
         return 0;
     }
     g_vsima = 0;
@@ -1025,18 +1036,49 @@ int sim_jed_truth(const char *path, const char *library, const char *device,
         g_dir_prefix = dup_string("", "initialization");
         load_jedec_file(path, 0);
         sim_allocate();
-        result = build_truth_table(max_inputs, table, error, error_size);
+        result = build_truth_table(max_inputs, flags, table, error, error_size);
     }
+    g_seq_unstable = NULL;
     g_truth_error = NULL;
     g_truth_error_size = 0;
     phase_end(&g_rt);
     return result;
 }
 
+/* Record what does not depend on the backend while the map is loaded. */
+static int describe_model(sim_seq_model_t *model, unsigned flags, char *error, size_t size)
+{
+    sim_truth_t table;
+    char reason[160];
+    memset(&table, 0, sizeof(table));
+    jedec_truth_pins(&table);
+    int combinational = sim_combinational_reason(&table, reason, sizeof(reason));
+    sim_seq_set_combinational(model, combinational, reason);
+    for (unsigned p = 1; (flags & SIM_LOAD_PLD_NAMES) && p <= table.npins; p++) {
+        int low;
+        const char *name = jedec_pin_name(p, &low);
+        if (name && !sim_seq_set_pin_name(model, p, name, low)) {
+            snprintf(error, size, "out of memory for pin names");
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int sim_jed_seq_load(const char *path, const char *library, const char *device,
                      sim_seq_model_t **model, char *error, size_t size)
 {
+    return sim_jed_seq_load_ex(path, library, device, 0, model, error, size);
+}
+
+int sim_jed_seq_load_ex(const char *path, const char *library, const char *device,
+                        unsigned flags, sim_seq_model_t **model, char *error, size_t size)
+{
     *model = NULL;
+    if (flags & ~(unsigned)SIM_LOAD_PLD_NAMES) {
+        snprintf(error, size, "invalid load flags");
+        return 0;
+    }
     snprintf(error, size, "could not decode the sequential JEDEC design");
     g_vsima = 0;
     reset_globals();
@@ -1048,13 +1090,26 @@ int sim_jed_seq_load(const char *path, const char *library, const char *device,
     g_truth_error = error;
     g_truth_error_size = size;
     if (setjmp(g_abort_jmp) == 0) {
-        g_dir_prefix = dup_string("", "initialization");
-        load_jedec_file(path, 0);
-        if (jed150x_active()) *model = jed150x_seq_copy(error, size);
+        if (flags & SIM_LOAD_PLD_NAMES) {
+            /* The .pld next to the map, as csim -f finds it. */
+            g_dir_prefix = alloc_tracked(strlen(path) + 1, "initialization");
+            lincupl_split_path(path, g_dir_prefix, strlen(path) + 1,
+                               g_base_name, sizeof(g_base_name), NULL, 0);
+        } else {
+            g_dir_prefix = dup_string("", "initialization");
+        }
+        load_jedec_file(path, (flags & SIM_LOAD_PLD_NAMES) ? JLOAD_NAMES : 0);
+        sim_seq_model_t *result;
+        if (jed150x_active()) result = jed150x_seq_copy(error, size);
         else {
             sim_allocate();
-            *model = sim_legacy_seq_copy(error, size);
+            result = sim_legacy_seq_copy(error, size);
         }
+        if (result && !describe_model(result, flags, error, size)) {
+            sim_seq_free(result);
+            result = NULL;
+        }
+        *model = result;
     }
     g_truth_error = NULL;
     g_truth_error_size = 0;

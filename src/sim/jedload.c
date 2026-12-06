@@ -341,6 +341,7 @@ static struct {
     int npins;
     pld_field_t *fields;        /* FIELD statements, sorted by name */
     int use_names;              /* the simulated device has these pin numbers */
+    int interactive;            /* csim: report unusable names */
 } g_pld;
 
 /* -------------------------------------------------------------------------
@@ -2219,7 +2220,7 @@ static int try_device(const char *device, const char *jed_name, char *entry, int
  * file are for the pin numbers of its device (a PLCC package counts them
  * differently), so they are used only with a device that has as many
  * pins. */
-static void choose_device(const char *jed_name, int strict)
+static void choose_device(const char *jed_name, int strict, int pld_choice)
 {
     char entry[DL_ENTRY_NAME_SIZE + 1] = "";
     char text[200] = "";
@@ -2234,7 +2235,7 @@ static void choose_device(const char *jed_name, int strict)
             fatal_error(code, text);
         }
         g_pld.use_names = g_pld.device[0] == '\0' || pld_pins == dev_header()[HDR_PINS];
-    } else if (pld_pins != 0) {
+    } else if (pld_pins != 0 && pld_choice) {
         g_pld.use_names = 1;    /* its entry is the one loaded */
     } else {
         char first_text[200] = "";
@@ -2285,7 +2286,9 @@ static void choose_device(const char *jed_name, int strict)
         if (!found) {
             fatal_error(first_code, first_text);
         }
-        g_pld.use_names = g_pld.device[0] == '\0';
+        /* Without pld_choice, names of a .pld for a device with the same
+         * pin count still apply to the automatically detected device. */
+        g_pld.use_names = g_pld.device[0] == '\0' || pld_pins == dev_header()[HDR_PINS];
     }
     if (!mode_fuses_match()) {
         if (strict) {
@@ -5047,7 +5050,7 @@ static int pin_by_name(const char *name)
 static void name_pins(void)
 {
     if (!g_pld.use_names) {
-        if (g_pld.npins > 0) {
+        if (g_pld.npins > 0 && g_pld.interactive) {
             stream_printf(stdout, "pin names of %s are not used: they are for device %s\n", g_pld.file, g_pld.device);
         }
         return;
@@ -5242,10 +5245,12 @@ sym_t *jedec_pin_symbol(const char *name, int *inverted, int *node_level)
     return find_symbol(g_jed.pins[number].name);
 }
 
-/* Only the interactive simulator uses adjacent source files for names
- * and prints the pin summary. */
-void load_jedec_file(const char *jed_name, int source_names)
+/* Only the interactive simulator lets adjacent source files choose the
+ * device and prints the pin summary. Library callers may read names. */
+void load_jedec_file(const char *jed_name, int flags)
 {
+    int source_names = (flags & JLOAD_NAMES) != 0;
+    int interactive = (flags & JLOAD_INTERACTIVE) != 0;
     char reason[200];
     char text[400];
     jed_map_t map;
@@ -5276,12 +5281,13 @@ void load_jedec_file(const char *jed_name, int source_names)
     if (source_names) {
         read_pld();
     }
+    g_pld.interactive = interactive;
     const char *device = g_args[4][0] != '&' && g_args[4][0] != '\0' ? g_args[4] :
-                         jed150x_name_matches(g_pld.device, g_jed.nfuses, g_jed.qp) ?
+                         interactive && jed150x_name_matches(g_pld.device, g_jed.nfuses, g_jed.qp) ?
                          g_pld.device : g_jed.device;
     int atf150x = jed150x_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, design);
     if (atf150x) g_pld.use_names = jed150x_same_package(g_pld.device);
-    else choose_device(jed_name, !source_names);
+    else choose_device(jed_name, !interactive, interactive);
     if (!atf150x) {
         admit_atf_model();
         admit_feedback_model();
@@ -5324,7 +5330,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         build_frames();
         jed150x_symbols();
         define_pld_fields();
-        if (source_names)
+        if (interactive)
             stream_printf(stdout, "JEDEC simulation: %s (%d pins)\n", g_device_name, g_jed.npins);
         return;
     }
@@ -5334,7 +5340,7 @@ void load_jedec_file(const char *jed_name, int source_names)
         build_symbols();
         build_pls_frames();
         define_pld_fields();
-        if (source_names) print_summary(jed_name);
+        if (interactive) print_summary(jed_name);
         return;
     }
     if (!g_jed.v5000) scan_arrays();
@@ -5364,15 +5370,24 @@ void load_jedec_file(const char *jed_name, int source_names)
     g_jed.pal_v_decoder = NULL;
     g_jed.vdecoder = NULL;
     define_pld_fields();
-    if (source_names) {
+    if (interactive) {
         print_summary(jed_name);
     }
+}
+
+const char *jedec_pin_name(unsigned pin, int *active_low)
+{
+    if (!pin || pin > (unsigned)g_jed.nsignals || pin >= SIM_TRUTH_PINS ||
+        !g_jed.pins[pin].named) return NULL;
+    *active_low = g_jed.pins[pin].low;
+    return g_jed.pins[pin].name;
 }
 
 /* Build the design from <design>.jed: the counterpart of load_design(). */
 void load_design_jedec(void)
 {
-    load_jedec_file(make_file_name(g_dir_prefix, g_base_name, ".jed"), 1);
+    load_jedec_file(make_file_name(g_dir_prefix, g_base_name, ".jed"),
+                    JLOAD_NAMES | JLOAD_INTERACTIVE);
 }
 
 /* Describe the physical pins of the map already decoded above. */
