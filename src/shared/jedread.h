@@ -19,9 +19,10 @@
  * from its start) or without ETX (read to its end), a QF field that is
  * missing or 0 (the number of fuses is then the highest fuse listed + 1)
  * and fields this reader has no use for (N notes, G security fuse, P and V
- * test vectors and anything else), which are skipped. Transmission
- * checksum status is recorded without changing admission; callers can
- * request validation with jed_check_transmission.
+ * test vectors, QV and anything else), which are kept as text in the map
+ * (fields) but not interpreted. Transmission checksum status is recorded
+ * without changing admission; callers can request validation with
+ * jed_check_transmission.
  *
  * What is checked: every fuse must have a state (from an L field or the F
  * field), no L field may reach beyond QF, a C field must match the fuse map,
@@ -62,7 +63,26 @@ typedef struct {
     unsigned transmission_computed; /* raw sum, valid with STX and ETX */
     char *design;               /* the design specification in front of the
                                  * first field, line ends as "\n" */
+    char **fields;              /* the fields other than QF, QP, F, L and C
+                                 * in file order, without the '*', blanks
+                                 * around them and CRs ("G0", "N note",
+                                 * "V0001 01XX", "QV3") */
+    size_t nfields;
 } jed_map_t;
+
+/* The header items cupl writes into the design specification, one
+ * "Keyword   text" line each, in cupl's order */
+#define JED_HEADER_ITEMS 8
+extern const char *const jed_header_labels[JED_HEADER_ITEMS]; /* "Name", "Partno", ... */
+
+typedef struct {
+    const char *line;           /* start of the line in the design text;
+                                 * NULL if the item is not there */
+    size_t line_length;         /* without the "\n" */
+    const char *value;          /* the text after the keyword, without
+                                 * blanks around it */
+    size_t value_length;
+} jed_header_item_t;
 
 /* Read a JEDEC file from its current position.  Returns 1 and the map in
  * *map (to be released with jed_free), or 0 and the reason as text in err. */
@@ -74,6 +94,15 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size);
  * with a diagnostic in err. This does not change the fuse map. */
 int jed_check_transmission(const jed_map_t *map, char *err, size_t err_size);
 void jed_free(jed_map_t *map);
+
+/* Fuse checksum (C field) of nfuses states 0 or 1 */
+unsigned jed_fuse_checksum(const unsigned char *fuses, unsigned long nfuses);
+
+/* Find the header items in a design specification (line ends "\n"): a
+ * line that starts with the keyword of an item, in any case, followed by a
+ * blank.  The first such line of each item counts.  Returns a bit mask of
+ * the items found (bit i: jed_header_labels[i]). */
+unsigned jed_header_items(const char *design, jed_header_item_t items[JED_HEADER_ITEMS]);
 
 #ifdef __cplusplus
 }

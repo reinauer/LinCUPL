@@ -149,7 +149,7 @@ static int read_fuse_list(const char *p, const char *end, fuse_list_t *list, cha
     return 1;
 }
 
-static unsigned fuse_checksum(const unsigned char *fuses, unsigned long nfuses)
+unsigned jed_fuse_checksum(const unsigned char *fuses, unsigned long nfuses)
 {
     jedsum_fuses_t sum;
     jedsum_fuses_init(&sum);
@@ -158,6 +158,37 @@ static unsigned fuse_checksum(const unsigned char *fuses, unsigned long nfuses)
     }
     jedsum_fuses_flush(&sum);
     return jedsum_fuses_value(&sum);
+}
+
+/* Keep a field the reader does not interpret: its text from `field` (the
+ * first character after the blanks that follow '*') to `stop`, without
+ * CRs, NULs and the blanks at its end; 0 if memory runs out */
+static int keep_field(jed_map_t *map, const char *field, const char *stop)
+{
+    char **bigger;
+    char *text;
+    size_t out = 0;
+    while (stop > field && is_blank((unsigned char)stop[-1])) {
+        stop--;
+    }
+    text = malloc((size_t)(stop - field) + 1);
+    if (text == NULL) {
+        return 0;
+    }
+    for (const char *q = field; q < stop; q++) {
+        if (*q != '\r' && *q != '\0') {
+            text[out++] = *q;
+        }
+    }
+    text[out] = '\0';
+    bigger = realloc(map->fields, (map->nfields + 1) * sizeof(*map->fields));
+    if (bigger == NULL) {
+        free(text);
+        return 0;
+    }
+    map->fields = bigger;
+    map->fields[map->nfields++] = text;
+    return 1;
 }
 
 static int trailer_space(unsigned char c)
@@ -238,6 +269,10 @@ void jed_free(jed_map_t *map)
     if (map != NULL) {
         free(map->fuses);
         free(map->design);
+        for (size_t i = 0; i < map->nfields; i++) {
+            free(map->fields[i]);
+        }
+        free(map->fields);
         memset(map, 0, sizeof(*map));
     }
 }
@@ -315,6 +350,9 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size)
             const char *q = field + 2;
             long value;
             if (which != 'F' && which != 'P') {
+                if (!keep_field(map, field, stop)) {
+                    ok = jed_fail(err, err_size, "out of memory");
+                }
                 break;
             }
             value = read_number(&q, stop);
@@ -368,7 +406,10 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size)
             break;
         }
         default:
-            /* notes, security fuse, test vectors, ...: not needed */
+            /* notes, security fuse, test vectors, ...: kept as text */
+            if (!keep_field(map, field, stop)) {
+                ok = jed_fail(err, err_size, "out of memory");
+            }
             break;
         }
     }
@@ -403,7 +444,7 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size)
         map->fuses[i] = (unsigned char)state;
     }
     if (ok) {
-        map->checksum = fuse_checksum(map->fuses, map->nfuses);
+        map->checksum = jed_fuse_checksum(map->fuses, map->nfuses);
         if (map->has_checksum && map->checksum != file_checksum) {
             ok = jed_fail(err, err_size, "the fuse checksum is %04X, but the C field says %04X", map->checksum,
                           file_checksum);
@@ -414,4 +455,47 @@ int jed_read(FILE *fp, jed_map_t *map, char *err, size_t err_size)
         jed_free(map);
     }
     return ok;
+}
+
+const char *const jed_header_labels[JED_HEADER_ITEMS] = {
+    "Name", "Partno", "Revision", "Date", "Designer", "Company", "Assembly", "Location"
+};
+
+unsigned jed_header_items(const char *design, jed_header_item_t items[JED_HEADER_ITEMS])
+{
+    unsigned found = 0;
+    memset(items, 0, JED_HEADER_ITEMS * sizeof(*items));
+    for (const char *line = design; line != NULL && *line != '\0'; ) {
+        const char *end = strchr(line, '\n');
+        size_t len = end != NULL ? (size_t)(end - line) : strlen(line);
+        for (int i = 0; i < JED_HEADER_ITEMS; i++) {
+            const char *keyword = jed_header_labels[i];
+            size_t klen = strlen(keyword);
+            size_t k = 0;
+            if (items[i].line != NULL || len <= klen || (line[klen] != ' ' && line[klen] != '\t')) {
+                continue;
+            }
+            while (k < klen && upper((unsigned char)line[k]) == upper((unsigned char)keyword[k])) {
+                k++;
+            }
+            if (k == klen) {
+                const char *v = line + klen;
+                size_t vlen = len - klen;
+                while (vlen > 0 && (*v == ' ' || *v == '\t')) {
+                    v++;
+                    vlen--;
+                }
+                while (vlen > 0 && (v[vlen - 1] == ' ' || v[vlen - 1] == '\t')) {
+                    vlen--;
+                }
+                items[i].line = line;
+                items[i].line_length = len;
+                items[i].value = v;
+                items[i].value_length = vlen;
+                found |= 1u << i;
+            }
+        }
+        line = end != NULL ? end + 1 : NULL;
+    }
+    return found;
 }

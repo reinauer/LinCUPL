@@ -4387,43 +4387,19 @@ static void build_pls_frames(void)
  * that are not there are not compared. */
 static void read_header_items(const char *design)
 {
-    static const char *const k_items[8] = { "name", "partno", "revision", "date", "designer", "company",
-                                            "assembly", "location" };
-    const char *value[8] = { NULL };
-    size_t length[8] = { 0 };
+    jed_header_item_t items[JED_HEADER_ITEMS];
     size_t size = 8;
     char *out;
-    g_header_items = 0;
-    for (const char *line = design; line != NULL && *line != '\0'; ) {
-        const char *end = strchr(line, '\n');
-        size_t len = end != NULL ? (size_t)(end - line) : strlen(line);
-        for (int i = 0; i < 8; i++) {
-            size_t klen = strlen(k_items[i]);
-            if (len > klen && strncasecmp(line, k_items[i], klen) == 0 && (line[klen] == ' ' || line[klen] == '\t') &&
-                value[i] == NULL) {
-                const char *v = line + klen;
-                size_t vlen = len - klen;
-                while (vlen > 0 && (*v == ' ' || *v == '\t')) {
-                    v++;
-                    vlen--;
-                }
-                while (vlen > 0 && (v[vlen - 1] == ' ' || v[vlen - 1] == '\t')) {
-                    vlen--;
-                }
-                value[i] = v;
-                length[i] = vlen;
-                size += vlen;
-                g_header_items |= (uint8_t)(1u << i);
-            }
-        }
-        line = end != NULL ? end + 1 : NULL;
+    g_header_items = (uint8_t)jed_header_items(design, items);
+    for (int i = 0; i < JED_HEADER_ITEMS; i++) {
+        size += items[i].value_length;
     }
     out = g_abs_extra = alloc_tracked(size + 1, "symbol table");
-    for (int i = 0; i < 8; i++) {
-        if (value[i] != NULL) {
-            memcpy(out, value[i], length[i]);
+    for (int i = 0; i < JED_HEADER_ITEMS; i++) {
+        if (items[i].value != NULL) {
+            memcpy(out, items[i].value, items[i].value_length);
         }
-        out += length[i] + 1;
+        out += items[i].value_length + 1;
     }
 }
 
