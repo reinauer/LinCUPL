@@ -5335,7 +5335,9 @@ static void print_summary(const char *jed_name)
 
 /* An output enable pin enables the outputs unless a vector drives it:
  * a design that does not declare the pin has its outputs enabled, and so
- * has a fuse map simulated without the pin in the ORDER list. */
+ * has a fuse map simulated without the pin in the ORDER list.  A pin that
+ * the design declares is one of its inputs, unknown until a vector drives
+ * it, as in the simulation of the compiled design. */
 void jedec_design_bound(void)
 {
     if (jed150x_active()) return;
@@ -5366,8 +5368,10 @@ void jedec_design_bound(void)
         if (c->reset && g_jed.pins[c->reset].sym >= 0) g_vec_level[g_jed.pins[c->reset].sym] = LV_HIGH;
     }
     for (int i = 0; i < g_nsyms; i++) {
+        unsigned pin = g_syms[i].pin;
         if (g_syms[i].pin_rec >= 0 && (dev_pin(g_syms[i].pin_rec)[PIN_KIND] == PIN_KIND_ENABLE ||
-                 (g_jed.global_enable && g_syms[i].pin == g_jed.global_enable))) {
+                 (g_jed.global_enable && (int)pin == g_jed.global_enable)) &&
+            !(pin >= 1 && pin <= (unsigned)g_jed.npins && g_jed.pins[pin].named)) {
             g_vec_level[i] = (uint8_t)active;
         }
     }
