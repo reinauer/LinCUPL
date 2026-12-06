@@ -67,9 +67,10 @@ csim ends with exit status 1 when a vector fails.</p>
 
 <h2 id="jedec">Simulating a JEDEC file</h2>
 <p><tt>csim -f</tt> takes the design from the fuse map in
-<i>name</i><tt>.jed</tt> instead of the absolute file.  It is meant for a
-GAL16V8, GAL20V8, PALCE16V8HD, PAL18V8, PAL26V12, GAL22V10, GAL26CV12, ATF750, ATF2500 or ATF1502/1504/1508 whose source is not at hand: a file read
-back from a part, or one written by another compiler.  The vectors come
+<i>name</i><tt>.jed</tt> instead of the absolute file.  It is meant for
+a part whose source is not at hand: a file read back from a part, or one
+written by another compiler.  The devices it decodes, from the GAL16V8 to
+the ATF1508, are listed below with what their decoders cover.  The vectors come
 from <i>name</i><tt>.si</tt> as usual.</p>
 <pre class="shell">csim -lf u12              # u12.jed and u12.si: listing u12.so, waveforms u12.wo
 csim -lf g20v8lcc u12     # as this device (for a file that does not say it is a PLCC part)</pre>
@@ -268,6 +269,75 @@ The <tt>p22cv10lcc</tt> catalog interface has a separate 5838-fuse layout.
 Registers, output polarity, feedback, enables, reset and preset are decoded.
 Hidden feedback registers support sequential equivalence and raw-Q preloads.
 Zero-power wake-up timing is not simulated.</li>
+<li><b>V8 and 22V10 CP.</b> V8 CP maps have 2195 or 2707 fuses; 22V10 CP
+maps have 5893. With the extra option bit set, power-down is active high on
+DIP pin 4 or PLCC pin 5. Drive <tt>P4</tt> or <tt>P5</tt> in the
+<tt>.si</tt> file; omitting that column keeps the device awake. While
+asleep, logic and clocks stop and outputs retain their last value,
+including high impedance. A cleared option bit leaves that pin available
+for ordinary logic. Wake-up timing and electrical pin keepers are not
+simulated.</li>
+<li><b>GAL16VP8 and GAL20VP8.</b> Maps have 2202 and 2714 fuses. All
+three V8 modes, product-disable bits and per-output buffer controls are
+decoded. Simple mode currently requires both center AC1 bits to be zero;
+maps with unused center outputs may therefore be unsupported.
+<tt>QP28</tt> selects GAL20VP8 PLCC numbering. An open-drain high is
+<tt>Z</tt>; supply <tt>0</tt> or <tt>1</tt> in a vector to drive a
+released combinational feedback pad. Register feedback remains available
+while its output is disabled.</li>
+<li><b>PAL22P10A.</b> Maps use 3970 fuses and require the
+<tt>p22p10a</tt> or <tt>p22p10alcc</tt> device name. Simulation and
+equivalence include all ten output polarities, enable terms and physical
+pin feedback paths.</li>
+<li><b>PAL22VP10.</b> <tt>p22vp10</tt> and <tt>p22vp10lcc</tt> maps have
+5838 fuses; select the device by name because other devices share that
+fuse count. Each cell supports registered or combinational output, either
+polarity, and registered Q-bar or physical-pad feedback. Combinational
+feedback always uses the pad.</li>
+<li><b>Programmable-polarity PALs.</b> <tt>p10p8</tt>, <tt>p12p6</tt>,
+<tt>p14p4</tt> and <tt>p16p2</tt> maps, including their <tt>v</tt>
+catalog views, require a device name. Each output has its own polarity
+selector. The <tt>v</tt> views have twice as many terms; mode-bit pairs
+other than the catalog's <tt>1,0</tt> are rejected.</li>
+<li><b>PAL18P8 and PAL18U8.</b> <tt>p18p8</tt> maps use 2600 fuses,
+programmable output polarity, local output enables and pad feedback.
+<tt>p18u8</tt> maps use 2688 fuses and require a device name. U8 adds
+registered/combinational modes, Q-bar register feedback, global/local
+enable selection, asynchronous reset and synchronous preset. Sequential
+proofs support raw-Q preloads.</li>
+<li><b>PAL23S8.</b> <tt>p23s8</tt> maps have 6234 fuses. Named simulation
+decodes the output cells, six buried registers, shared controls, output
+enables, polarity and independent pad/register feedback. Use
+<tt>jedcompare --sequential</tt>; retained feedback in combinational
+cells is available through <tt>--list-state</tt> and known or shared
+symbolic preloads. The simulation starts with raw Q low; silicon
+power-up is unspecified. <tt>p23sv8</tt> is a separate catalog
+interface.</li>
+<li><b>PAL32VX10.</b> <tt>p32vx10</tt> and <tt>p32vx10lcc</tt> maps have
+9738 fuses and require a device name. The decoder covers XOR data, live
+output bypass, synchronous reset, asynchronous preset and separate
+register/pad feedback. All ten registers power up raw Q high and remain
+present during bypass. Use <tt>jedcompare --sequential</tt> even when
+bypass is constant; known or shared symbolic preloads are supported.</li>
+<li><b>PLS100 and PLS153.</b> <tt>f100</tt> (DIP28) and <tt>f153</tt>
+(DIP20) maps decode shared products, programmable OR connections and
+output polarity. PLS100 has a global active-low enable on pin 19; PLS153
+has ten independent enable products and physical-pad feedback. Specify
+the device name. The same decoder serves <tt>jedcompare</tt> and
+physical-row stuck-at fault IDs.</li>
+<li><b>PLS103, PLS162 and PLS163.</b> <tt>f103</tt>, <tt>f162</tt> and
+<tt>f163</tt> maps decode their single-product AND/NAND gates,
+independent polarity and global enable. They require the exact device
+name and a matching fuse count; strict comparison also checks package
+numbering.</li>
+<li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
+<tt>p1020g8lcc</tt> maps support shared product steering, low-transparent
+latch banks, combinational bypass and physical output feedback; startup
+is unknown and sequential comparison accepts explicit or symbolic
+preloads. <tt>p1020p8</tt> and <tt>p1020p8lcc</tt> maps share eight terms
+per output pair through mutually exclusive routing; polarity and physical
+output feedback are decoded and the outputs are always driven. Specify
+the device name: an unnamed 1352-fuse map is not inferred.</li>
 <li><b>Names.</b> A fuse map has none.  The pins are <tt>P1</tt>, <tt>P2</tt>, … in the
 <tt>ORDER</tt> statement, and the values of such a column are levels at
 the pin.  If <i>name</i><tt>.pld</tt> is there, the pins also have the
