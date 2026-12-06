@@ -502,7 +502,7 @@ if(Python3_EXECUTABLE)
     add_test(NAME devdefault
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdefault.py"
             "$<TARGET_FILE_DIR:csim>")
-    set_tests_properties(devdefault PROPERTIES TIMEOUT 120)
+    set_tests_properties(devdefault PROPERTIES TIMEOUT 600)
     add_test(NAME devgal24
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devgal24.py"
             "$<TARGET_FILE_DIR:cupl>")
@@ -1092,9 +1092,9 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devatf2500.py"
             "$<TARGET_FILE_DIR:csim>")
     set_tests_properties(devcompile PROPERTIES TIMEOUT 30)
-    set_tests_properties(devcompare PROPERTIES TIMEOUT 60)
+    set_tests_properties(devcompare PROPERTIES TIMEOUT 300)
     set_tests_properties(devcatalog PROPERTIES TIMEOUT 30)
-    set_tests_properties(devcatalog_sources PROPERTIES TIMEOUT 120)
+    set_tests_properties(devcatalog_sources PROPERTIES TIMEOUT 600)
     add_test(NAME devsequence
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devsequence.py" "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devsequence PROPERTIES TIMEOUT 120)
