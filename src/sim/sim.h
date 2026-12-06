@@ -636,6 +636,11 @@ void load_jedec_file(const char *path, int flags);
 /* The .pld name of a pin of the loaded map, NULL if it has none. */
 const char *jedec_pin_name(unsigned pin, int *active_low);
 void jedec_truth_pins(sim_truth_t *table);
+/* Equations of a decoded map (equations.c): the clock pin symbol of the
+ * storage driven by symbol sym or -1, and whether PLS JK storage was
+ * lowered to D terms. */
+int jedec_clock_symbol(int sym);
+int jedec_lowered_jk(void);
 int build_truth_table(unsigned max_inputs, unsigned flags, sim_truth_t *table,
                       char *error, size_t error_size);
 /* After sim_allocate(): an output enable pin that no vector drives enables. */

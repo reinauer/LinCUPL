@@ -6,6 +6,7 @@
  */
 #include "platform.h"
 #include "sim_seq.h"
+#include "sim_equations.h"
 #include "locate.h"
 #include "cli.h"
 
@@ -36,6 +37,8 @@ typedef struct {
 static void usage(FILE *out)
 {
     fprintf(out, "Usage: jedsim [-u LIBRARY] [-d DEVICE] [--no-names] [-e COMMANDS] FILE.jed\n"
+                 "       jedsim [-u LIBRARY] [-d DEVICE] [--no-names] --equations [--pld | --json]\n"
+                 "              FILE.jed\n"
                  "Step the fuse map of a JEDEC file with the csim -f device model.\n"
                  "Commands come from -e (separated by ';') or from stdin, one per line:\n"
                  "  set PIN=V ...   drive a pin with 0, 1 or X; leave an output pin to the\n"
@@ -55,6 +58,9 @@ static void usage(FILE *out)
                  "  quit\n"
                  "Inputs start at 0, output pins as '*'. The first transition settles\n"
                  "power-up without a clock edge. Levels are pin levels.\n"
+                 "--equations prints the logic of the fuse map as CUPL equations, like the\n"
+                 "Expanded Product Terms of a .doc file; --pld writes a .pld for the same\n"
+                 "device instead, --json a description for programs.\n"
                  "Exit status: 0 success, 1 an expected level differed, 2 error.\n");
 }
 
@@ -474,7 +480,7 @@ int main(int argc, char **argv)
     char library[PATH_MAX], device_name[28], message[256];
     char *script = NULL;
     size_t script_len = 0;
-    int names = 1, options = 1, result = EXIT_ERROR;
+    int names = 1, options = 1, result = EXIT_ERROR, equations = 0, format = SIM_EQ_TEXT;
     jedsim_t sim;
 
     memset(&sim, 0, sizeof(sim));
@@ -494,6 +500,12 @@ int main(int argc, char **argv)
             device = argv[++i];
         } else if (options && !strcmp(arg, "--no-names")) {
             names = 0;
+        } else if (options && !strcmp(arg, "--equations")) {
+            equations = 1;
+        } else if (options && !strcmp(arg, "--pld") && format == SIM_EQ_TEXT) {
+            format = SIM_EQ_PLD;
+        } else if (options && !strcmp(arg, "--json") && format == SIM_EQ_TEXT) {
+            format = SIM_EQ_JSON;
         } else if (options && !strcmp(arg, "-e") && i + 1 < argc) {
             size_t len = strlen(argv[++i]);
             char *grown = realloc(script, script_len + len + 2);
@@ -513,7 +525,8 @@ int main(int argc, char **argv)
             path = arg;
         }
     }
-    if (!path || strlen(device) >= sizeof(device_name)) goto bad_usage;
+    if (!path || strlen(device) >= sizeof(device_name) || (equations && script) ||
+        (!equations && format != SIM_EQ_TEXT)) goto bad_usage;
     for (size_t i = 0; i <= strlen(device); i++)
         device_name[i] = (char)tolower((unsigned char)device[i]);
     if (lib_arg) {
@@ -521,6 +534,19 @@ int main(int argc, char **argv)
         lincupl_resolve_explicit_dl(lib_arg, library, sizeof(library));
     } else if (!lincupl_find_default_dl(library, sizeof(library))) {
         snprintf(library, sizeof(library), "lincupl.dl");
+    }
+    if (equations) {
+        sim_equations_t description;
+        free(script);
+        if (!sim_jed_equations(path, library, device_name, names ? SIM_LOAD_PLD_NAMES : 0,
+                               &description, message, sizeof(message))) {
+            fprintf(stderr, "jedsim: %s: %s\n", path, message);
+            return EXIT_ERROR;
+        }
+        result = sim_equations_print(stdout, &description, format) ? 0 : EXIT_ERROR;
+        sim_equations_free(&description);
+        if (fflush(stdout) == EOF) result = EXIT_ERROR;
+        return result;
     }
     if (!sim_jed_seq_load_ex(path, library, device_name, names ? SIM_LOAD_PLD_NAMES : 0,
                              &sim.model, message, sizeof(message))) {

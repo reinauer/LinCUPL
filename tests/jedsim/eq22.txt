@@ -1,0 +1,47 @@
+Device   g22v10
+
+  Pin  Name              Role
+    1   clk              input
+    2   a                input
+    3   b                input
+    4   c                input
+    5  !rst              input
+   20   z                output
+   21   y                output
+   22  !q1               registered
+   23   q0               registered
+
+===============================================================================
+                            Expanded Product Terms
+===============================================================================
+
+q0.d  =>  /* clock: clk */
+    a & !q0
+  # b & q1
+
+q0.ar  =>
+    rst  /* shared */
+
+q0.sp  =>
+    a & b & c  /* shared */
+
+q1.d  =>  /* clock: clk */
+    q0 & !q1
+  # !q0 & q1
+
+q1.ar  =>
+    rst  /* shared */
+
+q1.sp  =>
+    a & b & c  /* shared */
+
+y  =>
+    a & b
+  # !c
+
+y.oe  =>
+    !rst
+
+z  =>
+    q0 & q1
+  # c & y

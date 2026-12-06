@@ -7,6 +7,7 @@
  */
 #include "sim.h"
 #include "seq.h"
+#include "equations.h"
 #include <ctype.h>
 #include "../fit150x/dev.h"
 
@@ -1031,3 +1032,345 @@ static const sim_seq_ops_t jseq_ops = {
     jseq_pins, jseq_size, jseq_initial, jseq_step, jseq_free,
     jseq_storage_count, jseq_storage, jseq_set_storage, jseq_storage_value
 };
+
+/* -------------------------------------------------------------------------
+ * Equations: the graph read back as sums of products. A macrocell is
+ * named after its pin when the pin is an output, else MCn (a buried
+ * node); register Q, combinational feedback and a pin read through its
+ * pad (.io) are literals, and a foldback is the intermediate MCn.fb.
+ * ------------------------------------------------------------------------- */
+enum { EQ150_PRODUCTS = 4096 };
+enum { LEAF_NONE, LEAF_Q, LEAF_FEEDBACK, LEAF_FOLDBACK };
+
+typedef struct {
+    unsigned n;
+    sim_eq_literal_t *l;
+} jprod_t;
+
+typedef struct {
+    jprod_t *p;
+    unsigned n;
+} jsop_t;
+
+typedef struct {
+    sim_equations_t *e;
+    uint8_t *leaf;              /* per graph node */
+    int *leaf_mc;
+    uint8_t need_q[128], need_logic[128], need_fb[128];
+    uint8_t done_q[128], done_logic[128], done_fb[128];
+    int overflow;
+} jwalk_t;
+
+static void sop_free(jsop_t *s)
+{
+    for (unsigned i = 0; i < s->n; i++) free(s->p[i].l);
+    free(s->p);
+    s->p = NULL;
+    s->n = 0;
+}
+
+static void sop_push(jwalk_t *w, jsop_t *s, const sim_eq_literal_t *l, unsigned n)
+{
+    if (s->n >= EQ150_PRODUCTS) {
+        w->overflow = 1;
+        return;
+    }
+    if (!s->p || !(s->n & (s->n - 1))) {
+        jprod_t *grown = realloc(s->p, (size_t)(s->n ? s->n * 2 : 1) * sizeof(*grown));
+        if (!grown) fatal_error(ERR_OUT_OF_MEMORY, "equations");
+        s->p = grown;
+    }
+    jprod_t *p = &s->p[s->n++];
+    p->n = n;
+    p->l = malloc((n ? n : 1) * sizeof(*p->l));
+    if (!p->l) fatal_error(ERR_OUT_OF_MEMORY, "equations");
+    if (n) memcpy(p->l, l, n * sizeof(*l));
+}
+
+static jsop_t sop_constant(jwalk_t *w, int one)
+{
+    jsop_t r = {NULL, 0};
+    if (one) sop_push(w, &r, NULL, 0);
+    return r;
+}
+
+static jsop_t sop_or(jsop_t a, jsop_t b, jwalk_t *w)
+{
+    for (unsigned i = 0; i < b.n; i++) sop_push(w, &a, b.p[i].l, b.p[i].n);
+    sop_free(&b);
+    return a;
+}
+
+static jsop_t sop_and(jsop_t a, jsop_t b, jwalk_t *w)
+{
+    jsop_t r = {NULL, 0};
+    sim_eq_literal_t *buffer = NULL;
+    size_t capacity = 0;
+    for (unsigned i = 0; i < a.n && !w->overflow; i++) {
+        for (unsigned j = 0; j < b.n && !w->overflow; j++) {
+            const jprod_t *x = &a.p[i], *y = &b.p[j];
+            unsigned n = 0;
+            int contradiction = 0;
+            if (capacity < x->n + y->n + 1) {
+                capacity = (x->n + y->n + 1) * 2;
+                buffer = realloc(buffer, capacity * sizeof(*buffer));
+                if (!buffer) fatal_error(ERR_OUT_OF_MEMORY, "equations");
+            }
+            for (unsigned k = 0; k < x->n; k++) buffer[n++] = x->l[k];
+            for (unsigned k = 0; k < y->n && !contradiction; k++) {
+                int seen = 0;
+                for (unsigned m = 0; m < x->n; m++) {
+                    if (x->l[m].signal != y->l[k].signal) continue;
+                    if (x->l[m].negated != y->l[k].negated) contradiction = 1;
+                    seen = 1;
+                }
+                if (!seen) buffer[n++] = y->l[k];
+            }
+            if (!contradiction) sop_push(w, &r, buffer, n);
+        }
+    }
+    free(buffer);
+    sop_free(&a);
+    sop_free(&b);
+    return r;
+}
+
+static void pin_name(int pin, char *name, size_t size, int *low, int *named)
+{
+    int sym = chip->pin_sym[pin];
+    *low = 0;
+    *named = jedec_pin_name((unsigned)pin, low) != NULL;
+    if (!*named) *low = 0;
+    if (sym >= 0) snprintf(name, size, "%s", g_syms[sym].name);
+    else snprintf(name, size, "P%d", pin);
+}
+
+/* The name of a macrocell: its pin when that is an output. */
+static unsigned mc_signal(jwalk_t *w, int mc)
+{
+    const jmacro_t *m = &chip->mc[mc];
+    char name[40];
+    int low, named;
+    if (m->pin && chip->output_used[m->pin]) {
+        pin_name(m->pin, name, sizeof(name), &low, &named);
+        return eq_signal(w->e, name, "", (unsigned)m->pin, SIM_EQ_OUTPUT, low, named);
+    }
+    snprintf(name, sizeof(name), "MC%d", mc + 1);
+    return eq_signal(w->e, name, "", 0, SIM_EQ_NODE, 0, 0);
+}
+
+static unsigned pad_signal(jwalk_t *w, int pin)
+{
+    char name[40];
+    int low, named;
+    pin_name(pin, name, sizeof(name), &low, &named);
+    if (chip->output_used[pin]) {
+        /* The pad of an output pin: the pin read back. */
+        mc_signal(w, chip->pin_mc[pin]);
+        return eq_signal(w->e, name, "io", (unsigned)pin, SIM_EQ_OUTPUT, low, named);
+    }
+    return eq_signal(w->e, name, "", (unsigned)pin, SIM_EQ_INPUT, low, named);
+}
+
+/* The register of a macrocell with a combinational output has no CUPL
+ * name of its own. */
+static unsigned q_signal(jwalk_t *w, int mc)
+{
+    const jmacro_t *m = &chip->mc[mc];
+    if (m->pin && chip->output_used[m->pin] && m->output != m->state) {
+        char name[40];
+        snprintf(name, sizeof(name), "MC%dQ", mc + 1);
+        eq_note(w->e, "A register behind a combinational output is shown as node MCnQ.");
+        return eq_signal(w->e, name, "", 0, SIM_EQ_NODE, 0, 0);
+    }
+    return mc_signal(w, mc);
+}
+
+static jsop_t sop_literal(jwalk_t *w, unsigned signal, int negated)
+{
+    jsop_t r = {NULL, 0};
+    sim_eq_literal_t l;
+    l.signal = signal;
+    l.negated = (unsigned char)((negated != 0) ^ w->e->signals[signal].low);
+    sop_push(w, &r, &l, 1);
+    return r;
+}
+
+static jsop_t expand(jwalk_t *w, int id, int negated, int depth)
+{
+    const jnode_t *n = &chip->nodes[id];
+    jsop_t none = {NULL, 0};
+    if (depth > J_MAX_DEPTH) bad("ATF150x combinational routing is too deep");
+    if (w->overflow) return none;
+    int mc = w->leaf_mc[id];
+    switch (w->leaf[id]) {
+    case LEAF_Q:
+        w->need_q[mc] = 1;
+        return sop_literal(w, q_signal(w, mc), negated);
+    case LEAF_FEEDBACK:
+        if (n->a == chip->mc[mc].state) {
+            w->need_q[mc] = 1;
+            return sop_literal(w, q_signal(w, mc), negated);
+        }
+        w->need_logic[mc] = 1;
+        return sop_literal(w, mc_signal(w, mc), negated);
+    case LEAF_FOLDBACK: {
+        char name[40];
+        snprintf(name, sizeof(name), "MC%d", mc + 1);
+        w->need_fb[mc] = 1;
+        return sop_literal(w, eq_signal(w->e, name, "fb", 0, SIM_EQ_INTERMEDIATE, 0, 0),
+                           negated);
+    }
+    default: break;
+    }
+    switch (n->op) {
+    case J_CONST: return sop_constant(w, (n->a == LV_HIGH) ^ (negated != 0));
+    case J_WIRE: return expand(w, n->a, negated, depth + 1);
+    case J_NOT: return expand(w, n->a, !negated, depth + 1);
+    case J_PAD: return sop_literal(w, pad_signal(w, n->a), negated);
+    case J_STATE:
+        w->need_q[n->a] = 1;
+        return sop_literal(w, q_signal(w, n->a), negated);
+    case J_AND:
+    case J_OR:
+        if ((n->op == J_AND) != (negated != 0))
+            return sop_and(expand(w, n->a, negated, depth + 1),
+                           expand(w, n->b, negated, depth + 1), w);
+        return sop_or(expand(w, n->a, negated, depth + 1),
+                      expand(w, n->b, negated, depth + 1), w);
+    case J_XOR: {
+        /* a $ b = a & !b # !a & b; its complement a & b # !a & !b. */
+        jsop_t x = sop_and(expand(w, n->a, 0, depth + 1),
+                           expand(w, n->b, !negated, depth + 1), w);
+        jsop_t y = sop_and(expand(w, n->a, 1, depth + 1),
+                           expand(w, n->b, negated, depth + 1), w);
+        return sop_or(x, y, w);
+    }
+    default:
+        bad("ATF150x logic graph has an invalid node");
+        return none;
+    }
+}
+
+static void add_sop(jwalk_t *w, unsigned index, int group, jsop_t s)
+{
+    for (unsigned i = 0; i < s.n; i++)
+        eq_add_term(w->e, &w->e->equations[index], group, s.p[i].l, s.p[i].n, 0);
+    sop_free(&s);
+}
+
+/* lhs.ext = node; an XOR at the top stays two groups. For the value of
+ * a macrocell (main) an inversion at the top moves to the left and the
+ * polarity of the pin applies; controls keep theirs on the right. */
+static void equation(jwalk_t *w, unsigned signal, const char *ext, int id, int main)
+{
+    unsigned index = w->e->nequations;
+    int negated = 0;
+    eq_equation(w->e, signal, ext);
+    w->overflow = 0;
+    while (w->leaf[id] == LEAF_NONE &&
+           (chip->nodes[id].op == J_WIRE || (main && chip->nodes[id].op == J_NOT))) {
+        negated ^= chip->nodes[id].op == J_NOT;
+        id = chip->nodes[id].a;
+    }
+    w->e->equations[index].negated =
+        (unsigned char)(negated ^ (main && w->e->signals[signal].low));
+    if (w->leaf[id] == LEAF_NONE && chip->nodes[id].op == J_XOR) {
+        int a = chip->nodes[id].a, b = chip->nodes[id].b;
+        w->e->equations[index].ngroups = 2;
+        add_sop(w, index, 0, expand(w, a, 0, 0));
+        add_sop(w, index, 1, expand(w, b, 0, 0));
+    } else {
+        add_sop(w, index, 0, expand(w, id, 0, 0));
+    }
+    if (w->overflow) w->e->equations[index].truncated = 1;
+}
+
+static int constant_node(int id, int value)
+{
+    while (chip->nodes[id].op == J_WIRE) id = chip->nodes[id].a;
+    return id == value;
+}
+
+static void storage_equations(jwalk_t *w, int mc)
+{
+    const jmacro_t *m = &chip->mc[mc];
+    unsigned q = q_signal(w, mc);
+    int latch = !m->cfg[C_STORAGE];
+    equation(w, q, latch ? "l" : m->toggle ? "t" : "d", m->data, 1);
+    equation(w, q, latch ? "le" : "ck", m->clock, 0);
+    if (!constant_node(m->enable, 1)) equation(w, q, "ce", m->enable, 0);
+    if (!constant_node(m->clear, 0)) equation(w, q, "ar", m->clear, 0);
+    if (!constant_node(m->preset, 0)) equation(w, q, "ap", m->preset, 0);
+}
+
+void jed150x_equations(sim_equations_t *e)
+{
+    jwalk_t *w = alloc_tracked(sizeof(*w), "equations");
+    int count = chip->device->params.n_macrocells;
+    memset(w, 0, sizeof(*w));
+    w->e = e;
+    w->leaf = alloc_tracked((size_t)chip->nnodes, "equations");
+    w->leaf_mc = alloc_tracked((size_t)chip->nnodes * sizeof(int), "equations");
+    memset(w->leaf, LEAF_NONE, (size_t)chip->nnodes);
+    for (int i = 0; i < count; i++) {
+        const jmacro_t *m = &chip->mc[i];
+        w->leaf[m->state] = LEAF_Q;
+        w->leaf[m->feedback] = LEAF_FEEDBACK;
+        w->leaf[m->foldback] = LEAF_FOLDBACK;
+        w->leaf_mc[m->state] = w->leaf_mc[m->feedback] = w->leaf_mc[m->foldback] = i;
+    }
+    e->npins = (unsigned)chip->package->n_pins;
+    snprintf(e->device, sizeof(e->device), "%s", g_device_name);
+    /* Inputs first, in pin order, so that the declarations read well. */
+    for (int p = 1; p <= chip->package->n_pins; p++)
+        if (chip->input_used[p] && !chip->pd_pin[p] && !chip->output_used[p]) pad_signal(w, p);
+    for (int i = 0; i < count; i++) {
+        const jmacro_t *m = &chip->mc[i];
+        if (!m->pin || !chip->output_used[m->pin]) continue;
+        unsigned y = mc_signal(w, i);
+        if (m->output == m->state) {
+            w->need_q[i] = 1;
+            e->signals[y].role = SIM_EQ_REGISTERED;
+        } else {
+            equation(w, y, "", m->output, 1);
+            w->done_logic[i] = 1;
+        }
+        if (!constant_node(m->oe, 1) || m->cfg[C_OPEN_DRAIN]) {
+            equation(w, y, "oe", m->oe, 0);
+            if (m->cfg[C_OPEN_DRAIN]) {
+                /* A high output floats: the enable alone does not say so. */
+                eq_note(e, "Open-drain outputs are marked in comments only.");
+                snprintf(e->equations[e->nequations - 1].comment,
+                         sizeof(e->equations[0].comment), "open drain");
+            }
+        }
+    }
+    for (int changed = 1; changed;) {
+        changed = 0;
+        for (int i = 0; i < count; i++) {
+            const jmacro_t *m = &chip->mc[i];
+            if (w->need_q[i] && !w->done_q[i]) {
+                w->done_q[i] = changed = 1;
+                storage_equations(w, i);
+            }
+            if (w->need_logic[i] && !w->done_logic[i]) {
+                w->done_logic[i] = changed = 1;
+                equation(w, mc_signal(w, i), "", m->logic, 1);
+            }
+            if (w->need_fb[i] && !w->done_fb[i]) {
+                char name[40];
+                w->done_fb[i] = changed = 1;
+                snprintf(name, sizeof(name), "MC%d", i + 1);
+                unsigned fb = eq_signal(e, name, "fb", 0, SIM_EQ_INTERMEDIATE, 0, 0);
+                unsigned index = e->nequations;
+                /* A foldback stays a sum: no inversion on the left. */
+                eq_equation(e, fb, "");
+                w->overflow = 0;
+                add_sop(w, index, 0, expand(w, chip->nodes[m->foldback].a, 0, 0));
+                if (w->overflow) e->equations[index].truncated = 1;
+            }
+        }
+    }
+    if (chip->power_down) eq_note(e, "Power-down pins are not described.");
+}

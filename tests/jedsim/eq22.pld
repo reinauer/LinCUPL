@@ -1,0 +1,30 @@
+Name     eq22;
+PartNo   00;
+Date     2026-01-01;
+Revision 01;
+Designer LinCUPL;
+Company  LinCUPL;
+Assembly None;
+Location None;
+Device   g22v10;
+
+/* jedsim --equations golden text: registers with both polarities, a
+   reset, a shared preset, an enable and combinational feedback */
+
+Pin 1  = clk;
+Pin 2  = a;
+Pin 3  = b;
+Pin 4  = c;
+Pin 5  = !rst;
+Pin 23 = q0;
+Pin 22 = !q1;
+Pin 21 = y;
+Pin 20 = z;
+
+q0.d = !q0 & a # b & q1;
+q1.d = q0 & !q1 # !q0 & q1;
+q0.ar = rst;
+q0.sp = a & b & c;
+y = a & b # !c;
+y.oe = !rst;
+z = q0 & q1 # y & c;

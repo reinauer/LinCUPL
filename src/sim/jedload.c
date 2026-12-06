@@ -5480,3 +5480,29 @@ void jedec_truth_pins(sim_truth_t *table)
         }
     }
 }
+
+/* For the equations of a decoded map (equations.c). */
+int jedec_clock_symbol(int sym)
+{
+    if (jed150x_active() || sym < 0 || sym >= g_nsyms) return -1;
+    unsigned p = g_syms[sym].pin;
+    if (!p || p > (unsigned)g_jed.nsignals) return -1;
+    const jpin_t *pin = &g_jed.pins[p];
+    if (g_jed.gal20x) return g_jed.pins[g_jed.gal20x->clock].sym;
+    if (g_jed.v5000 && pin->array >= 0 && g_jed.vrows[pin->array].clock_pin)
+        return g_jed.pins[g_jed.vrows[pin->array].clock_pin].sym;
+    if (g_jed.decoder && pin->array >= 0 && pin->array < 512 && g_jed.gated_clock[pin->array])
+        return g_jed.pins[g_jed.gated_clock[pin->array]].sym;
+    for (int q = 1; q <= g_jed.npins; q++) {
+        int rec = g_jed.pins[q].in_rec;
+        if (rec >= 0 && (dev_pin(rec)[PIN_KIND] == 5 || dev_pin(rec)[PIN_KIND] == 12))
+            return g_jed.pins[q].sym;
+    }
+    return -1;
+}
+
+/* PLS sequencers store JK flip-flops lowered to D terms. */
+int jedec_lowered_jk(void)
+{
+    return g_jed.pls != 0;
+}

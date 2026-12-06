@@ -26,6 +26,8 @@
 #include "cli.h"
 #include "sim.h"
 #include "seq.h"
+#include "equations.h"
+#include <ctype.h>
 #include <time.h>
 #include "locate.h"
 #include "strutil.h"
@@ -1129,6 +1131,68 @@ int sim_jed_seq_load_ex(const char *path, const char *library, const char *devic
     phase_end(&g_rt);
     jed150x_reset();
     return *model != NULL;
+}
+
+/* A design name cupl accepts, from the base name of the map. */
+static void design_name(const char *path, char *name, size_t size)
+{
+    char base[260];
+    size_t n = 0;
+    lincupl_split_path(path, NULL, 0, base, sizeof(base), NULL, 0);
+    for (const char *s = base; *s && n + 1 < size; s++)
+        name[n++] = isalnum((unsigned char)*s) ? *s : '_';
+    name[n] = '\0';
+    if (!n || !isalpha((unsigned char)name[0])) {
+        memmove(name + 1, name, n + 1 < size ? n + 1 : size - 1);
+        name[0] = 'd';
+        name[size - 1] = '\0';
+    }
+}
+
+int sim_jed_equations(const char *path, const char *library, const char *device,
+                      unsigned flags, sim_equations_t *equations, char *error, size_t size)
+{
+    volatile int result = 0;
+    memset(equations, 0, sizeof(*equations));
+    if (flags & ~(unsigned)SIM_LOAD_PLD_NAMES) {
+        snprintf(error, size, "invalid load flags");
+        return 0;
+    }
+    snprintf(error, size, "could not decode the JEDEC file");
+    g_vsima = 0;
+    reset_globals();
+    for (int i = 0; i < 9; i++) g_args[i] = "";
+    g_args[2] = library;
+    g_args[4] = device;
+    g_args[5] = path;
+    g_options = OPT_FUSEMAP;
+    g_truth_error = error;
+    g_truth_error_size = size;
+    if (setjmp(g_abort_jmp) == 0) {
+        if (flags & SIM_LOAD_PLD_NAMES) {
+            g_dir_prefix = alloc_tracked(strlen(path) + 1, "initialization");
+            lincupl_split_path(path, g_dir_prefix, strlen(path) + 1,
+                               g_base_name, sizeof(g_base_name), NULL, 0);
+        } else {
+            g_dir_prefix = dup_string("", "initialization");
+        }
+        load_jedec_file(path, (flags & SIM_LOAD_PLD_NAMES) ? JLOAD_NAMES : 0);
+        design_name(path, equations->name, sizeof(equations->name));
+        if (jed150x_active()) {
+            jed150x_equations(equations);
+        } else {
+            sim_allocate();
+            equations_legacy(equations);
+        }
+        eq_finish(equations);
+        result = 1;
+    }
+    if (!result) sim_equations_free(equations);
+    g_truth_error = NULL;
+    g_truth_error_size = 0;
+    phase_end(&g_rt);
+    jed150x_reset();
+    return result;
 }
 
 /* Transfer decoded model ownership before phase_end releases scratch. */
