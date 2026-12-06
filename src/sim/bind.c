@@ -137,6 +137,46 @@ static int next_role_connection_numbered(int role, unsigned number)
     return -1;
 }
 
+/* First OR-array fuse of a node record (word +14).  Functions that share
+ * the AND line of a PLA tell their terms apart by it. */
+static uint32_t node_or_first(const uint8_t *node)
+{
+    return rd32(node + 14);
+}
+
+/* A reset or preset term may be shared by several registers: the device
+ * then has one node record per register, all with the same product term
+ * line and OR-array position (GAL22V10 .ar and .sp, PAL32VX10 .sr and .ap,
+ * ...).  The fuse map has the term once, and it acts on every register,
+ * but the design may give it an equation through any one of them.  The
+ * symbol bound to such a record stands for the term of the connection `c`
+ * when this register has no equation of its own. */
+static int shared_control_symbol(const cell_t *self, const uint8_t *c)
+{
+    int role = c[5];
+    int count = node_count();
+    int named = -1;
+    if (role != ROLE_AR && role != ROLE_SP && role != ROLE_AP && role != ROLE_SR) {
+        return -1;
+    }
+    for (int i = 0; i < count && named < 0; i++) {
+        const uint8_t *n = dev_node(i);
+        if (rd16(n) == rd16(c) && rd16(n + 2) == rd16(c + 2) && n[4] == role) {
+            named = i;
+        }
+    }
+    for (int i = 0; i < g_nsyms; i++) {
+        const cell_t *other = &g_cells[i];
+        if (other != self && other->bound && other->node_type == role &&
+            other->term == rd16(c) &&
+            (named < 0 || g_syms[i].node_rec < 0 ||
+             node_or_first(dev_node(g_syms[i].node_rec)) == node_or_first(dev_node(named)))) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /* The symbol bound to the node the found connection names. */
 static int symbol_of_node_connection(int sym)
 {
@@ -153,19 +193,7 @@ static int symbol_of_node_connection(int sym)
             return i;
         }
     }
-    /* Shared reset/preset rows have one node record per destination pin.
-     * The equation may be attached to any of them; their array identifies
-     * the physical control term even when this pin has no own equation. */
-    if (c[5] == ROLE_AR || c[5] == ROLE_SP) {
-        for (int i = 0; i < g_nsyms; i++) {
-            const cell_t *other = &g_cells[i];
-            if (other != self && other->bound && other->node_type == c[5] &&
-                other->term == rd16(c)) {
-                return i;
-            }
-        }
-    }
-    return -1;
+    return shared_control_symbol(self, c);
 }
 
 /* The symbol bound to the pin the found connection names. */

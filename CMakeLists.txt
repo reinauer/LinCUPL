@@ -848,6 +848,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_g18v10.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_g18v10 PROPERTIES TIMEOUT 300)
+    add_test(NAME csim_shared_controls
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_shared_controls.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_shared_controls PROPERTIES TIMEOUT 300)
     add_test(NAME csim_ecl_et6
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_ecl_et6.py"
                 "$<TARGET_FILE_DIR:cupl>")
