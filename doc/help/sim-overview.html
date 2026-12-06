@@ -386,6 +386,20 @@ device name. Each of the eight latches is fed by one NAND product term
 high. The outputs are always driven and do not feed the array. No
 power-up state is guaranteed, so the latches start unknown; sequential
 comparison accepts explicit or symbolic preloads.</li>
+<li><b>MMI MegaPAL.</b> <tt>p32r16</tt> and <tt>p32r16lcc</tt> maps have
+8466 fuses, <tt>p64r32</tt> and <tt>p64r32pga</tt> 33316; specify the
+device name. Output pairs share sixteen steered product terms; banks of
+eight registers may be bypassed, and the registers power up low, so the
+outputs start high. Assumptions where the data sheet is silent: a
+bypassed bank has no feedback, so terms reading it are unknown; while
+/PL is low, a bank whose outputs are disabled loads the levels driven
+onto its output columns (an enabled bank is unchanged), the value holds
+after /PL rises and wins over the clock; /PS (PAL64R32) holds its bank
+low and wins over /PL; a term with both steering fuses intact feeds both
+outputs. An undriven /PL or /PS is inactive. <tt>p64r32pga</tt> maps
+that read inputs 29-32 are refused, since their PGA pins are not
+documented. See the MegaPAL section of
+<tt>doc/device-implementation.md</tt>.</li>
 <li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
 <tt>p1020g8lcc</tt> maps support shared product steering, low-transparent
 latch banks, combinational bypass and physical output feedback; startup

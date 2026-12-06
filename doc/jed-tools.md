@@ -245,6 +245,15 @@ Current proof scope:
   while ALE (pin 15) is high; the outputs are always driven and have no
   feedback. They start unknown, so sequential comparison needs latch
   preloads.
+- MMI MegaPAL maps (`p32r16`, `p32r16lcc` with 8466 fuses, `p64r32`,
+  `p64r32pga` with 33316). A device name is required. Output pairs
+  share sixteen steered terms, banks of eight registers may be bypassed
+  (then their feedback reads unknown), and the registers start low.
+  Sequential comparison holds /PL inactive and explores /PS (PAL64R32);
+  use `--preload-left`/`--preload-right` for other starting states.
+  `p64r32pga` maps whose live terms read inputs 29-32 are refused: their
+  PGA pins are not documented. See "MMI MegaPAL banks, preload and
+  reset" in [device-implementation.md](device-implementation.md).
 - PAL18L4, PAL20L2 and PAL20L10 maps, including `lcc` and `mlcc`
   packages. A device name is required. The first two have dedicated
   active-low outputs with 6/4/4/6 and 8/8 product allocations and no

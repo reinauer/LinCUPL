@@ -535,6 +535,98 @@ literal phase, the erased-row and AND cases, a compiled design through
 ABS and JEDEC simulation with the unknown start, sequential comparison
 with latch preloads and the fuse-count and package guards.
 
+## MMI MegaPAL banks, preload and reset
+
+`native_logic_mode1.dev` describes the MMI PAL32R16 (`p32r16`,
+`p32r16lcc`) and PAL64R32 (`p64r32`, `p64r32pga`). Pages 2-4 and 2-119
+to 2-125 of the MMI 1986 PAL/PLE Handbook describe them. Each output pair
+shares sixteen product terms. Each term has two steering fuses, one per
+OR gate, and "it is possible to blow both of the steering fuses thereby
+completely disabling that product term". The sum passes a polarity fuse
+("the unprogrammed state is active low") into a D flip-flop. Registers
+"can be bypassed in banks of eight". The output buffer inverts and the
+array reads Q-bar, so a registered output feeds back its own pin level.
+Each bank of eight has a clock, an active-low output enable and an
+active-low preload pin (/PL). The PAL64R32 adds an active-low reset per
+bank (/PS), which "sets a bank of eight registers to a logic LOW".
+
+The data sheet gives no JEDEC addresses for the polarity, steering and
+bypass fuses. The catalog's addresses, which WinCUPL also writes, are:
+rows of 64 (128) fuses with sixteen rows per output pair; polarity fuses
+from 8192 (32768), two per pair and blown for active high; two steering
+fuses per row from 8208 (32800), intact to connect; and one bypass fuse
+per bank at 8464-8465 (33312-33315), blown for a bypassed bank. The lower
+steering and polarity fuse of a pair belong to the pin the catalog lists
+first. WinCUPL and LinCUPL compile identical maps for probe designs on
+`p32r16`, `p64r32` and `p64r32pga`, and `jedsim --equations` reads the
+source equations back from the WinCUPL maps.
+
+A generated plane table (`devdecode_plane.h`) supplies the fuse-map
+decoder from the native description: product groups, steering, polarity,
+the bypass fuse and each bank's clock, enable, preload and reset pins. It
+is admitted only when the live records match their signature. Simulation
+follows the data sheet where it is explicit and these assumptions where
+it is not:
+
+- Assumption A1: "Bypassing a bank of registers eliminates the feedback
+  lines for those outputs" (p. 2-4). A product term that reads the
+  feedback column of a bypassed output is unknown, unless another literal
+  of the term is false.
+- Assumption A2: the data sheet says that a high level on a bank's output
+  enable disables its outputs, "the data to be loaded is presented at the
+  output pins" and a low level on /PL loads it, asynchronously to the
+  clock (p. 2-4). While /PL is low, each register of a disabled bank
+  takes the level driven onto its pin, so that the pin shows that level
+  once enabled. The register holds the complement, because the output
+  buffer inverts. Preload overrides the clock, and the value is held
+  after /PL rises. The registers of an enabled bank are unchanged; their
+  own output would load the value they already hold. An output pin that
+  is not driven to 0 or 1 loads an unknown level.
+- Assumption A3: /PS is asynchronous ("asynchronous reset", p. 2-119)
+  and holds its bank's registers low while it is low. It wins over the
+  clock and over /PL. An unknown /PS makes every register that is not
+  already low unknown.
+- Assumption A4: the data sheet calls product-term sharing mutually
+  exclusive, but this is how the compilers place terms. It does not say
+  what a term does with both steering fuses intact, as in an unprogrammed
+  device. LinCUPL lets such a term feed both OR gates. A term with both
+  fuses blown feeds neither.
+- A5, from the data sheet rather than an assumption: "the registers power
+  up to a logic LOW" (p. 2-119), so every output starts high in either
+  polarity.
+
+An undriven /PL or /PS is inactive. `csim -f` reads preload data from
+the vector's columns for the output pins of the disabled bank. Driving an
+enabled output is reported as a conflict, as for other outputs. The
+registers of a bypassed bank are not simulated. `jedcompare` explores /PS
+as an input but holds /PL inactive. Sequential comparison starts from
+power-up; `--preload-left` and `--preload-right` set other starting
+states instead. `--list-state` names the storage `R<pin>`. Its values are
+raw Q, so `R4=0` means that pin 4 is high.
+
+ABS simulation (`csim` without `-f`) keeps CUPL's own model, which is
+different: a vector with /PL low loads every register from its output
+column regardless of bank and enable, and the registers start unknown.
+
+The PGA pinout of the PAL64R32 is not in the handbook. The catalog gives
+inputs 29-32 (array columns 112-126) the PGA pins 81-84 of inputs 25-28.
+`p64r32pga` maps are therefore decoded only while no live product term
+reads those columns. Otherwise they are refused, with a message that the
+pins are not documented. The catalog pin numbers are unchanged.
+
+`csim_megapal` checks independently constructed raw maps of all four
+devices against a model of this circuit. It covers every row, steering
+choice, input column and phase, and register feedback, also while
+outputs are disabled. It checks each assumption and the PGA refusal. It
+runs a compiled design per device through ABS and JEDEC simulation and
+the independent model. It also covers sequential comparison with seeded
+preloads, combinational comparison of bypassed maps and the fuse-count
+and package guards. `jedsim_equations` round-trips `p32r16` and
+`p32r16lcc` maps. For the PAL64R32, the bank clocks, enables and resets
+are too many inputs for a sequential proof within the `jedcompare`
+limits. There the dumped design must compile to a map with the same
+equations.
+
 ## LCC ECL latch master reset
 
 The native reader corrects the master-reset pin and connection polarity
