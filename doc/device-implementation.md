@@ -2044,6 +2044,27 @@ Every remaining record byte is checked explicitly. All 2,689 fuses have
 owners, and generated plots display all 72 logic rows, both control rows,
 eight polarity bits, sixteen mode bits and the shared clock/OE selector.
 
+Registered cells take their output enable "from Pin 11 only" (p. 78).
+Only bidirectional cells use the direction product term ("3-State control
+from AND array only"), and fixed outputs are always enabled. The compiler
+still accepts a `.oe` equation on a registered output.
+`link_iter_next_group()` lets the registered function use the OE link that
+the connection table gives only the combinational function. The equation
+is written into the cell's direction row, the first of its nine rows.
+WinCUPL writes the same row, but in registered mode the row has no
+effect. Without an equation, LinCUPL writes a constant-true row (the
+default-enable correction) where WinCUPL leaves the row false. Fuse-map
+simulation ignores the row for registered cells. ABS simulation now does
+too: `bind_output_enable()` binds a registered cell's enable to pin 11
+through the connection table. Before, it fell back to the `.oe` node when
+pin 11 was not declared, so the output went to Z whenever that term was
+false. That fallback followed FreeCUPL's B026, which treats the device as
+a PEEL18CV8. WinCUPL and the data sheet both keep the output driven, and
+so does LinCUPL again. An undeclared pin 11 leaves registered outputs
+enabled, as in fuse-map simulation. The `defect_b026` case checks every
+registered cell of `f18v8z` and `f18v8zd`, with and without pin 11, and
+combinational cells with and without `.oe`, through both simulations.
+
 The archival descriptions remain unchanged. `devplc18` checks reviewed
 record differences, model validation, native compiler maps against archival
 inputs, and every plotted fuse. `csim_plc18` independently exercises all

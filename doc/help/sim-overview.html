@@ -260,7 +260,11 @@ the configuration fuse. Sequential comparison supports raw-Q preloads.</li>
 <tt>f18v8zs</tt> interfaces use 2689 fuses. All four macrocell modes,
 polarity, register feedback, reset and preset are decoded. Pins 1 and 11
 serve as logic inputs or global clock/enable controls according to the
-configuration fuse. Standby delays and programming are not simulated.</li>
+configuration fuse. Standby delays and programming are not simulated.
+Registered outputs are enabled by pin 11 only, in compiled designs too:
+a <tt>.oe</tt> equation of a registered output has no effect, and an
+undeclared pin 11 leaves registered outputs enabled. Combinational
+outputs with <tt>.oe</tt> use their direction term.</li>
 <li><b>M16V8.</b> The <tt>m16v8a</tt> interface and its
 <tt>s</tt>/<tt>c</tt>/<tt>r</tt> views decode the catalog's simple, complex
 and registered modes. Maps have 3136 fuses, or 3120 without the signature.

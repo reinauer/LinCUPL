@@ -2,196 +2,664 @@
   "device": "f18v8z",
   "variants": [
     {
-      "label": "f18v8z pin 12 positive enable",
+      "label": "f18v8z pin 12 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 12 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 12 ! enable",
+      "label": "f18v8z pin 12 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 12 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 12 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 12 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 13 positive enable",
+      "label": "f18v8z pin 12 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 12 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 13 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 13 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 13 ! enable",
+      "label": "f18v8z pin 13 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 13 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 13 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 13 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 14 positive enable",
+      "label": "f18v8z pin 13 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 13 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 14 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 14 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 14 ! enable",
+      "label": "f18v8z pin 14 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 14 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 14 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 14 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 15 positive enable",
+      "label": "f18v8z pin 14 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 14 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 15 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 15 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 15 ! enable",
+      "label": "f18v8z pin 15 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 15 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 15 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 15 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 16 positive enable",
+      "label": "f18v8z pin 15 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 15 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 16 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 16 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 16 ! enable",
+      "label": "f18v8z pin 16 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 16 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 16 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 16 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 17 positive enable",
+      "label": "f18v8z pin 16 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 16 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 17 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 17 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 17 ! enable",
+      "label": "f18v8z pin 17 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 17 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 17 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 17 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 18 positive enable",
+      "label": "f18v8z pin 17 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 17 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 18 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 18 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 18 ! enable",
+      "label": "f18v8z pin 18 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 18 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 18 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 18 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 19 positive enable",
+      "label": "f18v8z pin 18 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 18 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 19 positive .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 19 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8z pin 19 ! enable",
+      "label": "f18v8z pin 19 positive enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 19 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z pin 19 ! .oe ignored",
       "device": "f18v8z",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 19 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 12 positive enable",
+      "label": "f18v8z pin 19 ! enabled by pin 11",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 19 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8z combinational direction term beside registers",
+      "device": "f18v8z",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe;\npin 12 = c0; pin 13 = c1; pin 14 = r0; pin 15 = r1;\nc0 = a; c1 = a; c1.oe = en; r0.d = a; r1.d = a; r1.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, c0, c1, r0, r1;\nVECTORS:\n0000 LZHH\n0100 HZHH\n0110 HHHH\n0010 LLHH\nC110 HHHH\nC100 HZHH\nC000 LZLL\nC010 LLLL\n0011 LLZZ\n0001 LZZZ\nC111 HHZZ\n0110 HHHH\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 12 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 12 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 12 ! enable",
+      "label": "f18v8zd pin 12 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 12 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 12 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 12 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 13 positive enable",
+      "label": "f18v8zd pin 12 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 12 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 13 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 13 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 13 ! enable",
+      "label": "f18v8zd pin 13 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 13 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 13 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 13 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 14 positive enable",
+      "label": "f18v8zd pin 13 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 13 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 14 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 14 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 14 ! enable",
+      "label": "f18v8zd pin 14 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 14 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 14 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 14 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 15 positive enable",
+      "label": "f18v8zd pin 14 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 14 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 15 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 15 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 15 ! enable",
+      "label": "f18v8zd pin 15 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 15 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 15 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 15 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 16 positive enable",
+      "label": "f18v8zd pin 15 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 15 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 16 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 16 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 16 ! enable",
+      "label": "f18v8zd pin 16 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 16 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 16 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 16 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 17 positive enable",
+      "label": "f18v8zd pin 16 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 16 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 17 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 17 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 17 ! enable",
+      "label": "f18v8zd pin 17 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 17 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 17 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 17 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 18 positive enable",
+      "label": "f18v8zd pin 17 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 17 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 18 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 18 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 18 ! enable",
+      "label": "f18v8zd pin 18 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 18 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 18 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 18 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 19 positive enable",
+      "label": "f18v8zd pin 18 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 18 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 19 positive .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 19 = q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     },
     {
-      "label": "f18v8zd pin 19 ! enable",
+      "label": "f18v8zd pin 19 positive enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 19 = q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 19 ! .oe ignored",
       "device": "f18v8zd",
       "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 19 = !q;\nq.d = a; q.oe = en;",
-      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 Z\nC00 Z\n001 L\nC10 Z\n011 H\nC01 L\n000 Z\n"
+      "vectors": "ORDER: clk, a, en, q;\nVECTORS:\nC11 H\n010 H\nC00 L\n001 L\nC10 H\n011 H\nC01 L\n000 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd pin 19 ! enabled by pin 11",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe; pin 19 = !q;\nq.d = a; q.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, q;\nVECTORS:\nC110 H\n0100 H\n0101 Z\n0111 Z\nC000 L\n0011 Z\n0010 L\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
+    },
+    {
+      "label": "f18v8zd combinational direction term beside registers",
+      "device": "f18v8zd",
+      "source": "pin 1 = clk; pin 2 = a; pin 3 = en; pin 11 = goe;\npin 12 = c0; pin 13 = c1; pin 14 = r0; pin 15 = r1;\nc0 = a; c1 = a; c1.oe = en; r0.d = a; r1.d = a; r1.oe = en;",
+      "vectors": "ORDER: clk, a, en, goe, c0, c1, r0, r1;\nVECTORS:\n0000 LZHH\n0100 HZHH\n0110 HHHH\n0010 LLHH\nC110 HHHH\nC100 HZHH\nC000 LZLL\nC010 LLLL\n0011 LLZZ\n0001 LZZZ\nC111 HHZZ\n0110 HHHH\n",
+      "simulate": [
+        "abs",
+        "jed"
+      ]
     }
   ]
 }
