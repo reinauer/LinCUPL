@@ -1524,6 +1524,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal26.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(csim_pal26 PROPERTIES TIMEOUT 180)
+    add_test(NAME csim_pal26_clock
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_pal26_clock.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(csim_pal26_clock PROPERTIES TIMEOUT 300)
     add_test(NAME csim_gal26
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_gal26.py"
                 "$<TARGET_FILE_DIR:cupl>")

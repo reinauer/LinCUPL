@@ -7,6 +7,7 @@
  * Part of the CUPL simulator (see sim.c).
  */
 #include "sim.h"
+#include "devdecode_pal_controls.h"
 
 /* Roles of a signal towards a macrocell (the cell type codes of the device's
  * node records, also used in its connection table). */
@@ -1039,6 +1040,33 @@ static void bind_output_enable(int sym, int owner, int *oe_pin, int *oe_term)
     }
 }
 
+/* The clock pin of a PAL26V12 register whose design gives no .ckmux.  The
+ * compiler then leaves the cell's clock selector fuse at 0, a programmed
+ * EE bit, which selects CLK2/I3 (pin 4); only a .ckmux naming pin 1 writes
+ * the 1 for CLK1/I0.  The library's first clock connection is pin 1, so
+ * the fixed connection would clock the register from a pin the fuse map
+ * does not use.  0: the device has no such selector. */
+static unsigned unselected_clock_pin(int sym)
+{
+    unsigned number = g_syms[sym].pin;
+    if (g_options & OPT_FUSEMAP) {
+        return 0;               /* the fuse map has its own clock selectors */
+    }
+    for (size_t i = 0; i < lincupl_pal_control_count; i++) {
+        const devdecode_pal_controls_t *d = &lincupl_pal_controls[i];
+        if (d->family != DEVDECODE_PAL26 || d->pins != dev_header()[8] ||
+            strcasecmp(d->name, g_device_name) != 0) {
+            continue;
+        }
+        for (unsigned c = 0; c < d->cell_count; c++) {
+            if (d->cells[c].pin == number) {
+                return d->cells[c].clock_pins[d->cells[c].clock.value == 0];
+            }
+        }
+    }
+    return 0;
+}
+
 /* Clock from a product term node (type 0x2a) or the fixed connection. */
 static void bind_clock(int sym, int *clock, int *polarity)
 {
@@ -1298,6 +1326,9 @@ static void init_d(int sym)
     }
     if (node >= 0) {
         s[10] = clock_from_term(sym, node, &s[12]);
+    } else if (unselected_clock_pin(sym)) {
+        s[10] = find_related_pin(sym, ROLE_CLOCK, unselected_clock_pin(sym));
+        s[12] = ROLE_CLOCK;
     } else {
         s[10] = find_related(sym, ROLE_CLOCK);
         s[12] = fixed_polarity(s[10], ROLE_CLOCK, ROLE_CLOCK_INV);

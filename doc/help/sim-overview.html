@@ -177,7 +177,10 @@ latch clock is low. Latch startup is modeled as unknown until sampled;
 the documented register reset does not establish their startup value.</li>
 <li><b>PAL26V12.</b> Maps have 7848 fuses. Both clock inputs, independent
 output and feedback selection, output enables, and shared reset/preset
-terms are decoded. Combinational outputs can retain registered feedback.</li>
+terms are decoded. Combinational outputs can retain registered feedback.
+A register without <tt>.ckmux</tt> keeps the clock selector at 0, which
+selects pin 4; compiled designs are simulated with that clock too (WinCUPL's
+csim used pin 1). Give <tt>.ckmux</tt> to clock a register from pin 1.</li>
 <li><b>ATF devices.</b> ATF750 maps have 14394, 14435 or 14504 fuses;
 ATF2500 maps have 71648, 71745 or 71816. <tt>QP28</tt> and <tt>QP44</tt>
 select their PLCC packages. C-revision feedback and pin-keeper option bits

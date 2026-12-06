@@ -2349,6 +2349,21 @@ Q-bar in registered mode and the physical pad in combinational mode; the
 opposite selection exchanges those sources. Registers remain represented
 when the output uses its combinational path.
 
+The clock selector is the S2 bit of the AMD PALCE26V12 (publication
+16072): 1, an erased EE bit, selects CLK1/I0 (pin 1); 0, a programmed bit,
+selects CLK2/I3 (pin 4). The compiler writes the 1 only for a `.ckmux`
+that names pin 1. Without `.ckmux` the bit keeps its default 0, so the
+register clocks from pin 4; WinCUPL writes the same map. WinCUPL's csim
+clocked such a register from pin 1 instead, the first clock connection of
+the library, so a compiled design and its fuse map disagreed: with pin 4
+held, the map's registers stayed at their power-up low. ABS simulation now
+binds a register without `.ckmux` to the pin its unchanged selector
+chooses (`unselected_clock_pin()` in `src/sim/bind.c`, from the generated
+PAL control model). If pin 4 is not declared, such a register is never
+clocked, as in fuse-map simulation. Compiled maps are unchanged; a design
+clocked from pin 1 needs `.ckmux`. `csim_pal26_clock` checks every cell
+with and without `.ckmux` through both simulations.
+
 The generated image uses revision 1 and an initial product capacity of 150
 instead of 120. The six `.io` feedback selectors on pins 15 through 20 use
 their matching `.dfb` selector addresses, exactly as the existing native
