@@ -558,14 +558,17 @@ static int pick_alternative_device(char *name, size_t size)
 }
 
 /* First symbol on the same product term line and in the same
- * group as `sym` */
+ * group as `sym`.  The original read the group of `sym` as 16 bits only
+ * (and the pin in find_function_user as 8); both fields are compared
+ * whole.  No library record has a group above 0xffff or a pin above
+ * 0xff, so this changes nothing for the shipped devices. */
 int expand_find_line_sharer(const symbol_t *sym)
 {
     for (int i = 0; i < expand_symbol_count; i++) {
         const symbol_t *s = &expand_symbols[i];
         if (s->node_fn >= 0 &&
             dev_u16(dev_nodefn(s->node_fn, NODEFN_LINE)) == dev_u16(dev_nodefn(sym->node_fn, NODEFN_LINE)) &&
-            dev_u32(dev_nodefn(s->node_fn, NODEFN_GROUP)) == dev_u16(dev_nodefn(sym->node_fn, NODEFN_GROUP))) {
+            dev_u32(dev_nodefn(s->node_fn, NODEFN_GROUP)) == dev_u32(dev_nodefn(sym->node_fn, NODEFN_GROUP))) {
             return i;
         }
     }
@@ -578,9 +581,9 @@ static int find_function_user(const symbol_t *sym)
     for (int i = 0; i < expand_symbol_count; i++) {
         const symbol_t *s = &expand_symbols[i];
         if (s->node_fn >= 0 &&
-            dev_u16(dev_nodefn(s->node_fn, NODEFN_PIN)) == dev_u8(dev_nodefn(sym->node_fn, NODEFN_PIN)) &&
+            dev_u16(dev_nodefn(s->node_fn, NODEFN_PIN)) == dev_u16(dev_nodefn(sym->node_fn, NODEFN_PIN)) &&
             dev_u8(dev_nodefn(s->node_fn, NODEFN_EXT)) == dev_u8(dev_nodefn(sym->node_fn, NODEFN_EXT)) &&
-            dev_u32(dev_nodefn(s->node_fn, NODEFN_GROUP)) == dev_u16(dev_nodefn(sym->node_fn, NODEFN_GROUP))) {
+            dev_u32(dev_nodefn(s->node_fn, NODEFN_GROUP)) == dev_u32(dev_nodefn(sym->node_fn, NODEFN_GROUP))) {
             return i;
         }
     }
