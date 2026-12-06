@@ -56,6 +56,7 @@ enum {
     ERR_DISK_READ = 26,
     ERR_INVALID_OUTPUT_PIN = 27,
     ERR_SHARED_TERM = 28,       /* note added by LinCUPL */
+    ERR_DEFAULT_CLOCK = 29,     /* note added by LinCUPL */
     /* Internal consistency errors; all are reported as "program  error". */
     ERR_INTERNAL_LIB_OPEN = 1001,
     ERR_INTERNAL_NO_EXTRA_TABLE = 1002,
@@ -593,6 +594,7 @@ void expand_report_symbol_error(int code, const symbol_t *sym);
 void expand_report_pin_error(int code, const symbol_t *sym);
 void expand_report_symbol_warning(int code, const symbol_t *sym);
 void expand_report_shared_term(const symbol_t *sym, const symbol_t *sharer);
+void expand_report_default_clock(const symbol_t *sym, unsigned pin);
 void *expand_alloc_tracked(size_t size, const char *context);
 
 /* expand_input.c */

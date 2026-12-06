@@ -86,7 +86,9 @@ static const char *const k_error_text[] = {
     "disk read error, unexpected end of file:  ",
     "Invalid output pin: ",
     /* LinCUPL: an output without its own equation for a shared term */
-    "shared term of %s acts on:  "
+    "shared term of %s acts on:  ",
+    /* LinCUPL: a PAL26V12 register without .ckmux */
+    "no .ckmux, register clocks from pin %u:  "
 };
 #define ERROR_TEXT_COUNT ((int)(sizeof(k_error_text) / sizeof(k_error_text[0])))
 
@@ -309,6 +311,16 @@ void expand_report_shared_term(const symbol_t *sym, const symbol_t *sharer)
     symbol_name(sym, name, sizeof(name));
     snprintf(ext, sizeof(ext), "%.*s", SYMBOL_EXT_SIZE, sym->ext);
     emit_message_text(1, ERR_SHARED_TERM, text, name, symbol_has_ext(sym) ? ext : NULL, -1);
+}
+
+/* Note that register `sym` has no .ckmux and so clocks from `pin`. */
+void expand_report_default_clock(const symbol_t *sym, unsigned pin)
+{
+    char name[SYMBOL_NAME_SIZE + 1];
+    char text[96];
+    snprintf(text, sizeof(text), phase_message(&g_rt, ERR_DEFAULT_CLOCK), pin);
+    symbol_name(sym, name, sizeof(name));
+    emit_message_text(1, ERR_DEFAULT_CLOCK, text, name, NULL, -1);
 }
 
 /* Zero-filled block that is released when the phase returns. */

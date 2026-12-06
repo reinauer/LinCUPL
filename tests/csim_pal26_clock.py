@@ -10,7 +10,8 @@ the register from pin 4, as WinCUPL's map does.  WinCUPL's csim clocked
 such a register from pin 1, the library's first clock connection, so the
 compiled design and its fuse map disagreed: with pin 4 held, the fuse
 map's registers stayed at their power-up low.  csim now binds the clock
-the fuse map selects.
+the fuse map selects, and cupl notes each register without .ckmux
+([0029cb]).
 
 Every cell is checked with clk on pin 1 and a data input on pin 4, with
 an unused pin 4, with .ckmux = pin 1 and with .ckmux = pin 4.  The same
@@ -82,7 +83,12 @@ def main():
                 if case.startswith('ckmux'):
                     body += 'q.ckmux = clk;\n'
                 (work / 't.pld').write_text(HEADER + 'Device p26v12;\n' + body)
-                run('cupl', ['-ja', 't.pld'], work)
+                out = run('cupl', ['-ja', 't.pld'], work)
+                note = '[0029cb] Please note: no .ckmux, register clocks from pin 4:  q'
+                if case.startswith('ckmux'):
+                    assert '[0029cb]' not in out, (work.name, out)
+                else:
+                    assert out.count(note) == 1, (work.name, out)
                 clock = {'default': 4, 'unused4': 0, 'ckmux1': 1, 'ckmux4': 4}[case]
                 states = expected(events, clock)
                 if case == 'unused4':
@@ -104,7 +110,8 @@ def main():
                 (work / 't.si').write_text(si.replace('\n' + rows[3] + '\n', '\n' + wrong + '\n', 1))
                 for flags in ('-l', '-fl'):
                     assert 'user expected' in run('csim', [flags, 't'], work, 1), (work.name, flags)
-    print(f'PASS: {checks} runs; PAL26V12 registers clock as the fuse map selects')
+    print(f'PASS: {checks} runs; PAL26V12 registers clock as the fuse map selects, '
+          'and registers without .ckmux are noted')
 
 
 if __name__ == '__main__':

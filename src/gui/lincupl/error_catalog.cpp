@@ -55,6 +55,9 @@ void ErrorCatalog::addBuiltinToolEntries() {
     addExtra(QStringLiteral("0028cb"), QStringLiteral("cb"), QStringLiteral("Warning"),
              QStringLiteral("shared term of \"output.ext\" acts on: \"output.ext\""),
              QStringLiteral("Warning. LinCUPL only; it follows [0016cb] for the same output. The device has a single product term for this function (for example the one asynchronous reset and the one synchronous preset term of a GAL22V10) and another output's equation drives it, so it acts on this output too. Give every output the same equation, or none, to make this explicit."));
+    addExtra(QStringLiteral("0029cb"), QStringLiteral("cb"), QStringLiteral("Warning"),
+             QStringLiteral("no .ckmux, register clocks from pin \"pin\": \"output\""),
+             QStringLiteral("Warning. LinCUPL only. The PAL26V12 register has no .ckmux equation, so its clock selector picks the second clock pin (pin 4, CLK2/I3), in the fuse map as in the device. WinCUPL's simulator clocked such registers from pin 1. Add a .ckmux equation naming pin 1 to clock the register from pin 1, or one naming pin 4 to keep pin 4."));
 }
 
 bool ErrorCatalog::loadCatalog(const QString &filePath, QString *errorOut) {

@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "expand_int.h"
+#include "devdecode_pal_controls.h"
 
 /* -------------------------------------------------------------------------
  * State
@@ -860,6 +861,38 @@ static void add_linked_functions(void)
     }
 }
 
+/* LinCUPL: note each register of a PAL26V12 that gets no .ckmux.  Its
+ * clock selector then keeps the value that picks the second clock pin
+ * (pin 4, CLK2/I3), which the design may not expect: WinCUPL's simulator
+ * clocked such registers from pin 1. */
+static void note_default_clocks(void)
+{
+    for (size_t d = 0; d < lincupl_pal_control_count; d++) {
+        const devdecode_pal_controls_t *dev = &lincupl_pal_controls[d];
+        if (dev->family != DEVDECODE_PAL26 || !device_is(dev->name)) {
+            continue;
+        }
+        for (int i = 0; i < expand_symbol_count; i++) {
+            const symbol_t *sym = &expand_symbols[i];
+            if (sym->node_fn < 0 || sym->ext_code != 1 || !(sym->flags & SYMF_OUTPUT)) {
+                continue;
+            }
+            int selected = 0;
+            for (int j = 0; j < expand_symbol_count && !selected; j++) {
+                selected = same_name(sym, &expand_symbols[j]) &&
+                    (ext_is(&expand_symbols[j], "ckmux") || ext_is(&expand_symbols[j], "CKMUX"));
+            }
+            for (unsigned c = 0; c < dev->cell_count && !selected; c++) {
+                const devdecode_pal_cell_t *cell = &dev->cells[c];
+                if (cell->pin == (unsigned)sym->pin) {
+                    expand_report_default_clock(sym, cell->clock_pins[cell->clock.value == 0]);
+                }
+            }
+        }
+        return;
+    }
+}
+
 /* Check exclusive modes whose descriptions use separate overlapping arrays
  * or a bank selector shared by several physical cells. */
 static void check_output_modes(void)
@@ -974,6 +1007,7 @@ int expand_bind_symbols(char *alt_name, size_t alt_size)
     }
     check_output_modes();
     add_linked_functions();
+    note_default_clocks();
     return 0;
 }
 

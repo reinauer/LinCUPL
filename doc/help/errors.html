@@ -80,6 +80,20 @@ equations for one shared term fail with <i>excessive number of product
 terms</i>.  A shared term whose equation is the constant
 <tt>'b'0</tt> is unused, and there is no <tt>[0028cb]</tt> note.</p>
 
+<h2 id="ckmux">PAL26V12 registers without .ckmux</h2>
+<p>Each PAL26V12 register has a fuse that selects its clock: pin 1
+(CLK1/I0) or pin 4 (CLK2/I3).  cupl selects pin 1 only for a register
+whose <tt>.ckmux</tt> equation names pin 1; without <tt>.ckmux</tt> the
+register clocks from pin 4, in cupl's fuse map as in WinCUPL's.  WinCUPL's
+simulator clocked such a register from pin 1, so a design tested only
+there may expect pin 1.  cupl, unlike WinCUPL, notes every registered
+output that has no <tt>.ckmux</tt>:</p>
+<pre class="output">[0029cb] Please note: no .ckmux, register clocks from pin 4:  q</pre>
+<p>Write <tt>q.ckmux = clk;</tt> with <tt>clk</tt> on pin 1 to clock
+<tt>q</tt> from pin 1, or <tt>q.ckmux = clk2;</tt> with <tt>clk2</tt> on
+pin 4 to keep pin 4 and drop the note (see
+<a href="sim-overview.html#jedec">simulating a JEDEC file</a>).</p>
+
 <p>The simulator's messages for wrong output values are explained in
 <a href="sim-listing.html#errors">reading the simulation listing</a>.</p>
 <p class="seealso">See also: <a href="output-files.html#lst">the listing
