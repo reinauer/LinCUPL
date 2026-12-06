@@ -2018,7 +2018,8 @@ static int simple_pal_fuses(uint32_t fuses)
 }
 
 /* The P catalog interfaces add independent output-polarity fuses.
- * The small V views have twice as many products and fixed mode bits.
+ * The V views have fixed mode bits. The same generated table admits the
+ * GAL18V10 by name: it binds the library records that decode its cells.
  * PAL22P10A has ten eight-term sums, each with its own enable row. */
 static uint32_t polarity_pal_fuses(const char *device)
 {

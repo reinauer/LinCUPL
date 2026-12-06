@@ -304,6 +304,12 @@ feedback always uses the pad.</li>
 catalog views, require a device name. Each output has its own polarity
 selector. The <tt>v</tt> views have twice as many terms; mode-bit pairs
 other than the catalog's <tt>1,0</tt> are rejected.</li>
+<li><b>GAL18V10.</b> <tt>g18v10</tt> maps have 3540 fuses, or 3476
+without the signature; specify the device name. Each output is
+registered or combinational with either polarity and has its own enable
+term; the shared reset is asynchronous and the shared preset
+synchronous. Registered outputs feed Q-bar back, combinational ones
+their pin. Registers start with Q low.</li>
 <li><b>PAL16P8 and PAL16RP V views.</b> <tt>p16p8v</tt>,
 <tt>p16rp4v</tt>, <tt>p16rp6v</tt> and <tt>p16rp8v</tt> maps have 2072
 fuses and require a device name. Products, output enables, polarity,

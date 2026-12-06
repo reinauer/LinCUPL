@@ -221,6 +221,12 @@ Current proof scope:
   combinational outputs without feedback or output enables. The `v`
   views double the product allocation and require the catalog's fixed
   mode-bit pair `1,0` for each output; other encodings are rejected.
+- GAL18V10 maps (`g18v10`) with 3540 fuses, or 3476 without the
+  signature. A device name is required. Each output cell is registered
+  or combinational with programmable polarity and its own enable term;
+  registers clock on pin 1, start with Q low, reset asynchronously and
+  preset synchronously from shared terms, and feed Q-bar back.
+  Combinational cells feed back their pin.
 - PAL16P8V, PAL16RP4V, PAL16RP6V and PAL16RP8V catalog maps (`p16p8v`,
   `p16rp4v`, `p16rp6v`, `p16rp8v`) with 2072 fuses. A device name is
   required. They decode the PAL16P8/RP4/RP6/RP8 array: per-output

@@ -3217,6 +3217,15 @@ therefore inconclusive unless both sides receive register preloads (from
 phases and polarities, enable products, registered and pad feedback,
 rejected mode bits, the generated mode table and live-record rejection.
 
+The GAL18V10 has an entry in the same table. Its 3540 fuses are the
+96-by-36 array, two selectors per output and the 64-bit signature, so no
+mode fuses are fixed; the entry binds the interface name to the live
+library records, which drive the decoding of its cells, enables, shared
+reset and preset and feedback. A library whose records differ is
+rejected. `csim_g18v10` checks every sum row with both literal phases in
+all four cell modes, enable rows, reset and preset, registered and pad
+feedback, the optional signature, sequential equivalence and the binding.
+
 ### Native logic arrays and package views
 
 The 32 native logic interfaces in `native_logic_*.dev` use shared physical
