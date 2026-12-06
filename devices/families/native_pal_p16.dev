@@ -80,31 +80,6 @@ family FAMILY_PAL_P16 {
             }
         }
     }
-    template cell3 {
-        parameters = [arg_products_first_row, arg_resource, arg_products_pin]
-        cell arg_resource {
-            products {
-                pin = arg_products_pin
-                polarity = negative
-                array = plane1
-                first_row = arg_products_first_row
-                count = 7
-                compatibility { legacy_width = 32 }
-            }
-            combinational combinational1 {
-                pin = arg_products_pin
-                polarity = programmable_positive
-                selector { first_fuse = ((arg_products_pin * -1) + 2067) bits = 1 }
-                allocation { generates_default = yes selectable = yes }
-            }
-            combinational combinational2 {
-                pin = arg_products_pin
-                polarity = programmable_negative
-                selector { first_fuse = ((arg_products_pin * -1) + 2067) bits = 1 value = 1 }
-                allocation { generates_default = yes selectable = yes }
-            }
-        }
-    }
     template net1 {
         parameters = [arg_resource, arg_link_source, arg_link_endpoint, arg_link_source2]
         net arg_resource {
@@ -254,66 +229,6 @@ family FAMILY_PAL_P16 {
             path = feedback
         }
     }
-    template step_begin_fuses1 {
-        parameters = []
-        step begin_fuses1 { operation = begin_fuses }
-    }
-    template step_set1 {
-        parameters = [arg_group, arg_b]
-        step set1 { operation = set group = arg_group text = " " a = 2 b = arg_b }
-    }
-    template step_setup_loop1 {
-        parameters = [arg_group, arg_b, arg_d]
-        step setup_loop1 { operation = setup_loop group = arg_group text = " " a = 1 b = arg_b c = 4 d = arg_d }
-    }
-    template step_loop1 {
-        parameters = [arg_group]
-        step loop1 { operation = loop group = arg_group text = " " a = 7 c = 8 d = 6 }
-    }
-    template step_print_decrement1 {
-        parameters = [arg_group]
-        step print_decrement1 { operation = print_decrement group = arg_group text = "Pin #" a = 2 b = 1 }
-    }
-    template step_address1 {
-        parameters = [arg_group]
-        step address1 { operation = address group = arg_group text = " " a = 4 }
-    }
-    template step_text1 {
-        parameters = [arg_group]
-        step text1 { operation = text group = arg_group text = " Pol" }
-    }
-    template step_fuses_forward1 {
-        parameters = [arg_group]
-        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" a = 4 c = 1 d = 1 }
-    }
-    template step_newline1 {
-        parameters = [arg_group]
-        step newline1 { operation = newline group = arg_group a = 1 }
-    }
-    template step_add1 {
-        parameters = [arg_group]
-        step add1 { operation = add group = arg_group a = 4 b = 1 }
-    }
-    template step_address2 {
-        parameters = [arg_group]
-        step address1 { operation = address group = arg_group text = " " }
-    }
-    template step_fuses_forward2 {
-        parameters = [arg_group]
-        step fuses_forward1 { operation = fuses_forward group = arg_group text = "x-" c = 1 d = 32 }
-    }
-    template step_newline2 {
-        parameters = [arg_group]
-        step newline1 { operation = newline group = arg_group text = " " a = 1 }
-    }
-    template step_end_row1 {
-        parameters = [arg_group]
-        step end_row1 { operation = end_row group = arg_group text = " " d = 32 }
-    }
-    template step_end1 {
-        parameters = []
-        step end1 { operation = end }
-    }
     template signal_clock1 {
         parameters = []
         signal clock1 { pin = 1 path = clock }
@@ -380,78 +295,6 @@ device p16p2v : FAMILY_PAL_P16 {
     initialize initialize3 { first_fuse = 1027 last_fuse = 1027 value = 1 }
     initialize initialize4 { first_fuse = 1028 last_fuse = 1028 }
     initialize initialize5 {  }
-    argument argument1 {  }
-}
-
-device p16p8h : FAMILY_PAL_P16 {
-    mnemonic = p16p8h
-    package { pins = 20 }
-    power { ground = 10 supply = 20 }
-    fuses { count = 2056 }
-    compiler { revision = 7 product_rows = 64 initial_term_capacity = 70 extra_symbols = 8 download = jedec }
-    prom { data_width = 8 }
-    extension oe1 { name = "oe" function = oe }
-    array plane1 { first_fuse = 0 rows = 64 columns = 32 }
-    instance use9 : signal_input1 { arg_resource = input1 arg_pin = 1 arg_true_column = 2 }
-    instance use10 : signal_input2 { arg_resource = input2 }
-    instance use11 : signal_input1 { arg_resource = input3 arg_pin = 3 arg_true_column = 4 }
-    instance use12 : signal_feedback1 { arg_resource = feedback1 arg_pin = 18 arg_true_column = 6 }
-    instance use13 : signal_input1 { arg_resource = input4 arg_pin = 4 arg_true_column = 8 }
-    instance use14 : signal_feedback1 { arg_resource = feedback2 arg_pin = 17 arg_true_column = 10 }
-    instance use15 : signal_input1 { arg_resource = input5 arg_pin = 5 arg_true_column = 12 }
-    instance use16 : signal_feedback1 { arg_resource = feedback3 arg_pin = 16 arg_true_column = 14 }
-    instance use17 : signal_input1 { arg_resource = input6 arg_pin = 6 arg_true_column = 16 }
-    instance use18 : signal_feedback1 { arg_resource = feedback4 arg_pin = 15 arg_true_column = 18 }
-    instance use19 : signal_input1 { arg_resource = input7 arg_pin = 7 arg_true_column = 20 }
-    instance use20 : signal_feedback1 { arg_resource = feedback5 arg_pin = 14 arg_true_column = 22 }
-    instance use21 : signal_input1 { arg_resource = input8 arg_pin = 8 arg_true_column = 24 }
-    instance use22 : signal_feedback1 { arg_resource = feedback6 arg_pin = 13 arg_true_column = 26 }
-    instances use23 : signal_input1 {
-        arg_resource = [input9, input10]
-        arg_pin = [9, 11]
-        arg_true_column = [28, 30]
-    }
-    instance use24 : signal_ground1 {  }
-    instance use25 : signal_supply1 { arg_resource = supply1 arg_pin = 20 }
-    instance use26 : cell2 { arg_products_first_row = 0 arg_resource = oe1 }
-    instance use27 : cell3 { arg_products_first_row = 1 arg_resource = logic1 arg_products_pin = 19 }
-    instance use28 : cell2 { arg_products_first_row = 8 arg_resource = oe2 }
-    instance use29 : cell3 { arg_products_first_row = 9 arg_resource = logic2 arg_products_pin = 18 }
-    instance use30 : cell2 { arg_products_first_row = 16 arg_resource = oe3 }
-    instance use31 : cell3 { arg_products_first_row = 17 arg_resource = logic3 arg_products_pin = 17 }
-    instance use32 : cell2 { arg_products_first_row = 24 arg_resource = oe4 }
-    instance use33 : cell3 { arg_products_first_row = 25 arg_resource = logic4 arg_products_pin = 16 }
-    instance use34 : cell2 { arg_products_first_row = 32 arg_resource = oe5 }
-    instance use35 : cell3 { arg_products_first_row = 33 arg_resource = logic5 arg_products_pin = 15 }
-    instance use36 : cell2 { arg_products_first_row = 40 arg_resource = oe6 }
-    instance use37 : cell3 { arg_products_first_row = 41 arg_resource = logic6 arg_products_pin = 14 }
-    instance use38 : cell2 { arg_products_first_row = 48 arg_resource = oe7 }
-    instance use39 : cell3 { arg_products_first_row = 49 arg_resource = logic7 arg_products_pin = 13 }
-    instance use40 : cell2 { arg_products_first_row = 56 arg_resource = oe8 }
-    instance use41 : cell3 { arg_products_first_row = 57 arg_resource = logic8 arg_products_pin = 12 }
-    drawing {
-        instance use42 : step_begin_fuses1 {  }
-        instance use43 : step_set1 { arg_group = 1 arg_b = 19 }
-        instance use44 : step_setup_loop1 { arg_group = 1 arg_b = 64 arg_d = 2048 }
-        instance use45 : step_loop1 { arg_group = 1 }
-        instance use46 : step_print_decrement1 { arg_group = 1 }
-        instance use47 : step_address1 { arg_group = 1 }
-        instance use48 : step_text1 { arg_group = 1 }
-        instance use49 : step_fuses_forward1 { arg_group = 1 }
-        instance use50 : step_newline1 { arg_group = 1 }
-        instance use51 : step_add1 { arg_group = 1 }
-        instance use52 : step_address2 { arg_group = 1 }
-        instance use53 : step_fuses_forward2 { arg_group = 1 }
-        instance use54 : step_newline2 { arg_group = 1 }
-        instance use55 : step_end_row1 { arg_group = 1 }
-        instance use56 : step_end1 {  }
-    }
-    instances use57 : net1 {
-        arg_resource = [link1, link2, link3, link4, link5, link6, link7, link8]
-        arg_link_source = [logic1, logic2, logic3, logic4, logic5, logic6, logic7, logic8]
-        arg_link_endpoint = [19, 18, 17, 16, 15, 14, 13, 12]
-        arg_link_source2 = [oe1, oe2, oe3, oe4, oe5, oe6, oe7, oe8]
-    }
     argument argument1 {  }
 }
 

@@ -205,7 +205,7 @@ def main():
         assert len(names) == count, (category, len(names))
         registered[category] = names
     assert set(generated) == set(expected)
-    assert len(graph_names) == 96 and graph_names <= registered['hardware']
+    assert len(graph_names) == 95 and graph_names <= registered['hardware']
     assert fitter_names == registered['fitters']
     exact_names = graph_names | fitter_names
     for name in exact_names:
@@ -253,7 +253,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 341
+    assert len(models) == 342
     assert set(models) == registered['hardware'] - graph_names
     assert all(image == generated[name] for name, image in models.items())
     for entry in actual:

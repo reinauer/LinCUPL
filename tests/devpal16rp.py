@@ -29,14 +29,23 @@ def guard(array, pin):
 def audit(new, old, name):
     a = catalog.records(catalog.preserve_compatibility(new, old, name))
     b = catalog.records(old)
-    assert u16(b[3][0], 0) == {'p16p8': 8, 'p16rp4': 15, 'p16rp6': 15, 'p16rp8': 14}[name]
+    assert u16(b[3][0], 0) == {'p16p8': 8, 'p16p8h': 7, 'p16rp4': 15, 'p16rp6': 15,
+                               'p16rp8': 14}[name]
     assert u16(a[3][0], 0) == 1
     struct.pack_into('<H', b[3][0], 0, 1)
     assert u16(b[3][0], 37) == 70 and u16(a[3][0], 37) == 64
     struct.pack_into('<H', b[3][0], 37, 64)
     assert b[3][0][9:11] == bytes((0, 8)) and a[3][0][9:11] == bytes(2)
     b[3][0][10] = 0
-    if name != 'p16p8':
+    if name == 'p16p8h':
+        # The revision 07 entry reverses every polarity selector: MMI and
+        # AMD specify intact (0) as active low, as p16p8 encodes it.
+        selectors = [r for r in b[7] if r[5] in (binary.NORMAL_OUTPUT, binary.INVERTED_OUTPUT)]
+        assert len(selectors) == 16
+        for r in selectors:
+            assert u16(r, 7) == (r[5] == binary.INVERTED_OUTPUT)
+            r[7] ^= 1
+    if name not in ('p16p8', 'p16p8h'):
         expected_extensions = [1] if name == 'p16rp8' else [1, 2]
         assert [r[20] for r in b[4]] == expected_extensions
         if name != 'p16rp8':
@@ -181,6 +190,9 @@ def main():
                     (target / 'test.pld').write_text(body.replace(';', ';\n'))
                     run('cupl', ['-jafm0', '-u', lib, 'test.pld'], target)
                     bits = fuses(target / 'test.jed')
+                    if name == 'p16p8h' and label == 'archive':
+                        # The archival revision 07 selectors are reversed.
+                        bits[2048:] = [1 - v for v in bits[2048:]]
                     assert bits == expected, (name, pin, phase, inverse, label)
                     if label != 'archive':
                         plot = (target / 'test.doc').read_text().split('Fuse Plot', 1)[1].split('LEGEND', 1)[0]
@@ -217,6 +229,9 @@ def main():
             for lib in (explicit, archive):
                 run('cupl', ['-jm0', '-u', lib, 'test.pld'], work)
                 maps.append(fuses(work / 'test.jed'))
+            if name == 'p16p8h':
+                assert maps[1][2048:] == [1] * 8
+                maps[1][2048:] = [0] * 8
             expected = [0] * 2056
             for mc in range(8):
                 first = 8 * mc

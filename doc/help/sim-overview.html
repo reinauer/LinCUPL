@@ -310,6 +310,14 @@ registered or combinational with either polarity and has its own enable
 term; the shared reset is asynchronous and the shared preset
 synchronous. Registered outputs feed Q-bar back, combinational ones
 their pin. Registers start with Q low.</li>
+<li><b>PAL16P8 and PAL16RP.</b> <tt>p16p8</tt>, <tt>p16p8h</tt>,
+<tt>p16rp4</tt>, <tt>p16rp6</tt> and <tt>p16rp8</tt> maps have 2056
+fuses and require a device name. Each output has a polarity selector:
+0 (intact) is active low and 1 active high, also for <tt>p16p8h</tt>,
+whose maps WinCUPL writes with the opposite sense. Combinational outputs
+have an enable term and seven data terms; registers have eight data
+terms, clock on pin 1, are enabled by pin 11 low, start with Q low and
+feed Q-bar back.</li>
 <li><b>PAL16P8 and PAL16RP V views.</b> <tt>p16p8v</tt>,
 <tt>p16rp4v</tt>, <tt>p16rp6v</tt> and <tt>p16rp8v</tt> maps have 2072
 fuses and require a device name. Products, output enables, polarity,

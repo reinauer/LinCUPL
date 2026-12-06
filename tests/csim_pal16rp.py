@@ -13,7 +13,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from devlang import catalog
 
 # AMD 1988 PAL Device Handbook, pp. 5-17 and 5-22 through 5-25.
-NAMES = {'p16p8': 0, 'p16rp4': 4, 'p16rp6': 6, 'p16rp8': 8}
+# p16p8h is the catalog's revision 07 PAL16P8 entry; it has the same
+# hardware, including the polarity selector sense.
+NAMES = {'p16p8': 0, 'p16p8h': 0, 'p16rp4': 4, 'p16rp6': 6, 'p16rp8': 8}
 OUTPUTS = list(range(19, 11, -1))
 
 

@@ -84,10 +84,6 @@ family PAL16P8 : PAL16RP {
         output { pin = pin source = sum polarity = polarity enable = output_enable }
         feedback { source = none }
     }
-}
-
-device PAL16P8_DIP20 : PAL16P8 {
-    mnemonic = p16p8
     macrocell output19 : dedicated_output { pin = 19 first_row = 0 polarity_fuse = 2048 }
     macrocell output18 : combinational { pin = 18 first_row = 8 feedback_column = 6 polarity_fuse = 2049 }
     macrocell output17 : combinational { pin = 17 first_row = 16 feedback_column = 10 polarity_fuse = 2050 }
@@ -97,6 +93,13 @@ device PAL16P8_DIP20 : PAL16P8 {
     macrocell output13 : combinational { pin = 13 first_row = 48 feedback_column = 26 polarity_fuse = 2054 }
     macrocell output12 : dedicated_output { pin = 12 first_row = 56 polarity_fuse = 2055 }
 }
+
+device PAL16P8_DIP20 : PAL16P8 { mnemonic = p16p8 }
+
+# The catalog's revision 07 entry of the PAL16P8. It differs from p16p8
+# only in its reversed polarity selector sense; MMI and AMD specify that
+# an intact selector (0) gives an active-low output.
+device PAL16P8H_DIP20 : PAL16P8 { mnemonic = p16p8h }
 
 device PAL16RP4_DIP20 : PAL16RP {
     mnemonic = p16rp4

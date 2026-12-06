@@ -310,11 +310,6 @@ def main():
                         simulate(work, name, order, vectors, flags)
                     (work / 'test.pld').unlink()
                     (work / 'test.abs').unlink()
-        # Unsupported architectures with the same QF must stay rejected.
-        work = root / 'p16r8'
-        for name in ('p16p8h',):
-            text = run('csim', ['-fl', name, 'test'], work, 1)
-            assert 'device cannot be simulated from a JEDEC file' in text, text
     print(f'PASS: {checks} fixed PAL simulation and equivalence checks')
 
 

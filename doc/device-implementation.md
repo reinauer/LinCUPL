@@ -1015,7 +1015,7 @@ independent geometry and behavior oracles.
 ### Library-driven decoder capabilities
 
 The 22V10, 26CV12, 24V10, PAL18V8, PAL22RX8, fixed/polarity PAL and
-single-product PLS models emit a 149-entry capability table. It replaces
+single-product PLS models emit a 150-entry capability table. It replaces
 handwritten name, package and
 fuse-count lists for those interfaces. The same model supplies optional
 signature boundaries, 22V10 CP pin/column coordinates and PAL19 input-storage
@@ -2454,8 +2454,8 @@ programming results.
 
 ## PAL16P8 and PAL16RP hardware models
 
-`devices/families/pal16rp.dev` supplies `p16p8`, `p16rp4`, `p16rp6` and
-`p16rp8`. Each cell has eight rows: combinational cells use one for OE
+`devices/families/pal16rp.dev` supplies `p16p8`, `p16p8h`, `p16rp4`,
+`p16rp6` and `p16rp8`. Each cell has eight rows: combinational cells use one for OE
 and seven for data; registers use all eight for data. The polarity XOR
 precedes each D register. Outputs and registered feedback use Q-bar,
 independently of the global output enable, and raw Q starts low. PAL16P8
@@ -2481,8 +2481,23 @@ remain unchanged.
 `devpal16rp` checks raw record bytes, guard-identity rejection cases, full
 plots, product capacities, and default/standalone/archive JEDEC maps.
 `csim_pal16rp` tests independent raw rows, polarity, startup, disabled-pad
-feedback and sequential equivalence. The distinct `p16p8h` map retains its
-archival representation until its reversed polarity convention is verified.
+feedback and sequential equivalence.
+
+`p16p8h` is the catalog's revision 07 PAL16P8 entry. Its archival records
+equal those of `p16p8` (revision 08) except for the revision and the sense
+of all eight polarity selectors: WinCUPL writes 0 for an active-high and 1
+for an active-low output, the ECL convention. The MMI 1986 PAL/PLE
+Handbook (pages 2-36 and 2-41) and the AMD 1988 PAL Device Handbook
+(pages 5-17 to 5-22) specify that an intact selector (0) gives an
+active-low output and a blown one (1) an active-high output, as `p16p8`
+encodes it. No TTL PAL16P8 data sheet documents the reversed sense, so
+LinCUPL describes `p16p8h` with the `p16p8` hardware: it compiles the same
+fuse map as `p16p8`, the selectors of used outputs are the complement of
+WinCUPL's, and `csim -f` and `jedcompare` decode its maps with the PAL16P8
+model. The compiler revision becomes 1, which changes the library field of
+the JEDEC header. `devpal16rp` audits the reversed selectors as the only
+record difference beyond the reviewed `p16p8` ones; `csim_pal16rp` checks
+its raw maps with the data-sheet polarity.
 
 ## ispGAL16Z8 hardware
 
@@ -3277,14 +3292,14 @@ checks independently constructed maps, simulation and sequential behavior.
 
 ### Native PAL arrays and control cells
 
-The eleven `native_pal_*.dev` sources cover 34 PAL interfaces with shared
+The eleven `native_pal_*.dev` sources cover 31 PAL interfaces with shared
 literal arrays, product slices, complete cell and control-net templates, and
-package views. All 34 emitted images match their archival images byte for
+package views. All 31 emitted images match their archival images byte for
 byte, including ordered function choices, workspace capacities and plot
 programs. P7C330, P7C331 and P7C332 allocate their global output-enable cell
 at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
 
-`devpal_graph` checks 498 frozen complete JEDEC maps and 12 expected
+`devpal_graph` checks 453 frozen complete JEDEC maps and 12 expected
 term-capacity rejections across archival, standalone and default libraries.
 The source migration preserves native compiler behavior and does not extend
 JEDEC decoder coverage.

@@ -103,13 +103,6 @@ PROFILES = {'p10p8v': ([[2, ''], [1, '']],
              'e281ccba29ca8e825d882b8d83f17683dcc629d869ed7cb08d3e5278cc89ec1a',
              'ed2fbc4027d1d6a3cc0dafdf9dc969c999bf2591a7538bd628736c6385406fa5',
              'd676e306b8c94c6ee01ed93ad97f25e2c530672e5a804c1e4fe8e20784f9617a']),
- 'p16p8h': ([[1, ''], [2, '']],
-            [[19, '', False], [18, '', False], [17, '', False]],
-            ['cf47c453d87e471b907570ecbad9c04d7866a6787ccffad718310cce653c5e65',
-             'dea7c96cea9097a14c2028a8a71a691c6bcf2dac6bc5cfee1da17116be6649d7',
-             '52509cf5f472c81cc59dbc82d5800a169dfdea367cea8aba25d6de8c9c7b839f',
-             '037c249a8bf2947d43687a1266e313e1a17d0278f1061b394e6a205f2cddf86d',
-             '7d5c168974d9b880e74c3090a664ba5f8ee3f49ae62ec4b13e7e97458db9f5fb']),
  'p16p8v': ([[1, ''], [2, '']],
             [[19, '', False], [18, '', False], [17, '', False]],
             ['02811baaf2616fab721c20c9f5d9543007edb46b33d78ce080b17d941e3731ef',
@@ -273,7 +266,7 @@ def main():
             generated[entry['name']] = entry
     assert set(generated) == NAMES
     installed = {e['name']: e for e in catalog.entries(library.read_bytes())}
-    assert len(NAMES) == 32
+    assert len(NAMES) == 31
     for name in NAMES:
         assert generated[name]['image'] == originals[name]['image'], name
         assert installed[name]['image'] == originals[name]['image'], name
