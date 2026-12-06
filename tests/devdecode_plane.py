@@ -100,7 +100,8 @@ def main():
                         assert c[3] == int(i in registered) and c[4] == 0
                         assert c[5] == [width * (64 if 'sp' in name else 80) + i, 1, 1]
                         assert c[8] == ([enables[i] * width, 1, width] if i in enables else [0, 0, 0])
-                        assert c[9:] == [int(i in registered)] * 2
+                        assert c[9:11] == [int(i in registered)] * 2
+                        assert c[11:] == [[0xffffffff, 0, 0], 0, 0, 0, 0]
                     registered_output = 0 in registered
                 else:
                     mapping = DIP24_TO_LCC if name.endswith('lcc') else {p:p for p in range(1,25)}

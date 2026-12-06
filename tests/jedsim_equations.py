@@ -17,6 +17,10 @@ Not round tripped, and checked for that explicitly:
   - v750cext: jedcompare does not model its power-down pin, so the
     dumped design compiles but cannot be compared.
   - devices without a JEDEC decoder (ep300 ...) fail to load.
+  - p64r32, p64r32pga: the clocks, enables and resets of four register
+    banks are too many inputs for a sequential proof within the
+    jedcompare limits. The dumped design must compile to a map whose
+    own dump is the same.
 
     jedsim_equations.py BIN_DIR
 """
@@ -58,6 +62,8 @@ FAMILIES = [
     ('p20l8', 1, (2, 3, 4), 18, 17), ('p16p8', 1, (2, 3, 4), 18, 17),
     ('p10h8', 1, (2, 3, 4), 18, 17), ('p12l6', 1, (2, 3, 4), 18, 17),
     ('g18v10', 1, (2, 3, 4), 18, 17),
+    # The combinational output's bank is bypassed.
+    ('p32r16', 36, (11, 12, 13), 24, 4), ('p32r16lcc', 40, (12, 13, 14), 26, 4),
 ]
 
 EXTRA = [
@@ -286,6 +292,20 @@ def skipped(runner):
                                        work / 'd.jed'], work, code=2)
     out = result.stdout + result.stderr
     assert 'power-down' in out, out
+    for device, pins in (('p64r32', 'pin 73=clk; pin 1=a; pin 2=b; pin 3=c; pin 29=y; pin 71=!q;'),
+                         ('p64r32pga', 'pin 76=clk; pin 1=a; pin 2=b; pin 84=c; pin 30=y; '
+                                       'pin 74=!q;')):
+        jed = runner.compile(device, pins + '\ny = a & !b # c & q;\nq.d = a & !q # b & c;\n',
+                             device)
+        source = runner.dump(jed, '--pld').stdout
+        work = runner.directory(device + '-rt')
+        (work / 'e.pld').write_text(source)
+        runner.run('cupl', ['-jxm1', '-u', runner.library, 'e.pld'], work)
+        assert runner.dump(work / 'd.jed', '--no-names').stdout == \
+            runner.dump(jed, '--no-names').stdout, source
+        result = runner.run('jedcompare', ['-u', runner.library, '--sequential', jed,
+                                           work / 'd.jed'], work, code=2)
+        assert 'limit' in result.stderr, result.stderr
     for device in ('ep300',):
         jed = runner.compile(device, 'pin 1=clk; pin 2=a; pin 3=b; pin 18=y;\ny = a & b;\n',
                              device)

@@ -720,6 +720,10 @@ static void apply_vector(void)
         if (g_vsima) {
             continue;
         }
+        /* A decoded MegaPAL map models its bank preload and reset pins. */
+        if ((g_options & OPT_FUSEMAP) && jedec_bank_controls()) {
+            continue;
+        }
         if (kind == 0x11 &&
             ((o->value == T_VAL_K && o->positive == 1) || (o->value == T_VAL_C && o->positive == 0) ||
              (o->value == T_VAL_0 && o->positive == 1) || (o->value == T_VAL_1 && o->positive == 0))) {
@@ -837,6 +841,9 @@ static void apply_vector(void)
                 g_reg_state[sym] = (dev_header()[0x42] == 1) ? LV_LOW : LV_HIGH;
                 break;
             }
+            if ((g_options & OPT_FUSEMAP) && jedec_bank_pad(sym)) {
+                break;
+            }
             if (cell != 3 && cell != 1) {
                 bad_test_value(o, (int8_t)o->value);
             }
@@ -860,6 +867,9 @@ static void apply_vector(void)
                 if (!g_preload_pin) {
                     break;
                 }
+            }
+            if ((g_options & OPT_FUSEMAP) && !g_preload && jedec_bank_pad(sym)) {
+                break;
             }
             if (cell != 3 && cell != 1 && !g_preload) {
                 bad_test_value(o, (int8_t)o->value);
@@ -1090,6 +1100,13 @@ void simulate_vector(void)
                 print_vector(0, 1);
             }
         }
+    }
+    /* Asynchronous bank preload and reset win over the clock. */
+    if (g_sim_on && (g_options & OPT_FUSEMAP) && jedec_apply_bank_controls()) {
+        update_cells(0);
+        eval_pin_cells(PIN_CELLS_ALL, 0);
+        remember_levels();
+        settle(1);
     }
     if (g_trace_level == 4) {
         print_trace_title("\n****** before output buffer ******");

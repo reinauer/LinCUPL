@@ -17,6 +17,10 @@ typedef struct {
     devdecode_select_t polarity, latch, input;
     devdecode_products_t enable;
     uint8_t feedback_inverted, output_inverted;
+    /* MegaPAL banks: a register bypass fuse and the bank's clock, active-low
+     * output enable, preload and reset pins (0: none). */
+    devdecode_select_t bypass;
+    uint8_t clock, output_enable, preload, reset;
 } devdecode_plane_cell_t;
 
 typedef struct {

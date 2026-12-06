@@ -227,6 +227,7 @@ typedef struct {
     int16_t sym;
     uint8_t inverted;
     uint8_t quadrant;           /* ATV5000 regional bus, 5 for universal */
+    uint8_t unknown;            /* read by a term, but carries no defined level */
 } column_t;
 
 static struct {
@@ -282,6 +283,7 @@ static struct {
     jpin_t pins[MAX_PINS + 1];  /* by pin number */
     column_t columns[MAX_COLUMNS];
     int ncolumns;
+    int16_t unknown_sym;        /* the input of unknown columns, -1 none */
     char *pld_name;             /* the .pld file pin names were taken from, NULL none */
     int v5000;
     const devdecode_v5000_t *vdecoder; /* immutable, used only while loading */
@@ -1634,6 +1636,10 @@ void jed_bind_cell_model(cell_t *cell)
 static int ecl_control_pin(unsigned pin)
 {
     if (g_jed.latch && pin == g_jed.latch->gate) return 1;
+    /* The MegaPAL bank resets; preload stays inactive (see
+     * jedec_apply_bank_controls) and is reached through storage preloads. */
+    for (unsigned i = 0; g_jed.plane && i < g_jed.plane->cell_count; i++)
+        if (g_jed.plane->cells[i].reset == pin) return 1;
     if (g_jed.ecl)
         for (unsigned i = 0; i < g_jed.ecl->cell_count; i++) {
             const devdecode_ecl_cell_t *c = &g_jed.ecl->cells[i];
@@ -2634,7 +2640,9 @@ static void collect_pins(void)
             const devdecode_plane_route_t *r = &g_jed.plane->routes[i];
             column_t *c = &g_jed.columns[g_jed.ncolumns];
             *c = (column_t){ .true_col = r->high, .comp_col = r->low, .pin = r->pin, .sym = -1 };
-            g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns++;
+            /* A column without a pin (see megapal_column) */
+            if (r->pin) g_jed.pins[r->pin].column = (int16_t)g_jed.ncolumns;
+            g_jed.ncolumns++;
         }
     }
     if (g_jed.ecl) {
@@ -2672,6 +2680,23 @@ static void collect_pins(void)
                         .pin = (uint16_t)g_jed.power_pin, .sym = -1 };
         g_jed.pins[g_jed.power_pin].column = (int16_t)g_jed.ncolumns++;
     }
+}
+
+/* A MegaPAL column that a live term reads, but that has no level:
+ * returns 1 for the feedback of a bypassed output, which the data sheet
+ * says does not exist (MMI 1986 PAL/PLE Handbook, p. 2-4: "Bypassing a bank
+ * of registers eliminates the feedback lines for those outputs"); such a
+ * term is unknown unless another literal makes it false. A column without
+ * a pin is refused: the catalog gives p64r32pga inputs 29-32 the PGA pins
+ * of inputs 25-28, and no source documents the real ones. */
+static int megapal_column(const column_t *c)
+{
+    if (!g_jed.plane) return 0;
+    if (!c->pin)
+        fatal_error(ERR_JEDEC_FILE, "product terms read array inputs 29-32 (columns 112-126), "
+                    "whose p64r32pga pins are not documented");
+    const devdecode_plane_cell_t *cell = plane_cell(c->pin);
+    return cell && cell->bypass.first != UINT32_MAX && model_choice(cell->bypass);
 }
 
 /* Every fuse of a row must be the input of a pin; and mark the inputs that
@@ -2746,7 +2771,10 @@ static void scan_arrays(void)
                         fatal_error(ERR_JEDEC_FILE, "PLC V8 clock or enable pin used as a logic input");
                     if (g_jed.power_pin && g_jed.columns[c].pin == g_jed.power_pin)
                         fatal_error(ERR_JEDEC_FILE, "power-down pin is also used as a logic input");
-                    g_jed.columns[c].used = 1;
+                    if (megapal_column(&g_jed.columns[c]))
+                        g_jed.columns[c].unknown = 1;
+                    else
+                        g_jed.columns[c].used = 1;
                 }
             }
         }
@@ -2864,7 +2892,9 @@ static void configure_plane_macrocells(void)
 {
     for (unsigned i = 0; i < g_jed.plane->cell_count; i++) {
         const devdecode_plane_cell_t *c = &g_jed.plane->cells[i];
-        int function = c->gate ? (model_choice(c->latch) ? NT_LATCH : NT_COMBINATORIAL) : c->function;
+        int function = c->gate ? (model_choice(c->latch) ? NT_LATCH : NT_COMBINATORIAL) :
+                       c->bypass.first != UINT32_MAX ?
+                       (model_choice(c->bypass) ? NT_COMBINATORIAL : NT_REGISTER) : c->function;
         int polarity = c->gate ? 2 : model_choice(c->polarity) ? 7 : 6;
         int node = model_node(c->pin, function, polarity);
         jpin_t *pin = &g_jed.pins[c->pin];
@@ -3811,6 +3841,11 @@ static void build_symbols(void)
     }
     for (int p = 1; p <= g_jed.nsignals; p++)
         if (g_jed.pins[p].alias >= 0) g_jed.pins[p].sym = g_jed.pins[g_jed.pins[p].alias].sym;
+    /* Columns without a level read one input that nothing drives. */
+    g_jed.unknown_sym = -1;
+    for (int c = 0; c < g_jed.ncolumns; c++)
+        if (g_jed.columns[c].unknown && g_jed.unknown_sym < 0)
+            g_jed.unknown_sym = (int16_t)add_symbol("", "x", 0, KIND_NODE, SYMF_INPUT, -1, -1);
     for (int p = 1; p <= g_jed.nsignals; p++) {
         jpin_t *pin = &g_jed.pins[p];
         for (int c = 0; c < g_jed.ncolumns; c++) {
@@ -3939,6 +3974,8 @@ static void build_symbols(void)
             }
         }
     }
+    for (int c = 0; c < g_jed.ncolumns; c++)
+        if (g_jed.columns[c].unknown) g_jed.columns[c].sym = g_jed.unknown_sym;
     g_nsyms_file = g_nsyms;
     g_plane_words = (uint16_t)cf_plane_words(g_nsyms);
     g_row_words = g_plane_words * 3;
@@ -4079,6 +4116,8 @@ static frame_t *build_frame(int array)
             const column_t *col = &g_jed.columns[c];
             if (!array_column(a, col, width)) continue;
             int sym = col->sym;
+            if (sym < 0 && !col->pin && fuse(row + col->true_col) && fuse(row + col->comp_col))
+                continue;
             if (sym < 0)
                 fatal_error(ERR_JEDEC_DEVICE, "unbound array input");
             if (fuse(row + col->true_col) == 0) {
@@ -5321,6 +5360,11 @@ void jedec_design_bound(void)
         }
     }
     int active = dev_header()[0x2e] == 4 ? LV_HIGH : LV_LOW;
+    for (unsigned i = 0; jedec_bank_controls() && i < g_jed.plane->cell_count; i++) {
+        const devdecode_plane_cell_t *c = &g_jed.plane->cells[i];
+        if (c->preload && g_jed.pins[c->preload].sym >= 0) g_vec_level[g_jed.pins[c->preload].sym] = LV_HIGH;
+        if (c->reset && g_jed.pins[c->reset].sym >= 0) g_vec_level[g_jed.pins[c->reset].sym] = LV_HIGH;
+    }
     for (int i = 0; i < g_nsyms; i++) {
         if (g_syms[i].pin_rec >= 0 && (dev_pin(g_syms[i].pin_rec)[PIN_KIND] == PIN_KIND_ENABLE ||
                  (g_jed.global_enable && g_syms[i].pin == g_jed.global_enable))) {
@@ -5548,6 +5592,99 @@ void jedec_truth_pins(sim_truth_t *table)
     }
 }
 
+/* MegaPAL bank controls (MMI 1986 PAL/PLE Handbook, pp. 2-4, 2-119 and
+ * 2-120). Assumptions where the data sheet is silent are marked; see
+ * doc/device-implementation.md.
+ *   - /PL low loads each register of a bank whose outputs are disabled
+ *     (OE high) from the level driven onto its pin; the inverting output
+ *     buffer then shows that level again. A bank whose outputs are enabled
+ *     keeps its registers (assumption). Preload is asynchronous and wins
+ *     over the clock; the registers hold the value after /PL rises.
+ *   - /PS low (64R32) holds the registers of its bank low, before /PL
+ *     (assumption: the data sheet does not say which control wins).
+ *   - A control that the vectors do not drive is inactive (high), as an
+ *     output enable that no vector drives enables. Unknown levels give
+ *     unknown registers unless every choice gives the same level.
+ * Registers of a bypassed bank are not observable and are left alone. */
+int jedec_bank_controls(void)
+{
+    if (jed150x_active() || !g_jed.plane) return 0;
+    for (unsigned i = 0; i < g_jed.plane->cell_count; i++)
+        if (g_jed.plane->cells[i].preload) return 1;
+    return 0;
+}
+
+/* Is sym the pin of a MegaPAL output (ORDER names its register or
+ * output symbol)? Its pad feeds only the preload input of its register:
+ * the array reads Q-bar, not the pad. */
+int jedec_bank_pad(int sym)
+{
+    if (!jedec_bank_controls() || sym < 0 || sym >= g_nsyms ||
+        (g_syms[sym].kind != KIND_PIN && g_syms[sym].kind != KIND_PIN_EXT)) return 0;
+    const devdecode_plane_cell_t *c = plane_cell(g_syms[sym].pin);
+    return c && c->preload && (g_jed.pins[c->pin].sym == sym || g_jed.pins[c->pin].out_sym == sym);
+}
+
+static const order_t *order_entry(int sym)
+{
+    for (int i = 0; sym >= 0 && i < g_value_count; i++)
+        if (g_order[i].sym_index == sym) return &g_order[i];
+    return NULL;
+}
+
+/* The level a vector puts on a control pin: inactive (high) when no
+ * vector names it. A C or K pulse passes through low, so it is active. */
+static int control_level(unsigned pin)
+{
+    int sym = pin ? g_jed.pins[pin].sym : -1;
+    if (sym < 0) return LV_HIGH;
+    const order_t *o = order_entry(sym);
+    if (o && (o->value == T_VAL_C || o->value == T_VAL_K)) return LV_LOW;
+    return g_vec_level[sym];
+}
+
+/* The level driven onto an output pin from outside: only 0 and 1 drive. */
+static int driven_level(const jpin_t *pin)
+{
+    const order_t *o = order_entry(pin->out_sym);
+    if (!o) o = order_entry(pin->sym);
+    if (!o || (o->value != T_VAL_0 && o->value != T_VAL_1)) return LV_UNKNOWN;
+    return (o->value == T_VAL_1) != (o->positive != 1) ? LV_HIGH : LV_LOW;
+}
+
+static int either(int active, int when_active, int otherwise)
+{
+    if (active == LV_LOW) return when_active;
+    if (active == LV_HIGH || when_active == otherwise) return otherwise;
+    return LV_UNKNOWN;
+}
+
+int jedec_apply_bank_controls(void)
+{
+    int changed = 0;
+    if (!jedec_bank_controls()) return 0;
+    for (unsigned i = 0; i < g_jed.plane->cell_count; i++) {
+        const devdecode_plane_cell_t *c = &g_jed.plane->cells[i];
+        const jpin_t *pin = &g_jed.pins[c->pin];
+        if (!c->preload || pin->node < 0 || !registered_node(pin->node) || pin->out_sym < 0) continue;
+        /* The register state is kept with its D symbol. */
+        int sym = pin->out_sym;
+        int state = g_reg_state[sym];
+        /* The pad drives P through an inverter: Q is the complement. */
+        int pad = driven_level(pin);
+        int loaded = pad == LV_UNKNOWN ? LV_UNKNOWN : pad == LV_HIGH ? LV_LOW : LV_HIGH;
+        /* An enabled bank (OE low) keeps its registers. */
+        int preload = either(control_level(c->output_enable), state, loaded);
+        int next = either(control_level(c->preload), preload, state);
+        next = either(control_level(c->reset), LV_LOW, next);
+        if (next != state) {
+            g_reg_state[sym] = g_reg_prev[sym] = g_reg_before[sym] = (uint8_t)next;
+            changed = 1;
+        }
+    }
+    return changed;
+}
+
 /* For the equations of a decoded map (equations.c). */
 int jedec_clock_symbol(int sym)
 {
@@ -5560,6 +5697,8 @@ int jedec_clock_symbol(int sym)
         return g_jed.pins[g_jed.vrows[pin->array].clock_pin].sym;
     if (g_jed.decoder && pin->array >= 0 && pin->array < 512 && g_jed.gated_clock[pin->array])
         return g_jed.pins[g_jed.gated_clock[pin->array]].sym;
+    const devdecode_plane_cell_t *bank = plane_cell(p);
+    if (bank && bank->clock) return g_jed.pins[bank->clock].sym;
     for (int q = 1; q <= g_jed.npins; q++) {
         int rec = g_jed.pins[q].in_rec;
         if (rec >= 0 && (dev_pin(rec)[PIN_KIND] == 5 || dev_pin(rec)[PIN_KIND] == 12))

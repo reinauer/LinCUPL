@@ -636,6 +636,14 @@ void load_jedec_file(const char *path, int flags);
 /* The .pld name of a pin of the loaded map, NULL if it has none. */
 const char *jedec_pin_name(unsigned pin, int *active_low);
 void jedec_truth_pins(sim_truth_t *table);
+/* MegaPAL bank preload and reset pins of a decoded map: whether the map
+ * has them, and their effect on the registers after a vector (nonzero if
+ * a register changed). */
+int jedec_bank_controls(void);
+int jedec_apply_bank_controls(void);
+/* Whether symbol sym is the pin of such an output: 0 and 1 drive its pad
+ * for a preload without reaching the array. */
+int jedec_bank_pad(int sym);
 /* Equations of a decoded map (equations.c): the clock pin symbol of the
  * storage driven by symbol sym or -1, and whether PLS JK storage was
  * lowered to D terms. */
