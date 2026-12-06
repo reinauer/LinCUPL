@@ -28,7 +28,7 @@ Amiga 3000/4000, built for a GAL22V10):
 | `jedinspect` | Inspects JEDEC fuse maps, prints fuse ranges and compares fuse states; supports JSON output |
 | `jededit` | Sets, clears or toggles fuses and rewrites JEDEC files in canonical form with fresh checksums |
 | `jedcompare` | Checks combinational or sequential JEDEC pin equivalence and reports counterexamples |
-| `jedsim` | Steps the fuse map of a JEDEC file interactively or from a script |
+| `jedsim` | Steps the fuse map of a JEDEC file interactively or from a script, or prints its logic as CUPL equations |
 | `fit1502`, `fit1504`, `fit1508` | Fitters for ATF150x CPLDs, accepting truth tables, EDIF and Boolean equations |
 | `cbld` | Lists the devices of a device library (`.dl`) and builds libraries |
 | `backpin` | Writes the pins a fitter chose back into the `.pld` file |

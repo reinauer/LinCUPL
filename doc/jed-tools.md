@@ -1,11 +1,11 @@
 # JEDEC inspection, editing and equivalence
 
-`jedinspect`, `jededit` and `jedcompare` use LinCUPL's shared JEDEC
-reader. `jedcompare` also uses csim's device
-decoder, binder and evaluator. All three are installed with the
-command-line tools. `jedinspect` and `jedcompare` never modify their input
-files or create simulation output files; `jededit` writes the file it is
-told to write and nothing else.
+`jedinspect`, `jededit`, `jedcompare` and `jedsim` use LinCUPL's shared
+JEDEC reader. `jedcompare` and `jedsim` also use csim's device
+decoder, binder and evaluator. All four are installed with the
+command-line tools. `jedinspect`, `jedcompare` and `jedsim` never modify
+their input files or create simulation output files; `jededit` writes the
+file it is told to write and nothing else.
 
 ## Inspecting a fuse map
 
@@ -707,3 +707,102 @@ initial assignment and the input trace of its sequence, with the options
 that replay it, and exits with status 1. An indeterminate compared output
 or a failed transition exits with status 2, after the trace that reached
 it.
+
+## Stepping a fuse map
+
+```sh
+jedsim design.jed
+jedsim -e 'set a=1 rst=1; clock; v C1001 *H*L; state' design.jed
+jedsim --no-names -d g22v10 design.jed < steps.txt
+```
+
+`jedsim` loads a fuse map with the device decoders of `csim -f` and runs
+it one transition at a time. Commands come from `-e` (separated by `;`,
+the option may be repeated) or from standard input, one per line; `#`
+starts a comment. On a terminal it prompts with `> `. Pins are named as
+in the `.pld` next to the map (unless `--no-names`), as `P<n>` or by
+number, and all levels are pin levels, so an active-low pin reads 0 when
+its signal is true.
+
+| Command | Effect |
+| --- | --- |
+| `set PIN=V ...` | Drive inputs with 0, 1 or X. An output pin may be driven with 0 or 1 (a conflict with the device is shown), or left to the device with `Z` (a disabled pad floats), `H` (the array keeps the level it read) or `*`, csim's test values |
+| `step`, `eval` | One transition with the current levels |
+| `clock [PIN]` | The clock pin high, then low; the default is the only clock pin of the map |
+| `v CHARS` | One character per column, as in a csim vector: `0 1 X` drive, `C` and `K` pulse, `H L Z X` expect an output level, `*` expects nothing |
+| `preload S=V ...` | Set storage (names from `state`) to 0, 1 or X, then settle |
+| `state`, `show` | Storage values; the pins of the last transition |
+| `reset`, `help`, `quit` | Back to power-up; the commands and the `v` columns; stop |
+
+Inputs start at 0. The first transition settles power-up without a clock
+edge (`clock` settles first when nothing has run yet). Every transition
+prints a line; an output that does not settle is `~X`, a driven output
+that the device drives too is marked `(conflict)`:
+
+```text
+#3  in: clk=0 a=1 b=0 c=0 rst=1 | out: z=L y=H q1=H q0=H
+#6  in: clk=0 a=1 b=0 c=0 rst=1 | out: z=L y=H q1=L q0=L
+    user expected (H) for q0
+1 expected level differed
+```
+
+The exit status is 0 on success, 1 if an expected level differed and 2
+on an error (a bad command stops a script; a map without a decoder fails
+at load). The ATF150x maps use the same model as `jedcompare`.
+
+### Reading back the equations
+
+```sh
+jedsim --equations design.jed
+jedsim --equations --pld design.jed > readback.pld
+jedsim --equations --json --no-names design.jed
+```
+
+`--equations` prints the logic of the map instead of stepping it: the
+used pins with their polarity and role, then one equation per output,
+register input and control, in the style of the Expanded Product Terms
+of a `.doc` file:
+
+```text
+q0.d  =>  /* clock: clk */
+    a & !q0
+  # b & q1
+
+q0.ar  =>
+    rst  /* shared */
+
+y.oe  =>
+    !rst
+```
+
+The equations come from the decoded model, not from a `.pld`: a pin
+declared low in the `.pld` gives `!` on the left as cupl would write it,
+a product row that drives several outputs (such as the global reset of
+a 22V10) is repeated with `/* shared */`, an XOR is printed as
+`(...) $ (...)`, and an empty sum is `0`. Enables that are always on and
+resets and presets that are always off are left out, and so are buried
+nodes that no pin depends on. Unnamed pins are `P<n>`. Registers name
+their clock pin in a comment where the device fixes it; a clock product
+term is an equation of its own (`.ck`). PLS sequencers store JK
+flip-flops as D terms, so their storage is printed as
+`.d = J & !Q # !K & Q` with a comment. Sums are cut at 2048 products,
+which a note says.
+
+On ATF150x maps a macrocell is named after its output pin, or `MCn`
+when it is buried; cascades from neighbouring macrocells are expanded
+into the sum, a pin read back through its pad is `.io`, and a foldback
+product is the intermediate `MCn.fb`. Clock, enable, reset, preset and
+output enable are equations (`.ck` or `.le`, `.ce`, `.ar`, `.ap`,
+`.oe`).
+
+`--pld` writes the same logic as a `.pld` for the same device: a
+header, `Pin` and `Pinnode` declarations and `=` equations that cupl
+compiles. Compiling it and comparing the result with `jedcompare` (add
+`--sequential` for registers) checks the reading; the test suite does
+this for the GAL, PAL and ATV families and the ATF150x maps. It does not
+work for PLS devices (cupl does not accept D storage there) or for maps
+whose comparison is not modelled, such as the power-down pin of the
+V750CEXT. On ATF150x maps use `--no-names`: the fitter may move pins away
+from the names in the `.pld`. `--json` gives the description for
+programs: the signals with pin, role and polarity, and the equations as
+lists of products of literals.
