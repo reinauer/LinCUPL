@@ -41,6 +41,29 @@ static int g_append;                   /* statement starts with APPEND */
 int g_parse_radix;                     /* TOK_RADIX_x */
 int g_parse_brace_depth;
 static int g_header_keyword;
+
+static int invalid_design_file_name(const char *name)
+{
+    size_t length = strlen(name);
+    if (length == 0 || (length == 1 && name[0] == '.') ||
+        (length == 2 && name[0] == '.' && name[1] == '.') ||
+        name[length - 1] == '.' || name[length - 1] == ' ')
+        return 1;
+    for (const unsigned char *p = (const unsigned char *)name; *p; p++)
+        if (*p < 32 || strchr("<>:\"/\\|?*", *p)) return 1;
+
+    char stem[5] = {0};
+    size_t n = 0;
+    while (name[n] && name[n] != '.' && n < sizeof(stem) - 1) {
+        unsigned char c = (unsigned char)name[n];
+        stem[n++] = (char)(c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c);
+    }
+    if (name[n] && name[n] != '.') return 0;
+    if (!strcmp(stem, "CON") || !strcmp(stem, "PRN") ||
+        !strcmp(stem, "AUX") || !strcmp(stem, "NUL")) return 1;
+    return n == 4 && stem[3] >= '1' && stem[3] <= '9' &&
+        ((!memcmp(stem, "COM", 3)) || (!memcmp(stem, "LPT", 3)));
+}
 symbol_t *g_parse_def_symbol;          /* FIELD/GROUP/FUNCTION being defined */
 list_t g_parse_numbers;                /* numbers of the statement */
 list_t g_parse_call_text;              /* body of the call being expanded */
@@ -153,7 +176,7 @@ int act_header_name(token_t *tok)
     if (parse_list_find_type(&g_parse_table->header, TOK_NAME) != NULL) {
         return act_header_text(tok);
     }
-    if (tok->u.any == NULL) {
+    if (tok->u.any == NULL || invalid_design_file_name(tok->u.text)) {
         parse_error_at(ERR_HEADER_NAME, "");
         parse_fatal_error(-1, "");
     }

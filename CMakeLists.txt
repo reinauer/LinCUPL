@@ -1094,6 +1094,10 @@ if(Python3_EXECUTABLE)
     add_test(NAME cupl_fusemap_bounds
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_fusemap_bounds.py"
             "$<TARGET_FILE_DIR:cupl>")
+    add_test(NAME cupl_design_name
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_design_name.py"
+                "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(fuse_plot_arithmetic cupl_plot_bounds cupl_fusemap_bounds PROPERTIES TIMEOUT 120)
     if(NOT WIN32)
         add_executable(cupl_minimize_input_test tests/cupl_minimize_input.c)
