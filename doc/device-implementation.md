@@ -463,6 +463,48 @@ software checks. With unknown or omitted control inputs, the simulator
 retains Q according to its existing latch convention; this does not
 model every possible hardware outcome when the latch data differs.
 
+## TIEPAL10H16ET6 ECL latches
+
+`native_pal_p1016.dev` describes the TI TIEPAL10H16ET6 in DIP24
+(`p1016et6`) and LCC28 (`p1016et6lcc`) packages. Six latches each store
+an OR of eight products (rows from fuses 0, 256, ..., 1280 drive outputs
+22, 21, 20, 17, 16 and 15). They follow their sums while /LE (pin 23,
+LCC pin 27) is low and hold them while it is high. A polarity XNOR after
+each latch is set by fuses 1536-1541, and /OE (pin 14, LCC pin 17)
+releases all TTL outputs. The latch Q-bar feeds the array also while the
+outputs are released: the true column of each output carries Q-bar and
+the complement column carries Q. Power-up is not specified and starts
+unknown. Pages 2-445 through 2-447 of the [TI 1990 Programmable Logic Data Book](https://bitsavers.trailing-edge.com/components/ti/_dataBooks/1990_TI_Programmable_Logic_Data_Book.pdf)
+give the pinout, fuse numbers and logic diagram.
+
+The catalog entry, which WinCUPL uses, gives each output an active-high
+latch function with an intact (0) polarity fuse and an active-low one
+with a blown (1) fuse, and takes the true feedback column for an
+active-high output. TI specifies the opposite polarity sense: "with the
+fuse blown the output is high when the equation is satisfied"; the XNOR
+input grounded through an intact fuse is an ECL high, which gives an
+active-low output (page 2-445 and the diagram on page 2-446). A WinCUPL
+map therefore programs every output with the inverse of its declared
+polarity. LinCUPL swaps the two selector values, so active-high outputs
+blow their fuse, and marks the active-high function's feedback as
+inverted, so that the compiler takes the complement column (Q) for it.
+Active-low outputs keep the true column (Q-bar), as in WinCUPL. Designs
+using only active-low outputs compile to the same map as before; others
+differ in their polarity fuses and in the feedback columns of active-high
+outputs. No other record changes.
+
+The fuse-map decoder is generated from the native description into the
+ECL table, with the latch gate, enable, polarity fuses and feedback
+columns of each package; ABS simulation takes the same gate from that
+table. `csim_ecl_et6` audits the record changes against the archive and
+checks independently constructed raw maps of both packages: every product
+row, dedicated input, literal phase and polarity, the gate and enable,
+and the feedback of every latch in both phases, also while the outputs
+are released. It compiles a design with both polarities and feedback of
+each and simulates it from the ABS and JEDEC files, and checks sequential
+comparison with and without latch preloads and the fuse-count and
+package guards.
+
 ## LCC ECL latch master reset
 
 The native reader corrects the master-reset pin and connection polarity
@@ -3294,15 +3336,16 @@ checks independently constructed maps, simulation and sequential behavior.
 
 The eleven `native_pal_*.dev` sources cover 31 PAL interfaces with shared
 literal arrays, product slices, complete cell and control-net templates, and
-package views. All 31 emitted images match their archival images byte for
-byte, including ordered function choices, workspace capacities and plot
+package views. Apart from the reviewed TIEPAL10H16ET6 polarity correction
+(see "TIEPAL10H16ET6 ECL latches"), all emitted images match their archival
+images byte for byte, including ordered function choices, workspace capacities and plot
 programs. P7C330, P7C331 and P7C332 allocate their global output-enable cell
 at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
 
-`devpal_graph` checks 453 frozen complete JEDEC maps and 12 expected
+`devpal_graph` checks the other 29 images, 423 frozen complete JEDEC maps and 12 expected
 term-capacity rejections across archival, standalone and default libraries.
-The source migration preserves native compiler behavior and does not extend
-JEDEC decoder coverage.
+The source migration preserves native compiler behavior. Of these
+interfaces only the TIEPAL10H16ET6 views have a JEDEC decoder.
 
 ### Shared PAL and ECL decoder tables
 
@@ -3360,7 +3403,8 @@ addresses across the complete interleaved arrays.
 Sixteen fixed sum, complementary-output and storage interfaces lower their
 validated products, muxes, package maps and register triggers into decoder
 tables. This covers the P4/P8/C4/PE8 sums, RD8/RD4/LD8 package views,
-LD4 PLCC, PLSI1016LD4 and RM4/LM4 controls. Local and common clocks, transparent-low
+LD4 PLCC, PLSI1016LD4 and RM4/LM4 controls. The two TIEPAL10H16ET6
+packages add entries generated from their native graph descriptions. Local and common clocks, transparent-low
 latch gates, asynchronous reset and low-level output masks come from the
 hardware expressions. Combined register clocks derive from `any(...)`;
 combined latch gates derive from `all(pin_low(...), pin_low(...))`.

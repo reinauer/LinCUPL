@@ -190,7 +190,7 @@ def main():
             inverted = [p for p, low in [(OUTPUTS[src], src_low), (OUTPUTS[dest], dest_low)] if low]
             expected_vectors = vectors(events, cells, 2, [OUTPUTS[src], OUTPUTS[dest]], inverted)
             design(body, expected, 'reset,lc,rc,cc,a,q,r', expected_vectors)
-        for alias in ('p1016rm4lcc', 'p1016lm4lcc', 'p1016et6'):
+        for alias in ('p1016rm4lcc', 'p1016lm4lcc', 'p1016xx'):
             alias_library = root / (alias + '.dl')
             alias_library.write_bytes(devcompile.compile_text(source.replace('mnemonic = p1016rm4',
                                                                              'mnemonic = ' + alias)))

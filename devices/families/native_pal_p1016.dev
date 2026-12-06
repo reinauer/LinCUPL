@@ -29,15 +29,16 @@ family FAMILY_PAL_P1016 {
             register l1 {
                 pin = arg_products_pin
                 polarity = programmable_positive
+                invert = yes
                 type = l
-                selector { first_fuse = ((arg_products_first_row / 8) + 1536) bits = 1 }
+                selector { first_fuse = ((arg_products_first_row / 8) + 1536) bits = 1 value = 1 }
                 allocation { generates_default = yes selectable = yes }
             }
             register l2 {
                 pin = arg_products_pin
                 polarity = programmable_negative
                 type = l
-                selector { first_fuse = ((arg_products_first_row / 8) + 1536) bits = 1 value = 1 }
+                selector { first_fuse = ((arg_products_first_row / 8) + 1536) bits = 1 }
                 allocation { generates_default = yes selectable = yes }
             }
         }

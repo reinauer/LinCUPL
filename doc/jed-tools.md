@@ -235,6 +235,11 @@ Current proof scope:
   feedback. Each output's two mode bits must be `0,0`. The register
   power-up state is undocumented and starts unknown, so sequential
   comparison of registered maps is inconclusive without raw-Q preloads.
+- TIEPAL10H16ET6 maps (`p1016et6`, `p1016et6lcc`) with 1542 fuses. A
+  device name is required. Six latches, transparent while /LE is low,
+  with polarity fuses 1536-1541 (intact = active low) and a shared /OE;
+  the latches feed the array also while the outputs are released. They
+  start unknown, so sequential comparison needs latch preloads.
 - PAL18L4, PAL20L2 and PAL20L10 maps, including `lcc` and `mlcc`
   packages. A device name is required. The first two have dedicated
   active-low outputs with 6/4/4/6 and 8/8 product allocations and no

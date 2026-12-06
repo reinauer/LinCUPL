@@ -58,7 +58,8 @@ def compile_text(text, filename='<input>', devices=None, *, decoder_models=None)
                               (m['architecture'] == 'native_graph' and m['mnemonic'] in
                                ('m16v8a', 'm16v8as', 'm16v8ac', 'm16v8ar',
                                 'p10p8v', 'p12p6v', 'p14p4v', 'p16p2v',
-                                'p16p8v', 'p16rp4v', 'p16rp6v', 'p16rp8v', 'g18v10')))
+                                'p16p8v', 'p16rp4v', 'p16rp6v', 'p16rp8v', 'g18v10',
+                                'p1016et6', 'p1016et6lcc')))
     return library(descriptions)
 
 

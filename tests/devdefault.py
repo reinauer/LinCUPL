@@ -121,6 +121,25 @@ FAMILIES = {
 }
 
 
+REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc'}
+
+
+def archival_graph(name, image):
+    """Undo the reviewed polarity correction of a native graph image."""
+    if name not in REVIEWED_GRAPHS:
+        return image
+    # TIEPAL10H16ET6: the latch functions swap their selector values and
+    # the active-high one inverts its feedback (csim_ecl_et6 audits it).
+    records = catalog.records(image)
+    for row in records[7]:
+        if row[4] == 28 and row[5] in (binary.INVERTED_OUTPUT, binary.NORMAL_OUTPUT):
+            high = int(row[5] == binary.NORMAL_OUTPUT)
+            assert struct.unpack_from('<H', row, 7)[0] == high and row[6] == high, name
+            struct.pack_into('<H', row, 7, 1 - high)
+            row[6] = 0
+    return binary.image(records)
+
+
 def identity(row):
     array, pin, function = struct.unpack_from('<HHB', row)
     return array, 0 if function == 14 else pin, function
@@ -209,7 +228,8 @@ def main():
     assert fitter_names == registered['fitters']
     exact_names = graph_names | fitter_names
     for name in exact_names:
-        assert generated[name] == expected[name]['image'], ('standalone image changed', name)
+        assert archival_graph(name, generated[name]) == expected[name]['image'], \
+            ('standalone image changed', name)
     for entry in actual:
         if entry['name'] in exact_names:
             assert entry['image'] == generated[entry['name']], ('default image changed', entry['name'])
@@ -302,6 +322,9 @@ def main():
             check_gal16z8_feedback(entry['image'], expected[name]['image'], name)
         elif name in PLC_REPAIRED:
             check_plc_records(entry['image'], expected[name]['image'], name)
+        elif name in REVIEWED_GRAPHS:
+            assert entry['image'] != expected[name]['image'], name
+            assert archival_graph(name, entry['image']) == expected[name]['image'], name
         else:
             assert entry['image'] == expected[name]['image'], name
     chosen = ['v750c', 'v2500clcc', 'g22v10i', 'g16v8ma', 'p16l8']

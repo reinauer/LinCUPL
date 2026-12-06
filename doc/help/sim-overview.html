@@ -372,6 +372,14 @@ low, master reset clears Q and the output mask forces stored outputs low.
 The mixed RD4/LD4 views drive their four outer outputs combinationally.
 Storage starts unknown; sequential comparison accepts explicit or symbolic
 preloads.</li>
+<li><b>TIEPAL10H16ET6.</b> <tt>p1016et6</tt> and <tt>p1016et6lcc</tt>
+maps have 1542 fuses; specify the device name. Six latches of eight
+product terms follow their sums while /LE (pin 23, LCC pin 27) is low.
+Polarity fuses 1536-1541 select an active-low output when intact (0) and
+an active-high output when blown (1). /OE (pin 14, LCC pin 17) releases
+all outputs; the latches keep feeding the array, Q-bar on the true column.
+Latches start unknown; sequential comparison accepts explicit or symbolic
+preloads.</li>
 <li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
 <tt>p1020g8lcc</tt> maps support shared product steering, low-transparent
 latch banks, combinational bypass and physical output feedback; startup
