@@ -52,6 +52,9 @@ void ErrorCatalog::addBuiltinToolEntries() {
     addExtra(QStringLiteral("0016bp"), QStringLiteral("bp"), QStringLiteral("Fatal"),
              QStringLiteral("device not in library: \"device\""),
              QStringLiteral("Fatal. The target device mnemonic was not found in the selected .dl device library."));
+    addExtra(QStringLiteral("0028cb"), QStringLiteral("cb"), QStringLiteral("Warning"),
+             QStringLiteral("shared term of \"output.ext\" acts on: \"output.ext\""),
+             QStringLiteral("Warning. LinCUPL only; it follows [0016cb] for the same output. The device has a single product term for this function (for example the one asynchronous reset and the one synchronous preset term of a GAL22V10) and another output's equation drives it, so it acts on this output too. Give every output the same equation, or none, to make this explicit."));
 }
 
 bool ErrorCatalog::loadCatalog(const QString &filePath, QString *errorOut) {

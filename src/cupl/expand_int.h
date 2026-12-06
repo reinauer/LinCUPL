@@ -55,6 +55,7 @@ enum {
     ERR_EXCLUDED_OUTPUT = 25,
     ERR_DISK_READ = 26,
     ERR_INVALID_OUTPUT_PIN = 27,
+    ERR_SHARED_TERM = 28,       /* note added by LinCUPL */
     /* Internal consistency errors; all are reported as "program  error". */
     ERR_INTERNAL_LIB_OPEN = 1001,
     ERR_INTERNAL_NO_EXTRA_TABLE = 1002,
@@ -272,7 +273,7 @@ typedef struct {
 #define NODEFN_PIN 0x02            /* u16 */
 #define NODEFN_EXT 0x04            /* u8  */
 #define NODEFN_POLARITY 0x05       /* u8  */
-#define NODEFN_GROUP 0x0e          /* u32 */
+#define NODEFN_GROUP 0x0e          /* u32: OR-array position; with the line it names the term */
 #define NODEFN_TERMS 0x1f          /* u16 */
 #define NODEFN_XOR 0x21            /* u8  */
 #define NODEFN_DEFAULT 0x22        /* u8  */
@@ -591,6 +592,7 @@ void expand_fatal_error(int code, const char *detail);
 void expand_report_symbol_error(int code, const symbol_t *sym);
 void expand_report_pin_error(int code, const symbol_t *sym);
 void expand_report_symbol_warning(int code, const symbol_t *sym);
+void expand_report_shared_term(const symbol_t *sym, const symbol_t *sharer);
 void *expand_alloc_tracked(size_t size, const char *context);
 
 /* expand_input.c */
@@ -598,6 +600,8 @@ void expand_input_reset(void);
 void expand_read_section_header(void);
 void expand_stacks_alloc(void);
 int expand_read_equation(void);
+enum { EQ_NONE = 0, EQ_ZERO = 1, EQ_ONE = 2, EQ_OTHER = 3 };
+void expand_scan_equations(uint8_t *kinds);
 
 /* expand_device.c */
 void expand_device_reset(void);

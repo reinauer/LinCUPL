@@ -668,6 +668,37 @@ static void check_bank(int bank, const symbol_t *extra)
     }
 }
 
+/* Kinds of the equations of the section (EQ_*), read ahead when first
+ * needed */
+static uint8_t *g_equation_kinds;
+
+/* A symbol whose equation drives the product term of `extra`'s node
+ * function: another node function of the device on the same product
+ * term line and in the same group is the same physical term (the
+ * GAL22V10 has one .ar and one .sp term for all its registers).  An
+ * equation that is the constant 0 (also written !x.ar = 'b'1) leaves the
+ * term unused and does not count.  Returns the symbol index or -1. */
+static int find_term_sharer(const symbol_t *extra)
+{
+    unsigned line = dev_u16(dev_nodefn(extra->node_fn, NODEFN_LINE));
+    uint32_t group = dev_u32(dev_nodefn(extra->node_fn, NODEFN_GROUP));
+    if (g_equation_kinds == NULL) {
+        g_equation_kinds = expand_alloc_tracked((size_t)expand_symbol_alloc, "symbol table");
+        expand_scan_equations(g_equation_kinds);
+    }
+    for (int i = 0; i < expand_symbol_count; i++) {
+        const symbol_t *s = &expand_symbols[i];
+        int zero = (s->flags & SYMF_EQN_LOW) ? EQ_ONE : EQ_ZERO;
+        if (s->node_fn >= 0 && s->node_fn != extra->node_fn &&
+            g_equation_kinds[i] != EQ_NONE && g_equation_kinds[i] != zero &&
+            dev_u16(dev_nodefn(s->node_fn, NODEFN_LINE)) == line &&
+            dev_u32(dev_nodefn(s->node_fn, NODEFN_GROUP)) == group) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 /* A node function linked to an output has no equation of its
  * own.  Depending on its default rule it is checked, or a symbol is
  * generated for it so that it gets a preset frame. */
@@ -737,6 +768,12 @@ static void add_linked_function(const symbol_t *sym, const link_iter_t *it)
     case 3:
         if (find_function_user(extra) < 0) {
             expand_report_symbol_warning(ERR_NO_EXPRESSION, extra);
+            /* LinCUPL: the term may be shared with other outputs, and
+             * then another output's equation drives it here too. */
+            int sharer = find_term_sharer(extra);
+            if (sharer >= 0) {
+                expand_report_shared_term(extra, &expand_symbols[sharer]);
+            }
         }
         return;
     case 4:
@@ -790,6 +827,7 @@ static void add_linked_functions(void)
         expand_fatal_error(-1, "");
     }
 
+    g_equation_kinds = NULL;
     expand_extra_max = (int)dev_u16(dev_info(INFO_EXTRA_SYMBOLS)) + 1;
     expand_extra_symbols = expand_alloc_tracked((size_t)(expand_extra_max + 1) * sizeof(symbol_t), "symbol table");
     expand_extra_count = 0;

@@ -84,7 +84,9 @@ static const char *const k_error_text[] = {
     "output defined for node which does not exist:  ",
     "output mutually excluded by previous output:  ",
     "disk read error, unexpected end of file:  ",
-    "Invalid output pin: "
+    "Invalid output pin: ",
+    /* LinCUPL: an output without its own equation for a shared term */
+    "shared term of %s acts on:  "
 };
 #define ERROR_TEXT_COUNT ((int)(sizeof(k_error_text) / sizeof(k_error_text[0])))
 
@@ -179,9 +181,9 @@ static const char *text_or_null(const char *s)
 
 /* One error or warning message on one stream.
  * `detail` and `ext` fill the "%s\n" or "%s.%s\n" tail. */
-static void print_message(FILE *fp, int warning, int code, const char *detail, const char *ext, int pin)
+static void print_message(FILE *fp, int warning, int code, const char *text, const char *detail,
+                          const char *ext, int pin)
 {
-    const char *text = phase_message(&g_rt, code);
     if (g_rt.progress_column != 0 && fp == stdout) {
         phase_printf(&g_rt, stdout, "\n");
         g_rt.progress_column = 0;
@@ -215,13 +217,20 @@ static void print_message(FILE *fp, int warning, int code, const char *detail, c
     fflush(fp);
 }
 
+/* Message with the given text on stdout and, with -l, in the listing */
+static void emit_message_text(int warning, int code, const char *text, const char *detail,
+                              const char *ext, int pin)
+{
+    print_message(stdout, warning, code, text, detail, ext, pin);
+    if (g_listing) {
+        print_message(g_list_file, warning, code, text, detail, ext, pin);
+    }
+}
+
 /* Message on stdout and, with -l, in the listing */
 static void emit_message(int warning, int code, const char *detail, const char *ext, int pin)
 {
-    print_message(stdout, warning, code, detail, ext, pin);
-    if (g_listing) {
-        print_message(g_list_file, warning, code, detail, ext, pin);
-    }
+    emit_message_text(warning, code, phase_message(&g_rt, code), detail, ext, pin);
 }
 
 /* Report an error and continue */
@@ -279,6 +288,27 @@ void expand_report_pin_error(int code, const symbol_t *sym)
 void expand_report_symbol_warning(int code, const symbol_t *sym)
 {
     symbol_message(1, code, sym, -1);
+}
+
+/* Note that the equation of `sharer` drives a product term that the
+ * device shares with `sym`, which has no equation of its own for it. */
+void expand_report_shared_term(const symbol_t *sym, const symbol_t *sharer)
+{
+    char name[SYMBOL_NAME_SIZE + 1];
+    char ext[SYMBOL_EXT_SIZE + 1];
+    char other[SYMBOL_NAME_SIZE + SYMBOL_EXT_SIZE + 2];
+    char text[sizeof(other) + 64];
+    symbol_name(sharer, name, sizeof(name));
+    snprintf(ext, sizeof(ext), "%.*s", SYMBOL_EXT_SIZE, sharer->ext);
+    if (symbol_has_ext(sharer)) {
+        snprintf(other, sizeof(other), "%s.%s", name, ext);
+    } else {
+        snprintf(other, sizeof(other), "%s", name);
+    }
+    snprintf(text, sizeof(text), phase_message(&g_rt, ERR_SHARED_TERM), other);
+    symbol_name(sym, name, sizeof(name));
+    snprintf(ext, sizeof(ext), "%.*s", SYMBOL_EXT_SIZE, sym->ext);
+    emit_message_text(1, ERR_SHARED_TERM, text, name, symbol_has_ext(sym) ? ext : NULL, -1);
 }
 
 /* Zero-filled block that is released when the phase returns. */

@@ -372,6 +372,64 @@ int expand_read_equation(void)
     return 2;
 }
 
+/* Look ahead at the equations of the current design section without
+ * consuming them: kinds[i] becomes EQ_NONE when symbol i has no equation,
+ * EQ_ZERO or EQ_ONE when it has a single equation that is that constant,
+ * and EQ_OTHER otherwise.  The polarity of the target symbol is not
+ * applied.  `kinds` has expand_symbol_alloc entries. */
+void expand_scan_equations(uint8_t *kinds)
+{
+    long start = ftell(expand_in);
+    cf_token_t token;
+    int target = -1;
+    int constants = 0;
+    int others = 0;
+    unsigned value = 0;
+    memset(kinds, EQ_NONE, (size_t)expand_symbol_alloc);
+    if (start < 0) {
+        return;
+    }
+    while (cf_read_token(expand_in, &token) &&
+           token.type != TOK_END_SECTION && token.type != TOK_END_FILE) {
+        if (target < 0) {
+            if ((token.flags & TOKEN_FLAG_TARGET) == 0 || token.value >= (uint32_t)expand_symbol_alloc) {
+                break;
+            }
+            target = (int)token.value;
+            constants = others = 0;
+            value = 0;
+            continue;
+        }
+        switch (token.type) {
+        case TOK_END_EQUATION:
+            if (kinds[target] == EQ_NONE && constants == 1 && others == 0) {
+                kinds[target] = value ? EQ_ONE : EQ_ZERO;
+            } else {
+                kinds[target] = EQ_OTHER;
+            }
+            target = -1;
+            break;
+        case TOK_CONSTANT:
+        case TOK_CONSTANT2:
+            constants++;
+            value ^= (token.value != 0) ^ ((token.flags & TOKEN_FLAG_NEGATED) != 0);
+            break;
+        case TOK_OPEN:
+            value ^= (token.flags & TOKEN_FLAG_NEGATED) != 0;
+            break;
+        case TOK_CLOSE:
+        case TOK_LINE:
+            break;
+        default:
+            others++;
+            break;
+        }
+    }
+    if (fseek(expand_in, start, SEEK_SET) != 0) {
+        expand_fatal_error(ERR_DISK_READ, expand_in_name);
+    }
+}
+
 /* Reset the parser state for a new run of the phase. */
 void expand_input_reset(void)
 {
