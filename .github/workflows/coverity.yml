@@ -48,6 +48,9 @@ jobs:
           project: ${{ vars.COVERITY_SCAN_PROJECT || github.repository }}
           email: ${{ secrets.COVERITY_SCAN_EMAIL }}
           token: ${{ secrets.COVERITY_SCAN_TOKEN }}
+          # the snapshot records which commit was analyzed
+          version: ${{ github.sha }}
+          description: ${{ github.ref_name }} ${{ github.sha }} (run ${{ github.run_id }})
           working-directory: build/coverity
           configure: --gcc
           command: >-
