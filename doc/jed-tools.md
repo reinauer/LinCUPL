@@ -616,3 +616,32 @@ pin-interface difference or a counterexample, and 2 for an error,
 unsupported design, indeterminate output or exceeded exploration bound. The
 proof is relative to csim's existing decoder and models; it is not an
 independent validation of those models or a physical device test.
+
+### Ignoring pins
+
+```sh
+jedcompare -i 22 original.jed debug.jed
+jedcompare --sequential --ignore-pins P12,P17,P18 left.jed right.jed
+```
+
+`-i` or `--ignore-pins` takes a comma-separated list of physical pin
+numbers, each optionally written `P<n>`. An ignored pin is left out of the
+pin-role check and its outputs are not compared, in both modes. Its level
+may be unknown or unsettled, which otherwise makes a comparison
+inconclusive; an unknown level on any other output still does. This allows
+a spare debug output in one map, or an output that floats while disabled.
+The report names the pins:
+
+```text
+Outputs compared: 1 (ignored: P22)
+```
+
+An ignored pin that either map reads as an input is still driven with every
+level, so ignoring a used input changes nothing. A pin that one map reads
+while the other drives it cannot be ignored: this interface conflict exits
+with status 2. A pin number beyond the package is an error too.
+
+Unknown levels can propagate: in `t16c` (see `tests/csim_jed/t16c.pld`)
+pin 12 reads the three-state pin 16, and pin 17 reads the three-state pin
+18, which in turn depends on pin 17. A sequential comparison of that map
+against itself needs `-i 12,17,18`.

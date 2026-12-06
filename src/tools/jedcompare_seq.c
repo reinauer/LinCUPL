@@ -232,6 +232,203 @@ int jedcompare_list_state(const char *path, const char *library, const char *dev
     return 0;
 }
 
+/* ---------------------------------------------------------------------
+ * Pin interfaces shared by exhaustive and sampled comparisons
+ * --------------------------------------------------------------------- */
+
+static int used_input(const sim_truth_t *pins, unsigned p)
+{
+    for (unsigned i = 0; i < pins->ninputs; i++)
+        if (pins->inputs[i] == p) return 1;
+    return 0;
+}
+
+static int ignored(const jed_ignore_t *ignore, unsigned p)
+{
+    return ignore && p < SIM_TRUTH_PINS && ignore->pin[p];
+}
+
+int jedcompare_interface(const sim_truth_t *a, const sim_truth_t *b,
+                         const jed_ignore_t *ignore, int map_registers)
+{
+    static const char *const roles[] = {"unused/supply", "input", "output", "register"};
+    if (a->npins != b->npins) {
+        printf("Different pin interfaces: %u pins versus %u pins\n", a->npins, b->npins);
+        return 1;
+    }
+    for (unsigned p = a->npins + 1; ignore && p < SIM_TRUTH_PINS; p++) {
+        if (ignore->pin[p]) {
+            fprintf(stderr, "jedcompare: --ignore-pins: %s has no pin P%u (%u pins)\n",
+                    a->device, p, a->npins);
+            return 2;
+        }
+    }
+    for (unsigned p = 1; p <= a->npins; p++) {
+        unsigned ra = map_registers ? pin_role(a->role[p]) : a->role[p];
+        unsigned rb = map_registers ? pin_role(b->role[p]) : b->role[p];
+        if (ignored(ignore, p)) {
+            /* An ignored pin is still driven where either map reads it. */
+            int out_a = pin_role(a->role[p]) == SIM_PIN_OUTPUT;
+            int out_b = pin_role(b->role[p]) == SIM_PIN_OUTPUT;
+            if ((used_input(a, p) && out_b) || (used_input(b, p) && out_a)) {
+                fprintf(stderr, "jedcompare: inconclusive: interface conflict: P%u is an input "
+                        "of one map and an output of the other; it cannot be ignored\n", p);
+                return 2;
+            }
+            continue;
+        }
+        if (ra != rb) {
+            printf("Different pin interfaces: P%u is %s versus %s\n", p,
+                   roles[a->role[p]], roles[b->role[p]]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void jedcompare_print_ignored(unsigned compared, const jed_ignore_t *ignore)
+{
+    if (!ignore || !ignore->count) return;
+    printf("Outputs compared: %u (ignored:", compared);
+    const char *separator = " ";
+    for (unsigned p = 1; p < SIM_TRUTH_PINS; p++) {
+        if (!ignore->pin[p]) continue;
+        printf("%sP%u", separator, p);
+        separator = ", ";
+    }
+    printf(")\n");
+}
+
+/* Two loaded models with a common interface. */
+typedef struct {
+    const char *const *paths;
+    sim_seq_model_t *models[2];
+    const sim_truth_t *pins[2];
+    size_t sizes[2];
+    unsigned inputs[SIM_TRUTH_PINS], ninputs, noutputs;
+    const jed_ignore_t *ignore;
+    unsigned flags;
+    preload_t preload;
+} pair_t;
+
+static int load_pair(pair_t *pair, const char *const paths[2], const char *library,
+                     const char *device, const jed_ignore_t *ignore, int quiet)
+{
+    char error[256];
+    pair->paths = paths;
+    pair->ignore = ignore;
+    pair->flags = ignore && ignore->count ? SIM_SEQ_ALLOW_UNKNOWN : 0;
+    for (int i = 0; i < 2; i++) {
+        error[0] = '\0';
+        if (!sim_jed_seq_load(paths[i], library, device, &pair->models[i], error, sizeof(error))) {
+            fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], error);
+            return 2;
+        }
+        pair->pins[i] = sim_seq_pins(pair->models[i]);
+        pair->sizes[i] = sim_seq_state_size(pair->models[i]);
+        if (!valid_pins(pair->pins[i])) {
+            fprintf(stderr, "jedcompare: inconclusive: invalid decoded pin interface: %s\n", paths[i]);
+            return 2;
+        }
+        if (!quiet)
+            printf("%s: %s, %u used inputs, %u outputs\n", paths[i], pair->pins[i]->device,
+                   pair->pins[i]->ninputs, pair->pins[i]->noutputs);
+    }
+    return -1;
+}
+
+/* After load_pair(): roles, the union of used inputs, compared outputs. */
+static int pair_interface(pair_t *pair, int map_registers, int print_ignored)
+{
+    unsigned char used[SIM_TRUTH_PINS] = {0};
+    int result = jedcompare_interface(pair->pins[0], pair->pins[1], pair->ignore, map_registers);
+    if (result) return result;
+    pair->noutputs = 0;
+    for (unsigned p = 1; p <= pair->pins[0]->npins; p++)
+        if (pin_role(pair->pins[0]->role[p]) == SIM_PIN_OUTPUT && !ignored(pair->ignore, p))
+            pair->noutputs++;
+    for (int i = 0; i < 2; i++)
+        for (unsigned j = 0; j < pair->pins[i]->ninputs; j++) used[pair->pins[i]->inputs[j]] = 1;
+    pair->ninputs = 0;
+    for (unsigned p = 1; p <= pair->pins[0]->npins; p++)
+        if (used[p]) pair->inputs[pair->ninputs++] = p;
+    if (print_ignored) jedcompare_print_ignored(pair->noutputs, pair->ignore);
+    return -1;
+}
+
+static int parse_pair_preload(pair_t *pair, const char *const text[2])
+{
+    char error[256];
+    for (int i = 0; text && i < 2; i++) {
+        if (!parse_preload(&pair->preload, i, text[i], pair->models[i], error, sizeof(error))) {
+            fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", pair->paths[i], error);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int initial_pair(pair_t *pair, unsigned char *current, uint32_t root)
+{
+    for (int side = 0; side < 2; side++) {
+        unsigned char *state = current + (side ? pair->sizes[0] : 0);
+        sim_seq_initial(pair->models[side], state);
+        for (unsigned i = 0; i < pair->preload.count[side]; i++) {
+            const preload_assignment_t *a = &pair->preload.assignments[side][i];
+            if (!sim_seq_preload(pair->models[side], state, a->storage, preload_value(a, root))) {
+                fprintf(stderr, "jedcompare: inconclusive: cannot preload %s\n", a->name);
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+/* One paired step. Returns -1 if both outputs agree on every compared
+ * pin, 2 after a transition error or an indeterminate compared output,
+ * or 1 with *pin, *left and *right describing a difference. */
+static int step_pair(pair_t *pair, const unsigned char *current, unsigned char *next,
+                     const unsigned char *input, unsigned *pin, int *left, int *right)
+{
+    unsigned char output[2][SIM_TRUTH_PINS];
+    char error[256];
+    memset(output, 0, sizeof(output));
+    for (int i = 0; i < 2; i++) {
+        size_t offset = i ? pair->sizes[0] : 0;
+        error[0] = '\0';
+        if (!sim_seq_step_ex(pair->models[i], current + offset, next + offset, input,
+                             pair->flags, output[i], NULL, error, sizeof(error))) {
+            fprintf(stderr, "jedcompare: inconclusive: transition of %s: %s\n", pair->paths[i], error);
+            return 2;
+        }
+    }
+    for (unsigned p = 1; p <= pair->pins[0]->npins; p++) {
+        if (pin_role(pair->pins[0]->role[p]) != SIM_PIN_OUTPUT || ignored(pair->ignore, p)) continue;
+        int a = output[0][p], b = output[1][p];
+        if ((a != '0' && a != '1' && a != 'Z') || (b != '0' && b != '1' && b != 'Z')) {
+            fprintf(stderr, "jedcompare: inconclusive: indeterminate output at P%u\n", p);
+            return 2;
+        }
+        if (a != b) {
+            *pin = p;
+            *left = a;
+            *right = b;
+            return 1;
+        }
+    }
+    return -1;
+}
+
+static void free_pair(pair_t *pair)
+{
+    sim_seq_free(pair->models[0]);
+    sim_seq_free(pair->models[1]);
+}
+
+/* ---------------------------------------------------------------------
+ * Exhaustive reachable-state exploration
+ * --------------------------------------------------------------------- */
+
 static int input_trace(const seq_graph_t *graph, size_t parent, uint32_t input,
                        const unsigned *pins, unsigned count,
                        unsigned output, int left, int right, const preload_t *preload)
@@ -267,80 +464,44 @@ static int input_trace(const seq_graph_t *graph, size_t parent, uint32_t input,
 int jedcompare_sequential(const char *const paths[2], const char *library,
                           const char *device, unsigned max_inputs,
                           size_t max_states, uint64_t max_transitions,
-                          const char *const preload_text[2])
+                          const char *const preload_text[2], const jed_ignore_t *ignore)
 {
-    preload_t preload = {0};
-    sim_seq_model_t *models[2] = {NULL, NULL};
-    const sim_truth_t *pins[2];
-    unsigned inputs[SIM_TRUTH_PINS], ninputs = 0, noutputs = 0;
-    unsigned char used[SIM_TRUTH_PINS] = {0};
-    unsigned char input[SIM_TRUTH_PINS] = {0}, output[2][SIM_TRUTH_PINS];
+    pair_t pair;
+    unsigned char input[SIM_TRUTH_PINS] = {0};
     unsigned char *current = NULL, *next = NULL;
-    size_t sizes[2], fixed_bytes;
+    size_t fixed_bytes;
     seq_graph_t graph = {0};
     uint64_t transitions = 0;
-    char error[256];
-    int result = 2;
+    uint32_t roots = 1;
+    int result, found;
+    size_t slot;
 
+    memset(&pair, 0, sizeof(pair));
     if (!max_states || max_states > JED_SEQ_MAX_STATES || !max_transitions ||
         max_transitions > JED_SEQ_MAX_TRANSITIONS || max_inputs > SIM_TRUTH_MAX_INPUTS) {
         fprintf(stderr, "jedcompare: inconclusive: invalid exploration limits\n");
         return 2;
     }
-    for (int i = 0; i < 2; i++) {
-        error[0] = '\0';
-        if (!sim_jed_seq_load(paths[i], library, device, &models[i], error, sizeof(error))) {
-            fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], error);
-            goto done;
-        }
-        pins[i] = sim_seq_pins(models[i]);
-        sizes[i] = sim_seq_state_size(models[i]);
-        if (!valid_pins(pins[i])) {
-            fprintf(stderr, "jedcompare: inconclusive: invalid decoded pin interface: %s\n", paths[i]);
-            goto done;
-        }
-        printf("%s: %s, %u used inputs, %u outputs\n", paths[i], pins[i]->device,
-               pins[i]->ninputs, pins[i]->noutputs);
-    }
-    if (pins[0]->npins != pins[1]->npins) {
-        printf("Different pin interfaces: %u pins versus %u pins\n", pins[0]->npins, pins[1]->npins);
-        result = 1;
-        goto done;
-    }
-    for (unsigned p = 1; p <= pins[0]->npins; p++) {
-        if (pin_role(pins[0]->role[p]) != pin_role(pins[1]->role[p])) {
-            static const char *const roles[] = {"unused/supply", "input", "output", "register"};
-            printf("Different pin interfaces: P%u is %s versus %s\n", p,
-                   roles[pins[0]->role[p]], roles[pins[1]->role[p]]);
-            result = 1;
-            goto done;
-        }
-        if (pin_role(pins[0]->role[p]) == SIM_PIN_OUTPUT) noutputs++;
-    }
-    for (int i = 0; i < 2; i++) {
-        for (unsigned j = 0; j < pins[i]->ninputs; j++) used[pins[i]->inputs[j]] = 1;
-    }
-    for (unsigned p = 1; p <= pins[0]->npins; p++) {
-        if (used[p]) inputs[ninputs++] = p;
-    }
+    result = load_pair(&pair, paths, library, device, ignore, 0);
+    if (result >= 0) goto done;
+    result = pair_interface(&pair, 1, 1);
+    if (result >= 0) goto done;
+    result = 2;
+    unsigned ninputs = pair.ninputs;
+    const unsigned *inputs = pair.inputs;
     if (ninputs > max_inputs) {
         fprintf(stderr, "jedcompare: inconclusive: %u combined inputs exceed the limit of %u\n",
                 ninputs, max_inputs);
         goto done;
     }
-    for (int i = 0; i < 2; i++) {
-        if (!parse_preload(&preload, i, preload_text[i], models[i], error, sizeof(error))) {
-            fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], error);
-            goto done;
-        }
-    }
-    uint32_t roots = UINT32_C(1) << preload.nseeds;
+    if (!parse_pair_preload(&pair, preload_text)) goto done;
+    roots = UINT32_C(1) << pair.preload.nseeds;
     if (roots > max_states || roots > max_transitions) {
         fprintf(stderr, "jedcompare: inconclusive: %u preload assignments exceed exploration limits\n", roots);
         goto done;
     }
-    if (sizes[0] > SIZE_MAX - sizes[1]) goto memory_limit;
-    graph.state_size = sizes[0] + sizes[1];
+    if (pair.sizes[0] > SIZE_MAX - pair.sizes[1]) goto memory_limit;
+    graph.state_size = pair.sizes[0] + pair.sizes[1];
     graph.stride = graph.state_size ? graph.state_size : 1;
     graph.max_states = max_states;
     graph.nslots = 1;
@@ -356,20 +517,8 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
     current = calloc(1, graph.stride);
     next = calloc(1, graph.stride);
     if (!graph.nodes || !graph.slots || !current || !next || !reserve_states(&graph)) goto memory_limit;
-    int found;
-    size_t slot;
     for (uint32_t root = 0; root < roots; root++) {
-        for (int side = 0; side < 2; side++) {
-            unsigned char *state = current + (side ? sizes[0] : 0);
-            sim_seq_initial(models[side], state);
-            for (unsigned i = 0; i < preload.count[side]; i++) {
-                const preload_assignment_t *a = &preload.assignments[side][i];
-                if (!sim_seq_preload(models[side], state, a->storage, preload_value(a, root))) {
-                    fprintf(stderr, "jedcompare: inconclusive: cannot preload %s\n", a->name);
-                    goto done;
-                }
-            }
-        }
+        if (!initial_pair(&pair, current, root)) goto done;
         slot = state_slot(&graph, current, &found);
         if (found) continue;
         if (graph.count == graph.capacity) goto memory_limit;
@@ -387,29 +536,17 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
             }
             transitions++;
             for (unsigned j = 0; j < ninputs; j++) input[inputs[j]] = (unsigned char)((row >> j) & 1);
-            memset(output, 0, sizeof(output));
-            for (int i = 0; i < 2; i++) {
-                size_t offset = i ? sizes[0] : 0;
-                error[0] = '\0';
-                if (!sim_seq_step(models[i], current + offset, input, next + offset,
-                                  output[i], error, sizeof(error))) {
-                    fprintf(stderr, "jedcompare: inconclusive: transition of %s: %s\n", paths[i], error);
-                    input_trace(&graph, head, row, inputs, ninputs, 0, 0, 0, &preload);
-                    goto done;
-                }
+            unsigned pin = 0;
+            int left = 0, right = 0;
+            int step = step_pair(&pair, current, next, input, &pin, &left, &right);
+            if (step == 2) {
+                input_trace(&graph, head, row, inputs, ninputs, 0, 0, 0, &pair.preload);
+                goto done;
             }
-            for (unsigned p = 1; p <= pins[0]->npins; p++) {
-                if (pin_role(pins[0]->role[p]) != SIM_PIN_OUTPUT) continue;
-                int a = output[0][p], b = output[1][p];
-                if ((a != '0' && a != '1' && a != 'Z') || (b != '0' && b != '1' && b != 'Z')) {
-                    fprintf(stderr, "jedcompare: inconclusive: indeterminate output at P%u\n", p);
-                    input_trace(&graph, head, row, inputs, ninputs, 0, 0, 0, &preload);
-                    goto done;
-                }
-                if (a != b) {
-                    result = input_trace(&graph, head, row, inputs, ninputs, p, a, b, &preload);
-                    goto done;
-                }
+            if (step == 1) {
+                result = input_trace(&graph, head, row, inputs, ninputs, pin, left, right,
+                                     &pair.preload);
+                goto done;
             }
             slot = state_slot(&graph, next, &found);
             if (found) continue;
@@ -424,7 +561,7 @@ int jedcompare_sequential(const char *const paths[2], const char *library,
     }
     printf("Equivalent: %zu reachable state pairs, %" PRIu64
            " transitions, %u outputs (including high impedance), %u initial assignments\n",
-           graph.count, transitions, noutputs, roots);
+           graph.count, transitions, pair.noutputs, roots);
     result = 0;
     goto done;
 memory_limit:
@@ -435,7 +572,6 @@ done:
     free(graph.slots);
     free(current);
     free(next);
-    sim_seq_free(models[0]);
-    sim_seq_free(models[1]);
+    free_pair(&pair);
     return result;
 }

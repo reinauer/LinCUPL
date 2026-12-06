@@ -15,7 +15,7 @@
 
 static void usage(FILE *out)
 {
-    fprintf(out, "Usage: jedcompare [-u LIBRARY] [-d DEVICE] [--max-inputs N]\n"
+    fprintf(out, "Usage: jedcompare [-u LIBRARY] [-d DEVICE] [--max-inputs N] [-i PINS]\n"
                  "                  [--sequential [--max-states N] [--max-transitions N]\n"
                  "                   [--preload-left MAP] [--preload-right MAP]] LEFT RIGHT\n"
                  "       jedcompare [-u LIBRARY] [-d DEVICE] --list-state FILE\n"
@@ -28,11 +28,32 @@ static void usage(FILE *out)
                  "--preload-left/right MAP sets initial storage, e.g. 'MC1=s,MC2=!s,MC3=1'.\n"
                  "Named seed bits are shared across both designs and exhaustively enumerated.\n"
                  "Unassigned storage retains power-up; unknown levels are inconclusive.\n"
+                 "-i/--ignore-pins PINS does not compare these outputs, e.g. '14,P15'; they may\n"
+                 "be unknown. An ignored pin that either map reads is still driven as an input.\n"
                  "--max-inputs limits the combined used inputs (default 16; maximum 20).\n"
                  "--max-states bounds reachable state pairs (default 10000; maximum 1000000).\n"
                  "--max-transitions bounds paired steps (default 1000000; maximum 1000000000).\n"
                  "State exploration buffers are limited to 512 MiB. Reaching a limit is inconclusive.\n"
                  "Exit status: 0 equivalent, 1 different, 2 inconclusive or error.\n");
+}
+
+/* Pin numbers, optionally written P<n>, separated by commas. */
+static int parse_pins(const char *text, jed_ignore_t *ignore)
+{
+    if (!*text) return 0;
+    while (*text) {
+        char *end;
+        if (*text == 'P' || *text == 'p') text++;
+        if (*text < '0' || *text > '9') return 0;
+        errno = 0;
+        unsigned long pin = strtoul(text, &end, 10);
+        if (errno == ERANGE || !pin || pin >= SIM_TRUTH_PINS || (*end && *end != ',')) return 0;
+        if (!ignore->pin[pin]) ignore->count++;
+        ignore->pin[pin] = 1;
+        text = end;
+        if (*text == ',' && !*++text) return 0;
+    }
+    return 1;
 }
 
 static int parse_limit(const char *text, uint64_t minimum, uint64_t maximum, uint64_t *result)
@@ -58,21 +79,24 @@ static uint32_t project(uint32_t row, const unsigned *pins, unsigned count, cons
     return index;
 }
 
-static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inputs)
+static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inputs,
+                   const jed_ignore_t *ignore)
 {
     unsigned pins[SIM_TRUTH_PINS], count = 0;
+    unsigned outputs[SIM_TRUTH_PINS][2], noutputs = 0;
     unsigned char used[SIM_TRUTH_PINS] = {0};
-    if (a->npins != b->npins) {
-        printf("Different pin interfaces: %u pins versus %u pins\n", a->npins, b->npins);
-        return 1;
-    }
-    for (unsigned p = 1; p <= a->npins; p++) {
-        if (a->role[p] != b->role[p]) {
-            static const char *const roles[] = {"unused/supply", "input", "output", "register"};
-            printf("Different pin interfaces: P%u is %s versus %s\n", p, roles[a->role[p]], roles[b->role[p]]);
-            return 1;
+    int result = jedcompare_interface(a, b, ignore, 0);
+    if (result) return result;
+    /* Matching roles give both tables the remaining outputs. */
+    for (unsigned o = 0; o < a->noutputs; o++) {
+        if (ignore->pin[a->outputs[o]]) continue;
+        for (unsigned j = 0; j < b->noutputs; j++) {
+            if (b->outputs[j] != a->outputs[o]) continue;
+            outputs[noutputs][0] = o;
+            outputs[noutputs++][1] = j;
         }
     }
+    jedcompare_print_ignored(noutputs, ignore);
     for (unsigned i = 0; i < a->ninputs; i++) used[a->inputs[i]] = 1;
     for (unsigned i = 0; i < b->ninputs; i++) used[b->inputs[i]] = 1;
     for (unsigned p = 1; p <= a->npins; p++) {
@@ -84,11 +108,11 @@ static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inpu
     }
     for (uint32_t row = 0; row < (UINT32_C(1) << count); row++) {
         uint32_t ai = project(row, pins, count, a), bi = project(row, pins, count, b);
-        for (unsigned o = 0; o < a->noutputs; o++) {
-            int av = a->values[(size_t)ai * a->noutputs + o];
-            int bv = b->values[(size_t)bi * b->noutputs + o];
+        for (unsigned o = 0; o < noutputs; o++) {
+            int av = a->values[(size_t)ai * a->noutputs + outputs[o][0]];
+            int bv = b->values[(size_t)bi * b->noutputs + outputs[o][1]];
             if (av != bv) {
-                printf("Not equivalent: P%u is %c versus %c\nInputs:", a->outputs[o], av, bv);
+                printf("Not equivalent: P%u is %c versus %c\nInputs:", a->outputs[outputs[o][0]], av, bv);
                 for (unsigned j = 0; j < count; j++)
                     printf(" P%u=%u", pins[j], (unsigned)((row >> j) & 1));
                 if (!count) printf(" (none)");
@@ -98,7 +122,22 @@ static int compare(const sim_truth_t *a, const sim_truth_t *b, unsigned max_inpu
         }
     }
     printf("Equivalent: %u combinations, %u outputs (including high impedance)\n",
-           UINT32_C(1) << count, a->noutputs);
+           UINT32_C(1) << count, noutputs);
+    return 0;
+}
+
+/* With ignored pins the tables may hold unknown levels: only there. */
+static int unknown_output(const char *path, const sim_truth_t *table, const jed_ignore_t *ignore)
+{
+    for (uint32_t row = 0; row < table->nrows; row++) {
+        for (unsigned o = 0; o < table->noutputs; o++) {
+            if (table->values[(size_t)row * table->noutputs + o] != 'X' ||
+                ignore->pin[table->outputs[o]]) continue;
+            fprintf(stderr, "jedcompare: inconclusive: %s: P%u is indeterminate at input assignment %u\n",
+                    path, table->outputs[o], row);
+            return 1;
+        }
+    }
     return 0;
 }
 
@@ -112,9 +151,11 @@ int main(int argc, char **argv)
     size_t max_states = JED_SEQ_DEFAULT_STATES;
     uint64_t max_transitions = JED_SEQ_DEFAULT_TRANSITIONS;
     const char *preload[2] = {NULL, NULL};
+    jed_ignore_t ignore;
     int sequential = 0, sequential_limits = 0, list_state = 0;
     int npaths = 0, options = 1, result = 2;
 
+    memset(&ignore, 0, sizeof(ignore));
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         if (options && strcmp(arg, "--") == 0) {
@@ -151,6 +192,9 @@ int main(int argc, char **argv)
         } else if (options && strcmp(arg, "--max-transitions") == 0 && i + 1 < argc) {
             if (!parse_limit(argv[++i], 1, JED_SEQ_MAX_TRANSITIONS, &max_transitions)) goto bad_usage;
             sequential_limits = 1;
+        } else if (options && (strcmp(arg, "-i") == 0 || strcmp(arg, "--ignore-pins") == 0) &&
+                   i + 1 < argc) {
+            if (!parse_pins(argv[++i], &ignore)) goto bad_usage;
         } else if ((options && arg[0] == '-') || npaths == 2) {
             goto bad_usage;
         } else {
@@ -158,7 +202,8 @@ int main(int argc, char **argv)
         }
     }
     if (npaths != (list_state ? 1 : 2) || (list_state && sequential_limits) ||
-        strlen(device) >= sizeof(device_name) || (sequential_limits && !sequential))
+        strlen(device) >= sizeof(device_name) || (sequential_limits && !sequential) ||
+        (list_state && ignore.count))
         goto bad_usage;
     for (size_t i = 0; i <= strlen(device); i++)
         device_name[i] = device[i] >= 'A' && device[i] <= 'Z' ? device[i] - 'A' + 'a' : device[i];
@@ -176,18 +221,21 @@ int main(int argc, char **argv)
     }
     if (sequential) {
         result = jedcompare_sequential(paths, library, device_name, max_inputs,
-                                       max_states, max_transitions, preload);
+                                       max_states, max_transitions, preload, &ignore);
         goto done;
     }
     for (int i = 0; i < 2; i++) {
-        if (!sim_jed_truth(paths[i], library, device_name, max_inputs, &tables[i], error, sizeof(error))) {
+        unsigned flags = ignore.count ? SIM_TRUTH_ALLOW_UNKNOWN : 0;
+        if (!sim_jed_truth_ex(paths[i], library, device_name, max_inputs, flags,
+                              &tables[i], error, sizeof(error))) {
             fprintf(stderr, "jedcompare: inconclusive: %s: %s\n", paths[i], error);
             goto done;
         }
+        if (ignore.count && unknown_output(paths[i], &tables[i], &ignore)) goto done;
         printf("%s: %s, %u used inputs, %u outputs\n", paths[i], tables[i].device,
                tables[i].ninputs, tables[i].noutputs);
     }
-    result = compare(&tables[0], &tables[1], max_inputs);
+    result = compare(&tables[0], &tables[1], max_inputs, &ignore);
 done:
     sim_truth_free(&tables[0]);
     sim_truth_free(&tables[1]);

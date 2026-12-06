@@ -1220,6 +1220,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME seq_api
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seq_api.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(seq_api PROPERTIES TIMEOUT 120)
+    add_test(NAME jedcompare_options
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_options.py" "$<TARGET_FILE_DIR:jedcompare>")
+    set_tests_properties(jedcompare_options PROPERTIES TIMEOUT 180)
     add_test(NAME jedcompare_latches
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedcompare_latches.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(jedcompare_latches PROPERTIES TIMEOUT 600)
@@ -1235,7 +1238,7 @@ if(Python3_EXECUTABLE)
     if(NOT LINCUPL_REQUIRE_TEST_DATA)
         set_tests_properties(jedcompare PROPERTIES SKIP_RETURN_CODE 77)
         set_tests_properties(jedcompare_seq PROPERTIES SKIP_RETURN_CODE 77)
-        set_tests_properties(seq_api PROPERTIES SKIP_RETURN_CODE 77)
+        set_tests_properties(seq_api jedcompare_options PROPERTIES SKIP_RETURN_CODE 77)
     endif()
     add_test(
         NAME csim_jed
