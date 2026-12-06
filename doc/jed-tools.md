@@ -804,7 +804,9 @@ nodes that no pin depends on. Unnamed pins are `P<n>`. Registers name
 their clock pin in a comment where the device fixes it; a clock product
 term is an equation of its own (`.ck`). PLS sequencers store JK
 flip-flops as D terms, so their storage is printed as
-`.d = J & !Q # !K & Q` with a comment. Sums are cut at 2048 products,
+`.d = J & !Q # !K & Q` with a comment; the gates of their shared logic
+plane and complement array are intermediate variables `P<n>`, numbered
+after the pins. Sums are cut at 2048 products,
 which a note says.
 
 On ATF150x maps a macrocell is named after its output pin, or `MCn`
@@ -818,9 +820,11 @@ output enable are equations (`.ck` or `.le`, `.ce`, `.ar`, `.ap`,
 header, `Pin` and `Pinnode` declarations and `=` equations that cupl
 compiles. Compiling it and comparing the result with `jedcompare` (add
 `--sequential` for registers) checks the reading; the test suite does
-this for the GAL, PAL and ATV families and the ATF150x maps. It does not
-work for PLS devices (cupl does not accept D storage there) or for maps
-whose comparison is not modelled, such as the power-down pin of the
+this for the GAL, PAL, ATV and PLS families and the ATF150x maps. A PLS
+design read back this way has D storage and intermediate variables in
+place of `.j` and `.k`, so its map has other fuses than the original;
+`jedcompare --sequential` proves the two equivalent. It does not work
+for maps whose comparison is not modelled, such as the power-down pin of the
 V750CEXT. On ATF150x maps use `--no-names`: the fitter may move pins away
 from the names in the `.pld`. `--json` gives the description for
 programs: the signals with pin, role and polarity, and the equations as

@@ -11,9 +11,12 @@ jedcompare tests, further GAL/PAL/ATV designs and ATF150x maps of the
 built-in fitter.  tests/jedsim/eq22.txt is the golden text of one
 g22v10 design.
 
+PLS devices (f155, f157, f159) round trip too: their JK storage is
+dumped as D = J & !Q # !K & Q and the gates of the shared plane and the
+complement array as intermediate variables, so the new map has other
+fuses and is proved equivalent by jedcompare --sequential.
+
 Not round tripped, and checked for that explicitly:
-  - PLS devices (f155 ...): JK storage is described as D, which cupl
-    does not accept for them; the text dump is checked instead.
   - v750cext: jedcompare does not model its power-down pin, so the
     dumped design compiles but cannot be compared.
   - devices without a JEDEC decoder (ep300 ...) fail to load.
@@ -76,6 +79,23 @@ EXTRA = [
     ('g22v10', 'pin 1=clk; pin 2=a; pin 3=b; pin 4=c; pin 23=q; pin 22=r;\n'
                'q.d = a & b;\nr.d = q $ c;\nq.ar = a & c;\nq.sp = b & c;\n'),
     ('v5000', 'pin 4=le; pin 1=a; pin 6=p; pin 7=y;\ny = p.iol;\np = a;\n'),
+]
+
+# Registers on the PLS155 pins 14-17, PLS157 13-18 and PLS159 12-19.
+PLS = [
+    ('f155', "pin 1=clk; pin 2=a; pin 3=b; pin 15=q; pin 13=y;\n"
+             "q.j = a & b; q.k = !a;\nq.ar = 'b'0; q.ap = 'b'0;\ny = a # q;\n"),
+    ('f155', 'pin 1=clk; pin 2=a; pin 3=b; pin 4=c; pin 14=q0; pin 15=!q1; pin 12=y;\n'
+             'q0.d = a & !q1 # b & c;\nq1.d = q0 $ c;\ny = q0 & q1 # !a;\nq0.ar = a & b & c;\n'),
+    ('f155', 'pin 1=clk; pin 2=a; pin 3=b; pin 11=!oe; pin 16=q; pin 17=r;\n'
+             'q.j = a; q.k = b;\nr.j = q & a; r.k = !q;\nq.ap = !a & !b;\n'),
+    ('f157', 'pin 1=clk; pin 2=a; pin 3=b; pin 4=c; pin 13=q; pin 14=r; pin 12=y;\n'
+             'q.j = a & !c; q.k = b;\nr.d = q # c;\ny = q & !r;\n'),
+    ('f157', 'pin 1=clk; pin 2=a; pin 3=b; pin 15=q; pin 19=y;\n'
+             'q.d = a $ b;\ny = q # a & b;\ny.oe = a;\n'),
+    ('f159', 'pin 1=clk; pin 2=a; pin 3=b; pin 4=c; pin 12=q0; pin 13=q1; pin 19=q2;\n'
+             'q0.j = a; q0.k = b;\nq1.d = q0 & c # !q0 & !c;\nq2.j = q0 & q1; q2.k = !a;\n'),
+    ('f159', 'pin 1=clk; pin 2=a; pin 3=b; pin 11=!oe; pin 15=q;\nq.d = a & !b;\n'),
 ]
 
 ATF = [
@@ -271,17 +291,29 @@ def atf(runner):
     return len(ATF)
 
 
-def skipped(runner):
-    """The cases that cannot round trip are known, not silently lost."""
-    jed = runner.compile('f155', "pin 1=clk; pin 2=a; pin 3=b; pin 15=q; pin 13=y;\n"
-                         "q.j = a & b; q.k = !a;\nq.ar = 'b'0; q.ap = 'b'0;\ny = a # q;\n",
-                         'pls')
+def pls(runner):
+    """PLS maps round trip through D storage and intermediate variables."""
+    maps = []
+    for k, (device, body) in enumerate(PLS):
+        jed = runner.compile(device, body, 'pls-%d' % k)
+        assert jed, (device, body)
+        for names in (True, False):
+            assert runner.roundtrip(jed, 'pls-%d' % k, names) == 'sequential', (device, body)
+        maps.append(jed)
+    jed = maps[0]
     text = runner.dump(jed).stdout
     assert re.search(r'^!?q\.d  =>  /\* JK flip-flop as D = J & !Q # !K & Q; clock: clk \*/$',
                      text, re.M), text
     assert re.search(r'^y  =>\n    a\n  # q$', text, re.M), text
-    # Unused cells of the PLS are not listed.
-    assert 'P6' not in text, text
+    # Unused cells of the PLS are not listed, and its gates are not nodes.
+    assert 'P6' not in text and ' node' not in text, text
+    source = runner.dump(jed, '--pld').stdout
+    assert 'Pinnode' not in source and re.search(r'^P\d+ = ', source, re.M), source
+    return len(PLS)
+
+
+def skipped(runner):
+    """The cases that cannot round trip are known, not silently lost."""
     jed = runner.compile('v750cext', 'pin 1=clk; pin 2=a; pin 3=b; pin 22=y; pin 23=!q;\n'
                          'y = a & !b;\nq.d = a & !q;\nq.ck = clk;\n', 'v750cext')
     source = runner.dump(jed, '--pld').stdout
@@ -326,10 +358,12 @@ def main():
         designs = csim_designs(runner)
         covered = families(runner)
         maps = atf(runner)
+        plsmaps = pls(runner)
         skipped(runner)
-    print('jedsim --equations: %d csim_jed designs, %d devices (%s), %d ATF150x maps; '
-          '%d checks passed' % (designs, len(set(covered)), ' '.join(sorted(set(covered))),
-                                maps, runner.checks))
+    print('jedsim --equations: %d csim_jed designs, %d devices (%s), %d ATF150x maps, '
+          '%d PLS maps; %d checks passed' % (designs, len(set(covered)),
+                                             ' '.join(sorted(set(covered))), maps, plsmaps,
+                                             runner.checks))
     return 0
 
 

@@ -163,7 +163,8 @@ static int node_value(const sim_equations_t *e, unsigned i, sim_eq_literal_t *li
 {
     const sim_eq_equation_t *eq = &e->equations[i];
     const sim_eq_signal_t *s = &e->signals[eq->signal];
-    if (s->role != SIM_EQ_NODE || s->ext[0] || eq->ext[0] || eq->ngroups != 1 || eq->truncated)
+    if ((s->role != SIM_EQ_NODE && s->role != SIM_EQ_INTERMEDIATE) || s->ext[0] || eq->ext[0] ||
+        eq->ngroups != 1 || eq->truncated)
         return -1;
     for (unsigned j = 0; j < e->nequations; j++)
         if (j != i && e->equations[j].signal == eq->signal) return -1;
@@ -688,7 +689,10 @@ static unsigned symbol_signal(walk_t *w, int sym, int base)
     int low = pin_low(s->pin, &named);
     if (base) ext[0] = '\0';
     else lower_copy(ext, sizeof(ext), s->type);
-    int role = s->pin > (unsigned)w->npins ? SIM_EQ_NODE : SIM_EQ_INPUT;
+    /* The nodes of a lowered PLS sequencer are gates of the decoder, not
+     * nodes of the device: a .pld writes them as intermediate variables. */
+    int role = s->pin <= (unsigned)w->npins ? SIM_EQ_INPUT :
+               jedec_lowered_jk() ? SIM_EQ_INTERMEDIATE : SIM_EQ_NODE;
     if (!base && w->signal[sym] >= 0) return (unsigned)w->signal[sym];
     unsigned i = eq_signal(w->e, s->name, ext, s->pin, role, low, named);
     if (ext[0]) eq_signal(w->e, s->name, "", s->pin, role, low, named);
@@ -782,7 +786,7 @@ void equations_legacy(sim_equations_t *e)
     for (unsigned i = 0; i < e->nequations; i++) {
         sim_eq_equation_t *eq = &e->equations[i];
         sim_eq_signal_t *s = &e->signals[eq->signal];
-        if (s->role == SIM_EQ_NODE) continue;
+        if (s->role == SIM_EQ_NODE || s->role == SIM_EQ_INTERMEDIATE) continue;
         if (!strcmp(eq->ext, "")) s->role = SIM_EQ_OUTPUT;
         else if (is_main(eq->ext)) s->role = SIM_EQ_REGISTERED;
     }
