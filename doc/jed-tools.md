@@ -1,9 +1,11 @@
-# JEDEC inspection and equivalence
+# JEDEC inspection, editing and equivalence
 
-`jedinspect` and `jedcompare` use LinCUPL's shared JEDEC reader.
-`jedcompare` also uses csim's device
-decoder, binder and evaluator. Both are installed with the command-line
-tools. Neither modifies its input files or creates simulation output files.
+`jedinspect`, `jededit` and `jedcompare` use LinCUPL's shared JEDEC
+reader. `jedcompare` also uses csim's device
+decoder, binder and evaluator. All three are installed with the
+command-line tools. `jedinspect` and `jedcompare` never modify their input
+files or create simulation output files; `jededit` writes the file it is
+told to write and nothing else.
 
 ## Inspecting a fuse map
 
@@ -70,6 +72,81 @@ object, as for a bad fuse checksum.
 Exit status is 0 for successful inspection or equal fuse maps, 1 for
 different fuse maps, and 2 for invalid arguments, malformed input or an
 I/O error. Equality here describes the fuse data only.
+
+## Editing a fuse map
+
+```sh
+jededit --normalize -o clean.jed design.jed
+jededit --set 2048,2050-2053 --clear 100:4 -o patched.jed design.jed
+jededit --toggle 5 --security 1 --in-place design.jed
+jededit --standard-header --drop-notes --drop-vectors -o release.jed design.jed
+```
+
+`jededit` reads a fuse map, applies the requested changes and writes the
+map again in canonical form. A fuse list is a comma-separated list of
+zero-based fuse numbers, inclusive ranges `A-B` and runs `START:COUNT`.
+`--set` blows fuses (1), `--clear` restores them (0) and `--toggle` inverts
+them; these options may be repeated and are applied in the order given.
+Signature and user electronic signature fuses are ordinary fuses here. A
+fuse number at or beyond the fuse count (QF) is an error; the map never
+grows. `--security 0|1` writes the G field. `--normalize` asks for the
+rewrite alone; a call with no change and no formatting option is a usage
+error. The summary names the fuses that changed, the fuse checksum before
+and after, and the transmission checksum written:
+
+```text
+3 fuses changed (set 2, cleared 1); C 1A2B -> 1A3C; transmission 7F01
+```
+
+The output has the layout cupl writes, so a cupl file, and one to which
+`csim -j` has added test vectors, comes back byte for byte:
+
+1. STX and the design specification as read;
+2. `QP` (if the input has one), `QF`, any other `Q` field such as `QV`, the
+   first `G` field and `F0`;
+3. `L` fields of 32 fuses at multiples of 32, addresses zero-padded to five
+   digits or more when the fuse count needs them; fields without a blown
+   fuse are left out (`F0` covers them);
+4. the fuse checksum `C`;
+5. every other field of the input (`N` notes, `P` and `V` test vectors,
+   `J`, `E` and anything else) in the order read, without reformatting
+   except that the field letter becomes upper case;
+6. `*`, ETX and the transmission checksum.
+
+Lines end in CR LF, as cupl writes JEDEC files on every platform; `--lf`
+writes LF alone. The transmission checksum is computed over the bytes
+written, so it matches the line ends chosen. A `0000` checksum (checking
+disabled) is replaced with the computed value unless `--keep-disabled` is
+given. `--width N` sets the fuses per `L` field and `--full` writes the
+fields without blown fuses as well. Text before STX or after the
+transmission checksum is not kept. `jededit` writes no time stamp.
+
+The input is read as by `jedinspect`: lower-case field letters, a missing
+STX, ETX or QF, an `F1` default and any distribution of `L` fields are
+accepted, and the C field must match the fuses. A wrong transmission
+checksum only produces a warning, since the file written gets a new one.
+
+`--standard-header` rewrites the header items of the design specification
+(`Name`, `Partno`, `Revision`, `Date`, `Designer`, `Company`, `Assembly`,
+`Location`) the way cupl writes them: all eight in this order, each label
+padded to 16 columns, in place of the first item found or at the end of the
+text. A line counts as an item when it starts with the keyword, in any case,
+followed by a blank, the same rule csim uses to compare them with a `.si`
+file. Other lines stay as they are.
+
+Test vectors describe the pin behavior of the fuses they were made for.
+When fuses change and `V` fields remain, `jededit` warns that they were not
+checked against the new map; `--drop-vectors` removes the `V`, `P` and `QV`
+fields. `--drop-notes` removes the `N` fields.
+
+`-o OUT` refuses to overwrite the input file. `--in-place` writes a
+temporary file next to the input and renames it over the input, so an error
+leaves the input as it was; on POSIX systems the file keeps its permissions
+and a symbolic link keeps pointing to the replaced file.
+
+Exit status is 0 when the file was written, 1 for a usage error or a refusal
+to overwrite the input (nothing is written), and 2 for unreadable or malformed input, a fuse out of range or an
+I/O error.
 
 ## Checking pin behavior
 
