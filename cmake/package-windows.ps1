@@ -11,7 +11,7 @@ $package = Join-Path $PWD "package/$name"
 Move-Item package/stage $package
 
 $tools = 'cupl', 'csim', 'cbld', 'backpin', 'cfitr', 'jedinspect',
-         'jededit', 'jedcompare', 'fit1502', 'fit1504', 'fit1508', 'lincupl', 'linsim'
+         'jededit', 'jedcompare', 'jedsim', 'fit1502', 'fit1504', 'fit1508', 'lincupl', 'linsim'
 foreach ($tool in $tools) {
     if (!(Test-Path "$package/bin/$tool.exe")) {
         throw "Missing executable: $tool.exe"

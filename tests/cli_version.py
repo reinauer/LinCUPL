@@ -21,7 +21,7 @@ def run(tool, *args, cwd=None, extra=None):
 
 
 tools = ['cupl', 'csim', 'cbld', 'backpin', 'jedinspect', 'jededit', 'jedcompare',
-         'fit1502', 'fit1504', 'fit1508']
+         'jedsim', 'fit1502', 'fit1504', 'fit1508']
 for tool in tools:
     for flag in ('--version', '-V'):
         result = run(tool, flag)
@@ -29,7 +29,8 @@ for tool in tools:
         words = result.stdout.split()
         assert words[:1] == ['LinCUPL'] and words[-1:] == [tool], (tool, flag, result.stdout)
 
-for tool in ('cupl', 'csim', 'cbld', 'backpin', 'jedinspect', 'jededit', 'jedcompare'):
+for tool in ('cupl', 'csim', 'cbld', 'backpin', 'jedinspect', 'jededit', 'jedcompare',
+             'jedsim'):
     result = run(tool, '--help')
     assert result.returncode == 0, (tool, result.stdout + result.stderr)
     assert 'sage' in result.stdout, (tool, result.stdout)

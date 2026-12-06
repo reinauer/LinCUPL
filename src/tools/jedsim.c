@@ -1,0 +1,589 @@
+/* SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026, LinCUPL team
+ *
+ * Step the decoded fuse map of a JEDEC file one transition at a time,
+ * with the sequential model csim -f and jedcompare use.
+ */
+#include "platform.h"
+#include "sim_seq.h"
+#include "locate.h"
+#include "cli.h"
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define EXIT_MISMATCH 1
+#define EXIT_ERROR 2
+
+typedef struct {
+    sim_seq_model_t *model;
+    const sim_truth_t *pins;
+    unsigned char *state, *next;
+    size_t size;
+    /* Inputs: 0, 1 or SIM_SEQ_X. Outputs: SIM_SEQ_RELEASE or a drive. */
+    unsigned char drive[SIM_TRUTH_PINS];
+    unsigned char out[SIM_TRUTH_PINS], status[SIM_TRUTH_PINS];
+    unsigned char input[SIM_TRUTH_PINS], output[SIM_TRUTH_PINS];
+    unsigned columns[SIM_TRUTH_PINS], ncolumns;
+    unsigned long transitions, mismatches;
+    int stepped, interactive, failed;
+} jedsim_t;
+
+static void usage(FILE *out)
+{
+    fprintf(out, "Usage: jedsim [-u LIBRARY] [-d DEVICE] [--no-names] [-e COMMANDS] FILE.jed\n"
+                 "Step the fuse map of a JEDEC file with the csim -f device model.\n"
+                 "Commands come from -e (separated by ';') or from stdin, one per line:\n"
+                 "  set PIN=V ...   drive a pin with 0, 1 or X; leave an output pin to the\n"
+                 "                  device with Z, H or * (csim's test values: a disabled\n"
+                 "                  pad floats, keeps the level the array read, or reads\n"
+                 "                  as for '*'). PIN is a .pld name, P<n> or a number.\n"
+                 "  step | eval     one transition with the current drive levels\n"
+                 "  clock [PIN]     a rising and a falling transition of the clock pin\n"
+                 "                  (after a settling one if nothing has run yet)\n"
+                 "  v CHARS         one character per column (help lists the columns):\n"
+                 "                  0 1 X drive, C pulse high, K pulse low; H L Z X\n"
+                 "                  expect an output level, * expects nothing; output\n"
+                 "                  columns leave the pad to the device as csim does\n"
+                 "  preload S=V ... set storage S to 0, 1 or X, then settle again\n"
+                 "  state           storage values     show   pins of the last transition\n"
+                 "  reset           back to power-up   help   commands and columns\n"
+                 "  quit\n"
+                 "Inputs start at 0, output pins as '*'. The first transition settles\n"
+                 "power-up without a clock edge. Levels are pin levels.\n"
+                 "Exit status: 0 success, 1 an expected level differed, 2 error.\n");
+}
+
+static void error(jedsim_t *s, const char *format, ...)
+{
+    va_list args;
+    fflush(stdout);
+    fputs("jedsim: ", stderr);
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+    s->failed = 1;
+}
+
+static const char *pin_name(const jedsim_t *s, unsigned pin, char *buffer, size_t size)
+{
+    const char *name = sim_seq_pin_name(s->model, pin, NULL);
+    if (name) return name;
+    snprintf(buffer, size, "P%u", pin);
+    return buffer;
+}
+
+/* A .pld name, P<n> or a pin number of a pin with a role. */
+static unsigned find_pin(const jedsim_t *s, const char *text)
+{
+    unsigned npins = s->pins->npins;
+    for (unsigned p = 1; p <= npins; p++) {
+        const char *name = sim_seq_pin_name(s->model, p, NULL);
+        if (name && !strcmp(name, text)) return p;
+    }
+    for (unsigned p = 1; p <= npins; p++) {
+        const char *name = sim_seq_pin_name(s->model, p, NULL);
+        if (name && !strcasecmp(name, text)) return p;
+    }
+    const char *digits = text;
+    if (*digits == 'P' || *digits == 'p') digits++;
+    if (*digits >= '1' && *digits <= '9') {
+        char *end;
+        errno = 0;
+        unsigned long pin = strtoul(digits, &end, 10);
+        if (!*end && errno != ERANGE && pin <= npins && s->pins->role[pin] != SIM_PIN_NONE)
+            return (unsigned)pin;
+    }
+    return 0;
+}
+
+static int level_char(int c)
+{
+    switch (c) {
+    case '0': return 'L';
+    case '1': return 'H';
+    case 'Z': return 'Z';
+    default: return 'X';
+    }
+}
+
+static char drive_char(int code)
+{
+    return code == SIM_SEQ_X ? 'X' : (char)('0' + code);
+}
+
+static int released(int code)
+{
+    return code == SIM_SEQ_RELEASE || code == SIM_SEQ_HOLD || code == SIM_SEQ_UNDRIVEN;
+}
+
+static void print_line(const jedsim_t *s)
+{
+    char buffer[16];
+    printf("#%lu  in:", s->transitions);
+    for (unsigned i = 0; i < s->ncolumns; i++) {
+        unsigned p = s->columns[i];
+        if (s->input[p] || (s->output[p] && !released(s->drive[p])))
+            printf(" %s=%c", pin_name(s, p, buffer, sizeof(buffer)), drive_char(s->drive[p]));
+    }
+    printf(" | out:");
+    for (unsigned i = 0; i < s->ncolumns; i++) {
+        unsigned p = s->columns[i];
+        if (!s->output[p]) continue;
+        printf(" %s=", pin_name(s, p, buffer, sizeof(buffer)));
+        if (!s->stepped) {
+            putchar('-');
+            continue;
+        }
+        if (s->status[p] & SIM_SEQ_UNSTABLE) putchar('~');
+        putchar(level_char(s->out[p]));
+        if (s->status[p] & SIM_SEQ_CONFLICT) printf("(conflict)");
+    }
+    putchar('\n');
+}
+
+static int transition(jedsim_t *s)
+{
+    char message[256];
+    unsigned flags = SIM_SEQ_ALLOW_UNKNOWN | SIM_SEQ_DRIVE_OUTPUTS;
+    message[0] = '\0';
+    if (!sim_seq_step_ex(s->model, s->state, s->next, s->drive, flags, s->out,
+                         s->status, message, sizeof(message))) {
+        error(s, "transition %lu: %s", s->transitions + 1, message);
+        return 0;
+    }
+    memcpy(s->state, s->next, s->size);
+    s->transitions++;
+    s->stepped = 1;
+    return 1;
+}
+
+static void power_up(jedsim_t *s)
+{
+    sim_seq_initial(s->model, s->state);
+    memset(s->drive, 0, sizeof(s->drive));
+    memset(s->out, 0, sizeof(s->out));
+    memset(s->status, 0, sizeof(s->status));
+    for (unsigned i = 0; i < s->pins->noutputs; i++)
+        s->drive[s->pins->outputs[i]] = SIM_SEQ_UNDRIVEN;
+    s->transitions = 0;
+    s->stepped = 0;
+}
+
+static int drive_code(int c, int output)
+{
+    switch (toupper(c)) {
+    case '0': return 0;
+    case '1': return 1;
+    case 'X': return SIM_SEQ_X;
+    case 'Z': return output ? SIM_SEQ_RELEASE : -1;
+    case 'H': return output ? SIM_SEQ_HOLD : -1;
+    case '*': return output ? SIM_SEQ_UNDRIVEN : -1;
+    default: return -1;
+    }
+}
+
+static int cmd_set(jedsim_t *s, char **argv, int argc)
+{
+    if (argc < 2) {
+        error(s, "set: expected PIN=VALUE");
+        return 0;
+    }
+    for (int i = 1; i < argc; i++) {
+        char *eq = strchr(argv[i], '=');
+        if (!eq || eq == argv[i] || !eq[1] || eq[2]) {
+            error(s, "set: expected PIN=VALUE, not '%s'", argv[i]);
+            return 0;
+        }
+        *eq = '\0';
+        unsigned p = find_pin(s, argv[i]);
+        if (!p) {
+            error(s, "set: unknown pin '%s'", argv[i]);
+            return 0;
+        }
+        int output = s->pins->role[p] != SIM_PIN_INPUT;
+        int code = drive_code(eq[1], output);
+        if (code < 0) {
+            error(s, "set: %s takes %s, not '%c'", argv[i], output ? "0, 1, X, Z, H or *" : "0, 1 or X", eq[1]);
+            return 0;
+        }
+        s->drive[p] = (unsigned char)code;
+    }
+    return 1;
+}
+
+static unsigned default_clock(jedsim_t *s)
+{
+    unsigned found = 0, count = 0;
+    for (unsigned i = 0; i < s->pins->ninputs; i++) {
+        unsigned p = s->pins->inputs[i];
+        if (sim_seq_is_clock(s->model, p)) {
+            found = p;
+            count++;
+        }
+    }
+    if (count == 1) return found;
+    error(s, count ? "clock: the device has %u clock pins; name one" :
+          "clock: the design has no clock pin; name one", count);
+    return 0;
+}
+
+static int cmd_clock(jedsim_t *s, char **argv, int argc)
+{
+    unsigned p;
+    if (argc > 2) {
+        error(s, "clock: expected at most one pin");
+        return 0;
+    }
+    if (argc == 2) {
+        p = find_pin(s, argv[1]);
+        if (!p || !s->input[p]) {
+            error(s, "clock: '%s' is no used input pin", argv[1]);
+            return 0;
+        }
+    } else if (!(p = default_clock(s))) {
+        return 0;
+    }
+    /* The first transition settles power-up without an edge. */
+    s->drive[p] = 0;
+    if (!s->stepped && !transition(s)) return 0;
+    s->drive[p] = 1;
+    if (!transition(s)) return 0;
+    s->drive[p] = 0;
+    if (!transition(s)) return 0;
+    print_line(s);
+    return 1;
+}
+
+static void print_columns(const jedsim_t *s)
+{
+    char buffer[16];
+    printf("columns:");
+    for (unsigned i = 0; i < s->ncolumns; i++) {
+        unsigned p = s->columns[i];
+        printf(" %s%s", pin_name(s, p, buffer, sizeof(buffer)), s->output[p] ? "(out)" : "");
+    }
+    if (!s->ncolumns) printf(" (none)");
+    putchar('\n');
+}
+
+/* One character per column, blanks ignored; expectations are checked
+ * after the last transition, like the vectors of csim. */
+static int cmd_vector(jedsim_t *s, char **argv, int argc)
+{
+    char values[SIM_TRUTH_PINS];
+    unsigned n = 0;
+    for (int i = 1; i < argc; i++) {
+        for (const char *c = argv[i]; *c; c++) {
+            if (n == s->ncolumns) {
+                error(s, "v: more than %u values", s->ncolumns);
+                return 0;
+            }
+            values[n++] = (char)toupper((unsigned char)*c);
+        }
+    }
+    if (n != s->ncolumns) {
+        error(s, "v: %u values for %u columns", n, s->ncolumns);
+        return 0;
+    }
+    int pulse = 0;
+    for (unsigned i = 0; i < n; i++) {
+        unsigned p = s->columns[i];
+        int c = values[i];
+        if (s->input[p]) {
+            if (c == 'C') { s->drive[p] = 0; pulse = 1; }
+            else if (c == 'K') { s->drive[p] = 1; pulse = 1; }
+            else if (drive_code(c, 0) >= 0) s->drive[p] = (unsigned char)drive_code(c, 0);
+            else goto bad;
+        } else if (c == '0' || c == '1') {
+            s->drive[p] = (unsigned char)(c - '0');
+        } else if (c == 'Z' || c == 'X') {
+            s->drive[p] = SIM_SEQ_RELEASE;      /* the pad floats */
+        } else if (c == 'H' || c == 'L') {
+            s->drive[p] = SIM_SEQ_HOLD;         /* the array keeps its level */
+        } else if (c == '*') {
+            s->drive[p] = SIM_SEQ_UNDRIVEN;
+        } else {
+            goto bad;
+        }
+        continue;
+bad:
+        error(s, "v: '%c' is no value for column %u (%s)", c, i + 1, s->input[p] ? "input" : "output");
+        return 0;
+    }
+    if (!transition(s)) return 0;
+    if (pulse) {
+        for (int phase = 0; phase < 2; phase++) {
+            for (unsigned i = 0; i < n; i++) {
+                unsigned p = s->columns[i];
+                if (s->input[p] && (values[i] == 'C' || values[i] == 'K'))
+                    s->drive[p] = (unsigned char)((values[i] == 'C') != phase);
+            }
+            if (!transition(s)) return 0;
+        }
+    }
+    print_line(s);
+    for (unsigned i = 0; i < n; i++) {
+        unsigned p = s->columns[i];
+        char buffer[16];
+        if (!s->output[p] || !strchr("HLZX", values[i])) continue;
+        if (level_char(s->out[p]) == values[i]) continue;
+        printf("    user expected (%c) for %s\n", values[i], pin_name(s, p, buffer, sizeof(buffer)));
+        s->mismatches++;
+    }
+    return 1;
+}
+
+static int storage_index(const jedsim_t *s, const char *name)
+{
+    char storage[32];
+    unsigned char powerup;
+    for (unsigned i = 0; i < sim_seq_storage_count(s->model); i++)
+        if (sim_seq_storage(s->model, i, storage, sizeof(storage), &powerup) &&
+            !strcasecmp(storage, name)) return (int)i;
+    return -1;
+}
+
+static int cmd_preload(jedsim_t *s, char **argv, int argc)
+{
+    if (argc < 2) {
+        error(s, "preload: expected STORAGE=VALUE");
+        return 0;
+    }
+    /* Check everything before changing anything. */
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 1; i < argc; i++) {
+            char name[64];
+            const char *eq = strchr(argv[i], '=');
+            size_t len = eq ? (size_t)(eq - argv[i]) : 0;
+            if (!eq || !len || len >= sizeof(name) || !eq[1] || eq[2] || drive_code(eq[1], 0) < 0) {
+                error(s, "preload: expected STORAGE=0, 1 or X, not '%s'", argv[i]);
+                return 0;
+            }
+            memcpy(name, argv[i], len);
+            name[len] = '\0';
+            int index = storage_index(s, name);
+            if (index < 0) {
+                error(s, "preload: unknown storage '%s'; 'state' lists them", name);
+                return 0;
+            }
+            if (pass && !sim_seq_set_storage(s->model, s->state, (unsigned)index, drive_code(eq[1], 0))) {
+                error(s, "preload: cannot set %s", name);
+                return 0;
+            }
+        }
+    }
+    if (!transition(s)) return 0;
+    print_line(s);
+    return 1;
+}
+
+static void cmd_state(const jedsim_t *s)
+{
+    unsigned count = sim_seq_storage_count(s->model);
+    printf("state:");
+    for (unsigned i = 0; i < count; i++) {
+        char name[32];
+        unsigned char powerup;
+        if (!sim_seq_storage(s->model, i, name, sizeof(name), &powerup)) continue;
+        printf(" %s=%c", name, sim_seq_storage_value(s->model, s->state, i));
+    }
+    if (!count) printf(" (no storage)");
+    putchar('\n');
+}
+
+static void cmd_help(const jedsim_t *s)
+{
+    printf("commands: set PIN=V ..., step (eval), clock [PIN], v CHARS, preload S=V ...,\n"
+           "          state, show, reset, help, quit\n");
+    print_columns(s);
+}
+
+/* Run one command; return 0 to stop reading. */
+static int command(jedsim_t *s, char *line)
+{
+    char *argv[SIM_TRUTH_PINS + 2];
+    int argc = 0;
+    char *hash = strchr(line, '#');
+    if (hash) *hash = '\0';
+    for (char *word = strtok(line, " \t\r\n"); word; word = strtok(NULL, " \t\r\n")) {
+        if (argc == (int)(sizeof(argv) / sizeof(argv[0]))) {
+            error(s, "too many words");
+            return s->interactive;
+        }
+        argv[argc++] = word;
+    }
+    if (!argc) return 1;
+    int ok = 1;
+    const char *name = argv[0];
+    if (!strcmp(name, "set")) ok = cmd_set(s, argv, argc);
+    else if (!strcmp(name, "step") || !strcmp(name, "eval")) {
+        if (argc != 1) { error(s, "%s takes no arguments", name); ok = 0; }
+        else if ((ok = transition(s))) print_line(s);
+    } else if (!strcmp(name, "clock")) ok = cmd_clock(s, argv, argc);
+    else if (!strcmp(name, "v")) ok = cmd_vector(s, argv, argc);
+    else if (!strcmp(name, "preload")) ok = cmd_preload(s, argv, argc);
+    else if (!strcmp(name, "state")) cmd_state(s);
+    else if (!strcmp(name, "show")) print_line(s);
+    else if (!strcmp(name, "reset")) power_up(s);
+    else if (!strcmp(name, "help")) cmd_help(s);
+    else if (!strcmp(name, "quit") || !strcmp(name, "exit")) return 0;
+    else {
+        error(s, "unknown command '%s'; try help", name);
+        ok = 0;
+    }
+    return ok || s->interactive;
+}
+
+/* Commands separated by ';' within a line. */
+static int commands(jedsim_t *s, char *text)
+{
+    for (;;) {
+        char *semicolon = strchr(text, ';');
+        if (semicolon) *semicolon = '\0';
+        if (!command(s, text)) return 0;
+        if (!semicolon) return 1;
+        text = semicolon + 1;
+    }
+}
+
+static int stdin_is_terminal(void)
+{
+#ifdef _WIN32
+    return _isatty(_fileno(stdin));
+#else
+    return isatty(fileno(stdin));
+#endif
+}
+
+static int compare_pins(const void *a, const void *b)
+{
+    unsigned x = *(const unsigned *)a, y = *(const unsigned *)b;
+    return (x > y) - (x < y);
+}
+
+int main(int argc, char **argv)
+{
+    lincupl_init_file_mode();
+    const char *path = NULL, *device = "", *lib_arg = NULL;
+    char library[PATH_MAX], device_name[28], message[256];
+    char *script = NULL;
+    size_t script_len = 0;
+    int names = 1, options = 1, result = EXIT_ERROR;
+    jedsim_t sim;
+
+    memset(&sim, 0, sizeof(sim));
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        if (options && !strcmp(arg, "--")) {
+            options = 0;
+        } else if (options && !strcmp(arg, "--help")) {
+            usage(stdout);
+            return 0;
+        } else if (options && (!strcmp(arg, "--version") || !strcmp(arg, "-V"))) {
+            cli_print_version("jedsim");
+            return 0;
+        } else if (options && !strcmp(arg, "-u") && i + 1 < argc && !lib_arg) {
+            lib_arg = argv[++i];
+        } else if (options && !strcmp(arg, "-d") && i + 1 < argc && !*device) {
+            device = argv[++i];
+        } else if (options && !strcmp(arg, "--no-names")) {
+            names = 0;
+        } else if (options && !strcmp(arg, "-e") && i + 1 < argc) {
+            size_t len = strlen(argv[++i]);
+            char *grown = realloc(script, script_len + len + 2);
+            if (!grown) {
+                fprintf(stderr, "jedsim: out of memory\n");
+                free(script);
+                return EXIT_ERROR;
+            }
+            script = grown;
+            memcpy(script + script_len, argv[i], len);
+            script_len += len;
+            script[script_len++] = ';';
+            script[script_len] = '\0';
+        } else if ((options && arg[0] == '-') || path) {
+            goto bad_usage;
+        } else {
+            path = arg;
+        }
+    }
+    if (!path || strlen(device) >= sizeof(device_name)) goto bad_usage;
+    for (size_t i = 0; i <= strlen(device); i++)
+        device_name[i] = (char)tolower((unsigned char)device[i]);
+    if (lib_arg) {
+        if (strlen(lib_arg) >= sizeof(library)) goto bad_usage;
+        lincupl_resolve_explicit_dl(lib_arg, library, sizeof(library));
+    } else if (!lincupl_find_default_dl(library, sizeof(library))) {
+        snprintf(library, sizeof(library), "lincupl.dl");
+    }
+    if (!sim_jed_seq_load_ex(path, library, device_name, names ? SIM_LOAD_PLD_NAMES : 0,
+                             &sim.model, message, sizeof(message))) {
+        fprintf(stderr, "jedsim: %s: %s\n", path, message);
+        free(script);
+        return EXIT_ERROR;
+    }
+    sim.pins = sim_seq_pins(sim.model);
+    sim.size = sim_seq_state_size(sim.model);
+    sim.state = malloc(2 * sim.size);
+    if (!sim.state) {
+        fprintf(stderr, "jedsim: out of memory\n");
+        goto done;
+    }
+    sim.next = sim.state + sim.size;
+    for (unsigned i = 0; i < sim.pins->ninputs; i++) {
+        sim.input[sim.pins->inputs[i]] = 1;
+        sim.columns[sim.ncolumns++] = sim.pins->inputs[i];
+    }
+    for (unsigned i = 0; i < sim.pins->noutputs; i++) {
+        sim.output[sim.pins->outputs[i]] = 1;
+        sim.columns[sim.ncolumns++] = sim.pins->outputs[i];
+    }
+    qsort(sim.columns, sim.ncolumns, sizeof(sim.columns[0]), compare_pins);
+    power_up(&sim);
+    sim.interactive = !script && stdin_is_terminal();
+    if (sim.interactive) {
+        printf("%s: %s, %u inputs, %u outputs, %u storage elements\n", path, sim.pins->device,
+               sim.pins->ninputs, sim.pins->noutputs, sim_seq_storage_count(sim.model));
+        cmd_help(&sim);
+    }
+    if (script) {
+        commands(&sim, script);
+    } else {
+        char line[4096];
+        for (;;) {
+            if (sim.interactive) {
+                printf("> ");
+                fflush(stdout);
+            }
+            if (!fgets(line, sizeof(line), stdin)) break;
+            if (!strchr(line, '\n') && !feof(stdin)) {
+                int c;
+                error(&sim, "line too long");
+                while ((c = getchar()) != EOF && c != '\n') {}
+                if (!sim.interactive) break;
+                continue;
+            }
+            if (!commands(&sim, line)) break;
+        }
+        if (sim.interactive) putchar('\n');
+    }
+    if (sim.mismatches)
+        printf("%lu expected level%s differed\n", sim.mismatches, sim.mismatches == 1 ? "" : "s");
+    result = sim.failed ? EXIT_ERROR : sim.mismatches ? EXIT_MISMATCH : 0;
+done:
+    free(sim.state);
+    free(script);
+    sim_seq_free(sim.model);
+    if (fflush(stdout) == EOF) result = EXIT_ERROR;
+    return result;
+bad_usage:
+    usage(stderr);
+    free(script);
+    return EXIT_ERROR;
+}
