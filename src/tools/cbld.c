@@ -8,6 +8,7 @@
 
 #include "platform.h"
 #include "banner.h"
+#include "cli.h"
 #include "devlib.h"
 #include "locate.h"
 #include "strutil.h"
@@ -141,6 +142,7 @@ static const char *const k_usage_flags[] = {
     "-l   list long contents of library",
     "-t   list contents of library",
     "-u   use specified library for listings",
+    "-V   show the version (also --version)",
     NULL
 };
 
@@ -1326,12 +1328,15 @@ int main(int argc, char **argv) {
     lincupl_init_file_mode();
     init_globals();
 
+    if (cli_version_option(argc, argv, "cbld")) {
+        return 0;
+    }
     printf("%s %s cbld: CUPL Device Library Management Program\n%s\n",
            PROGRAM_NAME, PROGRAM_VERSION, PROGRAM_COPYRIGHT);
 
-    if (argc == 1) {
+    if (argc == 1 || cli_has_option(argc, argv, "--help")) {
         print_usage();
-        return 0;
+        return argc == 1;
     }
 
     parse_cli(argc, argv);

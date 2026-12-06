@@ -97,6 +97,17 @@ and messages and writes no file.  With <tt>-f</tt> csim reads the fuse
 map of the <tt>.jed</tt> file instead of the <tt>.abs</tt> file
 (<a href="sim-overview.html#jedec">simulating a JEDEC file</a>).</p>
 
+<h2 id="time">Creation time</h2>
+<p>The JEDEC, listing, documentation, PLA, netlist and ASCII-hex files of
+cupl, the <tt>.so</tt> listing of csim and the JEDEC file and report of
+the fitters record when they were written.  If the environment variable
+<tt>SOURCE_DATE_EPOCH</tt> holds a number of seconds since 1970-01-01, that
+time is recorded instead, in UTC, so that the same design gives
+byte-identical files on every run and machine
+(<a href="https://reproducible-builds.org/specs/source-date-epoch/">reproducible
+builds</a>).  Any other value is reported on the console and ignored.</p>
+<pre class="shell">SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) cupl -jax counter.pld</pre>
+
 <h2 id="temporary">Other files</h2>
 <p>cupl works with temporary files in the design's directory and removes
 them when it ends.  <a href="utilities.html#backpin">backpin</a> keeps a

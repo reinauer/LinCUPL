@@ -7,11 +7,12 @@
  */
 #include "platform.h"
 #include "cupl_phases.h"
+#include "cli.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 
-static void csim_usage(void) {
+static void csim_usage(int status) {
     printf("Usage: csim -flags <library.dl> filename\n");
     printf("Where -flags:\n");
     printf("  -j Attach test vectors to jedec file\n");
@@ -20,17 +21,23 @@ static void csim_usage(void) {
     printf("  -w simulate and generate waveform (.wo and .so files)\n");
     printf("  -f simulate the fuse map in filename.jed (no .abs file required)\n");
     printf("  -u Use specified library (overrides Environment Variable)\n");
-    exit(0);
+    printf("  -V, --version  show the version\n");
+    exit(status);
 }
 
 int main(int argc, char **argv) {
     lincupl_init_file_mode();
     static struct csim_options opt;
 
+    if (cli_version_option(argc, argv, "csim")) {
+        return 0;
+    }
+    if (cli_has_option(argc, argv, "--help")) {
+        csim_usage(0);
+    }
     switch (csim_parse_options(argc, argv, &opt)) {
     case CSIM_OPTIONS_USAGE:
-        csim_usage();
-        break;
+        csim_usage(1);
     case CSIM_OPTIONS_NO_LIBRARY:
         printf("            Unable to read environment variable: LIBCUPL  \n");
         printf("  Please set this variable to point to the directory where the CUPL library \n");
@@ -39,8 +46,7 @@ int main(int argc, char **argv) {
         return 1;
     case CSIM_OPTIONS_NO_SOURCE:
         printf("Missing input file name\n\n");
-        csim_usage();
-        break;
+        csim_usage(1);
     default:
         break;
     }

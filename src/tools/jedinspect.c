@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "jedread.h"
 #include "locate.h"
+#include "cli.h"
 
 #include <errno.h>
 #include <stdlib.h>
@@ -130,6 +131,9 @@ int main(int argc, char **argv)
             options = 0;
         } else if (options && strcmp(arg, "--help") == 0) {
             usage(stdout);
+            return 0;
+        } else if (options && (strcmp(arg, "--version") == 0 || strcmp(arg, "-V") == 0)) {
+            cli_print_version("jedinspect");
             return 0;
         } else if (options && strcmp(arg, "--json") == 0) {
             json = 1;

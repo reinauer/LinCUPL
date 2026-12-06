@@ -20,6 +20,7 @@
  */
 #include "platform.h"
 #include "banner.h"
+#include "cli.h"
 #include "locate.h"
 
 #include <signal.h>
@@ -1945,6 +1946,12 @@ int fit150x_main(int argc, char **argv)
     main_select_mode();
     main_reset_state();
     main_select_device(argc, argv);
+    if (cli_has_option(argc, argv, "--version") || cli_has_option(argc, argv, "-V")) {
+        char tool[16];
+        snprintf(tool, sizeof(tool), "fit%s", dev_family_string());
+        cli_print_version(tool);
+        return 0;
+    }
     g_open_files = list_create();
     g_msg = stdout;
     main_init(g_log_in, g_log_out);

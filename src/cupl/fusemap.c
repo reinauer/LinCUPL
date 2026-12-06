@@ -29,6 +29,7 @@
  *     a warning.
  */
 #include "fusemap.h"
+#include "cli.h"
 #include "jedread.h"
 #include "locate.h"
 #include "strutil.h"
@@ -211,7 +212,7 @@ const char *creation_time_text(void)
 {
     static char text[32];
     time_t t = (time_t)g.start_time;
-    const char *s = ctime(&t);
+    const char *s = cli_output_ctime(t);
     if (s != NULL) {
         snprintf(text, sizeof(text), "%s", s);
     } else {
@@ -1722,7 +1723,7 @@ static int run_phase(char **argv)
     if (g.options & OPT_LIST) {
         open_listing(g.args[5]);
     }
-    g.start_time = (long)time(NULL);
+    g.start_time = (long)cli_output_time();
     process_file();
     if (g.options & OPT_LIST) {
         fflush(g.lst_fp);

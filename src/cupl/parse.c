@@ -66,6 +66,7 @@
 #include "phase.h"
 #include "cupl_phases.h"
 #include "banner.h"
+#include "cli.h"
 #include "parse_int.h"
 
 /* message texts, indexed by error code */
@@ -434,7 +435,7 @@ static void listing_page_header(void)
     out_printf(g_listing_fp, "Page %d\n\n", g_listing_page++);
     out_printf(g_listing_fp, "%s %s cupl: %s\n%s\n", PROGRAM_NAME, PROGRAM_VERSION,
                "Universal Compiler for Programmable Logic", PROGRAM_COPYRIGHT);
-    out_printf(g_listing_fp, "Created %s\n", ctime(&g_listing_time));
+    out_printf(g_listing_fp, "Created %s\n", cli_output_ctime(g_listing_time));
     fflush(g_listing_fp);
     if (ferror(g_listing_fp)) {
         parse_fatal_error(ERR_DISK_WRITE, g_listing_name);
@@ -451,7 +452,7 @@ static void open_listing(void)
     if (g_listing_fp == NULL) {
         parse_fatal_error(ERR_OPEN, g_listing_name);
     }
-    g_listing_time = time(NULL);
+    g_listing_time = cli_output_time();
     listing_page_header();
 }
 

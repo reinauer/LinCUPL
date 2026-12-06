@@ -61,9 +61,12 @@ file</a>.</p>
 <tr><td><tt>-n</tt></td><td>The JEDEC file is named after the design file, as with cupl's <tt>-n</tt>.</td></tr>
 <tr><td><tt>-f</tt></td><td>Simulate the fuse map of the JEDEC file; no absolute file is needed.  See <a href="#jedec">simulating a JEDEC file</a>.</td></tr>
 <tr><td><tt>-u</tt> <i>library</i></td><td>Device library.</td></tr>
+<tr><td><tt>-V</tt>, <tt>--version</tt></td><td>Print the version and exit.</td></tr>
+<tr><td><tt>--help</tt></td><td>Print the usage text and exit.</td></tr>
 </table>
 <p>Without <tt>-l</tt> or <tt>-w</tt> the results go to the console only.
-csim ends with exit status 1 when a vector fails.</p>
+csim ends with exit status 1 when a vector fails, and also when no
+design is named or the arguments are wrong.</p>
 
 <h2 id="jedec">Simulating a JEDEC file</h2>
 <p><tt>csim -f</tt> takes the design from the fuse map in

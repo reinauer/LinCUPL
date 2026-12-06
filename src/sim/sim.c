@@ -23,6 +23,7 @@
 #define SIM_DEFINE_GLOBALS
 #include "platform.h"
 #include "banner.h"
+#include "cli.h"
 #include "sim.h"
 #include "seq.h"
 #include <time.h>
@@ -841,11 +842,11 @@ void copy_lowercase(char *dst, const char *src)
 /* Heading of the listing and waveform files. */
 static void write_listing_header(void)
 {
-    time_t now = time(NULL);
+    time_t now = cli_output_time();
     stream_printf(g_list_file, "%s %s csim: CUPL Simulation Program\n%s\n", PROGRAM_NAME, PROGRAM_VERSION,
                   PROGRAM_COPYRIGHT);
     check_write(g_list_file, g_list_name);
-    stream_printf(g_list_file, "CREATED %s\n", ctime(&now));
+    stream_printf(g_list_file, "CREATED %s\n", cli_output_ctime(now));
     check_write(g_list_file, g_list_name);
     stream_printf(g_list_file, "LISTING FOR SIMULATION FILE: %s%s\n\n", g_base_name, ".si");
     check_write(g_list_file, g_list_name);

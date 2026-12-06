@@ -6,6 +6,7 @@
 #include "platform.h"
 #include "sim_truth.h"
 #include "locate.h"
+#include "cli.h"
 #include "jedcompare_seq.h"
 
 #include <errno.h>
@@ -120,6 +121,9 @@ int main(int argc, char **argv)
             options = 0;
         } else if (options && strcmp(arg, "--help") == 0) {
             usage(stdout);
+            return 0;
+        } else if (options && (strcmp(arg, "--version") == 0 || strcmp(arg, "-V") == 0)) {
+            cli_print_version("jedcompare");
             return 0;
         } else if (options && strcmp(arg, "-u") == 0 && i + 1 < argc && !lib_arg) {
             lib_arg = argv[++i];

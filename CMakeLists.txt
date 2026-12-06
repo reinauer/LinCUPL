@@ -141,6 +141,7 @@ set(LINCUPL_SHARED_SOURCES
     src/fit150x/dev_tables.c
     src/shared/absdump.c
     src/shared/cfile.c
+    src/shared/cli.c
     src/shared/devlib.c
     src/shared/jedread.c
     src/shared/jedsum.c
@@ -1113,6 +1114,10 @@ if(Python3_EXECUTABLE)
     add_test(NAME csim_no_output
         COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_no_output.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    add_test(NAME cli_version
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_version.py"
                 "$<TARGET_FILE_DIR:cupl>")
     add_test(NAME csim_random
         COMMAND "${Python3_EXECUTABLE}"

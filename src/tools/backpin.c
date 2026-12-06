@@ -13,6 +13,7 @@
 
 #include "platform.h"
 #include "banner.h"
+#include "cli.h"
 #include "devlib.h"
 #include "locate.h"
 #include "strutil.h"
@@ -164,6 +165,7 @@ static void print_usage(void) {
         "-f               float all pins in source file",
         "-l <filename>    send all screen output to a log file",
         "-u <filename>    use specified library file",
+        "-V, --version    show the version",
         NULL
     };
     printf("%s\n", "usage: backpin [options] device source");
@@ -1110,9 +1112,16 @@ static void process_file(void) {
 int main(int argc, char **argv) {
     lincupl_init_file_mode();
     g_had_error = 0;
+    if (cli_version_option(argc, argv, "backpin")) {
+        return 0;
+    }
+    if (cli_has_option(argc, argv, "--help")) {
+        print_usage();
+        return 0;
+    }
     if (parse_args(argv, argc) == 0) {
         print_usage();
-        exit(0);
+        exit(1);
     }
 
     if (g_flag_log == 1) {

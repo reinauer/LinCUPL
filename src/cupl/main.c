@@ -8,6 +8,7 @@
 
 #include "platform.h"
 #include "banner.h"
+#include "cli.h"
 #include "cupl_phases.h"
 
 #include <stdio.h>
@@ -33,7 +34,7 @@ static void cupl_usage(void) {
     printf(" -g create Gates file                  -w simulate & generate waveform (.wo)\n");
     printf(" -h create ALL download files          -x create extended listing in doc file\n");
     printf(" -i create IFL file                    -zDeactivate unused global OR gates\n");
-    printf(" -j create JEDEC file (default)     \n");
+    printf(" -j create JEDEC file                  -V, --version  show the version\n");
     printf(" -jx create JEDEC file with expanded listing\n");
     printf(" -kb Optimize product term usage (overrides the DEMORGAN statement in file)\n");
     printf(" -kd Demorganize all pins and pinnodes (overrides the DEMORGAN statement)\n");
@@ -52,6 +53,13 @@ int main(int argc, char **argv) {
     lincupl_init_file_mode();
     static struct cupl_options opt;
 
+    if (cli_version_option(argc, argv, "cupl")) {
+        return 0;
+    }
+    if (cli_has_option(argc, argv, "--help")) {
+        cupl_usage();
+        return 0;
+    }
     switch (cupl_parse_options(argc, argv, &opt)) {
     case CUPL_OPTIONS_USAGE:
         cupl_usage();

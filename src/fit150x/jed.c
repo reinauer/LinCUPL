@@ -28,6 +28,7 @@
 #include <time.h>
 
 #include "base.h"
+#include "cli.h"
 #include "dev.h"
 #include "dev_priv.h"
 #include "fit.h"
@@ -1555,7 +1556,7 @@ static void jed_write_header(void)
     size_t len = strlen(g_dev_package);
     size_t i;
 
-    time(&now);
+    now = cli_output_time();
     memset(digits, 0, sizeof digits);
     for (i = 4; i < len && i - 4 < sizeof digits - 1; i++)
         digits[i - 4] = g_dev_package[i];
@@ -1564,7 +1565,7 @@ static void jed_write_header(void)
     jed_printf("Device f%.4s", jed_layout()->part + 3);
     for (i = 0; i < len; i++) jed_printf("%c", tolower((unsigned char)g_dev_package[i]));
     jed_printf("\n");
-    jed_printf("Created on: %s*\n", ctime(&now));
+    jed_printf("Created on: %s*\n", cli_output_ctime(now));
     if (g_opt.security == 0)
         jed_printf("QF%d* QP%d * F0*\n", jed_layout()->n_fuses, atoi(digits));
     else
