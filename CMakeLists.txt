@@ -1114,6 +1114,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_no_output.py"
                 "$<TARGET_FILE_DIR:cupl>")
+    add_test(NAME csim_random
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_random.py"
+                "$<TARGET_FILE_DIR:cupl>")
     add_test(NAME csim_library_bounds
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_library_bounds.py"
             "$<TARGET_FILE_DIR:csim>")

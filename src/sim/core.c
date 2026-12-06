@@ -107,7 +107,8 @@ void sim_reset(void)
     jed150x_reset();
     g_preload = 0;
     g_preload_pin = 0;
-    g_rand_seed = 1;
+    /* seeded with 1; the original draws once before the first R */
+    g_rand_seed = 1u * 0x015a4e35u + 1u;
     g_cells = NULL;
     g_stuck = NULL;
     g_power_hold = NULL;
@@ -659,7 +660,8 @@ void compare_results(int check)
 
 /* Linear congruential generator for test value R (state * 0x015a4e35 + 1,
  * result bits 16..30).  The sequence is fixed so that R vectors are
- * reproducible. */
+ * reproducible and match the original's: sim_reset() starts it one draw
+ * past seed 1. */
 static int lcg_rand(void)
 {
     g_rand_seed = g_rand_seed * 0x015a4e35u + 1u;
