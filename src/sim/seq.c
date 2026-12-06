@@ -16,6 +16,7 @@ struct sim_seq_model {
     char reason[160];
     char *names[SIM_TRUTH_PINS];
     unsigned char low[SIM_TRUTH_PINS];
+    unsigned char clock[SIM_TRUTH_PINS];
 };
 
 sim_seq_model_t *sim_seq_create(void *context, const sim_seq_ops_t *ops)
@@ -46,6 +47,16 @@ int sim_seq_set_pin_name(sim_seq_model_t *m, unsigned pin, const char *name, int
     m->names[pin] = copy;
     m->low[pin] = active_low != 0;
     return 1;
+}
+
+void sim_seq_set_clock(sim_seq_model_t *m, unsigned pin)
+{
+    if (pin && pin < SIM_TRUTH_PINS) m->clock[pin] = 1;
+}
+
+int sim_seq_is_clock(const sim_seq_model_t *m, unsigned pin)
+{
+    return pin < SIM_TRUTH_PINS && m->clock[pin];
 }
 
 const char *sim_seq_pin_name(const sim_seq_model_t *m, unsigned pin, int *active_low)
@@ -104,8 +115,8 @@ int sim_seq_step_ex(sim_seq_model_t *m, const unsigned char *state,
     if (flags & SIM_SEQ_DRIVE_OUTPUTS) {
         for (unsigned i = 0; i < pins->noutputs; i++) {
             unsigned p = pins->outputs[i];
-            if (drive[p] > 1 && drive[p] != SIM_SEQ_X && drive[p] != SIM_SEQ_RELEASE) {
-                snprintf(error, size, "P%u: drive an output pin with 0, 1, X or Z", p);
+            if (drive[p] > 1 && drive[p] != SIM_SEQ_X && !SIM_SEQ_UNDRIVEN_CODE(drive[p])) {
+                snprintf(error, size, "P%u: drive an output pin with 0, 1, X, Z, H or *", p);
                 return 0;
             }
         }
@@ -116,7 +127,7 @@ int sim_seq_step_ex(sim_seq_model_t *m, const unsigned char *state,
     if (flags & SIM_SEQ_DRIVE_OUTPUTS) {
         for (unsigned i = 0; i < pins->noutputs; i++) {
             unsigned p = pins->outputs[i];
-            if (drive[p] != SIM_SEQ_RELEASE && outputs[p] != 'Z') {
+            if (!SIM_SEQ_UNDRIVEN_CODE(drive[p]) && outputs[p] != 'Z') {
                 status[p] |= SIM_SEQ_CONFLICT;
                 outputs[p] = 'X';
             }

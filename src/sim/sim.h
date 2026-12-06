@@ -354,6 +354,8 @@ void jed150x_bind(void);
 void jed150x_powerup(void);
 void jed150x_step(int pass);
 void jed150x_truth_pins(sim_truth_t *table);
+/* Mark the pins that clock used storage directly (global clocks). */
+void jed150x_clock_pins(uint8_t *pins);
 /* Start of section n inside the device record: rec + u32(rec + n*20 + 8). */
 const uint8_t *dev_section(int n);
 /* Number of records in section n: u16(rec + n*20 + 4).  A count whose

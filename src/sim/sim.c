@@ -1054,6 +1054,19 @@ static int describe_model(sim_seq_model_t *model, unsigned flags, char *error, s
     jedec_truth_pins(&table);
     int combinational = sim_combinational_reason(&table, reason, sizeof(reason));
     sim_seq_set_combinational(model, combinational, reason);
+    if (jed150x_active()) {
+        uint8_t clocks[SIM_TRUTH_PINS] = {0};
+        jed150x_clock_pins(clocks);
+        for (unsigned p = 1; p <= table.npins; p++)
+            if (clocks[p]) sim_seq_set_clock(model, p);
+    } else {
+        for (int i = 0; g_sig_is_clock && i < g_nsyms; i++) {
+            unsigned p = g_syms[i].pin;
+            if (g_sig_is_clock[i] == 1 && p && p <= table.npins &&
+                table.role[p] == SIM_PIN_INPUT)
+                sim_seq_set_clock(model, p);
+        }
+    }
     for (unsigned p = 1; (flags & SIM_LOAD_PLD_NAMES) && p <= table.npins; p++) {
         int low;
         const char *name = jedec_pin_name(p, &low);

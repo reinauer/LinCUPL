@@ -123,9 +123,13 @@ static int legacy_step(void *context, const unsigned char *state,
         o->value = T_VAL_STAR;
         /* Only a bidirectional cell has a path from its pad into the
          * array; the front end still reports conflicts at other pins. */
-        if ((flags & SIM_SEQ_DRIVE_OUTPUTS) && drive[p] != SIM_SEQ_RELEASE &&
+        if ((flags & SIM_SEQ_DRIVE_OUTPUTS) && drive[p] != SIM_SEQ_UNDRIVEN &&
             g_cells[o->sym_index].kind == 3) {
-            o->value = (int16_t)drive_token(drive[p]);
+            /* The test values of csim with the same effect on the pad;
+             * external drive suppresses the check of expected levels. */
+            o->value = drive[p] == SIM_SEQ_RELEASE ? T_VAL_Z :
+                       drive[p] == SIM_SEQ_HOLD ? T_VAL_H :
+                       (int16_t)drive_token(drive[p]);
             external = 1;
         }
     }

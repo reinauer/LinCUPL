@@ -90,6 +90,16 @@ static void bidirectional(const char *library, const char *path)
     CHECK(step(SIM_SEQ_ALLOW_UNKNOWN) && out[12] == 'X', "ignored drive: %c", out[12]);
     drive[16] = SIM_SEQ_RELEASE;
     CHECK(step(SIM_SEQ_DRIVE_OUTPUTS | SIM_SEQ_ALLOW_UNKNOWN) && out[12] == 'X', "released");
+    /* Hold keeps the level last read from the disabled pad; release
+     * lets it float again; undriven is as without the flag. */
+    drive[16] = 1;
+    CHECK(step(SIM_SEQ_DRIVE_OUTPUTS) && out[12] == '1', "driven again: %c", out[12]);
+    drive[16] = SIM_SEQ_HOLD;
+    CHECK(step(SIM_SEQ_DRIVE_OUTPUTS) && out[12] == '1' && out[16] == 'Z', "held: %c", out[12]);
+    drive[16] = SIM_SEQ_RELEASE;
+    CHECK(step(SIM_SEQ_DRIVE_OUTPUTS | SIM_SEQ_ALLOW_UNKNOWN) && out[12] == 'X', "floats");
+    drive[16] = SIM_SEQ_UNDRIVEN;
+    CHECK(step(SIM_SEQ_DRIVE_OUTPUTS | SIM_SEQ_ALLOW_UNKNOWN) && out[12] == 'X', "undriven");
     drive[16] = 7;
     CHECK(!step(SIM_SEQ_DRIVE_OUTPUTS) && strstr(error, "P16"), "invalid drive: %s", error);
     drive[16] = 1;
@@ -123,6 +133,8 @@ static void registered(const char *library, const char *path, unsigned clk,
     char reason[160];
     load(library, path, SIM_LOAD_PLD_NAMES);
     CHECK(!sim_seq_combinational(model, reason, sizeof(reason)), "registered admitted");
+    CHECK(sim_seq_is_clock(model, clk) && !sim_seq_is_clock(model, a) &&
+          !sim_seq_is_clock(model, 0) && !sim_seq_is_clock(model, 9999), "clock pins");
     /* Both designs declare the output pin as q, active low when inverted. */
     int low;
     const char *pin_name = sim_seq_pin_name(model, q, &low);

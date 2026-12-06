@@ -795,6 +795,18 @@ void jed150x_truth_pins(sim_truth_t *table)
     }
 }
 
+void jed150x_clock_pins(uint8_t *pins)
+{
+    for (int i = 0; i < chip->device->params.n_macrocells; i++) {
+        const jmacro_t *m = &chip->mc[i];
+        if (!m->used) continue;
+        int n = m->clock;
+        while (n >= 2 && (chip->nodes[n].op == J_WIRE || chip->nodes[n].op == J_NOT))
+            n = chip->nodes[n].a;
+        if (n >= 2 && chip->nodes[n].op == J_PAD) pins[chip->nodes[n].a] = 1;
+    }
+}
+
 /* Retain a decoded graph after the compiler phase releases its transient
  * allocations. Graph evaluation and state changes use the same engine as
  * csim; traversal of reachable paired states lives in jedcompare. */
@@ -889,7 +901,8 @@ static void jseq_initial(void *context, unsigned char *state)
 
 static int drive_level(int code)
 {
-    return code == SIM_SEQ_X ? LV_UNKNOWN : code == SIM_SEQ_RELEASE ? LV_HIGHZ :
+    return code == SIM_SEQ_X ? LV_UNKNOWN :
+           SIM_SEQ_UNDRIVEN_CODE(code) ? LV_HIGHZ :
            code ? LV_HIGH : LV_LOW;
 }
 

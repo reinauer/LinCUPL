@@ -35,6 +35,9 @@ const char *sim_seq_pin_name(const sim_seq_model_t *model, unsigned pin,
  * registers, latches, power-down state or output feedback. This is the
  * admission rule of sim_jed_truth(). Otherwise 0 with the reason. */
 int sim_seq_combinational(const sim_seq_model_t *model, char *reason, size_t size);
+/* 1 if the physical pin clocks storage directly: a dedicated or global
+ * clock input, not a product-term clock. */
+int sim_seq_is_clock(const sim_seq_model_t *model, unsigned pin);
 size_t sim_seq_state_size(const sim_seq_model_t *model);
 void sim_seq_initial(sim_seq_model_t *model, unsigned char *state);
 /* State buffers have sim_seq_state_size() bytes. Inputs and outputs are
@@ -50,14 +53,22 @@ int sim_seq_step(sim_seq_model_t *model, const unsigned char *state,
 
 /* Drive codes and flags of sim_seq_step_ex(). */
 #define SIM_SEQ_X 'X'          /* unknown level */
-#define SIM_SEQ_RELEASE 'Z'    /* output pin: not driven from outside */
+#define SIM_SEQ_RELEASE 'Z'    /* output pin: not driven, a disabled pad floats */
+#define SIM_SEQ_HOLD 'H'       /* output pin: not driven, the array keeps its level */
+#define SIM_SEQ_UNDRIVEN '*'   /* output pin: not driven, as without the flag */
 enum {
     /* Report indeterminate or unsettled outputs as 'X' instead of failing. */
     SIM_SEQ_ALLOW_UNKNOWN = 1u << 0,
-    /* drive[] also applies to output pins: SIM_SEQ_RELEASE leaves the pin
-     * to the device; 0, 1 or SIM_SEQ_X drive it from outside, which the
-     * device sees through its pin feedback while the output is disabled.
-     * Without this flag the entries of output pins are ignored. */
+    /* drive[] also applies to output pins. Codes that leave the pin to
+     * the device follow the csim test values of output columns:
+     * SIM_SEQ_RELEASE as Z, a disabled pad floats and reads unknown;
+     * SIM_SEQ_HOLD as H and L, the array keeps the level it last read
+     * from the disabled pad; SIM_SEQ_UNDRIVEN as '*'. 0, 1 or SIM_SEQ_X
+     * drive the pin from outside, which the device sees through its pin
+     * feedback while the output is disabled. Without this flag the
+     * entries of output pins are ignored and act as SIM_SEQ_UNDRIVEN.
+     * The ATF150x backend treats all three alike: its pads keep levels
+     * only by their configured keeper. */
     SIM_SEQ_DRIVE_OUTPUTS = 1u << 1
 };
 /* Bits of the status[] entries of sim_seq_step_ex(). */
