@@ -3203,6 +3203,20 @@ live-record rejection and load-only simulation/equivalence; the existing
 `csim_pal_polarity` oracle independently covers every product/literal pair,
 output-polarity combination and fixed-mode rejection.
 
+The PAL16P8V, PAL16RP4V, PAL16RP6V and PAL16RP8V catalog views use the
+same generated constraints. They keep the PAL16P8/RP4/RP6/RP8 array and
+give every output two mode bits, 2048+3i and 2049+3i, which are zero in
+every view, followed by its polarity selector at 2050+3i: 2072 fuses in
+all. Their cells may be registered as well as combinational, and their
+output enables are product terms without fuses of their own; the
+register views are read from the live library records like the
+combinational ones. No document gives the register power-up state of
+these views, so registers start unknown. `jedcompare --sequential` is
+therefore inconclusive unless both sides receive register preloads (from
+`--list-state`). `csim_pal16v` checks every data row with both literal
+phases and polarities, enable products, registered and pad feedback,
+rejected mode bits, the generated mode table and live-record rejection.
+
 ### Native logic arrays and package views
 
 The 32 native logic interfaces in `native_logic_*.dev` use shared physical

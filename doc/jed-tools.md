@@ -221,6 +221,14 @@ Current proof scope:
   combinational outputs without feedback or output enables. The `v`
   views double the product allocation and require the catalog's fixed
   mode-bit pair `1,0` for each output; other encodings are rejected.
+- PAL16P8V, PAL16RP4V, PAL16RP6V and PAL16RP8V catalog maps (`p16p8v`,
+  `p16rp4v`, `p16rp6v`, `p16rp8v`) with 2072 fuses. A device name is
+  required. They decode the PAL16P8/RP4/RP6/RP8 array: per-output
+  polarity, enable products, rising-edge registers on pin 1 with the
+  shared active-low enable on pin 11, register Q-bar feedback and pad
+  feedback. Each output's two mode bits must be `0,0`. The register
+  power-up state is undocumented and starts unknown, so sequential
+  comparison of registered maps is inconclusive without raw-Q preloads.
 - PAL18L4, PAL20L2 and PAL20L10 maps, including `lcc` and `mlcc`
   packages. A device name is required. The first two have dedicated
   active-low outputs with 6/4/4/6 and 8/8 product allocations and no

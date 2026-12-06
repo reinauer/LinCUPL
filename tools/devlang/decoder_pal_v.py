@@ -3,8 +3,10 @@
 from . import binary, catalog
 from .decoder import binding, initializer
 from .hardware import Array, Selector, require
+from .syntax import symbol
 
-NAMES = {'p10p8v', 'p12p6v', 'p14p4v', 'p16p2v'}
+NAMES = {'p10p8v', 'p12p6v', 'p14p4v', 'p16p2v',
+         'p16p8v', 'p16rp4v', 'p16rp6v', 'p16rp8v'}
 
 
 def describe(model):
@@ -22,7 +24,15 @@ def describe(model):
         for view in block.children:
             if view.kind == 'products':
                 continue
-            require(view.kind == 'combinational', 'P-series V cells must be combinational')
+            if view.kind == 'control':
+                # Output enables are product terms with no fuse of their own.
+                require(view.fields.get('function') == symbol('oe') and not view.all('selector'),
+                        'P-series V controls are product-term output enables')
+                continue
+            # Register and pad cells select only their polarity; the
+            # library-driven decoder reads the storage they declare.
+            require(view.kind in ('combinational', 'register'),
+                    'P-series V cells must be combinational or registered')
             require(not view.all('configuration'), 'P-series V cells have only polarity selection')
             for control in view.all('selector'):
                 f = control.fields
