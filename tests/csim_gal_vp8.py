@@ -260,8 +260,10 @@ def main():
                 run('csim', ['-fl', '-u', library, name, 'test'], work, 1)
 
                 if mode == 's':
-                    # The center-output AC1=1 behavior is unverified.
-                    # Keep it outside the supported raw-map configurations.
+                    # A center cell with AC1=1 is off and has no array
+                    # column. With live product rows its behavior is
+                    # unverified, so those maps stay unsupported.
+                    refused = 'center AC1=1 with product terms is not supported'
                     for centers in ((0, 1), (1, 0), (1, 1)):
                         bits = left.copy()
                         bits[ac1+3:ac1+5] = centers
@@ -269,11 +271,40 @@ def main():
                             write(bits, heading=heading)
                             for device in (None, name, automatic):
                                 args = ['-fl', '-u', library, *([device] if device else []), 'test']
-                                assert 'center AC1=1 is not supported' in run('csim', args, work, 1)
-                            assert 'center AC1=1 is not supported' in run(
-                                'jedcompare', ['test.jed', 'test.jed'], work, 2)
+                                assert refused in run('csim', args, work, 1)
+                            assert refused in run('jedcompare', ['test.jed', 'test.jed'], work, 2)
+                    # Without live rows (contradictory literals or a
+                    # disabled product) the pin is undriven and unread.
+                    others = [mc for mc in range(8) if mc not in (3, 4)]
+                    for centers, how in itertools.product(((0, 1), (1, 0), (1, 1)),
+                                                          ('blank', 'ptd', 'pair')):
+                        bits = left.copy()
+                        bits[ac1+3:ac1+5] = centers
+                        for mc, on in zip((3, 4), centers):
+                            if not on:
+                                continue
+                            if how == 'blank':
+                                row(bits, mc*8, 0, 1)
+                            elif how == 'ptd':
+                                bits[ptd+mc*8] = 0
+                            else:
+                                row(bits, mc*8, 2, 3, 4)
+                        for heading in ('', name):
+                            write(bits, heading=heading)
+                            for device in (None, name, automatic):
+                                simulate([f'P{columns[0]}', *(f'P{outputs[mc]}' for mc in others)],
+                                         [str(a)+'LH'[a]*len(others) for a in (0, 1)], device=device)
+                            assert 'Equivalent:' in run('jedcompare', ['test.jed', 'test.jed'], work)
+                        # The live center remains distinguishable from it.
+                        live = [mc for mc, on in zip((3, 4), centers) if not on]
+                        if live:
+                            other = bits.copy()
+                            other[polarity+live[0]] ^= 1
+                            write(bits, 'left.jed')
+                            write(other, 'right.jed')
+                            assert 'Not equivalent:' in run('jedcompare', ['left.jed', 'right.jed'], work, 1)
                     # Normal compiler output leaves unused center AC1 bits
-                    # set. Diagnose that boundary without changing defaults.
+                    # set; those cells have no product rows.
                     for device in (name, automatic):
                         source = (f'Name test;Device {device};pin {columns[0]}=a;'
                                   f'pin {outputs[0]}=q;q=a;')
@@ -282,8 +313,15 @@ def main():
                         bits = fuses(work / 'test.jed')
                         assert bits[syn] == 1 and bits[ac0] == 0
                         assert bits[ac1+3:ac1+5] == [1, 1]
-                        assert 'center AC1=1 is not supported' in run(
-                            'csim', ['-fl', '-u', library, 'test'], work, 1)
+                        (work / 'test.si').write_text('ORDER: a, q;\nVECTORS:\n0L\n1H\n0L\n')
+                        run('csim', ['-fl', '-u', library, 'test'], work)
+                        assert 'Equivalent:' in run('jedcompare', ['test.jed', 'test.jed'], work)
+                        # A product added to the unused center cell keeps
+                        # the map outside the supported configurations.
+                        bits[3*8*width+4*width:3*8*width+5*width] = [1]*width
+                        bits[ptd+3*8+4] = 1
+                        write(bits)
+                        assert refused in run('csim', ['-fl', '-u', library, 'test'], work, 1)
 
                 # Compiler and both input paths agree for every output
                 # with each buffer configuration and automatic selection.

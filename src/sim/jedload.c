@@ -968,12 +968,37 @@ static int v8_latched(void)
            g_jed.v8->routes[0].latch_bypass.first != UINT32_MAX;
 }
 
+/* Can product row `row` of a V8 array ever be true? Not if its product
+ * term disable fuse turns it off, or if it connects both the true and the
+ * complement column of one of the array inputs of the mode. */
+static int v8_row_live(const devdecode_v8_t *d, devdecode_products_t terms, unsigned row)
+{
+    uint32_t first = terms.first + row * (uint32_t)terms.columns;
+    if (d->product_enable.first != UINT32_MAX && terms.columns &&
+        fuse(d->product_enable.first + first / terms.columns) != d->product_enable.value)
+        return 0;
+    for (unsigned i = 0; i < d->route_count; i++) {
+        const devdecode_v8_route_t *r = &d->routes[i];
+        if (r->high < terms.columns && r->low < terms.columns &&
+            !fuse(first + r->high) && !fuse(first + r->low))
+            return 0;
+    }
+    return 1;
+}
+
+/* The documented simple-mode center outputs use AC1=0. With AC1=1 the
+ * output is off and the pin has no array column, so a cell whose product
+ * rows are all false is an undriven pin; what such a cell does with live
+ * product rows has not been established. */
 static int v8_unresolved_input(void)
 {
-    if (!g_jed.v8 || g_jed.v8->mode != DEVDECODE_V8_SIMPLE) return 0;
-    for (unsigned i = 0; i < g_jed.v8->cell_count; i++) {
-        const devdecode_v8_cell_t *c = &g_jed.v8->cells[i];
-        if (c->unresolved_input && !model_choice(c->simple_output)) return 1;
+    const devdecode_v8_t *d = g_jed.v8;
+    if (!d || d->mode != DEVDECODE_V8_SIMPLE) return 0;
+    for (unsigned i = 0; i < d->cell_count; i++) {
+        const devdecode_v8_cell_t *c = &d->cells[i];
+        if (!c->unresolved_input || model_choice(c->simple_output)) continue;
+        for (unsigned r = 0; r < c->registered_terms.rows; r++)
+            if (v8_row_live(d, c->registered_terms, r)) return 1;
     }
     return 0;
 }
@@ -1094,7 +1119,7 @@ static void admit_v8_model(void)
         free_tracked(links);
         g_jed.v8 = d;
         if (v8_unresolved_input())
-            fatal_error(ERR_JEDEC_DEVICE, "VP8 simple-mode center AC1=1 is not supported");
+            fatal_error(ERR_JEDEC_DEVICE, "VP8 simple-mode center AC1=1 with product terms is not supported");
         g_jed.vp = v8_buffered() && !v8_latched();
         g_jed.ptd_fuse = d->product_enable.first;
         g_jed.power = d->power.option.first == UINT32_MAX ? NULL : &d->power;
@@ -2076,11 +2101,10 @@ static int check_device(const char *device, const char *jed_name, int *code, cha
         snprintf(text, text_size, "%s", device);
         return 0;
     }
-    /* The documented simple-mode center outputs use AC1=0. The
-     * behavior of their AC1=1 encodings has not been established. */
+    /* See v8_unresolved_input(): only center AC1=1 with live products. */
     if (v8_unresolved_input()) {
         *code = ERR_JEDEC_DEVICE;
-        snprintf(text, text_size, "VP8 simple-mode center AC1=1 is not supported");
+        snprintf(text, text_size, "VP8 simple-mode center AC1=1 with product terms is not supported");
         return 0;
     }
     g_jed.ptd_fuse = 0;

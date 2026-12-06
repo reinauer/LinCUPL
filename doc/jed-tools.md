@@ -201,8 +201,11 @@ Current proof scope:
   reachable output that still depends on that value makes the comparison
   inconclusive.
 - GAL16VP8 and GAL20VP8 maps in simple, complex and registered modes,
-  including GAL20VP8 PLCC. Simple mode supports center AC1=0 only;
-  center AC1=1 has unverified behavior and is reported as unsupported.
+  including GAL20VP8 PLCC. In simple mode a center cell with AC1=1 is
+  an undriven pin if all its product rows are false (disabled or
+  contradictory), as in compiler output for an unused center output;
+  center AC1=1 with live rows has unverified behavior and is reported as
+  unsupported.
   Polarity, AC1 cell selection, AC2 output-buffer
   selection, all product-disable bits, output enables and feedback are
   decoded. Open-drain high outputs release the pin. Sequential comparison
@@ -442,10 +445,12 @@ data sheets, pages 4 through 9. SYN/AC0 select the global mode; AC1 selects
 input/output or registered/combinational cells where that mode permits
 it. AC1 has no effect in complex mode. Simple-mode decoding supports
 AC1=0 for the two center outputs, as shown in the documented configuration.
-Their AC1=1 behavior is unverified, so those maps are reported as unsupported.
-This includes ordinary compiler maps that leave either center output unused;
-the catalog defaults are retained. Complex and registered modes do not have
-this restriction. AC2 independently selects a totem-pole output (one) or
+With AC1=1 the output is off and simple mode routes no array column from the
+pin, so a center cell whose product rows are all false (disabled or
+contradictory) is decoded as an undriven pin. Ordinary compiler maps that
+leave a center output unused have that form; the catalog defaults are
+retained. AC1=1 with live rows is unverified and reported as unsupported.
+Complex and registered modes do not have this restriction. AC2 independently selects a totem-pole output (one) or
 open drain (zero). The signature does not affect logic.
 `csim_gal_vp8` tests each data row and dedicated input literal, all polarity
 and buffer combinations, mode-dependent AC1 selection, each product-disable

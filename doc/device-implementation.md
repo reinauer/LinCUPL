@@ -246,8 +246,11 @@ Deliberate image differences are checked record by record in `devvp8`:
   are frozen in the regression; every emitted row and control is checked by
   running the native plot interpreter.
 
-Unused-cell AC1 defaults are retained. In simple mode, center-cell AC1=1
-is still unverified and the JEDEC decoder rejects it. The family conversion
+Unused-cell AC1 defaults are retained. In simple mode, a center cell with
+AC1=1 has its output off and no array column; the JEDEC decoder treats it
+as an undriven pin when every product row of the cell is disabled or
+contradictory (as for an unused output). AC1=1 with live rows remains
+unverified and is rejected. The family conversion
 does not establish additional silicon encodings or change the archival files.
 
 ## PAL10H20P8 shared product banks

@@ -733,9 +733,12 @@ to it with `buffer = buffer`. GAL20VP8 supplies a PLCC28 pin map.
 `mode_behavior` states `complex = always_combinational`, so AC1 does not
 change complex-mode output selection. Its `unresolved_simple_inputs` list
 names the two center cells in reference-package numbering. AC1=1 on those
-cells remains unverified. The compiler retains unused-cell catalog defaults,
-while the JEDEC decoder rejects that setting. The generated table derives
-both boundaries from this block rather than fixed selector addresses.
+cells turns the output off, and simple mode gives them no array column.
+The compiler retains unused-cell catalog defaults; the JEDEC decoder treats
+such a cell as an undriven pin when all its product rows are false, and
+rejects AC1=1 with live rows, whose behavior remains unverified. The
+generated table derives both boundaries from this block rather than fixed
+selector addresses.
 
 `palce16v8hd` shares this V8 geometry and mode lowering. Its `power` block
 lists all ground and supply pins in DIP24 coordinates; a PLCC28 `pin_map`

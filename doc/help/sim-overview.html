@@ -282,8 +282,10 @@ for ordinary logic. Wake-up timing and electrical pin keepers are not
 simulated.</li>
 <li><b>GAL16VP8 and GAL20VP8.</b> Maps have 2202 and 2714 fuses. All
 three V8 modes, product-disable bits and per-output buffer controls are
-decoded. Simple mode currently requires both center AC1 bits to be zero;
-maps with unused center outputs may therefore be unsupported.
+decoded. In simple mode a center cell with AC1=1 is an undriven pin
+without an array column; such a cell must have no live product rows
+(each row disabled or contradictory), which is what the compiler writes
+for an unused center output. Live rows there are refused as unverified.
 <tt>QP28</tt> selects GAL20VP8 PLCC numbering. An open-drain high is
 <tt>Z</tt>; supply <tt>0</tt> or <tt>1</tt> in a vector to drive a
 released combinational feedback pad. Register feedback remains available
