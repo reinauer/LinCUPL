@@ -28,9 +28,12 @@ with tempfile.TemporaryDirectory(prefix='cupl-design-name-') as tmp:
         assert 'invalid or duplicate header name' in result.stdout, name
         assert not (root / (name + '.jed')).exists(), name
 
-    source.write_text(
-        'Name valid_name;\nDevice g16v8;\nPin 1 = a;\n'
-        'Pin 19 = y;\ny = a;\n')
-    result = run()
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert (root / 'valid_name.jed').exists()
+    # blanks in front of the ';' are not part of the name
+    for statement in ('Name valid_name;', 'Name     valid_name ;', 'Name valid_name\t;'):
+        (root / 'valid_name.jed').unlink(missing_ok=True)
+        source.write_text(
+            statement + '\nDevice g16v8;\nPin 1 = a;\n'
+            'Pin 19 = y;\ny = a;\n')
+        result = run()
+        assert result.returncode == 0, (statement, result.stdout + result.stderr)
+        assert (root / 'valid_name.jed').exists(), statement

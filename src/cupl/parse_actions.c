@@ -42,9 +42,16 @@ int g_parse_radix;                     /* TOK_RADIX_x */
 int g_parse_brace_depth;
 static int g_header_keyword;
 
-static int invalid_design_file_name(const char *name)
+static int invalid_design_file_name(const char *text)
 {
-    size_t length = strlen(name);
+    /* the blanks in front of the ';' are not part of the name */
+    char name[256];
+    size_t length = strlen(text);
+    while (length > 0 && (text[length - 1] == ' ' || text[length - 1] == '\t'))
+        length--;
+    if (length >= sizeof(name)) return 1;
+    memcpy(name, text, length);
+    name[length] = '\0';
     if (length == 0 || (length == 1 && name[0] == '.') ||
         (length == 2 && name[0] == '.' && name[1] == '.') ||
         name[length - 1] == '.' || name[length - 1] == ' ')
