@@ -84,7 +84,8 @@ def main():
                 storage=family in FAMILIES[3:];combined=name in ('p1016rm4','p1016lm4')
                 mapping=LCC if name.endswith('lcc') else list(range(29))
                 columns=STORAGE_COLUMNS if storage else WIDE_COLUMNS if family in FAMILIES[1:3] else SUM_COLUMNS
-                expected=[[mapping[p] if storage else p,c,c+1] for p,c in columns.items()]
+                # Only the named LCC views remap their DIP reference pins.
+                expected=[[mapping[p],c,c+1] for p,c in columns.items()]
                 assert sorted(d['routes'])==sorted(expected)
                 assert d['fuses']==2056 and d['combined']==int(name=='p1016rm4')
                 assert d['latches']==int('ld' in name or 'lm' in name)
@@ -99,13 +100,13 @@ def main():
                     for i,c in enumerate(d['cells']):
                         registered=storage and (combined or ('4' not in name) or i in range(2,6))
                         kind=(28 if d['latches'] else 1) if registered else 0
-                        assert c[:3]==[mapping[outputs[i]] if storage else outputs[i],kind,0]
+                        assert c[:3]==[mapping[outputs[i]],kind,0]
                         assert c[3]==[2048+first//256+i,1,0] and c[4]==[first+256*i,8,32]
                         expected=[mapping[16 if i%2==0 else 9],mapping[13] if combined else 0,
                                   mapping[1],0 if combined else mapping[13],d['latches'],int(not combined)] if registered else [0]*6
                         assert c[5:]==expected
                 bits=[0]*2056
-                a=mapping[2] if storage else next(p for p in columns if p not in [c[0] for c in d['cells']])
+                a=mapping[2] if storage else next(mapping[p] for p in columns if mapping[p] not in [c[0] for c in d['cells']])
                 literal=next(r[1] for r in d['routes'] if r[0]==a)
                 for c in d['cells']:
                     first=c[4][0];bits[first:first+32]=[1]*32;bits[first+literal]=0

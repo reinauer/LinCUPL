@@ -350,6 +350,12 @@ physical-row stuck-at fault IDs.</li>
 independent polarity and global enable. They require the exact device
 name and a matching fuse count; strict comparison also checks package
 numbering.</li>
+<li><b>ECL PAL1016 sums.</b> <tt>p1016p4</tt>, <tt>p1016p8</tt>,
+<tt>p16p4c</tt>, <tt>p16p8c</tt> and the LCC28 views <tt>p16p4clcc</tt>
+and <tt>p16p8clcc</tt> have 2056 fuses; specify the device name. Each
+output has eight product terms and a polarity selector; the eight-output
+devices feed four output pads back into the array. Outputs are always
+driven and there is no stored state.</li>
 <li><b>ECL PAL1016 storage.</b> <tt>p1016rd8</tt>, <tt>p1016rd4</tt>,
 <tt>p1016ld8</tt>, <tt>plsi1016ld4</tt> and the <tt>lcc</tt> views of
 RD8/RD4/LD8/LD4 have 2056 fuses; specify the device name. Registers

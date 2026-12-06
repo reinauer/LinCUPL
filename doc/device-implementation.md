@@ -2551,16 +2551,19 @@ checks establish software behavior; physical programming remains separate.
 ## ECL PAL1016P4/P8 product sums
 
 `devices/families/pal_ecl_sum.dev` describes the DIP24 interfaces
-`p1016p4`, `p16p4c`, `p1016p8` and `p16p8c`. Each output has eight
+`p1016p4`, `p16p4c`, `p1016p8` and `p16p8c` and the LCC28 interfaces
+`p16p4clcc` and `p16p8clcc`. Each output has eight
 product terms and a polarity selector: zero gives the true sum and one
 inverts it. The eight-output model has four physical-pad feedback paths;
 the four-output subset uses those pads as dedicated inputs. Both models
 name the negative supply and all three positive supply pins explicitly.
 The numbered rows, selectors and pin connections follow the
 [National 1990 Programmable Logic Databook](https://bitsavers.computerhistory.org/components/national/_dataBooks/1990_National_Programmable_Logic_Devices_Data_Book_and_Design_Guide.pdf),
-pages 2-227, 2-230, 2-247 and 2-250. The LCC aliases use the separate
-`native_pal_p16.dev` graph descriptions, retaining their archival package
-assignments without deriving a new pin map from the DIP diagrams.
+pages 2-227, 2-230, 2-247 and 2-250. The two LCC views keep the DIP24
+reference numbering of their families. A `pin_map` places those 24 pins
+on the LCC28 pads and leaves pads 1, 8, 15 and 22 unconnected, as in the
+catalog entries and the ECL storage LCC views; it is not derived from a
+data-book LCC diagram.
 
 The four-output subset has 32 product rows beginning at fuse 512 and
 selectors 2050-2053. Its unused address ranges retain zero values in the
@@ -2570,7 +2573,7 @@ complete plots; no extra product terms are inferred from them.
 Generated descriptions retain hardware and compatibility data. Reviewed
 differences are revision one, workspace capacity matching the usable row
 count, zero unused PROM width, omitted empty arguments and full plots.
-The two C aliases place each product record before its outputs and use
+The four C interfaces place each product record before its outputs and use
 zero for the ARRAY record's physical-pin field; the output records retain
 the physical owner. Archival sources are unchanged. Strict byte audits
 and shuffled metadata sentinels cover these identity conventions.

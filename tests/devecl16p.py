@@ -16,13 +16,15 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import binary, catalog, model, syntax
 from devlang.compare import images, u16
-from csim_ecl16p import NAMES, OUTPUTS, COLUMNS, row
+from csim_ecl16p import NAMES, OUTPUTS, COLUMNS, physical, row
 from defects import fuses
 
 PLOTS = {'p1016p4': '0c159bdcfcd4cdb3945775c403ef2732588c4d61753c04d13d2cb507354f5b2a',
          'p1016p8': '20b7501cb54ff09b0be0f492dfbdfb8034756cdab0c345e84be0120e71b5ce87',
          'p16p4c': '1b0d54d72d3244d1c40573253b244540e5a42631e1d3ef20426a849caf7257dd',
-         'p16p8c': '0fc17307abb57fadd24e5bed29d7e031f0b9fb1efaad14e51550e786ea351268'}
+         'p16p8c': '0fc17307abb57fadd24e5bed29d7e031f0b9fb1efaad14e51550e786ea351268',
+         'p16p4clcc': '980dda9623b6cbe8e6519b82115a8293e8433375ab4d4e9731c2783ad99cc3b9',
+         'p16p8clcc': '39ec7584dfa1e9cef974af7cc1729808160fb847e7b7cdd90b1843ccf8fd3385'}
 
 
 def audit(new, old, name):
@@ -42,7 +44,7 @@ def audit(new, old, name):
             positive, negative, products = b[7][3 * mc:3 * mc + 3]
             assert [r[4] for r in (positive, negative, products)] == [0, 0, binary.ARRAY]
             assert [r[5] for r in (positive, negative, products)] == [7, 6, 1]
-            assert all(u16(r, 0) == mc + 1 and u16(r, 2) == OUTPUTS[count][mc]
+            assert all(u16(r, 0) == mc + 1 and u16(r, 2) == physical(name, OUTPUTS[count][mc])
                        for r in (positive, negative, products))
             struct.pack_into('<H', products, 2, 0)
             b[7][3 * mc:3 * mc + 3] = [products, positive, negative]
@@ -72,6 +74,9 @@ def main():
         assert h['columns'] == {pin: (high, high + 1) for pin, high in COLUMNS.items()}
         assert set(h['fuse_owners']) == set(range(2056))
         assert h['power'] == dict(negative_supply=12, supply=[6, 19, 24])
+        # LCC views keep the DIP reference numbering behind a package map.
+        assert h['package'].pins == (28 if name.endswith('lcc') else 24)
+        assert all(h['package'].number(p) == physical(name, p) for p in range(1, 25))
         for mc, cell in enumerate(h['cells']):
             assert cell['pin'] == OUTPUTS[count][mc]
             assert cell['products'].first_row == 8 * mc and cell['products'].count == 8
@@ -102,7 +107,10 @@ def main():
                ('source = pin_level(pin)', 'source = inverted(pin_level(pin))'),
                ('0..511, 1536..2049', '0..512, 1536..2049'),
                ('0..511, 1536..2049', '0..510, 1536..2049'),
-               ('value = 0', 'value = 1'), ('package = DIP24', 'package = LCC28')]
+               ('value = 0', 'value = 1'), ('package = DIP24', 'package = LCC28'),
+               ('unconnected = [1, 8, 15, 22]', 'unconnected = [1, 8, 15]'),
+               ('physical = [2, 3, 4, 5,', 'physical = [3, 4, 5,'),
+               ('package = LCC28\n    pins = 28', 'package = LCC28\n    pins = 24')]
     for before, after in invalid:
         assert before in source
         try:
@@ -136,11 +144,11 @@ def main():
             run('devlib_read_test', [library, name, work / 'loaded.image'], work)
             assert (work / 'loaded.image').read_bytes() == default[name]
             for pin, phase, inverse in itertools.product(sorted(set(COLUMNS) - set(outputs)), (0, 1), (0, 1)):
-                body = f'Name test;Device {name};pin {pin}=a;'
+                body = f'Name test;Device {name};pin {physical(name, pin)}=a;'
                 expected = [0] * 2056
                 for mc, output in enumerate(outputs):
                     low = (mc + phase) % 2
-                    body += f'pin {output}={"!" if low else ""}q{mc};'
+                    body += f'pin {physical(name, output)}={"!" if low else ""}q{mc};'
                     body += f'q{mc}={"!" if inverse else ""}a;'
                     expected[first_selector + mc] = low
                     row(expected, first_row + 8 * mc, COLUMNS[pin] + inverse)
@@ -160,9 +168,9 @@ def main():
                             assert chars == ''.join('x-'[v] for v in bits[start:start + len(chars)])
                             seen.update(range(start, start + len(chars)))
                             if kind == 'Pin':
-                                assert int(output) == outputs[(start // 32 - first_row) // 8]
+                                assert int(output) == physical(name, outputs[(start // 32 - first_row) // 8])
                             elif kind == 'Pol':
-                                assert int(output) == outputs[start - first_selector]
+                                assert int(output) == physical(name, outputs[start - first_selector])
                         assert seen == set(range(2056)), (name, sorted(set(range(2056)) - seen))
                         assert sum(k == 'Pin' for k, *_ in printed) == count
                         assert sum(k == 'Pol' for k, *_ in printed) == count
@@ -176,9 +184,9 @@ def main():
                 for src, src_low, dest_low, inverse in itertools.product(
                         (0, 1, 6, 7), (0, 1), (0, 1), (0, 1)):
                     dest = 2 + src % 4
-                    body = (f'Name test;Device {name};pin 1=a;'
-                            f'pin {outputs[src]}={"!" if src_low else ""}s;'
-                            f'pin {outputs[dest]}={"!" if dest_low else ""}q;'
+                    body = (f'Name test;Device {name};pin {physical(name, 1)}=a;'
+                            f'pin {physical(name, outputs[src])}={"!" if src_low else ""}s;'
+                            f'pin {physical(name, outputs[dest])}={"!" if dest_low else ""}q;'
                             f's=a;q={"!" if inverse else ""}s;')
                     expected = [0] * 2056
                     expected[2048 + src], expected[2048 + dest] = src_low, dest_low
@@ -197,11 +205,12 @@ def main():
             terms = [' & '.join(('' if value >> bit & 1 else '!') + f'a{bit}'
                                for bit in range(4)) for value in range(9)]
             pins = (1, 2, 3, 9)
-            body = f'Name test;Device {name};' + ''.join(f'pin {p}=a{i};' for i, p in enumerate(pins))
+            body = f'Name test;Device {name};' + ''.join(f'pin {physical(name, p)}=a{i};'
+                                                        for i, p in enumerate(pins))
             equations = []
             expected = [0] * 2056
             for mc, output in enumerate(outputs):
-                body += f'pin {output}=q{mc};'
+                body += f'pin {physical(name, output)}=q{mc};'
                 equations.append(f'q{mc}=' + '#'.join(terms[:8]) + ';')
                 for term in range(8):
                     row(expected, first_row + 8 * mc + term, *(COLUMNS[p] + (1 - (term >> bit & 1))

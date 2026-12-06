@@ -205,7 +205,7 @@ def main():
         assert len(names) == count, (category, len(names))
         registered[category] = names
     assert set(generated) == set(expected)
-    assert len(graph_names) == 98 and graph_names <= registered['hardware']
+    assert len(graph_names) == 96 and graph_names <= registered['hardware']
     assert fitter_names == registered['fitters']
     exact_names = graph_names | fitter_names
     for name in exact_names:
@@ -253,7 +253,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 339
+    assert len(models) == 341
     assert set(models) == registered['hardware'] - graph_names
     assert all(image == generated[name] for name, image in models.items())
     for entry in actual:
@@ -579,7 +579,8 @@ def main():
                     body = f'Name test; Device {device}; pin {data_pin}=a; pin {output_pin}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in ECL16P:
-                    body = f'Name test; Device {device}; pin 1=a; pin 20=q; q=a;'
+                    lcc = device.endswith('lcc')
+                    body = f'Name test; Device {device}; pin {2 if lcc else 1}=a; pin {24 if lcc else 20}=q; q=a;'
                     vectors = 'ORDER:a,q;\nVECTORS:\n0L\n1H\n0L\n'
                 if device in FIXED_PAL | PAL19 | PAL20RP | PAL20X | PAL20XRP | PAL16RP | PAL20P8 | FAMILIES['pal22xp10']:
                     h = fixed_models[device]

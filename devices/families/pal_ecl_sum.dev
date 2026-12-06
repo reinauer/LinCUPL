@@ -82,3 +82,25 @@ device PAL1016P4 : ECL16P4 { mnemonic = p1016p4 }
 device PAL16P4C : ECL16P4 { mnemonic = p16p4c }
 device PAL1016P8 : ECL16P8 { mnemonic = p1016p8 }
 device PAL16P8C : ECL16P8 { mnemonic = p16p8c }
+
+device PAL16P4C_LCC : ECL16P4 {
+    mnemonic = p16p4clcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
+                    16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}
+
+device PAL16P8C_LCC : ECL16P8 {
+    mnemonic = p16p8clcc
+    package = LCC28
+    pins = 28
+    pin_map {
+        physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
+                    16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
+        unconnected = [1, 8, 15, 22]
+    }
+}

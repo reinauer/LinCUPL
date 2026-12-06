@@ -9,10 +9,17 @@ import sys
 import tempfile
 
 # National 1990 Programmable Logic Databook, pp. 2-230 and 2-250.
-NAMES = {'p1016p4': 4, 'p16p4c': 4, 'p1016p8': 8, 'p16p8c': 8}
+NAMES = {'p1016p4': 4, 'p16p4c': 4, 'p1016p8': 8, 'p16p8c': 8, 'p16p4clcc': 4, 'p16p8clcc': 8}
+# The LCC28 views place the DIP24 pins around four unconnected pads.
+LCC = [0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
+       16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
 COLUMNS = {pin: 2 * i for i, pin in enumerate(
     [1, 23, 2, 22, 3, 21, 4, 17, 8, 16, 9, 15, 10, 14, 11, 13])}
 OUTPUTS = {4: [20, 5, 18, 7], 8: [21, 4, 20, 5, 18, 7, 17, 8]}
+
+
+def physical(name, pin):
+    return LCC[pin] if name.endswith('lcc') else pin
 
 
 def row(bits, index, *literals):
@@ -48,6 +55,7 @@ def main():
         for name, count in NAMES.items():
             work = root / name
             work.mkdir()
+            pins = 28 if name.endswith('lcc') else 24
             outputs = OUTPUTS[count]
             first_row = 16 if count == 4 else 0
             first_selector = 2050 if count == 4 else 2048
@@ -55,8 +63,8 @@ def main():
 
             def simulate(bits, source, output, vectors):
                 nonlocal maps
-                (work / 'test.jed').write_text(jed(bits, name))
-                header = f'ORDER:P{source},P{output};\nVECTORS:\n'
+                (work / 'test.jed').write_text(jed(bits, name, pins))
+                header = f'ORDER:P{physical(name, source)},P{physical(name, output)};\nVECTORS:\n'
                 (work / 'test.si').write_text(header + '\n'.join(vectors) + '\n')
                 run('csim', ['-fl', '-u', library, name, 'test'], work)
                 wrong = vectors.copy()
@@ -89,22 +97,19 @@ def main():
             row(left, first_row, 0)
             right = left.copy()
             right[(first_row + 1) * 32] = 1
-            (work / 'left.jed').write_text(jed(left, name))
-            (work / 'right.jed').write_text(jed(right, name))
+            (work / 'left.jed').write_text(jed(left, name, pins))
+            (work / 'right.jed').write_text(jed(right, name, pins))
             run('jedcompare', ['left.jed', 'right.jed'], work)
             right[first_selector] ^= 1
-            (work / 'right.jed').write_text(jed(right, name))
+            (work / 'right.jed').write_text(jed(right, name, pins))
             run('jedcompare', ['left.jed', 'right.jed'], work, 1)
-            (work / 'test.jed').write_text(jed(left, name, pins=28))
-            assert 'QP28' in run('jedcompare', ['test.jed', 'test.jed'], work, 2)
-            (work / 'test.jed').write_text(jed(left[:-1], name))
+            wrong = 52 - pins
+            (work / 'test.jed').write_text(jed(left, name, pins=wrong))
+            assert f'QP{wrong}' in run('jedcompare', ['test.jed', 'test.jed'], work, 2)
+            (work / 'test.jed').write_text(jed(left[:-1], name, pins))
             run('csim', ['-fl', '-u', library, name, 'test'], work, 1)
             (work / 'test.jed').write_text(jed(left))
             run('csim', ['-fl', 'test'], work, 1)
-        for name in ('p16p4clcc', 'p16p8clcc'):
-            (root / 'test.jed').write_text(jed([0] * 2056, name, pins=28))
-            result = run('csim', ['-fl', '-u', library, name, 'test'], root, 1)
-            assert 'cannot be simulated from a JEDEC file' in result, result
     print(f'PASS: {maps} raw ECL16P maps and {checks} checks')
 
 

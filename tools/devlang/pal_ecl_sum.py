@@ -16,12 +16,25 @@ def compile_model(device):
                        children=[c for c in device.children
                                  if c.kind not in ('macrocell', 'macrocell_template')]))
     shape(d, ('architecture', 'mnemonic', 'package', 'pins', 'fuses', 'default_fuse',
-              'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'unused'))
+              'inputs', 'outputs'), ('power', 'array', 'pin_columns', 'unused', 'pin_map'))
     expect(d, dict(architecture='pal_ecl_sum', fuses=2056, default_fuse=0))
     package_name = atom(d.fields['package'])
     npins = integer(d.fields['pins'], 1, 255, 'package pins')
-    require((package_name, npins) in (('DIP24', 24), ('PLCC28', 28)),
-            'ECL sums require DIP24 or PLCC28')
+    if d.all('pin_map'):
+        # An LCC28 view keeps the DIP24 reference numbering of its family;
+        # the map places those pins and leaves four pads unconnected.
+        mapping = d.one('pin_map')
+        shape(mapping, ('physical', 'unconnected'))
+        expect(d, dict(package='LCC28', pins=28))
+        require(all(isinstance(v, list) for v in mapping.fields.values()) and
+                len(mapping.fields['physical']) == 24, 'incomplete reference pin map')
+        package = Package('LCC28', 28, tuple(mapping.fields['physical']),
+                          tuple(mapping.fields['unconnected']), drawing=4)
+        npins = 24
+    else:
+        require((package_name, npins) in (('DIP24', 24), ('PLCC28', 28)),
+                'ECL sums require DIP24 or PLCC28')
+        package = Package(package_name, npins, tuple(range(1, npins + 1)))
     mnemonic = atom(d.fields['mnemonic'])
     require(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,15}', mnemonic), 'invalid device mnemonic')
     power = d.one('power')
@@ -116,8 +129,7 @@ def compile_model(device):
         owners.claim(unused, 'unused compatible map positions')
     owners.complete()
     return dict(name=device.name, architecture='pal_ecl_sum', mnemonic=mnemonic,
-                variants={mnemonic: ()},
-                package=Package(package_name, npins, tuple(range(1, npins + 1))),
+                variants={mnemonic: ()}, package=package,
                 fuses=d.fields['fuses'], array=array, columns=pin_columns, cells=cells,
                 inputs=inputs, outputs=outputs, power=power.fields, unused=unused,
                 fuse_owners=owners.owners)
@@ -150,23 +162,29 @@ def sections(model, options):
     result = [[] for _ in range(dl.SECTION_COUNT)]
     cells, array, columns = model['cells'], model['array'], model['columns']
     negative_supply, supplies = model['power']['negative_supply'], model['power']['supply']
+    package = model['package']
     attr = bytearray(152)
-    for offset, code, value in [(0, 'H', 1), (2, 'B', negative_supply),
-                                (3, 'B', supplies[-1]), (8, 'B', model['package'].pins),
+    for offset, code, value in [(0, 'H', 1), (2, 'B', package.number(negative_supply)),
+                                (3, 'B', package.number(supplies[-1])), (8, 'B', package.pins),
+                                (11, 'B', package.drawing),
                                 (21, 'I', model['fuses']), (29, 'H', array.rows),
                                 (37, 'H', array.rows), (39, 'H', len(cells) + 1),
-                                (41, 'H', len(columns) + 5), (43, 'B', 1)]:
+                                (41, 'H', len(columns) + 5 + len(package.unconnected)),
+                                (43, 'B', 1)]:
         struct.pack_into('<' + code, attr, offset, value)
     result[3] = [bytes(attr)]
     sources = sorted(columns, key=lambda p: columns[p][0])
     for line, pin in enumerate(sources + [negative_supply, *supplies], 1):
-        values = dict(line=line, pin=pin)
+        values = dict(line=line, pin=package.number(pin))
         if pin in columns:
             values.update(high=columns[pin][0], low=columns[pin][1],
                           kind=dl.FEEDBACK if pin in model['outputs'] else 0)
         else:
             values['kind'] = 4 if pin == negative_supply else dl.SUPPLY
         result[6].append(dl.record(16, dl.PIN_FIELDS, values))
+    for pin in package.unconnected:
+        result[6].append(dl.record(16, dl.PIN_FIELDS,
+            dict(line=len(result[6]) + 1, pin=pin, kind=19)))
     for number, cell in enumerate(cells, 1):
         terms, selector = cell['products'], cell['polarity']
         result[7].append(dl.record(39, dl.NODE_FIELDS,
@@ -174,7 +192,8 @@ def sections(model, options):
                  width=array.columns, terms=terms.count)))
         for name, kind in [('active_high', dl.NORMAL_OUTPUT), ('active_low', dl.INVERTED_OUTPUT)]:
             result[7].append(dl.record(39, dl.NODE_FIELDS,
-                dict(array=number, pin=cell['pin'], kind=kind, select=selector.encode(name),
-                     first=selector.positions[0], width=1, has_default=1, active=1)))
-    result[8] = plot_program(model)
+                dict(array=number, pin=package.number(cell['pin']), kind=kind,
+                     select=selector.encode(name), first=selector.positions[0], width=1,
+                     has_default=1, active=1)))
+    result[8] = plot_program(dict(model, cells=[dict(c, pin=package.number(c['pin'])) for c in cells]))
     return result

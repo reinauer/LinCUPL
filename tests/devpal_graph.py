@@ -138,20 +138,6 @@ PROFILES = {'p10p8v': ([[2, ''], [1, '']],
               'c004847b3cdbacc1b4c1dc0df632478eec8f619f1ff5953cb3e6cfbb1fa74c89',
               '3a869ead1b2661495af1c6cbc8edd2fba0cfe5e2442f1d541d566550a971ee6d',
               '34496fbeefcfe97473c08a85cbbd0cb982a2b54f843823228ff724d2643bbd9b']),
- 'p16p4clcc': ([[2, ''], [27, '']],
-               [[24, '', False], [6, '', False], [21, '', False]],
-               ['1614ce1a77eae05ca2ce3f3647c40a98677c213b50242ba481dead25e85d1739',
-                '35e232f295e994cc7c004ed230a8dfd3b56522c729b40719128357fafcb66f87',
-                '236249aef6ded126a77c967e040a752f3b3c44bddcb32a21ebbc213dd38cdd5c',
-                'f23c696ba289a65e59b20a188954df715b3a186cb5dee3285a78c1bf3ca04200',
-                '7a9ab9142e5b520824f5eace6900329a96878bc7b52770ede233c5a9d50d1580']),
- 'p16p8clcc': ([[2, ''], [27, '']],
-               [[25, '', False], [5, '', False], [24, '', False]],
-               ['0cd7b8a48e4b9e6cd984113d855fe9621c6b993c9890b48c96c3f60f30343266',
-                '27d7f547681266a8109383d39f03e1d572ebd28901783140fcaca9f26a78df6b',
-                'f36d93bdbdd59ae211bb32bc3e881222a1bc54a36cf301d6d258ea8119e86994',
-                '67b08b3fe3af56091ca3a441ed4081f266d9bf3b6c0d34af11d3768a3891064e',
-                '5ef7a72163dd23c214d48b6d8b8059196d839beb413ba9229a3e71bd56517865']),
  'p22v10s': ([[2, ''], [3, '']],
              [[23, '', False], [22, '', False], [21, '', False]],
              ['45dc67c0bd906f3a8e70439b058b318caaaef726c41d5b8b07171c955940e5b0',
@@ -287,7 +273,7 @@ def main():
             generated[entry['name']] = entry
     assert set(generated) == NAMES
     installed = {e['name']: e for e in catalog.entries(library.read_bytes())}
-    assert len(NAMES) == 34
+    assert len(NAMES) == 32
     for name in NAMES:
         assert generated[name]['image'] == originals[name]['image'], name
         assert installed[name]['image'] == originals[name]['image'], name
