@@ -73,7 +73,8 @@ FAMILIES = {
     'pal22xp10': {'p22xp10', 'p22xp10lcc'},
     'pal_ecl_expanded': {'p1016pe8'},
     'pla24': {'f161', 'f173', 'f173lcc'},
-    'pal_ecl_register': {'p1016rd8', 'p1016rd4', 'p1016ld8', 'p1016rd8lcc', 'p1016rd4lcc', 'p1016ld8lcc', 'p1016ld4lcc'},
+    'pal_ecl_register': {'p1016rd8', 'p1016rd4', 'p1016ld8', 'p1016rd8lcc', 'p1016rd4lcc', 'p1016ld8lcc', 'p1016ld4lcc',
+                         'plsi1016ld4'},
     'pal_ecl_multiple_clock': {'p1016rm4'},
     'pal_ecl_multiple_gate': {'p1016lm4'},
     'pls_gates': {'f103', 'f162', 'f163'},
@@ -204,7 +205,7 @@ def main():
         assert len(names) == count, (category, len(names))
         registered[category] = names
     assert set(generated) == set(expected)
-    assert len(graph_names) == 99 and graph_names <= registered['hardware']
+    assert len(graph_names) == 98 and graph_names <= registered['hardware']
     assert fitter_names == registered['fitters']
     exact_names = graph_names | fitter_names
     for name in exact_names:
@@ -252,7 +253,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 338
+    assert len(models) == 339
     assert set(models) == registered['hardware'] - graph_names
     assert all(image == generated[name] for name, image in models.items())
     for entry in actual:

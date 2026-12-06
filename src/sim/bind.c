@@ -1384,23 +1384,17 @@ static void init_latch(int sym)
             if (s[13] < 0) s[10] = -1;
         }
     }
-    if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 2056 &&
-        dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016lm4") == 0) {
-        /* Each bank opens only when its local and common gates are low. */
-        unsigned local = g_cells[sym].number == 20 || g_cells[sym].number == 18 ? 16 : 9;
-        s[10] = find_related_pin(sym, ROLE_LATCH, local);
+    if (!g_vsima && !(g_options & OPT_FUSEMAP) && g_cells[sym].model_latch_low) {
+        /* The generated ECL latch gates are transparent low. */
+        cell_t *cell = &g_cells[sym];
         s[11] = ROLE_LATCH_INV;
-        s[13] = find_related_pin(sym, ROLE_LATCH, 13);
-        /* An omitted common input must not imply a low gate. */
-        if (s[13] < 0) s[10] = -1;
-    }
-    if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 2056 &&
-        ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1016ld8") == 0) ||
-         (dev_header()[8] == 28 &&
-          (strcasecmp(g_device_name, "p1016ld4lcc") == 0 ||
-           strcasecmp(g_device_name, "p1016ld8lcc") == 0)))) {
-        /* The dedicated ECL latch gates are transparent low. */
-        s[11] = ROLE_LATCH_INV;
+        if (cell->model_common) {
+            /* Each bank opens only when its local and common gates are low. */
+            s[10] = find_related_pin(sym, ROLE_LATCH, cell->model_clock);
+            s[13] = find_related_pin(sym, ROLE_LATCH, cell->model_common);
+            /* An omitted common input must not imply a low gate. */
+            if (s[13] < 0) s[10] = -1;
+        }
     }
     if (!g_vsima && !(g_options & OPT_FUSEMAP) && rd32(dev_header() + 0x15) == 1352 &&
         ((dev_header()[8] == 24 && strcasecmp(g_device_name, "p1020g8") == 0) ||

@@ -18,7 +18,7 @@ from devlang import binary, catalog
 MAP = [0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14,
        16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28]
 NAMES = ['p1016rd4', 'p1016rd4lcc', 'p1016rd8lcc',
-         'p1016ld8', 'p1016ld4lcc', 'p1016ld8lcc']
+         'p1016ld8', 'p1016ld4lcc', 'p1016ld8lcc', 'plsi1016ld4']
 
 
 def main():

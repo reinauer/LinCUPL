@@ -57,7 +57,8 @@ Eight ispGAL16Z8 package/mode views use the V8 hardware model.
 
 PLS161 and PLS173 add three shared-array DIP24/PLCC28 interfaces.
 
-PAL1016RD8/RM4/RD4/LD8/LD4/LM4 add nine ECL storage package models.
+PAL1016RD8/RM4/RD4/LD8/LD4/LM4 and PLSI1016LD4 add ten ECL storage package
+models.
 
 PLS103, PLS162 and PLS163 add three single-product gate models.
 
@@ -351,7 +352,9 @@ remains inconclusive; no physical initialization state is assumed.
 ## ECL mixed-output and latch packages
 
 The shared `pal_ecl_register.dev` family also supplies DIP24 PAL1016RD4
-and PAL1016LD8, and LCC28 PAL1016RD4/RD8/LD4/LD8. Their 64-by-32 arrays,
+and PAL1016LD8, and LCC28 PAL1016RD4/RD8/LD4/LD8. The catalog's DIP24
+`plsi1016ld4` interface has the LD4 fuse layout, controls and storage
+selection, and is described as the DIP24 LD4 view of the same family. Their 64-by-32 arrays,
 selector positions and logical column assignments reuse the RD8 geometry.
 RD4 and LD4 store only the four central outputs; the other four sums drive
 combinational pads with physical-pad feedback. LD8 and LD4 latches follow D
@@ -375,7 +378,12 @@ product slots instead of 70, omission of an empty argument record, and
 complete plots with physical package labels. LD4 LCC uses the same gate-pin
 kind and clock-link role as LD8; both bind the dedicated transparent-low
 latch enables. Its two original kind-20 pins become kind 5 and the two
-role-29 links become role 15. All other bytes match their archival records,
+role-29 links become role 15. `plsi1016ld4`, formerly a native graph, has
+the same gate-pin and link changes on DIP pins 9 and 16; its catalog entry
+already had the corrected selector operands. Its revision changes from 3 to
+1 like the other DIP profiles, which is the only change in its compiled
+JEDEC files (the library revision in the header and the checksum).
+All other bytes match their archival records,
 including compatibility metadata attached by resource identity. Archives
 remain unchanged, and the existing RD8 and RM4 generated images are
 byte-identical to their prior versions.
@@ -575,7 +583,7 @@ malformed profiles. Archival source files retain the original operands.
 
 ## ECL storage simulation data path
 
-For `p1016ld8`, `p1016ld8lcc`, `p1016ld4lcc`, `p1016rd4`,
+For `p1016ld8`, `p1016ld8lcc`, `p1016ld4lcc`, `plsi1016ld4`, `p1016rd4`,
 `p1016rd4lcc` and `p1016rd8lcc`, the native reader changes
 simulation output-polarity mode from 0 to 1 when the original package,
 fuse geometry and storage counts match. The polarity selector precedes
@@ -3197,11 +3205,12 @@ output-polarity combination and fixed-mode rejection.
 
 ### Native logic arrays and package views
 
-The 33 native logic interfaces in `native_logic_*.dev` use shared physical
+The 32 native logic interfaces in `native_logic_*.dev` use shared physical
 or compiler array geometry, named product slices, state-function alternatives
 and package-specific signal paths. These cover the EP families, F48N22,
 F529, G18V10, GDS22, PAL22IP6/32R16/64R32/14R21, M16V8 variants,
-PC224/508/960, PLSI1016LD4, PLX448 and XL78C800. Family templates reuse
+PC224/508/960, PLX448 and XL78C800. PLSI1016LD4 moved to the ECL storage
+family. Family templates reuse
 complete cells and control nets, including arithmetic for repeated row and
 selector locations. M16V8 output-enable products use the all-literal view
 of their shared interleaved rows.
@@ -3307,10 +3316,10 @@ addresses across the complete interleaved arrays.
 
 ### Fixed ECL decoder tables
 
-Fifteen fixed sum, complementary-output and storage interfaces lower their
+Sixteen fixed sum, complementary-output and storage interfaces lower their
 validated products, muxes, package maps and register triggers into decoder
 tables. This covers the P4/P8/C4/PE8 sums, RD8/RD4/LD8 package views,
-LD4 PLCC and RM4/LM4 controls. Local and common clocks, transparent-low
+LD4 PLCC, PLSI1016LD4 and RM4/LM4 controls. Local and common clocks, transparent-low
 latch gates, asynchronous reset and low-level output masks come from the
 hardware expressions. Combined register clocks derive from `any(...)`;
 combined latch gates derive from `all(pin_low(...), pin_low(...))`.
@@ -3319,9 +3328,12 @@ The JEDEC loader copies the control pins and latch/mask semantics into
 each model's cells before binding. These values follow the model during
 sequential state switching; no generated-table pointer becomes persistent
 simulation state. G8 latch cells use the same cell metadata. Non-ECL and
-VSIMA cells start with neutral metadata, and ABS binding is unchanged.
+VSIMA cells start with neutral metadata. Simulation from an absolute file
+of a device with an ECL table takes the same latch gates and output masks
+from the table entry of that name (when its fuse and pin counts match the
+library entry), instead of lists of device names.
 
-All fifteen archival descriptions are admitted with three narrow rules.
+All sixteen archival descriptions are admitted with three narrow rules.
 Unique ARRAY records are looked up by resource ID, so their placement
 among function records is immaterial; function priority remains ordered.
 Selector-free dedicated latch gate records may use the clock or latch

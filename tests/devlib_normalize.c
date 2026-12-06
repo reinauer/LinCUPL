@@ -1035,12 +1035,14 @@ static int check_ecl_storage_state_polarity(void)
     wr32(h + 21, 2056);
     wr16(h + 29, 64);
     const char *names[] = { "p1016ld8", "p1016ld8lcc", "p1016ld4lcc",
-                            "p1016rd4", "p1016rd8lcc", "p1016rd4lcc" };
-    for (unsigned variant = 0; variant < 6; variant++) {
-        h[2] = variant == 0 || variant == 3 ? 12 : 14;
-        h[3] = h[8] = variant == 0 || variant == 3 ? 24 : 28;
-        wr16(h + 25, variant == 2 || variant == 3 || variant == 5 ? 4 : 8);
-        h[27] = variant == 2 || variant == 3 || variant == 5 ? 4 : 8;
+                            "p1016rd4", "p1016rd8lcc", "p1016rd4lcc", "plsi1016ld4" };
+    for (unsigned variant = 0; variant < 7; variant++) {
+        int dip = variant == 0 || variant == 3 || variant == 6;
+        int four = variant == 2 || variant == 3 || variant == 5 || variant == 6;
+        h[2] = dip ? 12 : 14;
+        h[3] = h[8] = dip ? 24 : 28;
+        wr16(h + 25, four ? 4 : 8);
+        h[27] = four ? 4 : 8;
         CHECK(read_image(input, sizeof(input), names[variant], 0, fixed) == 0);
         CHECK(fixed[307] == 1);
         CHECK(read_image(fixed, sizeof(fixed), names[variant], 0, again) == 0);

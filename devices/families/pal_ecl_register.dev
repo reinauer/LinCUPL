@@ -163,3 +163,7 @@ device PAL1016LD4_LCC : ECL_MIXED_LATCH {
         unconnected = [1, 8, 15, 22]
     }
 }
+
+# The CUPL catalog's DIP24 PLSI1016LD4 interface has the fuse layout,
+# storage selection and controls of the LD4 LCC package.
+device PLSI1016LD4 : ECL_MIXED_LATCH { mnemonic = plsi1016ld4 }

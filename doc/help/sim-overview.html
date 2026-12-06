@@ -335,6 +335,14 @@ physical-row stuck-at fault IDs.</li>
 independent polarity and global enable. They require the exact device
 name and a matching fuse count; strict comparison also checks package
 numbering.</li>
+<li><b>ECL PAL1016 storage.</b> <tt>p1016rd8</tt>, <tt>p1016rd4</tt>,
+<tt>p1016ld8</tt>, <tt>plsi1016ld4</tt> and the <tt>lcc</tt> views of
+RD8/RD4/LD8/LD4 have 2056 fuses; specify the device name. Registers
+capture on rising bank clocks, latches follow D while their bank gate is
+low, master reset clears Q and the output mask forces stored outputs low.
+The mixed RD4/LD4 views drive their four outer outputs combinationally.
+Storage starts unknown; sequential comparison accepts explicit or symbolic
+preloads.</li>
 <li><b>ECL PAL10H20G8 and PAL10H20P8.</b> <tt>p1020g8</tt> and
 <tt>p1020g8lcc</tt> maps support shared product steering, low-transparent
 latch banks, combinational bypass and physical output feedback; startup

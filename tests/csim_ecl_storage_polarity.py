@@ -22,7 +22,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ecl-latch-reset-') as temp:
         work = Path(temp)
         names = ['p1016ld8', 'p1016ld4lcc', 'p1016ld8lcc',
-                 'p1016rd4', 'p1016rd4lcc', 'p1016rd8lcc']
+                 'p1016rd4', 'p1016rd4lcc', 'p1016rd8lcc', 'plsi1016ld4']
         archive = work / 'archive.dl'
         archive.write_bytes(devcompile.compile_directory(
             ROOT / 'devices', names, hardware=False))

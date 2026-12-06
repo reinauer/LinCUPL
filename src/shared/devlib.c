@@ -1531,6 +1531,9 @@ size_t dl_read_device_image(FILE *fp, const uint8_t *entry, uint8_t *image, size
         correct_ecl_storage_state_polarity(image, got, 28, 8);
     } else if (strcasecmp(name, "p1016ld4lcc") == 0) {
         correct_ecl_storage_state_polarity(image, got, 28, 4);
+    } else if (strcasecmp(name, "plsi1016ld4") == 0) {
+        /* The catalog's DIP LD4 already has the corrected selectors. */
+        correct_ecl_storage_state_polarity(image, got, 24, 4);
     } else if (strcasecmp(name, "p1016rd4") == 0) {
         correct_ecl_storage_state_polarity(image, got, 24, 4);
     } else if (strcasecmp(name, "p1016rd8lcc") == 0) {

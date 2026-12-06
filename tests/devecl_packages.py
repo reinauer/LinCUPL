@@ -33,7 +33,10 @@ def audit(new, old, name):
     b[3][0][10] = 0
     assert b[3][0][47] == 0 and a[3][0][47] == 1
     b[3][0][47] = 1
-    if name != 'p1016rd4':
+    if name == 'plsi1016ld4':
+        # This catalog entry already has the corrected storage selectors.
+        assert sum(node[5] in (6, 7) and u16(node, 7) == (node[5] == 6) for node in b[7]) == 16
+    elif name != 'p1016rd4':
         selected = 0
         for node in b[7]:
             if node[5] in (6, 7):
@@ -47,8 +50,8 @@ def audit(new, old, name):
         reset, = [r for r in b[10] if u16(r, 2) == 2]
         assert u16(reset, 5) == 26
         struct.pack_into('<H', reset, 5, 47)
-    if name == 'p1016ld4lcc':
-        for pin in (11, 19):
+    if name in ('p1016ld4lcc', 'plsi1016ld4'):
+        for pin in ((11, 19) if lcc else (9, 16)):
             control, = [r for r in b[6] if u16(r, 2) == pin]
             assert control[5] == 20
             control[5] = 5

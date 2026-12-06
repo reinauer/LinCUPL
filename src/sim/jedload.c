@@ -1553,11 +1553,38 @@ static void admit_ecl_model(void)
     fatal_error(ERR_JEDEC_DEVICE, "device library does not match generated ECL model");
 }
 
+/* The generated ECL description of the device an absolute file names:
+ * the exact interface, with the fuse count and package of its entry. */
+static const devdecode_ecl_t *ecl_named(void)
+{
+    for (size_t i = 0; i < lincupl_ecl_decoder_count; i++) {
+        const devdecode_ecl_t *d = &lincupl_ecl_decoders[i];
+        if (!strcasecmp(d->name, g_device_name))
+            return d->fuses == rd32(dev_header() + HDR_FUSES) &&
+                   d->pins == dev_header()[HDR_PINS] ? d : NULL;
+    }
+    return NULL;
+}
+
 void jed_bind_cell_model(cell_t *cell)
 {
     cell->model_clock = cell->model_common = 0;
     cell->model_latch_low = cell->model_mask_low = 0;
-    if (g_vsima || !(g_options & OPT_FUSEMAP) || !cell->bound) return;
+    if (g_vsima || !cell->bound) return;
+    if (!(g_options & OPT_FUSEMAP)) {
+        /* An absolute file has the same storage gates and output masks
+         * as the generated description of its ECL device. */
+        const devdecode_ecl_t *d = ecl_named();
+        for (unsigned i = 0; d && i < d->cell_count; i++) {
+            const devdecode_ecl_cell_t *c = &d->cells[i];
+            if (c->pin != cell->number || c->function != cell->node_type) continue;
+            cell->model_clock = c->clock;
+            cell->model_common = c->common;
+            cell->model_latch_low = c->latch_low;
+            cell->model_mask_low = c->mask_low;
+        }
+        return;
+    }
     const devdecode_plane_cell_t *plane = plane_cell(cell->number);
     if (plane && plane->gate && cell->node_type == NT_LATCH) {
         cell->model_clock = plane->gate;
