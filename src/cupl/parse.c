@@ -392,6 +392,11 @@ void parse_fatal_error(int code, const char *detail)
     longjmp(g_abort_jmp, 1);
 }
 
+int parse_has_errors(void)
+{
+    return g_error_count != 0;
+}
+
 /* -------------------------------------------------------------------------
  * Listing
  * ------------------------------------------------------------------------- */

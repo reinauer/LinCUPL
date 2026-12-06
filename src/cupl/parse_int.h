@@ -336,6 +336,7 @@ void parse_warning_at(int code, const char *text);
 void parse_error_symbol(int code, const symbol_t *sym);
 void parse_report_now(int code, int kind, const char *text, const char *ext);
 void parse_fatal_error(int code, const char *detail);
+int parse_has_errors(void);
 char *parse_directory_prefix(const char *path);
 char *parse_make_file_name(const char *dir, const char *source, const char *ext);
 void parse_end_of_line(void);

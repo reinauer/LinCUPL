@@ -600,7 +600,10 @@ int act_range_match(token_t *tok)
                 parse_list_push_front(parse_token_new_op(TOK_LPAREN), &g_parse_queue);
             }
         } else {
-            parse_fatal_error(1033, "");
+            /* Recovery may leave a keyword in the value list. Report the
+             * source error instead of treating it as an internal fault. */
+            parse_fatal_error(parse_has_errors() ? -1 : ERR_SYNTAX,
+                              "invalid range value");
         }
     }
     parse_list_clear(g_parse_work);

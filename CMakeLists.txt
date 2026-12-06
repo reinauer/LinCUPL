@@ -392,6 +392,10 @@ add_executable(v5000_model_seq_test tests/v5000_model_seq.c)
 target_link_libraries(v5000_model_seq_test PRIVATE cupl_phases)
 target_compile_options(v5000_model_seq_test PRIVATE ${_cli_warn_flags})
 if(Python3_EXECUTABLE)
+    add_test(NAME cupl_keyword_field
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/cupl_keyword_field.py"
+                "$<TARGET_FILE_DIR:cupl>")
     add_test(NAME devcompile
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcompile.py")
     add_test(NAME devdecoders
