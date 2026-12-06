@@ -357,9 +357,13 @@ void fatal_error(int code, const char *detail)
     abort_phase();
 }
 
-/* Remove the temporary and partial output files and return to fusemap_run() */
+/* Remove the temporary and partial output files and return to fusemap_run().
+ * The files are closed first: Windows does not delete an open file, and a
+ * failed compile left its partial .abs behind there. */
 void abort_phase(void)
 {
+    phase_close_all(&g_rt);
+    g.abs_fp = g.temp_fp = g.lst_fp = g.doc_fp = NULL;
     remove_temp_files();
     remove_abs_file();
     longjmp(g.abort_jmp, 1);
