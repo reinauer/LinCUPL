@@ -343,10 +343,10 @@ static void cuplk_select_simulator(void)
 static void cuplk_fitter_error(int code, const char *msg, const char *detail)
 {
     if (!g_err_prefix_printed) {
-        print_flushed("\n\r");
+        print_flushed("\n");
         g_err_prefix_printed = 1;
     }
-    print_flushed("[%04d%c%c] %s%s\n\r", code, 'c', 'k', msg, detail);
+    print_flushed("[%04d%c%c] %s%s\n", code, 'c', 'k', msg, detail);
 }
 
 /* read one line without its newline; -1 at end of file */
@@ -433,7 +433,7 @@ static int cuplk_run_fitter(int *phase_ret)
     }
     argv[argc] = NULL;
 
-    print_flushed("%s\n\r", fitter);
+    print_flushed("%s\n", fitter);
     fflush(stdout);
     time_t start = time(NULL);
     /* the Atmel fitters read atmel.std from $FITTERDIR */
@@ -456,7 +456,7 @@ static int cuplk_run_fitter(int *phase_ret)
         *phase_ret = 1;
         return 0;
     }
-    print_flushed("time: %ld secs\n\r", (long)(time(NULL) - start));
+    print_flushed("time: %ld secs\n", (long)(time(NULL) - start));
     /* a fitter ends with a non-zero status when the design does not fit or
      * it could not read its input; the reason is in its own messages */
     if (rc == RUNFIT_ABNORMAL) {
@@ -563,8 +563,8 @@ int cupl_driver_run(const struct cupl_options *opt)
     g_na[7] = "~";
     g_na[8] = NULL;
 
-    print_flushed("\n\r%s %s cupl: Universal Compiler for Programmable Logic\n\r", PROGRAM_NAME, PROGRAM_VERSION);
-    print_flushed("%s\n\r\n\r", PROGRAM_COPYRIGHT);
+    print_flushed("\n%s %s cupl: Universal Compiler for Programmable Logic\n", PROGRAM_NAME, PROGRAM_VERSION);
+    print_flushed("%s\n\n", PROGRAM_COPYRIGHT);
 
     char saved_cwd[PATH_MAX];
     char abs_lib_buf[PATH_MAX];
@@ -602,7 +602,7 @@ int cupl_driver_run(const struct cupl_options *opt)
             }
 
             if (phase->id != 9) {
-                print_flushed("%s\n\r", phase->name);
+                print_flushed("%s\n", phase->name);
             }
             time_t phase_start = time(NULL);
             if (phase->id == 9) {
@@ -614,10 +614,10 @@ int cupl_driver_run(const struct cupl_options *opt)
             }
             time_t phase_end = time(NULL);
             if (phase->id != 9) {
-                print_flushed("time: %ld secs\n\r", (long)(phase_end - phase_start));
+                print_flushed("time: %ld secs\n", (long)(phase_end - phase_start));
             }
             if (phase->id == 5 && phase_ret == CUPL_RETRY_MINIMIZATION && !dispatch_err) {
-                print_flushed("Product terms exceed device capacity; retrying with Espresso (-m4).\n\r");
+                print_flushed("Product terms exceed device capacity; retrying with Espresso (-m4).\n");
                 strcat(g_flags_buf, "m4");
                 retry_minimize = 0;
                 phase_ret = 0;
@@ -662,7 +662,7 @@ int cupl_driver_run(const struct cupl_options *opt)
 
     time_t end_time = time(NULL);
     if (failed_phase == 0) {
-        print_flushed("\n\rTotal elapsed time: %ld sec\n\r", (long)(end_time - start_time));
+        print_flushed("\nTotal elapsed time: %ld sec\n", (long)(end_time - start_time));
     } else {
         /* a failed compile ends with a message that names its kind: errors
          * in the fuse map, in the simulation, or anything else, which stops
@@ -670,8 +670,8 @@ int cupl_driver_run(const struct cupl_options *opt)
         const char *msg = failed_phase == 5   ? "CUPL errors encountered!"
                           : failed_phase == 8 ? "CSIM errors encountered!"
                                               : "Fatal CUPL errors encountered ... program aborted!";
-        print_flushed("Total time: %ld secs\n\r", (long)(end_time - start_time));
-        print_flushed("\n\r%s", msg);
+        print_flushed("Total time: %ld secs\n", (long)(end_time - start_time));
+        print_flushed("\n%s", msg);
     }
     return total_status;
 }
