@@ -1102,6 +1102,10 @@ if(Python3_EXECUTABLE)
     add_test(NAME csim_driver_errors
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_driver_errors.py"
             "$<TARGET_FILE_DIR:csim>")
+    add_test(NAME csim_no_output
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_no_output.py"
+                "$<TARGET_FILE_DIR:cupl>")
     add_test(NAME csim_library_bounds
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/csim_library_bounds.py"
             "$<TARGET_FILE_DIR:csim>")

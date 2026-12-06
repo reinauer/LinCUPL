@@ -454,6 +454,11 @@ static void read_frames(void)
             }
         }
     }
+    if (g_row_words < 0) {
+        /* A design with no output terms has no frames to set the width. */
+        g_row_words = 0;
+        g_plane_words = 0;
+    }
     if (g_vsima) {
         /* Symbols that are neither pins nor nodes get pin record numbers
          * following the real ones. */
