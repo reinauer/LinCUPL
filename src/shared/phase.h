@@ -77,6 +77,10 @@ void phase_end(struct phase_rt *rt);
 /* Formatted text to fp: stdout is the status output, other streams are
  * written with phase_puts().  Nothing is written to a NULL stream.  Returns
  * the length of the text (after cutting it to text_size - 1). */
+/* Set while a phase reruns on the same input, so that its status output
+ * and messages are not printed a second time; files are still written. */
+extern int phase_stdout_muted;
+
 int phase_vprintf(struct phase_rt *rt, FILE *fp, const char *fmt, va_list ap);
 int phase_printf(struct phase_rt *rt, FILE *fp, const char *fmt, ...) PHASE_PRINTF(3, 4);
 

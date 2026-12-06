@@ -29,7 +29,9 @@ each one uses and has.</p>
 minimization. If the only fitting errors are excessive product terms,
 it retries once with Espresso and reports the retry. Explicit command-line
 levels remain fixed, and <tt>MIN</tt> statements retain their levels on
-both attempts. Successful quick fits do not change.</p>
+both attempts. Successful quick fits do not change. The retry runs the
+phases from preprocess again; the messages of preprocess, parse and
+expand are printed once, as their input has not changed.</p>
 <p>In LinCUPL the level is chosen in
 <a href="compiler-options.html#dialog">Options &gt; Compiler Options</a>.</p>
 

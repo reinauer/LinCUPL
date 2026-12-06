@@ -59,6 +59,8 @@ static void status_add_lines(struct phase_rt *rt, char *text)
     snprintf(rt->status_line + used, sizeof(rt->status_line) - used, "%s", text);
 }
 
+int phase_stdout_muted;
+
 int phase_vprintf(struct phase_rt *rt, FILE *fp, const char *fmt, va_list ap)
 {
     char text[PHASE_TEXT_MAX];
@@ -67,7 +69,7 @@ int phase_vprintf(struct phase_rt *rt, FILE *fp, const char *fmt, va_list ap)
     if (len >= (int)size) {
         len = (int)size - 1;
     }
-    if (fp == NULL) {
+    if (fp == NULL || (fp == stdout && phase_stdout_muted)) {
         return len;
     }
     if (fp != stdout) {
@@ -92,6 +94,9 @@ int phase_printf(struct phase_rt *rt, FILE *fp, const char *fmt, ...)
 
 void phase_trace(struct phase_rt *rt, const char *text)
 {
+    if (phase_stdout_muted) {
+        return;
+    }
     if (rt->console) {
         if (strlen(text) == 1) {
             fputc(text[0], stdout);

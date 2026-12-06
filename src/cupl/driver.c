@@ -15,6 +15,7 @@
 #include "cupl_phases.h"
 #include "cfile.h"
 #include "devlib.h"
+#include "phase.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -529,6 +530,7 @@ int cupl_driver_run(const struct cupl_options *opt)
     int dispatch_err = 0;
     int total_status = 0;
     int failed_phase = 0;
+    int rerun = 0;                      /* phases run again after a retry */
     int retry_minimize = strlen(opt->flags) + 2 < sizeof(g_flags_buf);
     for (char level = '0'; level <= '4'; level++)
         if (has_flag_pair(opt->flags, 'm', level)) retry_minimize = 0;
@@ -601,7 +603,10 @@ int cupl_driver_run(const struct cupl_options *opt)
                 snprintf(local_arg_buf + cur_len, sizeof(local_arg_buf) - cur_len, "%s ", g_na[i]);
             }
 
-            if (phase->id != 9) {
+            /* The rerun of the phases before minimize after a retry reads
+             * the same input; they already printed their messages. */
+            phase_stdout_muted = rerun && phase->id >= 2 && phase->id <= 4;
+            if (phase->id != 9 && !phase_stdout_muted) {
                 print_flushed("%s\n", phase->name);
             }
             time_t phase_start = time(NULL);
@@ -613,13 +618,15 @@ int cupl_driver_run(const struct cupl_options *opt)
                     local_arg_buf, g_na_argc, (char **)g_na, retry_minimize, &phase_ret, 0);
             }
             time_t phase_end = time(NULL);
-            if (phase->id != 9) {
+            if (phase->id != 9 && !phase_stdout_muted) {
                 print_flushed("time: %ld secs\n", (long)(phase_end - phase_start));
             }
+            phase_stdout_muted = 0;
             if (phase->id == 5 && phase_ret == CUPL_RETRY_MINIMIZATION && !dispatch_err) {
                 print_flushed("Product terms exceed device capacity; retrying with Espresso (-m4).\n");
                 strcat(g_flags_buf, "m4");
                 retry_minimize = 0;
+                rerun = 1;
                 phase_ret = 0;
                 /* Every phase consumes its predecessor's temporary file.
                  * Rebuild them so all outputs describe the final cover. */
