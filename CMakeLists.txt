@@ -398,6 +398,7 @@ endif()
 # comparisons use optional reference libraries staged with support data.
 enable_testing()
 add_test(NAME macos_signing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_signing.py")
+add_test(NAME macos_cli_install COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_cli_install.py")
 if(LINCUPL_BUILD_WEB)
     add_subdirectory(src/webcupl)
 endif()
