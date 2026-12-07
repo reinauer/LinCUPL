@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: BSD-2-Clause
+"""Embed the built interface and a runnable example in the native service."""
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+assets, examples, output = map(Path, sys.argv[1:])
+modules = Path(__file__).parent / 'frontend/node_modules'
+notices = []
+for package in ('react', 'react-dom', 'scheduler', 'lucide-react',
+                'monaco-editor', '@vscode/diff', 'dompurify', 'marked',
+                '@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono'):
+    folder = modules / package
+    license_file = next((folder / name for name in ('LICENSE', 'LICENSE.md', 'LICENSE.txt')
+                         if (folder / name).is_file()), None)
+    if not license_file:
+        raise SystemExit(f'Missing license for {package}')
+    notices.append(f'=== {package} ===\n\n{license_file.read_text()}')
+    extra = folder / 'ThirdPartyNotices.txt'
+    if extra.is_file():
+        notices.append(extra.read_text())
+(assets / 'licenses.txt').write_text('\n\n'.join(notices))
+root = ET.Element('RCC')
+web = ET.SubElement(root, 'qresource', prefix='/web')
+for path in sorted(assets.rglob('*')):
+    if path.is_file():
+        ET.SubElement(web, 'file', alias=path.relative_to(assets).as_posix()).text = str(path)
+demo = ET.SubElement(root, 'qresource', prefix='/examples')
+for name in ('counter.pld', 'counter.si'):
+    ET.SubElement(demo, 'file', alias=name).text = str(examples / name)
+ET.ElementTree(root).write(output, encoding='utf-8', xml_declaration=True)

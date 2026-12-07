@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: BSD-2-Clause
+"""Exercise the local workspace with real compiler/simulator subprocesses."""
+import http.client
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.parse import urlsplit, parse_qs, urlencode
+
+binary = Path(sys.argv[1]).resolve()
+source = Path(__file__).resolve().parent.parent / 'doc/help/examples'
+with tempfile.TemporaryDirectory(prefix='webcupl-api-') as temporary:
+    root = Path(temporary)
+    for name in ('counter.pld', 'counter.si'):
+        shutil.copyfile(source / name, root / name)
+    proc = subprocess.Popen([str(binary), '--no-browser', str(root)],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        address = ''
+        for _ in range(3):
+            line = proc.stdout.readline().strip()
+            if line.startswith('http://'):
+                address = line
+        assert address, proc.stderr.read() if proc.poll() is not None else 'No launch URL'
+        parsed = urlsplit(address)
+        token = parse_qs(parsed.fragment)['token'][0]
+
+        def request(path, method='GET', data=None, auth=True, extra=None):
+            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
+            headers = {'Authorization': 'Bearer ' + token} if auth else {}
+            if data is not None:
+                headers['Content-Type'] = 'application/json'
+            headers.update(extra or {})
+            connection.request(method, path, None if data is None else json.dumps(data), headers)
+            response = connection.getresponse()
+            status = response.status
+            body = response.read()
+            connection.close()
+            if path.startswith('/api/'):
+                body = json.loads(body)
+            return status, body
+
+        assert request('/')[0] == 200
+        assert request('/api/workspace', auth=False)[0] == 401
+        assert request('/api/workspace', extra={'Origin': 'https://example.org'})[0] == 403
+        assert request('/api/workspace', extra={'Host': 'example.org'})[0] == 403
+        status, workspace = request('/api/workspace')
+        assert status == 200 and len(workspace['files']) == 2
+        assert request('/api/file?path=../outside.pld')[0] == 404
+        original = request('/api/file?path=counter.pld')[1]
+        assert original['editable'] and original['encoding'] == 'UTF-8'
+        # External modifications must never be silently overwritten.
+        (root / 'counter.pld').write_text(original['text'] + '\n/* external */\n')
+        assert request('/api/file?path=counter.pld', 'PUT',
+                       {'text': original['text'], 'revision': original['revision']})[0] == 409
+        current = request('/api/file?path=counter.pld')[1]
+        assert request('/api/file?path=counter.pld', 'PUT',
+                       {'text': original['text'], 'revision': current['revision']})[0] == 200
+        # Preserve line endings and legacy single-byte source text.
+        legacy = b'/* caf\xe9 */\r\nPin 2 = a;\r\n'
+        (root / 'legacy.inc').write_bytes(legacy)
+        value = request('/api/file?path=legacy.inc')[1]
+        assert value['encoding'] == 'Latin-1' and value['newline'] == 'CRLF'
+        assert request('/api/file?path=legacy.inc', 'PUT',
+                       {'text': value['text'].replace('a;', 'b;'), 'revision': value['revision']})[0] == 200
+        assert (root / 'legacy.inc').read_bytes() == legacy.replace(b'a;', b'b;')
+
+        def run(action):
+            status, job = request('/api/run', 'POST', {'source': 'counter.pld', 'action': action})
+            assert status == 200, job
+            for _ in range(200):
+                job = request('/api/job')[1]
+                if not job['running']:
+                    return job
+                time.sleep(.05)
+            raise AssertionError('Job did not finish')
+
+        job = run('simulate')
+        assert job['exitCode'] == 0 and job['waveform'] == 'counter.wo', job
+        assert (root / 'counter.jed').is_file()
+        status, wave = request('/api/waveform?' + urlencode({'path': job['waveform']}))
+        assert status == 200 and wave['count'] == 20 and not wave['errors'], wave
+        count = next(s for s in wave['signals'] if s['name'] == 'count')
+        assert count['bus'] and count['width'] == 4
+        assert count['values'][:4] == ['0', '1', '2', '2'], count
+        assert request('/api/file?path=counter.jed', 'PUT', {})[0] == 403
+        design = request('/api/design?path=counter.pld')[1]
+        assert design['known'] and design['device'] == 'g22v10' and design['pins'] == 24
+        assert any(p['number'] == 18 and p['output'] for p in design['assignments'])
+        # Diagnostics carry source coordinates; a failed build cannot start simulation.
+        (root / 'counter.pld').write_text(original['text'].replace('Pin 2  = en;', 'Pin 99 = en;'))
+        job = run('simulate')
+        assert job['exitCode'] != 0 and job['phase'] == 'compile' and not job['waveform'], job
+        assert any(d['line'] > 0 and d['file'] == 'counter.pld' for d in job['diagnostics']), job
+        assert request('/api/run', 'POST', {'source': 'counter.pld', 'action': 'shell'})[0] == 400
+        assert request('/api/stop', 'POST', {})[0] == 200
+        print('PASS: workspace, access checks, conflict-safe saves, encoding, real build, simulation, waveforms and diagnostics')
+    finally:
+        proc.terminate()
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()

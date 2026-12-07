@@ -15,6 +15,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(LINCUPL_BUILD_GUI "Build Qt6 GUI applications" ON)
+option(LINCUPL_BUILD_WEB "Build the WebCUPL browser workspace" OFF)
 option(LINCUPL_USE_QTHELP "Show the GUI help with Qt Help (QtHelp module and qhelpgenerator) when both are found; otherwise a plain page viewer is used" ON)
 option(LINCUPL_REQUIRE_TEST_DATA "Require reference device data for comparison tests" OFF)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -379,6 +380,9 @@ endif()
 # Native regressions use the generated library. Additional catalog
 # comparisons use optional reference libraries staged with support data.
 enable_testing()
+if(LINCUPL_BUILD_WEB)
+    add_subdirectory(src/webcupl)
+endif()
 add_executable(devlib_normalize_test tests/devlib_normalize.c)
 target_link_libraries(devlib_normalize_test PRIVATE lincupl_shared)
 target_compile_options(devlib_normalize_test PRIVATE ${_cli_warn_flags})
