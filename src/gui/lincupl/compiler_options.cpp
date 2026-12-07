@@ -4,6 +4,7 @@
 #include <QAbstractButton>
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -503,7 +504,14 @@ EnvironmentPathsDialog::EnvironmentPathsDialog(QWidget *parent)
     connect(binBtn, &QPushButton::clicked, this, &EnvironmentPathsDialog::browseBinDir);
     binRow->addWidget(m_binDirEdit, 1);
     binRow->addWidget(binBtn);
+#ifdef LINCUPL_APP_STORE
+    m_binDirEdit->setText(QCoreApplication::applicationDirPath());
+    m_binDirEdit->setEnabled(false);
+    binBtn->setEnabled(false);
+    form->addRow(QStringLiteral("Bundled Tools:"), binRow);
+#else
     form->addRow(QStringLiteral("Custom Tool Bin Dir:"), binRow);
+#endif
 
     layout->addLayout(form);
 

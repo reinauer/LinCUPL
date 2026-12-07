@@ -44,6 +44,13 @@ void MainWindow::buildToolsMenu() {
 void MainWindow::rebuildUserToolActions() {
     m_toolsMenu->clear();
     m_userToolBar->clear();
+#ifdef LINCUPL_APP_STORE
+    m_toolsMenu->addAction(m_stopToolAction);
+    auto *notice = m_toolsMenu->addAction(QStringLiteral("External tools are available in the direct-download edition"));
+    notice->setEnabled(false);
+    m_userToolBar->setVisible(false);
+    return;
+#endif
     for (int i = 0; i < m_userTools.size(); ++i) {
         const UserTool &tool = m_userTools.at(i);
         auto *act = new QAction(UserTools::iconFor(tool), tool.menuName, m_toolsMenu);
@@ -117,6 +124,12 @@ ToolContext MainWindow::userToolContext() const {
 }
 
 void MainWindow::runUserTool(int index) {
+#ifdef LINCUPL_APP_STORE
+    Q_UNUSED(index);
+    QMessageBox::information(this, QStringLiteral("External Tools"),
+        QStringLiteral("This edition runs its bundled compiler and simulator. Use the direct-download edition to launch external programs."));
+    return;
+#endif
     if (index < 0 || index >= m_userTools.size()) {
         return;
     }

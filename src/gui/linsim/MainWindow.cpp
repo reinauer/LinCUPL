@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "../common/project_access.h"
 #include "Dialogs.h"
 #include "../common/action_icons.h"
 #include "../common/about_dialog.h"
@@ -94,6 +95,7 @@ MainWindow *MainWindow::newWindow(MainWindow *placeNear) {
 }
 
 MainWindow *MainWindow::openInWindow(const QString &path, MainWindow *origin, QString *errorOut) {
+    if (!ProjectAccess::ensureFile(path, origin, errorOut)) return nullptr;
     const QString canonical = QFileInfo(path).canonicalFilePath();
     for (MainWindow *w : windows()) {
         if (!canonical.isEmpty() && !w->doc_.filePath.isEmpty() &&
@@ -234,6 +236,11 @@ QString MainWindow::findCliBinary(const QString &toolName) {
     const QString name = toolName;
 #endif
     const QString appDir = QCoreApplication::applicationDirPath();
+#ifdef LINCUPL_APP_STORE
+    const QFileInfo bundled(QDir(appDir).filePath(name));
+    return bundled.isFile() && bundled.isExecutable() && !bundled.isSymLink()
+        ? bundled.absoluteFilePath() : QString();
+#endif
     QStringList candidates = {
         QDir(appDir).filePath(name),
         QDir(appDir).filePath(QStringLiteral("../bin/") + name),
@@ -1014,6 +1021,7 @@ bool MainWindow::findNext(bool backward) {
 }
 
 bool MainWindow::openDocument(const QString &path, QString *errorOut) {
+    if (!ProjectAccess::ensureFile(path, this, errorOut)) return false;
     SimDocument loaded;
     if (!loaded.loadFile(path, errorOut)) {
         return false;
@@ -1054,6 +1062,7 @@ bool MainWindow::saveDocument(QString *errorOut) {
             targetPath = fi.dir().filePath(fi.completeBaseName() + QStringLiteral(".si"));
         }
     }
+    if (!ProjectAccess::ensureFile(targetPath, this, errorOut, true, true)) return false;
     if (!doc_.saveSiFile(targetPath, errorOut)) {
         return false;
     }
@@ -1063,6 +1072,7 @@ bool MainWindow::saveDocument(QString *errorOut) {
 }
 
 bool MainWindow::saveDocumentAs(const QString &path, QString *errorOut) {
+    if (!ProjectAccess::ensureFile(path, this, errorOut, true, true)) return false;
     if (siEditorDirty_) {
         onApplySiSourceEdits();
     }
@@ -1215,6 +1225,12 @@ bool MainWindow::runSimulation(bool compileFirst, bool interactive, QString *log
         }
     }
 
+    QString folderError;
+    if (!ProjectAccess::ensureDirectory(QFileInfo(doc_.filePath).absolutePath(), this, &folderError, interactive)) {
+        if (logOut) *logOut = folderError;
+        return false;
+    }
+
     // Save the .si for csim only when it differs from the file on disk, so
     // an unchanged file keeps its own formatting
     QString saveErr;
@@ -1245,9 +1261,16 @@ bool MainWindow::runSimulation(bool compileFirst, bool interactive, QString *log
         QProcess proc;
         proc.setWorkingDirectory(workDir);
         proc.setProcessChannelMode(QProcess::MergedChannels);
+        QProcessEnvironment childEnvironment = QProcessEnvironment::systemEnvironment();
+        if (!ProjectAccess::prepareChild(childEnvironment, &folderError)) {
+            combinedLog += folderError;
+            exitCodeOut = -1;
+            return false;
+        }
+        proc.setProcessEnvironment(childEnvironment);
 
         if (!libPath.isEmpty()) {
-            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            QProcessEnvironment env = childEnvironment;
             env.insert(QStringLiteral("LIBCUPL"), libPath);
             proc.setProcessEnvironment(env);
         }
@@ -1421,6 +1444,7 @@ bool MainWindow::onFileSaveAs() {
         this, QStringLiteral("Save Simulation Input (.SI)"), suggested,
         QStringLiteral("CUPL Simulation Files (*.si *.SI);;All Files (*)"));
     if (fn.isEmpty()) return false;
+    ProjectAccess::selectedSaveFile(fn);
 
     QString err;
     if (!saveDocumentAs(fn, &err)) {
@@ -1716,7 +1740,11 @@ void MainWindow::onLaunchLinCupl() {
         const QString pld = SimDocument::findCompanionFile(doc_.filePath, QStringLiteral(".pld"));
         if (!pld.isEmpty()) args.append(pld);
     }
+#ifdef LINCUPL_APP_STORE
+    ProjectAccess::openEditor(args.isEmpty() ? QString() : args.first());
+#else
     QProcess::startDetached(bin, args);
+#endif
 }
 
 void MainWindow::onShowQuickReference() {

@@ -61,6 +61,8 @@ include(../common/about_dialog.cmake)
 lincupl_about_dialog(linsim)
 include(../common/help.cmake)
 lincupl_help_window(linsim)
+include(../common/app_sandbox.cmake)
+lincupl_gui_project_access(linsim)
 
 target_include_directories(linsim PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 

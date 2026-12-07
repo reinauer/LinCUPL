@@ -66,6 +66,7 @@ def main():
         f"-DCMAKE_OSX_ARCHITECTURES={';'.join(CONFIG['architectures'])}",
         "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local",
         "-DQT_BUILD_TESTS=OFF", "-DQT_BUILD_EXAMPLES=OFF",
+        "-DFEATURE_appstore_compliant=ON",
         "-DQT_BUILD_BENCHMARKS=OFF", "-DFEATURE_sql=OFF",
         "-DFEATURE_opengl=OFF", "-DFEATURE_dbus=OFF", "-DFEATURE_icu=OFF",
         "-DFEATURE_glib=OFF", "-DFEATURE_openssl=OFF", "-DFEATURE_gssapi=OFF",

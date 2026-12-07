@@ -258,6 +258,7 @@ private:
     FindReplaceDialog *m_findDialog = nullptr;
 
     QProcess *m_process = nullptr;
+    QList<QProcess *> m_simulators;
     JobKind m_activeJob = JobKind::None;
     bool m_activeJobDeviceIndependent = false;
     QString m_activeJobSourcePath;

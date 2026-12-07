@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Assemble and sign the native LinCUPL application and its private runtime."""
 import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "cmake/macos-qt.json").read_text())
@@ -17,6 +20,125 @@ TOOLS = ("lincupl", "linsim", "cupl", "csim", "cbld", "backpin", "cfitr",
          "jedinspect", "jededit", "jedcompare", "jedsim", "fit1502", "fit1504", "fit1508")
 MAGIC = {bytes.fromhex(value) for value in
          ("feedface", "feedfacf", "cefaedfe", "cffaedfe", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")}
+ENTITLEMENTS = ROOT / "packaging/macos"
+STORE_AUTHORITIES = ("Apple Distribution:", "3rd Party Mac Developer Application:")
+
+
+def build_version(build, requested=None):
+    cache = (build / "CMakeCache.txt").read_text()
+    match = re.search(r"^CMAKE_PROJECT_VERSION:STATIC=(\d+\.\d+\.\d+)$", cache, re.MULTILINE)
+    if not match:
+        raise ValueError("The build must contain a three-component project version")
+    version = match.group(1)
+    if requested is not None and requested != version:
+        raise ValueError("The package version must match the configured application version")
+    return version
+
+
+def validate_version(version, build_number, previous=None):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("The release version must have three numeric components")
+    if not re.fullmatch(r"[1-9]\d{0,3}(?:\.\d{1,2}){0,2}", build_number):
+        raise ValueError("The build number must be positive, with at most 4.2.2 digits")
+    if previous is not None:
+        validate_version(version, previous)
+        if version_tuple(build_number) <= version_tuple(previous):
+            raise ValueError("The build number must be newer than --previous-build-number")
+
+
+def identity_details(identity, installer=False):
+    command = ["security", "find-identity", "-v"]
+    if not installer:
+        command += ["-p", "codesigning"]
+    identities = re.findall(r'\b([0-9A-Fa-f]{40}) "([^"\n]+)"', run(*command, capture=True))
+    matches = [(digest.upper(), name) for digest, name in identities
+               if identity == name or identity.upper() == digest.upper()]
+    if len(matches) != 1:
+        raise ValueError("Select one valid signing identity by its full name or SHA-1 fingerprint")
+    return matches[0]
+
+
+def read_profile(path):
+    return plistlib.loads(run("security", "cms", "-D", "-i", path, capture=True).encode())
+
+
+def profile_entitlements(profile, bundle_id, team_id, certificate, distribution, now=None):
+    """Reject a profile for a different app, signer, team or distribution path."""
+    now = now or datetime.now(timezone.utc)
+    expires = profile.get("ExpirationDate")
+    if not isinstance(expires, datetime) or expires.replace(tzinfo=timezone.utc) <= now:
+        raise ValueError("The provisioning profile has expired or has no expiration date")
+    if profile.get("Platform") != ["OSX"]:
+        raise ValueError("A macOS provisioning profile is required")
+    if team_id not in profile.get("TeamIdentifier", []):
+        raise ValueError("The provisioning profile belongs to a different team")
+    allowed = profile.get("Entitlements", {})
+    app_id = allowed.get("com.apple.application-identifier")
+    prefixes = profile.get("ApplicationIdentifierPrefix", [])
+    if app_id not in [f"{prefix}.{bundle_id}" for prefix in prefixes]:
+        raise ValueError("The provisioning profile must match the explicit bundle identifier")
+    if allowed.get("com.apple.developer.team-identifier") != team_id:
+        raise ValueError("The profile's team entitlement does not match --team-id")
+    fingerprints = {hashlib.sha1(cert).hexdigest().upper()
+                    for cert in profile.get("DeveloperCertificates", [])}
+    if certificate.upper() not in fingerprints:
+        raise ValueError("The signing certificate is not authorized by this provisioning profile")
+    if distribution == "app-store":
+        if (profile.get("ProvisionedDevices") is not None or profile.get("ProvisionsAllDevices")
+                or allowed.get("com.apple.security.get-task-allow")
+                or allowed.get("get-task-allow")):
+            raise ValueError("An App Store distribution profile is required")
+    entitlements = plistlib.loads((ENTITLEMENTS / "application.entitlements").read_bytes())
+    entitlements["com.apple.application-identifier"] = app_id
+    entitlements["com.apple.developer.team-identifier"] = team_id
+    if allowed.get("beta-reports-active") is True:
+        entitlements["beta-reports-active"] = True
+    return entitlements
+
+
+def signing_settings(args, build, metadata):
+    if not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", args.bundle_id):
+        raise ValueError("Use an explicit reverse-DNS bundle identifier")
+    validate_version(args.version, args.build_number or args.version, args.previous_build_number)
+    sandboxed = args.distribution != "direct"
+    if not sandboxed:
+        if args.profile or args.pkg or args.team_id:
+            raise ValueError("Profile, team and installer options require a sandbox distribution")
+        return None, None
+    if metadata.get("appstore_compliant") is not True:
+        raise ValueError("Rebuild Qt with App Store compliance enabled")
+    cache = (build / "CMakeCache.txt").read_text()
+    if not re.search(r"^LINCUPL_APP_STORE:BOOL=ON$", cache, re.MULTILINE):
+        raise ValueError("Configure this build with -DLINCUPL_APP_STORE=ON")
+    if args.distribution == "app-store" and (not args.build_number or not args.profile or not args.team_id):
+        raise ValueError("App Store packaging requires --build-number, --profile and --team-id")
+    if args.pkg and args.distribution != "app-store":
+        raise ValueError("An upload package requires --distribution app-store")
+    entitlements = plistlib.loads((ENTITLEMENTS / "application.entitlements").read_bytes())
+    certificate = None
+    if args.identity == "-":
+        if args.distribution == "app-store" or args.profile or args.team_id:
+            raise ValueError("This configuration requires an Apple signing identity")
+    else:
+        certificate, authority = identity_details(args.identity)
+        if args.distribution == "app-store" and not authority.startswith(STORE_AUTHORITIES):
+            raise ValueError("App Store builds require an Apple Distribution signing identity")
+        if args.team_id and not authority.endswith(f"({args.team_id})"):
+            raise ValueError("The signing identity belongs to a different team")
+    if args.profile:
+        if not args.team_id:
+            raise ValueError("Specify --team-id with --profile")
+        entitlements = profile_entitlements(read_profile(args.profile), args.bundle_id,
+                                            args.team_id, certificate, args.distribution)
+    if args.pkg:
+        if args.pkg.exists():
+            raise ValueError("The output installer package already exists")
+        if not args.installer_identity:
+            raise ValueError("Specify --installer-identity to sign the upload package")
+        _, authority = identity_details(args.installer_identity, installer=True)
+        if not authority.startswith("3rd Party Mac Developer Installer:") or not authority.endswith(f"({args.team_id})"):
+            raise ValueError("The installer needs a Mac Installer Distribution identity from the same team")
+    return entitlements, certificate
 
 
 def run(*args, capture=False, **kwargs):
@@ -46,6 +168,61 @@ def rpaths(path):
 
 def version_tuple(value):
     return tuple((list(map(int, value.split("."))) + [0, 0])[:3])
+
+
+def signed_entitlements(path):
+    value = run("codesign", "--display", "--entitlements", "-", "--xml", path, capture=True)
+    return plistlib.loads(value.encode()) if value.strip() else {}
+
+
+def signature_details(path):
+    result = subprocess.run(["codesign", "--display", "--verbose=4", str(path)],
+                            check=True, text=True, capture_output=True)
+    return dict(re.findall(r"^([A-Za-z]+)=(.*)$", result.stderr, re.MULTILINE))
+
+
+def verify_sandbox(app, info, binaries):
+    mode = info.get("LinCUPLDistributionChannel", "direct")
+    if mode == "direct":
+        return
+    if mode not in ("sandbox", "app-store"):
+        raise ValueError("Unknown bundle distribution channel")
+    contents = app / "Contents"
+    helper = plistlib.loads((ENTITLEMENTS / "helper.entitlements").read_bytes())
+    expected = plistlib.loads((ENTITLEMENTS / "application.entitlements").read_bytes())
+    signature = signature_details(app)
+    if signature.get("Identifier") != info["CFBundleIdentifier"]:
+        raise ValueError("The signed app identifier differs from Info.plist")
+    profile = contents / "embedded.provisionprofile"
+    if mode == "app-store" and not profile.is_file():
+        raise ValueError("The App Store bundle has no provisioning profile")
+    if profile.is_file():
+        with tempfile.TemporaryDirectory(prefix="lincupl-certificate-") as temporary:
+            prefix = Path(temporary) / "certificate"
+            run("codesign", "--display", "--extract-certificates", prefix, app)
+            certificate = hashlib.sha1(Path(str(prefix) + "0").read_bytes()).hexdigest()
+        expected = profile_entitlements(read_profile(profile), info["CFBundleIdentifier"],
+                                        signature.get("TeamIdentifier"), certificate, mode)
+    if mode == "app-store":
+        result = subprocess.run(["codesign", "--display", "--verbose=4", str(app)],
+                                check=True, text=True, capture_output=True)
+        authorities = re.findall(r"^Authority=(.*)$", result.stderr, re.MULTILINE)
+        if not authorities or not authorities[0].startswith(STORE_AUTHORITIES):
+            raise ValueError("The bundle does not have an App Store distribution signature")
+    if signed_entitlements(app) != expected:
+        raise ValueError("The app signature has unexpected or missing sandbox entitlements")
+    for path in binaries:
+        if path == contents / "MacOS/lincupl":
+            continue
+        is_helper = path.parent == contents / "MacOS"
+        if signed_entitlements(path) != (helper if is_helper else {}):
+            raise ValueError(f"Unexpected or missing entitlements: {path}")
+        details = signature_details(path)
+        if details.get("TeamIdentifier") != signature.get("TeamIdentifier"):
+            raise ValueError(f"A nested executable was signed by a different team: {path}")
+        if is_helper and details.get("Identifier") != f"{info['CFBundleIdentifier']}.{path.name}":
+            raise ValueError(f"Unexpected helper signing identifier: {path}")
+    print(f"Verified {mode} entitlements and nested signatures")
 
 
 def verify(app):
@@ -89,14 +266,17 @@ def verify(app):
         if not (contents / "Resources" / resource).is_file():
             raise RuntimeError(f"Missing resource: {resource}")
     run("codesign", "--verify", "--deep", "--strict", app)
+    verify_sandbox(app, info, binaries)
     print(f"Verified {len(binaries)} Mach-O files: universal, macOS {info['LSMinimumSystemVersion']}, self-contained")
 
 
 def bundle(args):
     build, prefix, destination = args.build.resolve(), args.qt.resolve(), args.output.resolve()
+    args.version = build_version(build, args.version)
     metadata = json.loads((prefix / "lincupl-qt.json").read_text())
     if any(metadata.get(key) != value for key, value in CONFIG.items()):
         raise RuntimeError("Qt prefix does not match cmake/macos-qt.json; rebuild it")
+    entitlements, certificate = signing_settings(args, build, metadata)
     app = destination / "LinCUPL.app"
     if app.exists():
         raise RuntimeError(f"Output already exists; choose a new output directory: {app}")
@@ -166,30 +346,49 @@ def bundle(args):
             run("install_name_tool", "-add_rpath", "@executable_path/../Frameworks", path)
     info = {
         "CFBundleName": "LinCUPL", "CFBundleDisplayName": "LinCUPL",
-        "CFBundleIdentifier": "org.lincupl.LinCUPL", "CFBundleExecutable": "lincupl",
+        "CFBundleIdentifier": args.bundle_id, "CFBundleExecutable": "lincupl",
         "CFBundlePackageType": "APPL", "CFBundleIconFile": "LinCUPL.icns",
-        "CFBundleShortVersionString": args.version, "CFBundleVersion": args.version,
+        "CFBundleShortVersionString": args.version,
+        "CFBundleVersion": args.build_number or args.version,
         "LSMinimumSystemVersion": CONFIG["deployment_target"],
         "LSApplicationCategoryType": "public.app-category.developer-tools",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Copyright 2026 LinCUPL team",
+        "LinCUPLDistributionChannel": args.distribution,
         "CFBundleDocumentTypes": [{"CFBundleTypeName": "CUPL source",
             "CFBundleTypeRole": "Editor", "LSHandlerRank": "Alternate",
             "CFBundleTypeExtensions": ["pld", "si", "dev", "jed", "abs", "wo"]}],
     }
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
-    signing = ["--force", "--sign", args.identity]
+    if args.profile:
+        shutil.copy2(args.profile, contents / "embedded.provisionprofile")
+    signing = ["--force", "--sign", certificate or args.identity]
     if args.identity != "-":
         signing += ["--options", "runtime", "--timestamp"]
-    for path in macho_files(contents):
-        # Signing the main executable also signs its enclosing bundle, so
-        # defer it until all helpers, plugins and frameworks are signed.
-        if path != binaries / "lincupl":
-            run("codesign", *signing, path)
-    for framework in sorted(frameworks.glob("*.framework")):
-        run("codesign", *signing, framework)
-    run("codesign", *signing, app)
+    with tempfile.TemporaryDirectory(prefix="lincupl-signing-") as temporary:
+        app_entitlements = Path(temporary) / "application.entitlements"
+        if entitlements:
+            app_entitlements.write_bytes(plistlib.dumps(entitlements))
+        for path in macho_files(contents):
+            # Sign nested code before the enclosing app; libraries have no entitlements.
+            if path == binaries / "lincupl":
+                continue
+            options = []
+            if entitlements and path.parent == binaries:
+                options = ["--identifier", f"{args.bundle_id}.{path.name}",
+                           "--entitlements", ENTITLEMENTS / "helper.entitlements"]
+            run("codesign", *signing, *options, path)
+        for framework in sorted(frameworks.glob("*.framework")):
+            run("codesign", *signing, framework)
+        options = ["--entitlements", app_entitlements] if entitlements else []
+        run("codesign", *signing, *options, app)
     verify(app)
+    if args.pkg:
+        args.pkg.parent.mkdir(parents=True, exist_ok=True)
+        run("productbuild", "--sign", args.installer_identity, "--component", app,
+            "/Applications", args.pkg)
+        run("pkgutil", "--check-signature", args.pkg)
+        print(f"App Store upload package: {args.pkg}")
     print(app)
 
 
@@ -198,8 +397,16 @@ def main():
     parser.add_argument("--build", type=Path, default=ROOT / "build/macos")
     parser.add_argument("--qt", type=Path, default=ROOT / "build/macos-qt/install")
     parser.add_argument("--output", type=Path, default=ROOT / "build/package")
-    parser.add_argument("--version", default="1.0.0")
+    parser.add_argument("--version", help="Release version; must match the configured build (the default)")
+    parser.add_argument("--build-number", help="CFBundleVersion, increment for each uploaded build")
+    parser.add_argument("--previous-build-number", help="Reject non-increasing build numbers")
+    parser.add_argument("--bundle-id", default="org.lincupl.LinCUPL")
+    parser.add_argument("--distribution", choices=("direct", "sandbox", "app-store"), default="direct")
     parser.add_argument("--identity", default=os.environ.get("LINCUPL_CODESIGN_IDENTITY", "-"))
+    parser.add_argument("--team-id", default=os.environ.get("LINCUPL_TEAM_ID"))
+    parser.add_argument("--profile", type=Path, help="Apple-signed macOS provisioning profile")
+    parser.add_argument("--pkg", type=Path, help="Create a signed App Store upload package")
+    parser.add_argument("--installer-identity", default=os.environ.get("LINCUPL_INSTALLER_IDENTITY"))
     parser.add_argument("--verify", type=Path)
     args = parser.parse_args()
     if sys.platform != "darwin":

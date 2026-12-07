@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "../common/project_access.h"
 
 #include "../common/action_icons.h"
 #include "../common/about_dialog.h"
@@ -28,7 +29,6 @@
 #include <QProcessEnvironment>
 #include <QPushButton>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
@@ -219,6 +219,19 @@ void MainWindow::buildMenusAndToolbars() {
     fileMenu->addAction(lincuplIcon(QStringLiteral("project")), QStringLiteral("Open Pro&ject..."),
                         QKeySequence(QStringLiteral("Ctrl+Shift+O")),
                         this, &MainWindow::actionOpenProject);
+#ifdef LINCUPL_APP_STORE
+    fileMenu->addAction(QStringLiteral("Open Project Folder..."), this, [this] {
+        const QString folder = ProjectAccess::chooseDirectory(this,
+            m_projectPld.isEmpty() ? QString() : QFileInfo(m_projectPld).absolutePath());
+        if (folder.isEmpty()) return;
+        const QString design = QFileDialog::getOpenFileName(this, QStringLiteral("Open Project"),
+            folder, QStringLiteral("CUPL Designs (*.pld *.PLD);;All Files (*)"));
+        if (!design.isEmpty()) openProject(design);
+    });
+    fileMenu->addAction(QStringLiteral("Allow Include Folder..."), this, [this] {
+        ProjectAccess::chooseDirectory(this);
+    });
+#endif
     m_recentMenu = fileMenu->addMenu(QStringLiteral("Open &Recent"));
     rebuildRecentFilesMenu();
     fileMenu->addAction(QStringLiteral("&Reload from Disk"), QKeySequence::Refresh,
@@ -548,6 +561,7 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
     if (filePath.isEmpty()) {
         return false;
     }
+    if (!ProjectAccess::ensureFile(filePath, this)) return false;
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) {
         return false;
@@ -627,14 +641,10 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
 void MainWindow::createNewTabWithContent(const QString &titleHint,
                                          const QString &content,
                                          const QString &savePath) {
-    if (!savePath.isEmpty()) {
-        QSaveFile sf(savePath);
-        if (sf.open(QIODevice::WriteOnly)) {
-            sf.write(LineEndings::encode(content, LineEndings::native()));
-            if (sf.commit()) {
-                openFile(savePath, true);
-                return;
-            }
+    if (!savePath.isEmpty() && ProjectAccess::ensureFile(savePath, this, nullptr, true, true)) {
+        if (ProjectAccess::writeFile(savePath, LineEndings::encode(content, LineEndings::native()))) {
+            openFile(savePath, true);
+            return;
         }
     }
 
@@ -697,19 +707,14 @@ bool MainWindow::saveTab(int tabIndex, bool saveAs) {
         if (targetPath.isEmpty()) {
             return false;
         }
+        ProjectAccess::selectedSaveFile(targetPath);
     }
 
-    QSaveFile out(targetPath);
-    if (!out.open(QIODevice::WriteOnly)) {
-        QMessageBox::critical(this, QStringLiteral("Save Failed"),
-                              QStringLiteral("Could not write file:\n%1").arg(targetPath));
-        return false;
-    }
-    // the file keeps the line ends it had when it was opened
-    out.write(LineEndings::encode(ed->toPlainText(), ed->lineEnding()));
-    if (!out.commit()) {
-        QMessageBox::critical(this, QStringLiteral("Save Failed"),
-                              QStringLiteral("Failed to commit file:\n%1").arg(targetPath));
+    if (!ProjectAccess::ensureFile(targetPath, this, nullptr, true, true)) return false;
+    QString saveError;
+    if (!ProjectAccess::writeFile(targetPath,
+            LineEndings::encode(ed->toPlainText(), ed->lineEnding()), &saveError)) {
+        QMessageBox::critical(this, QStringLiteral("Save Failed"), saveError);
         return false;
     }
 
@@ -752,6 +757,16 @@ bool MainWindow::maybeSaveAllBeforeClose() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
+#ifdef LINCUPL_APP_STORE
+    for (QProcess *simulator : m_simulators) {
+        if (simulator->state() != QProcess::NotRunning) {
+            QMessageBox::information(this, QStringLiteral("LinSIM Is Open"),
+                QStringLiteral("Close the LinSIM windows before quitting LinCUPL so you can save any waveform edits."));
+            event->ignore();
+            return;
+        }
+    }
+#endif
     if (!maybeSaveAllBeforeClose()) {
         event->ignore();
         return;
@@ -1124,6 +1139,7 @@ void MainWindow::actionEnvironmentPaths() {
     if (dlg.exec() == QDialog::Accepted) {
         ToolPaths::setCustomBinDir(dlg.customBinDir());
         if (!dlg.selectedLibraryPath().isEmpty()) {
+            if (!ProjectAccess::ensureFile(dlg.selectedLibraryPath(), this)) return;
             ToolPaths::setActiveDeviceLibrary(dlg.selectedLibraryPath());
             m_deviceLib.loadLibrary(dlg.selectedLibraryPath());
             const QString cat = ToolPaths::findAtmelCat();
@@ -1357,6 +1373,11 @@ void MainWindow::runToolCommand(JobKind kind,
         return;
     }
 
+    if (!workingDir.isEmpty() && !ProjectAccess::ensureDirectory(workingDir, this)) {
+        m_lastRunOk = false;
+        m_lastExitCode = -1;
+        return;
+    }
     m_activeJob = kind;
     m_activeJobSourcePath = primarySourcePath;
     m_accumulatedOutput.clear();
@@ -1381,6 +1402,13 @@ void MainWindow::runToolCommand(JobKind kind,
                                 : m_deviceLib.libraryPath();
     if (!libPath.isEmpty()) {
         env.insert(QStringLiteral("LIBCUPL"), libPath);
+    }
+    QString accessError;
+    if (!ProjectAccess::prepareChild(env, &accessError)) {
+        m_lastRunOk = false;
+        m_lastExitCode = -1;
+        m_buildLogEdit->appendPlainText(QStringLiteral("[ERROR] %1").arg(accessError));
+        return;
     }
     m_process->setProcessEnvironment(env);
     if (!workingDir.isEmpty()) {
@@ -1546,7 +1574,8 @@ void MainWindow::refreshCompanionTabs(const QString &designSourcePath, bool auto
         if (found.isEmpty()) {
             continue;
         }
-        if (autoOpenGenerated || editorForPath(found) != nullptr) {
+        if ((autoOpenGenerated || editorForPath(found) != nullptr) &&
+            ProjectAccess::ensureFile(found, this, nullptr, false)) {
             openFile(found, false);
         }
     }
@@ -1762,7 +1791,33 @@ void MainWindow::actionLaunchLinSim() {
     }
 
     const QString workDir = base.isEmpty() ? QDir::currentPath() : QFileInfo(base).absolutePath();
-    if (!QProcess::startDetached(linsimExe, args, workDir)) {
+#ifdef LINCUPL_APP_STORE
+    if (!base.isEmpty() && !ProjectAccess::ensureFile(base, this)) return;
+    auto *simulator = new QProcess(this);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    QString accessError;
+    if (!ProjectAccess::prepareChild(env, &accessError)) {
+        delete simulator;
+        QMessageBox::warning(this, QStringLiteral("Launch Failed"), accessError);
+        return;
+    }
+    simulator->setProcessEnvironment(env);
+    simulator->setWorkingDirectory(workDir);
+    m_simulators.append(simulator);
+    connect(simulator, &QProcess::finished, this, [this, simulator] {
+        m_simulators.removeAll(simulator);
+        simulator->deleteLater();
+    });
+    simulator->start(linsimExe, args);
+    const bool started = simulator->waitForStarted();
+    if (!started) {
+        m_simulators.removeAll(simulator);
+        simulator->deleteLater();
+    }
+#else
+    const bool started = QProcess::startDetached(linsimExe, args, workDir);
+#endif
+    if (!started) {
         QMessageBox::warning(this, QStringLiteral("Launch Failed"),
                              QStringLiteral("Failed to launch:\n%1").arg(linsimExe));
     } else {

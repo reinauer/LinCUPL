@@ -10,6 +10,7 @@
 // QSettings.
 
 #include "mainwindow.h"
+#include "../common/project_access.h"
 
 #include "code_editor.h"
 #include "tool_paths.h"
@@ -64,6 +65,7 @@ QString MainWindow::projectName() const {
 
 // Opens the design in an editor tab and makes it the project.
 bool MainWindow::openProject(const QString &pldPath) {
+    if (!ProjectAccess::ensureFile(pldPath, this)) return false;
     if (!QFileInfo(pldPath).isFile()) {
         QMessageBox::warning(this, QStringLiteral("Open Project"),
                              QStringLiteral("The design file does not exist:\n%1").arg(pldPath));
@@ -136,7 +138,7 @@ void MainWindow::restoreLastProject() {
         return;
     }
     const QString last = s.value(QStringLiteral("project/last")).toString();
-    if (!last.isEmpty() && QFileInfo(last).isFile()) {
+    if (!last.isEmpty() && ProjectAccess::ensureFile(last, this, nullptr, false) && QFileInfo(last).isFile()) {
         openProject(last);
     }
 }
@@ -239,6 +241,7 @@ void MainWindow::actionNewProject() {
         if (path.isEmpty()) {
             return;
         }
+        ProjectAccess::selectedSaveFile(path);
     }
     createNewTabWithContent(QFileInfo(path).fileName(), NewDesignDialog::generatePldTemplate(s), path);
     if (QFileInfo(path).isFile()) {

@@ -1,4 +1,6 @@
 #include "selftest.h"
+#include "../common/project_access.h"
+#include <QProcessEnvironment>
 
 #include "../common/cupl_highlighter.h"
 #include "../common/help_window.h"
@@ -1306,6 +1308,7 @@ int run() {
                            "Close project closes its tabs and leaves project mode", win.windowTitle());
         }
 
+#ifndef LINCUPL_APP_STORE
         // 12. User tools: kept in QSettings, shown in the Tools menu and on
         // the toolbar, run with placeholders filled in from the project.
         {
@@ -1373,6 +1376,11 @@ int run() {
             allOk &= check(UserTool::loadFromSettings().isEmpty() && toolBar && toolBar->isHidden(),
                            "Removing all user tools empties and hides the toolbar");
         }
+
+#else
+        allOk &= check(win.findChild<QToolBar *>(QStringLiteral("UserToolsToolBar"))->actions().isEmpty(),
+                       "App Store build has no external tool actions");
+#endif
 
         // 13. Float All Pins and Nodes, then compile (the fitter places the
         // pins), then Assign Pins and Pinnodes, on an ATF1504 example.
@@ -1461,3 +1469,104 @@ int run() {
 }
 
 } // namespace SelfTest
+
+#ifdef LINCUPL_APP_STORE
+namespace SelfTest {
+int runSandboxWorkflow(const QString &folder, bool restoreOnly) {
+    if (!check(ProjectAccess::enabled(), "Workflow is running in the App Sandbox")) return 1;
+    MainWindow window;
+    window.show();
+    window.compilerOptions() = CompilerOptions{};
+    window.simulatorOptions() = SimulatorOptions{};
+    const QDir directory(folder);
+    const QString probePath = directory.filePath(QStringLiteral("permission-probe"));
+    if (!restoreOnly) {
+        QFile denied(probePath);
+        if (!check(!denied.open(QIODevice::ReadOnly), "Project is inaccessible before folder authorization")) return 1;
+    }
+    QString error;
+    if (!check(ProjectAccess::ensureDirectory(folder, &window, &error, !restoreOnly),
+               restoreOnly ? "Project permission restored without a dialog" : "Project folder authorized", error)) return 1;
+    QFile probe(probePath);
+    if (!check(probe.open(QIODevice::ReadOnly) && probe.readAll() == "LinCUPL sandbox probe\n",
+               "Authorized folder probe is readable")) return 1;
+    QFile outside(folder + QStringLiteral("-unrelated/permission-probe"));
+    if (!check(!outside.open(QIODevice::ReadOnly), "Unrelated folder remains inaccessible")) return 1;
+
+    const QString pld = directory.filePath(QStringLiteral("workflow.pld"));
+    auto create = [&](const QString &name, const QByteArray &text) {
+        QFile file(directory.filePath(name));
+        if (restoreOnly) return file.open(QIODevice::ReadOnly) && file.readAll() == text;
+        return file.open(QIODevice::WriteOnly | QIODevice::NewOnly) && file.write(text) == text.size();
+    };
+    if (!check(create(QStringLiteral("workflow.pld"),
+        "Name workflow;\nDevice g22v10;\nPin 1 = a;\nPin 2 = b;\nPin 23 = y;\n$include logic.inc\n") &&
+        create(QStringLiteral("logic.inc"), "y = a & b;\n") &&
+        create(QStringLiteral("workflow.si"), "ORDER: a, b, y;\nVECTORS:\n00 L\n01 L\n10 L\n11 H\n"),
+        "Project sources and include are preserved")) return 1;
+
+    if (!check(window.openProject(pld), "Open project through the native IDE")) return 1;
+    window.startCompile();
+    if (!check(window.waitForActiveProcess(30000) && window.lastRunSucceeded(),
+        "Compile with include and generate JEDEC", window.buildLogText())) return 1;
+    window.startSimulate();
+    if (!check(window.waitForActiveProcess(30000) && window.lastRunSucceeded(),
+        "Simulate from the native IDE", window.buildLogText())) return 1;
+    if (!check(QFileInfo(directory.filePath(QStringLiteral("workflow.jed"))).size() > 0 &&
+               QFileInfo(directory.filePath(QStringLiteral("workflow.wo"))).size() > 0,
+               "JEDEC and waveform artifacts are readable")) return 1;
+
+    if (!check(create(QStringLiteral("nested.pld"),
+        "Name nested;\nDevice f1502plcc44;\nPin 4 = a;\nPin 5 = b;\nPin 8 = y;\ny = a & b;\n"),
+        "Nested fitter project is preserved")) return 1;
+    if (!window.openProject(directory.filePath(QStringLiteral("nested.pld")))) return 1;
+    window.startCompile();
+    if (!check(window.waitForActiveProcess(60000) && window.lastRunSucceeded() &&
+               QFileInfo(directory.filePath(QStringLiteral("nested.jed"))).size() > 0,
+               "Compiler launches the ATF1502 fitter with folder access", window.buildLogText())) return 1;
+
+    QProcess simulator;
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    if (!check(ProjectAccess::prepareChild(environment, &error), "Transfer folder grants to LinSIM", error)) return 1;
+    simulator.setProcessEnvironment(environment);
+    simulator.setProcessChannelMode(QProcess::MergedChannels);
+    simulator.start(ToolPaths::findExecutable(QStringLiteral("linsim")),
+        {QStringLiteral("--sandbox-workflow"), directory.filePath(QStringLiteral("workflow.si"))});
+    if (!check(simulator.waitForFinished(60000) && simulator.exitStatus() == QProcess::NormalExit &&
+               simulator.exitCode() == 0,
+               "LinSIM compiles, simulates and exports the waveform", QString::fromUtf8(simulator.readAll()))) return 1;
+
+    return 0;
+}
+
+int runSandboxFileWorkflow(const QString &file) {
+    if (!check(ProjectAccess::enabled(), "File workflow is running in the App Sandbox")) return 1;
+    QString error;
+    if (!check(ProjectAccess::ensureFile(file, nullptr, &error, false, true),
+               "Selected file is accessible without a folder picker", error)) return 1;
+    const QString folder = QFileInfo(file).absolutePath();
+    QFile neighbor(QDir(folder).filePath(QStringLiteral("permission-probe")));
+    if (!check(!ProjectAccess::ensureDirectory(folder, nullptr, nullptr, false) &&
+               !neighbor.open(QIODevice::ReadOnly), "File selection does not grant its neighboring files")) return 1;
+    MainWindow window;
+    if (!check(window.openFile(file), "Open the selected file in the native IDE")) return 1;
+    window.currentEditor()->document()->setModified(true);
+    if (!check(window.saveCurrentTab(), "Save the selected file atomically")) return 1;
+    if (!check(!neighbor.open(QIODevice::ReadOnly), "Atomic saving preserves the file-only scope")) return 1;
+
+    QProcess simulator;
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    if (!ProjectAccess::prepareChild(environment, &error)) return 1;
+    simulator.setProcessEnvironment(environment);
+    simulator.setProcessChannelMode(QProcess::MergedChannels);
+    simulator.start(ToolPaths::findExecutable(QStringLiteral("linsim")),
+        {QStringLiteral("--sandbox-file-workflow"), file});
+    const bool finished = simulator.waitForFinished(60000);
+    if (!check(finished && simulator.exitStatus() == QProcess::NormalExit && simulator.exitCode() == 0,
+               "LinSIM saves the selected file without gaining sibling access",
+               QStringLiteral("exit=%1 status=%2 finished=%3: %4").arg(simulator.exitCode())
+                   .arg(simulator.exitStatus()).arg(finished).arg(QString::fromUtf8(simulator.readAll())))) return 1;
+    return 0;
+}
+}
+#endif

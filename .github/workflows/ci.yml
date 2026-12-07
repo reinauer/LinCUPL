@@ -257,6 +257,14 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
+      - name: Build and verify sandbox packaging
+        run: |
+          cmake -S . -B build/macos -DLINCUPL_APP_STORE=ON
+          cmake --build build/macos --parallel 3
+          python3 tests/macos_signing.py
+          python3 tools/macos-package.py --distribution sandbox \
+            --build-number 1 --output build/sandbox-package
+
   release:
     name: Publish tagged binaries
     if: startsWith(github.ref, 'refs/tags/v')
