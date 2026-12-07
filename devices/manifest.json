@@ -1,6 +1,6 @@
 {
   "format": "lincupl-device-catalog-set-5",
-  "catalogs": ["Atmel", "cupl", "eprom"],
+  "catalogs": ["Atmel", "cupl", "eprom", "cpld"],
   "hardware": [
     {"file": "families/native_pal_p10.dev", "devices": ["p10p8v"]},
     {"file": "families/native_pal_p1012.dev", "devices": ["p1012c4"]},
@@ -511,7 +511,7 @@
     },
     {
       "file": "fitters/f1504.dev",
-      "devices": ["f1504plcc44", "f1504ispplcc44", "f1504tqfp44", "f1504isptqfp44", "f1504plcc68", "f1504ispplcc68", "f1504plcc84", "f1504ispplcc84", "f1504qfp100", "f1504ispqfp100", "f1504tqfp100", "f1504isptqfp100"]
+      "devices": ["f1504plcc44", "f1504ispplcc44", "f1504tqfp44", "f1504isptqfp44", "f1504plcc68", "f1504ispplcc68", "f1504plcc84", "f1504ispplcc84", "f1504qfp100", "f1504ispqfp100", "f1504tqfp100", "f1504isptqfp100", "f1504a", "f1504aj", "f1504at", "f1504atj"]
     },
     {
       "file": "fitters/f1508.dev",
@@ -715,7 +715,7 @@
     },
     {
       "file": "fitters/mach210.dev",
-      "devices": ["mach210"]
+      "devices": ["mach210", "mach211"]
     },
     {
       "file": "fitters/mach215.dev",

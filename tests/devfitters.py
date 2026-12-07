@@ -235,7 +235,7 @@ def main():
             assert catalog.records(item['image'])[3][0][17] == 9
             assert item['image'] == archive[name]['image'] == default[name]['image'], name
             entries[name] = item
-    assert len(entries) == 223
+    assert len(entries) == 228
     assert set(entries) == {n for n, e in archive.items() if catalog.records(e['image'])[3][0][17] == 9}
     assert sources == {p.resolve() for p in (ROOT / 'devices/fitters').glob('*.dev')}
     chosen = list(entries)[::19]

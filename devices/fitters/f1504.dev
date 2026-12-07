@@ -886,3 +886,203 @@ device f1504isptqfp100 : FITTER_F1504 {
         ports group60 : register_feedback { pins = [230..255] }
     }
 }
+
+# Further names for the 44-pin packages. Their images
+# carry the older inactive-address marker; f1504a also retains the buried
+# register nodes and pin-4 clock views of the other 44-pin packages.
+family FITTER_F1504_LEGACY : FITTER_F1504 {
+    compiler {
+        revision = 1
+        register_resources = 96
+        clocked_resources = 32
+        product_rows = 320
+        initial_term_capacity = 200
+        array_slots = auto
+        input_line_slots = auto
+        download = jedec
+    }
+
+    capability not_connected {
+        view view1 { role = not_connected selector = unused17 }
+    }
+
+    capability unspecified {
+        view view1 { selector = unused17 }
+    }
+
+    capability supply {
+        view view1 { role = supply selector = unused17 }
+    }
+
+    capability io {
+        view view1 { role = feedback selector = unused17 }
+        view view2 { role = register_feedback selector = unused17 }
+        view view3 { function = io role = feedback selector = unused17 }
+        view view4 { function = iod role = feedback selector = unused17 }
+        view view5 { function = iol role = feedback selector = unused17 }
+    }
+
+    capability ground {
+        view view1 { role = ground selector = unused17 }
+    }
+
+    capability clock_input {
+        view view1 { role = clock_input selector = unused17 }
+    }
+
+    capability io2 {
+        view view1 { role = feedback selector = unused17 }
+        view view2 { role = register_feedback selector = unused17 }
+        view view3 { function = io role = feedback selector = unused17 }
+        view view4 { function = iod role = feedback selector = unused17 }
+        view view5 { function = iol role = feedback selector = unused17 }
+        view view6 { function = iod role = clock selector = unused17 }
+        view view7 { function = iod selector = unused17 }
+    }
+
+    capability register_feedback {
+        view view1 { role = register_feedback selector = unused17 }
+    }
+
+    logic {
+        reserved { address = unused17 selector = unused17 }
+    }
+}
+
+device f1504a : FITTER_F1504_LEGACY {
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1504C44", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1, 2] }
+        ports group3 : supply { pins = [3] }
+        ports group4 : io2 { pins = [4] }
+        ports group5 : io { pins = [5..9] }
+        ports group6 : ground { pins = [10] }
+        ports group7 : io { pins = [11..14] }
+        ports group8 : supply { pins = [15] }
+        ports group9 : io { pins = [16..21] }
+        ports group10 : ground { pins = [22] }
+        ports group11 : supply { pins = [23] }
+        ports group12 : io { pins = [24..29] }
+        ports group13 : ground { pins = [30] }
+        ports group14 : io { pins = [31..34] }
+        ports group15 : supply { pins = [35] }
+        ports group16 : io { pins = [36..41] }
+        ports group17 : ground { pins = [42] }
+        ports group18 : clock_input { pins = [43] }
+        ports group19 : io { pins = [44] }
+        ports group20 : register_feedback { pins = [45..108] }
+    }
+}
+
+device f1504aj : FITTER_F1504_LEGACY {
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1504C44", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : unspecified { pins = [1, 2] }
+        ports group3 : supply { pins = [3] }
+        ports group4 : io2 { pins = [4] }
+        ports group5 : io { pins = [5, 6] }
+        ports group6 : not_connected { pins = [7] }
+        ports group7 : io { pins = [8, 9] }
+        ports group8 : ground { pins = [10] }
+        ports group9 : io { pins = [11, 12] }
+        ports group10 : not_connected { pins = [13] }
+        ports group11 : io { pins = [14] }
+        ports group12 : supply { pins = [15] }
+        ports group13 : io { pins = [16..21] }
+        ports group14 : ground { pins = [22] }
+        ports group15 : supply { pins = [23] }
+        ports group16 : io { pins = [24..29] }
+        ports group17 : ground { pins = [30] }
+        ports group18 : io { pins = [31] }
+        ports group19 : not_connected { pins = [32] }
+        ports group20 : io { pins = [33, 34] }
+        ports group21 : supply { pins = [35] }
+        ports group22 : io { pins = [36, 37] }
+        ports group23 : not_connected { pins = [38] }
+        ports group24 : io { pins = [39..41] }
+        ports group25 : ground { pins = [42] }
+        ports group26 : clock_input { pins = [43] }
+        ports group27 : io { pins = [44] }
+        ports group28 : register_feedback { pins = [45..108] }
+    }
+}
+
+device f1504at : FITTER_F1504_LEGACY {
+    exchange {
+        format = 2
+        executable = "find1504"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1504T44", "-str JTAG OFF", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0] }
+        ports group2 : io { pins = [1..3] }
+        ports group3 : ground { pins = [4] }
+        ports group4 : io { pins = [5..8] }
+        ports group5 : ground { pins = [9] }
+        ports group6 : io { pins = [10..15] }
+        ports group7 : ground { pins = [16] }
+        ports group8 : supply { pins = [17] }
+        ports group9 : io { pins = [18..23] }
+        ports group10 : ground { pins = [24] }
+        ports group11 : io { pins = [25..28] }
+        ports group12 : supply { pins = [29] }
+        ports group13 : io { pins = [30..35] }
+        ports group14 : ground { pins = [36] }
+        ports group15 : clock_input { pins = [37] }
+        ports group16 : unspecified { pins = [38..40] }
+        ports group17 : supply { pins = [41] }
+        ports group18 : io { pins = [42..44] }
+        ports group19 : register_feedback { pins = [45..108] }
+    }
+}
+
+device f1504atj : FITTER_F1504_LEGACY {
+    exchange {
+        format = 2
+        executable = "find1504"
+        options = [tool_header, jedec_keyword, copy_tt2, omit_pin_zero, short_labels]
+    }
+    arguments {
+        kinds = [literal, file_suffix, literal, literal, literal, none]
+        values = ["-i", ".tt2", "-CUPL", "-dev P1504T44", "-str JTAG ON", ""]
+    }
+    portmap {
+        ports group1 : not_connected { pins = [0, 1] }
+        ports group2 : io { pins = [2, 3] }
+        ports group3 : ground { pins = [4] }
+        ports group4 : io { pins = [5, 6] }
+        ports group5 : not_connected { pins = [7] }
+        ports group6 : io { pins = [8] }
+        ports group7 : ground { pins = [9] }
+        ports group8 : io { pins = [10..15] }
+        ports group9 : ground { pins = [16] }
+        ports group10 : supply { pins = [17] }
+        ports group11 : io { pins = [18..23] }
+        ports group12 : ground { pins = [24] }
+        ports group13 : io { pins = [25] }
+        ports group14 : not_connected { pins = [26] }
+        ports group15 : io { pins = [27, 28] }
+        ports group16 : supply { pins = [29] }
+        ports group17 : io { pins = [30, 31] }
+        ports group18 : not_connected { pins = [32] }
+        ports group19 : io { pins = [33..35] }
+        ports group20 : ground { pins = [36] }
+        ports group21 : clock_input { pins = [37] }
+        ports group22 : unspecified { pins = [38..40] }
+        ports group23 : supply { pins = [41] }
+        ports group24 : io { pins = [42..44] }
+        ports group25 : register_feedback { pins = [45..108] }
+    }
+}
