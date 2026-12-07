@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "Dialogs.h"
 #include "../common/action_icons.h"
+#include "../common/about_dialog.h"
 #include "../common/cupl_highlighter.h"
 #include "../common/help_window.h"
 
@@ -1739,11 +1740,10 @@ void MainWindow::onShowQuickReference() {
 }
 
 void MainWindow::onAbout() {
-    QMessageBox::about(
-        this, QStringLiteral("About LinSim"),
-        QStringLiteral(
-            "<h3>LinSim " LINCUPL_VERSION "</h3>"
-            "<p>Native Qt6 Digital Waveform Simulator &amp; Test-Vector Editor for CUPL / Atmel SPLD &amp; CPLD designs.</p>"
-            "<p>Supports <code>.SI</code> test vectors, "
-            "<code>#WAVEFORM .WO</code> outputs, expandable multi-bit buses, and one-click <code>csim</code> simulation.</p>"));
+    AboutDialog dialog(
+        QStringLiteral("LinSim"), QStringLiteral("linsim"),
+        tr("Simulate programmable logic and inspect digital waveforms."),
+        tr("Create and edit test vectors, run simulations and compare "
+           "expected outputs for SPLD and CPLD designs."), {}, this);
+    dialog.exec();
 }

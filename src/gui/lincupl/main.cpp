@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("LinCUPL - Native Qt6 IDE for CUPL Programmable Logic Compilation & Simulation"));
+        QStringLiteral("LinCUPL - Design, compile and simulate programmable logic."));
     parser.addHelpOption();
     parser.addVersionOption();
 
