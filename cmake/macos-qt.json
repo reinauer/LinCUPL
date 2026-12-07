@@ -2,5 +2,6 @@
   "version": "6.10.3",
   "deployment_target": "13.0",
   "architectures": ["arm64", "x86_64"],
+  "appstore_compliant": true,
   "sha256": "383dc907816338f0cba72088a524c07458dfc69ce684ca9132fcc4fe91c24b0b"
 }

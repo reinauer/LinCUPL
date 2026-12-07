@@ -1,4 +1,5 @@
 #include "SimDocument.h"
+#include "../common/project_access.h"
 
 #include <QDate>
 #include <QDir>
@@ -1702,14 +1703,8 @@ QString SimDocument::serializeSi(const QString &targetSiPath) const {
 }
 
 bool SimDocument::saveSiFile(const QString &path, QString *errorOut) {
-    QFile f(path);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        if (errorOut) *errorOut = QStringLiteral("Could not write file: %1").arg(path);
-        return false;
-    }
     const QString siText = serializeSi(path);
-    f.write(LineEndings::encode(siText, lineEnding));
-    f.close();
+    if (!ProjectAccess::writeFile(path, LineEndings::encode(siText, lineEnding), errorOut)) return false;
 
     filePath = QFileInfo(path).absoluteFilePath();
     loadedFromWo = false;

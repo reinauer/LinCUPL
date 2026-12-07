@@ -100,6 +100,10 @@ QString findExecutable(const QString &toolName) {
     const QString exeName = toolName;
 #endif
 
+#ifdef LINCUPL_APP_STORE
+    const QString bundled = QDir(QCoreApplication::applicationDirPath()).filePath(exeName);
+    return isExecutableFile(bundled) && !QFileInfo(bundled).isSymLink() ? bundled : QString();
+#endif
     const QString customDir = customBinDir();
     if (!customDir.isEmpty()) {
         const QString customCandidate = QDir(customDir).filePath(exeName);

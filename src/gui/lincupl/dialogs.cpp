@@ -1,4 +1,5 @@
 #include "dialogs.h"
+#include "../common/project_access.h"
 #include "code_editor.h"
 #include "../common/cupl_highlighter.h"
 #include "tool_paths.h"
@@ -548,6 +549,7 @@ void NewDesignDialog::browseSavePath() {
         this, QStringLiteral("Save New PLD File"), suggested,
         QStringLiteral("CUPL Source Files (*.pld *.PLD);;All Files (*)"));
     if (!path.isEmpty()) {
+        ProjectAccess::selectedSaveFile(path);
         m_filePathEdit->setText(path);
         const QString stem = QFileInfo(path).completeBaseName();
         if (!stem.isEmpty()) {
@@ -1162,6 +1164,7 @@ void NewSimDialog::browseSavePath() {
         this, QStringLiteral("Save Simulation (.SI) File"), m_savePathEdit->text(),
         QStringLiteral("CUPL Simulation Files (*.si *.SI);;All Files (*)"));
     if (!path.isEmpty()) {
+        ProjectAccess::selectedSaveFile(path);
         m_savePathEdit->setText(path);
     }
 }

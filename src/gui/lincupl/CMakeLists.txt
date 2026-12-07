@@ -66,6 +66,8 @@ include(../common/qt_macos_accessibility.cmake)
 lincupl_mac_accessibility(lincupl)
 include(../common/help.cmake)
 lincupl_help_window(lincupl)
+include(../common/app_sandbox.cmake)
+lincupl_gui_project_access(lincupl)
 
 set_target_properties(lincupl PROPERTIES
     AUTOMOC ON

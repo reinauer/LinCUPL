@@ -15,6 +15,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(LINCUPL_BUILD_GUI "Build Qt6 GUI applications" ON)
+option(LINCUPL_APP_STORE "Build the native apps for the macOS App Sandbox" OFF)
+if(LINCUPL_APP_STORE AND (NOT APPLE OR NOT LINCUPL_BUILD_GUI))
+    message(FATAL_ERROR "LINCUPL_APP_STORE requires the macOS GUI build")
+endif()
+if(LINCUPL_APP_STORE)
+    enable_language(OBJC)
+endif()
 option(LINCUPL_BUILD_WEB "Build the WebCUPL browser workspace" OFF)
 option(LINCUPL_USE_QTHELP "Show the GUI help with Qt Help (QtHelp module and qhelpgenerator) when both are found; otherwise a plain page viewer is used" ON)
 option(LINCUPL_REQUIRE_TEST_DATA "Require reference device data for comparison tests" OFF)
@@ -308,6 +315,16 @@ if(LINCUPL_BUILD_GUI AND Qt6Widgets_FOUND
     endif()
 endif()
 
+if(LINCUPL_APP_STORE)
+    if(NOT TARGET lincupl OR NOT TARGET linsim)
+        message(FATAL_ERROR "LINCUPL_APP_STORE requires both Qt GUI applications")
+    endif()
+    foreach(_sandbox_tool IN ITEMS cupl csim cbld backpin cfitr jedinspect jededit
+            jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS})
+        lincupl_sandbox_helper(${_sandbox_tool})
+    endforeach()
+endif()
+
 # ------------------------------------------------------------------------------
 # Data Files Staging (${CMAKE_BINARY_DIR}/share/lincupl/) & Installation
 # ------------------------------------------------------------------------------
@@ -380,11 +397,21 @@ endif()
 # Native regressions use the generated library. Additional catalog
 # comparisons use optional reference libraries staged with support data.
 enable_testing()
+add_test(NAME macos_signing COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_signing.py")
 if(LINCUPL_BUILD_WEB)
     add_subdirectory(src/webcupl)
 endif()
 
 if(APPLE AND TARGET Qt6::Widgets)
+    add_executable(project_access_paths_test tests/project_access_paths.cpp
+        src/gui/common/project_access_paths.cpp)
+    target_link_libraries(project_access_paths_test PRIVATE Qt6::Core)
+    target_compile_features(project_access_paths_test PRIVATE cxx_std_17)
+    add_test(NAME project_access_paths COMMAND project_access_paths_test)
+    if(LINCUPL_APP_STORE)
+        add_test(NAME macos_project_handoff COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/macos_project_handoff.py" "$<TARGET_FILE:cupl>")
+    endif()
     add_executable(gui_file_open_test tests/gui_file_open.cpp)
     target_link_libraries(gui_file_open_test PRIVATE Qt6::Widgets)
     target_compile_features(gui_file_open_test PRIVATE cxx_std_17)

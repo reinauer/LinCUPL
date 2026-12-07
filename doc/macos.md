@@ -78,10 +78,74 @@ source archive and compatibility patch, and the build recipe under
 `Contents/Resources/licenses/Qt`. Qt is dynamically linked. Modified builds
 can be packaged with ad-hoc signatures for local use.
 
-This is the direct-download packaging path. Mac App Store submission needs
-separate sandbox entitlements, persistent access to user-selected folders,
-permission handling for compiler subprocesses, App Store distribution signing
-and App Review. Notarization alone does not complete those steps.
+## App Store builds
+
+The same sources support a separate sandboxed configuration. The pinned Qt
+build enables App Store compliance. Configure the application with
+`-DLINCUPL_APP_STORE=ON` in a separate build directory, retaining the Qt path,
+architectures and deployment target from the build command above:
+
+```sh
+cmake -S . -B build/macos-store -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+  '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
+  -DQt6_DIR="$PWD/build/macos-qt/install/lib/cmake/Qt6" \
+  -DLINCUPL_USE_QTHELP=OFF -DLINCUPL_APP_STORE=ON
+cmake --build build/macos-store --parallel 8
+python3 tools/macos-package.py --build build/macos-store \
+  --distribution sandbox --output build/sandbox
+```
+
+This creates an ad-hoc signed sandbox build for local testing. An Apple
+Development identity may also be supplied with `--identity`; a matching
+development profile can be embedded with `--profile` and `--team-id`.
+Keep this local test build separate from the distribution-signed build.
+
+The app can read and write user-selected files and preserve access with
+security-scoped bookmarks. Select the project folder to authorize its source
+files, includes and generated outputs. Compiler, fitter and simulator helpers
+inherit the app sandbox. Helpers have only the sandbox and inheritance
+entitlements; frameworks and plugins have no entitlements. The package verifier
+checks these distinctions, the signing identifiers and the signing team.
+
+For an upload, register the explicit bundle identifier in the Apple Developer
+account and App Store Connect. The default is `org.lincupl.LinCUPL`; use
+`--bundle-id` to match another registered identifier. Create an Apple
+Distribution certificate, a Mac Installer Distribution certificate, and a
+macOS App Store provisioning profile that includes the application certificate.
+Install both certificates with their private keys in the keychain and download
+the profile. The script requires a profile for App Store builds so the same
+package can be used with TestFlight.
+
+```sh
+python3 tools/macos-package.py --build build/macos-store \
+  --distribution app-store --output build/store \
+  --build-number 1 \
+  --team-id TEAMID --profile /path/to/LinCUPL.provisionprofile \
+  --identity 'Apple Distribution: Your Name (TEAMID)' \
+  --installer-identity '3rd Party Mac Developer Installer: Your Name (TEAMID)' \
+  --pkg build/LinCUPL-AppStore.pkg
+```
+
+The script rejects expired profiles, mismatched identifiers, teams and signing
+certificates, development profiles for store distribution, and builds without
+the sandbox configuration or compliant Qt. It embeds the profile and signs
+nested code before signing the app, then creates a single-app installer with
+Apple's `productbuild`. `--pkg` is optional if only the signed app is needed.
+Installer output paths must be new. No credentials are written into the source
+tree and no upload occurs automatically.
+
+Use a new `--build-number` for each upload. `--previous-build-number` can enforce
+that the new number exceeds the last uploaded value. The build number is
+separate from the release version, which comes from the configured CMake build
+so the bundle and About dialogs agree. An explicit `--version` must match it.
+Upload the `.pkg` with Apple's Transporter,
+test it through TestFlight, then select the build for App Review in App Store
+Connect. Direct-download releases continue to use the DMG workflow above.
+
+Qt remains dynamically linked, with its licenses, corresponding source and
+build recipe included in both packages. Store packaging does not change the
+licenses of LinCUPL or its dependencies.
 
 ## Validation
 
@@ -98,3 +162,43 @@ design, checks JEDEC decoding and runs all three ATF150x fitters. Testing the
 Intel slice on Apple Silicon requires Rosetta. Release testing should also
 exercise Finder document opening, Help and the LinSIM action on macOS 13
 and the current OS, using a clean user account without development tools.
+
+Run `python3 tests/macos_signing.py` to check build-number, identity and profile
+validation. The command-line relocation test above is for direct-download
+packages: inherited-sandbox helper tools must be tested through the sandboxed
+GUI, not launched independently from an unsandboxed shell. For a sandbox build,
+test opening a project folder, includes, all three fitters, generated outputs,
+simulation, closing and reopening a recent project, and permission denial.
+
+### File and project access
+
+Opening a file through Open or Finder authorizes that file. LinCUPL keeps a
+file bookmark for recent files and saves changes through native coordinated
+atomic writing; it does not ask for the containing folder just to view or edit
+one file. Save As authorizes its selected destination. A file bookmark never
+counts as permission for neighboring sources or outputs.
+
+Compile and Simulate need access to the project folder for includes and generated
+files. File > Open Project Folder grants that access through the standard folder
+picker. File > Allow Include Folder adds a separate include directory when one
+is needed. The app remembers the most recent 32 file or folder grants and keeps
+at most 64 distinct grants active in one process. Missing or revoked file access
+is restored with a file picker; project builds request their containing folder.
+External tools remain available in the direct-download edition.
+
+The signed sandbox regression can be run with:
+
+```sh
+python3 tests/macos_sandbox.py build/sandbox-package/LinCUPL.app
+```
+
+The first run uses a native folder picker; choose the exact test folder requested
+by the script. It then checks compilation with includes, simulation, nested
+ATF1502 fitting, waveform export and a fresh launch using the saved bookmark.
+The script then opens another test document through the normal macOS file-open
+event, without a folder picker. The IDE and its LinSIM child must atomically save
+that file while neighboring files remain inaccessible. A fresh IDE launch checks
+that its file bookmark persists. Use `--file-only` to run just these document
+checks. They run separately because child processes inherit the parent's existing
+folder grants; passing a narrower bookmark cannot remove access already inherited.
+The workflows reject unsandboxed executables and have a 120-second watchdog.

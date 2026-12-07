@@ -1,4 +1,5 @@
 #pragma once
+#include <QString>
 
 namespace SelfTest {
 
@@ -6,5 +7,9 @@ namespace SelfTest {
 // CUPL highlighting, wizards, QProcess compilation/simulation, output tabs,
 // and diagnostic navigation. Returns 0 on success, non-zero on failure.
 int run();
+#ifdef LINCUPL_APP_STORE
+int runSandboxWorkflow(const QString &folder, bool restoreOnly);
+int runSandboxFileWorkflow(const QString &file);
+#endif
 
 } // namespace SelfTest

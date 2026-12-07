@@ -3,11 +3,16 @@
 #include "../common/app_icon.h"
 #include "../common/qt_macos_accessibility.h"
 #include "../common/file_open.h"
+#include "../common/project_access.h"
+#include <QScopeGuard>
 
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QFileInfo>
 #include <QTimer>
+#ifdef LINCUPL_APP_STORE
+#include "../common/sandbox_test.h"
+#endif
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -40,26 +45,76 @@ int main(int argc, char *argv[]) {
         QStringLiteral("Optional .PLD, .SI, or output files to open at startup."),
         QStringLiteral("[files...]"));
 
+#ifdef LINCUPL_APP_STORE
+    QCommandLineOption workflowOpt(QStringLiteral("sandbox-workflow"),
+        QStringLiteral("Test a complete project workflow in an authorized test folder."), QStringLiteral("folder"));
+    QCommandLineOption restoreOpt(QStringLiteral("sandbox-restore"),
+        QStringLiteral("Repeat the sandbox workflow using saved folder permission."), QStringLiteral("folder"));
+    parser.addOption(workflowOpt);
+    parser.addOption(restoreOpt);
+    QCommandLineOption fileWorkflowOpt(QStringLiteral("sandbox-file-workflow"),
+        QStringLiteral("Test exact-file access using a macOS file-open event."));
+    QCommandLineOption fileRestoreOpt(QStringLiteral("sandbox-file-restore"),
+        QStringLiteral("Repeat the exact-file test using its saved bookmark."), QStringLiteral("file"));
+    parser.addOption(fileWorkflowOpt);
+    parser.addOption(fileRestoreOpt);
+#endif
     parser.process(app);
+#ifdef LINCUPL_APP_STORE
+    if (parser.isSet(workflowOpt) || parser.isSet(restoreOpt))
+        QApplication::setApplicationName(QStringLiteral("LinCUPL Sandbox Test"));
+    if (parser.isSet(fileWorkflowOpt) || parser.isSet(fileRestoreOpt))
+        QApplication::setApplicationName(QStringLiteral("LinCUPL File Scope Test"));
+#endif
+    ProjectAccess::initialize();
+    const auto projectScopes = qScopeGuard([] { ProjectAccess::shutdown(); });
+#ifdef LINCUPL_APP_STORE
+    if (parser.isSet(fileWorkflowOpt) || parser.isSet(fileRestoreOpt)) {
+        app.setQuitOnLastWindowClosed(false);
+        startSandboxTestWatchdog();
+        bool running = false;
+        QTimer::singleShot(0, &app, [&] {
+            if (parser.isSet(fileRestoreOpt)) {
+                app.exit(SelfTest::runSandboxFileWorkflow(parser.value(fileRestoreOpt)));
+            } else {
+                fileOpen.setHandler([&](const QString &file) {
+                    if (running) return;
+                    running = true;
+                    app.exit(SelfTest::runSandboxFileWorkflow(file));
+                });
+            }
+        });
+        return app.exec();
+    }
+    if (parser.isSet(workflowOpt) || parser.isSet(restoreOpt)) {
+        app.setQuitOnLastWindowClosed(false);
+        startSandboxTestWatchdog();
+        QTimer::singleShot(0, &app, [&] {
+            const int result = SelfTest::runSandboxWorkflow(
+                parser.value(parser.isSet(restoreOpt) ? restoreOpt : workflowOpt), parser.isSet(restoreOpt));
+            app.exit(result);
+        });
+        return app.exec();
+    }
+#endif
 
     if (parser.isSet(selfTestOpt)) {
         return SelfTest::run();
     }
 
     MainWindow window;
-    window.restoreLastProject();
-    const QStringList positional = parser.positionalArguments();
-    for (const QString &path : positional) {
-        if (QFileInfo::exists(path)) {
-            window.openFile(path, true);
-        }
-    }
     window.show();
-    fileOpen.setHandler([&window](const QString &path) {
-        window.openFile(path, true);
-        window.showNormal();
-        window.raise();
-        window.activateWindow();
+    // Cocoa must finish launching before a file-open request can show a
+    // permission panel. Finder events stay queued until this callback.
+    QTimer::singleShot(0, &app, [&] {
+        window.restoreLastProject();
+        for (const QString &path : parser.positionalArguments()) window.openFile(path, true);
+        fileOpen.setHandler([&window](const QString &path) {
+            window.openFile(path, true);
+            window.showNormal();
+            window.raise();
+            window.activateWindow();
+        });
     });
 
     if (parser.isSet(quitAfterOpt)) {
