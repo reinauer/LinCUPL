@@ -1,6 +1,5 @@
 {
   "name": "webcupl",
-  "version": "1.0.0",
   "private": true,
   "license": "BSD-2-Clause",
   "type": "module",
