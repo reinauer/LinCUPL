@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""Exercise a relocated app without development libraries or tools on PATH."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("app", type=Path)
+    parser.add_argument("--architecture", choices=["arm64", "x86_64"])
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="LinCUPL packaged app ") as temporary:
+        root = Path(temporary)
+        app = root / "Renamed LinCUPL.app"
+        subprocess.run(["ditto", str(args.app.resolve()), str(app)], check=True)
+        bindir = app / "Contents/MacOS"
+        env = dict(os.environ)
+        for key in tuple(env):
+            if key.startswith(("QT_", "DYLD_", "LINCUPL_")) or key in ("LIBCUPL", "FITTERDIR", "QTDIR"):
+                env.pop(key)
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["QT_QPA_PLATFORM"] = "offscreen"
+        env["XDG_CONFIG_HOME"] = str(root / "settings")
+        env["CFFIXED_USER_HOME"] = str(root / "settings")
+        project = root / "Project with spaces"
+        project.mkdir()
+        prefix = ["/usr/bin/arch", "-" + args.architecture] if args.architecture else []
+
+        def run(tool, *arguments):
+            result = subprocess.run(prefix + [str(bindir / tool), *arguments], cwd=project,
+                                    env=env, text=True, capture_output=True, timeout=90)
+            if result.returncode:
+                raise AssertionError(f"{tool}: {result.returncode}\n{result.stdout}\n{result.stderr}")
+            return result.stdout
+
+        for gui in ("lincupl", "linsim"):
+            run(gui, "--quit-after", "100")
+        for tool in ("jedinspect", "jedcompare"):
+            run(tool, "--help")
+        (project / "test.pld").write_text(
+            "Name test;\nDevice g16v8;\nPIN 2=A;\nPIN 19=Y;\nY=!A;\n")
+        (project / "test.si").write_text("ORDER: A,Y;\nVECTORS:\n0 H\n1 L\n")
+        run("cupl", "-jaxm1", "test.pld")
+        run("csim", "-l", "test")
+        run("csim", "-fl", "test")
+        assert '"fuses"' in run("jedinspect", "--json", "test.jed")
+        for part, pins in (("1502", 44), ("1504", 44), ("1508", 84)):
+            (project / "test.pld").write_text(
+                f"Name test;\nDevice f{part}plcc{pins};\nPIN 2=A;\nPIN 4=Y;\nY=A;\n")
+            (project / "test.jed").unlink()
+            assert "Design fits successfully" in run("cupl", "-jx", "test.pld")
+            assert (project / "test.jed").stat().st_size > 0
+        print(f"Packaged applications, library, simulator and fitters pass ({args.architecture or 'host'})")
+
+
+if __name__ == "__main__":
+    main()

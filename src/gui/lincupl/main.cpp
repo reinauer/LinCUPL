@@ -2,6 +2,7 @@
 #include "selftest.h"
 #include "../common/app_icon.h"
 #include "../common/qt_macos_accessibility.h"
+#include "../common/file_open.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -10,6 +11,7 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    FileOpenHandler fileOpen(&app);
     installMacAccessibilityWorkaround();
     QApplication::setOrganizationName(QStringLiteral("LinCUPL"));
     QApplication::setApplicationName(QStringLiteral("LinCUPL"));
@@ -53,6 +55,12 @@ int main(int argc, char *argv[]) {
         }
     }
     window.show();
+    fileOpen.setHandler([&window](const QString &path) {
+        window.openFile(path, true);
+        window.showNormal();
+        window.raise();
+        window.activateWindow();
+    });
 
     if (parser.isSet(quitAfterOpt)) {
         const int ms = qMax(10, parser.value(quitAfterOpt).toInt());

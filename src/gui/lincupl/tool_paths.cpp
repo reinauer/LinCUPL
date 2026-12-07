@@ -29,6 +29,8 @@ QStringList candidateRootDirs() {
     };
 
     if (QCoreApplication::instance()) {
+        addAncestors(QDir(QCoreApplication::applicationDirPath())
+                         .filePath(QStringLiteral("../Resources")));
         addAncestors(QCoreApplication::applicationDirPath());
     }
     addAncestors(QDir::currentPath());

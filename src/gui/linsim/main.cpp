@@ -2,6 +2,7 @@
 #include "SelfTest.h"
 #include "../common/app_icon.h"
 #include "../common/qt_macos_accessibility.h"
+#include "../common/file_open.h"
 
 #include <QApplication>
 #include <QCommandLineOption>
@@ -13,6 +14,7 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    FileOpenHandler fileOpen(&app);
     installMacAccessibilityWorkaround();
     QApplication::setApplicationName(QStringLiteral("linsim"));
     QApplication::setApplicationDisplayName(QStringLiteral("LinSim"));
@@ -51,6 +53,11 @@ int main(int argc, char *argv[]) {
     // Each file opens in a window of its own; the program ends when the last
     // window is closed.
     MainWindow *win = MainWindow::newWindow();
+    fileOpen.setHandler([](const QString &path) {
+        QString error;
+        if (!MainWindow::openInWindow(path, nullptr, &error))
+            std::fprintf(stderr, "linsim: warning: %s\n", error.toUtf8().constData());
+    });
     for (const QString &path : parser.positionalArguments()) {
         QString err;
         if (!MainWindow::openInWindow(path, win, &err)) {
