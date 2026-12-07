@@ -56,7 +56,8 @@ from devecl16p import NAMES as ECL16P
 
 FAMILIES = {
     'prom': {'ra5p8', 'ra5p16', 'ra6p16', 'ra8p4', 'ra8p8', 'ra9p4', 'ra9p8', 'ra10p4', 'ra10p8',
-             'ra11p4', 'ra11p8', 'ra12p4', 'ra12p8', 'ra13p8'},
+             'ra11p4', 'ra11p8', 'ra12p4', 'ra12p8', 'ra13p8', '27c64dip', '27c128dip',
+             '27c256dip', '27c64plcc', '27c128plcc', '27c256plcc'},
     'ra8': {'p16ra8'},
     'pal32vx10': {'p32vx10', 'p32vx10lcc'},
     'pls151': {'f151'},
@@ -206,13 +207,13 @@ def main():
     data = devcompile.compile_directory(ROOT / 'devices')
     old, actual = catalog.entries(old_data), catalog.entries(data)
     expected = {entry['name']: entry for entry in old}
-    assert len(actual) == len(old) == 660
+    assert len(actual) == len(old) == 666
     assert [(e['name'], e['flags']) for e in actual] == [(e['name'], e['flags']) for e in old]
     manifest = json.loads((ROOT / 'devices/manifest.json').read_text())
     generated = {}
     graph_names, fitter_names = set(), set()
     registered = {}
-    for category, count in (('hardware', 437), ('fitters', 223)):
+    for category, count in (('hardware', 443), ('fitters', 223)):
         names = set()
         for definition in manifest[category]:
             path = ROOT / 'devices' / definition['file']
@@ -286,7 +287,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 342
+    assert len(models) == 348
     assert set(models) == registered['hardware'] - graph_names
     assert all(image == generated[name] for name, image in models.items())
     for entry in actual:
@@ -718,7 +719,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print(f'PASS: 437 hardware and 223 fitter entries cover the complete catalog; '
+    print(f'PASS: 443 hardware and 223 fitter entries cover the complete catalog; '
           f'{len(graph_names)} graph and {len(fitter_names)} fitter images preserve every byte '
           'apart from reviewed corrections; '
           f'{len(models)} geometry/behavior fixtures, metadata and selection checks')

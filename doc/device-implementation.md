@@ -4,16 +4,17 @@
 
 | Sources | Entries | Behavior |
 | --- | ---: | --- |
-| `devices/Atmel/*.dev` | 85 | Preserve the records and order of `Atmel.dl` |
-| `devices/cupl/*.dev` | 624 | Preserve `cupl.dl`, including both `p16l8` entries |
-| `devices/manifest.json` | 660 selected | Atmel precedence; every entry has a family registration |
-| `devices/families/*.dev` | 437 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
+| `devices/Atmel/*.dev` | 85 | Preserve the catalog's records and order |
+| `devices/cupl/*.dev` | 624 | Preserve the catalog's records, including both `p16l8` entries |
+| `devices/eprom/*.dev` | 6 | 27C64, 27C128 and 27C256 EPROM entries |
+| `devices/manifest.json` | 666 selected | Atmel precedence; every entry has a family registration |
+| `devices/families/*.dev` | 443 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
 | `devices/fitters/*.dev` | 223 external-fitter interfaces | Compiler exchange contracts with exact archival images |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs and registered hardware and fitter families. The format-5 manifest
-requires all 660 entries to come from those family descriptions; missing
-registrations fail instead of falling back to archival device images.
+catalogs, the supplementary EPROM catalog and registered hardware and fitter
+families. The format-5 manifest requires all 666 entries to come from those
+family descriptions; missing registrations fail instead of falling back to archival device images.
 Catalogs retain lookup order, directory flags and reviewed compatibility
 metadata. Hardware models include the connection, feedback, startup and
 package repairs below; ATV5000 supplies the missing internal-node records.
@@ -25,7 +26,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 437 native/PROM interfaces include four complementary-output PALs,
+The 443 native/PROM interfaces include four complementary-output PALs,
 two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -155,6 +156,37 @@ The PROM writer uses that header count, and PROM capacity checks do not
 consume the array's term limit. Independent 63-term compilation confirms
 that the correction preserves the complete 64-word image. The exact audit
 retains every remaining record byte, including inactive operands.
+
+## 27C64, 27C128 and 27C256 EPROMs
+
+`families/prom.dev` also supplies the six EPROM targets `27c64dip`,
+`27c128dip`, `27c256dip` and their `plcc` packages. Their JEDEC
+DIP28 and PLCC32 pinouts agree with the archival entries. Address and data
+buses are listed A0 and D0 first; ground, supply, CE and OE complete the
+map, and VPP, PGM and unused pins are unconnected. CE and OE are control
+inputs (pin kind 15): designs may declare and simulate them, but as in the
+archival entries they have no enable connections, so outputs stay driven.
+Revision 1 and an initial equation capacity of 140 are retained.
+
+The generated images correct four archival defects:
+
+- All six entries record 13 address bits. The 27C128 and 27C256 images use
+  14 and 15, so their HEX files cover all 16384 and 32768 words. With 13
+  bits, every word with A13 or A14 set was wrong.
+- The archival fuse count is zero, which cannot hold the two OR arrays;
+  `cupl` rejects those entries as a bad library file. The generated count is
+  words times data width, as for the other PROM targets.
+- The PLCC32 entries kept the DIP's 21 input-line slots for 24 pin records.
+  The generated count is 25.
+- Pin and node records use the family's 131072 inactive-fuse marker instead
+  of zero.
+
+The archival descriptions remain unchanged. `devprom` asserts each archival
+value before applying these corrections and requires every other record
+byte to match. It checks every HEX word of both phases against an
+independent truth table through the default and standalone libraries, with
+the control inputs declared, and verifies that `cupl` rejects the archival
+entries.
 
 ## PLS161 and PLS173 shared arrays
 
@@ -955,7 +987,7 @@ by itself. Attribute resource limits are separate and remain intact.
 | --- | --- | --- |
 | Attributes (3) | 4 | Retained as `compatibility.attribute_4`; nonzero only in `f506`, `f506lcc` and `mapl144` |
 | Attributes (3) | 5, 7, 20 | Retained as `compatibility.attribute_5`, `attribute_7` and `attribute_20`; no circuit meaning established |
-| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 709 entries, emitted as zero and compared |
+| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 715 entries, emitted as zero and compared |
 | Pin functions (6) | 9 | Reserved zero byte; zero in every source record, emitted as zero and compared |
 | Node functions (7) | 26 | Retained as `legacy_width`; the historical field label is `width`, distinct from the next byte's `jwidth` |
 | Connections (10) | 4 | Reserved zero byte; zero in every source record, emitted as zero and compared |
@@ -1714,20 +1746,19 @@ and output polarities in ABS and JEDEC modes before any clock edge, including
 output-disable and re-enable transitions. The archival PLCC attribute remains
 unchanged.
 
-`devcatalog_sources` compiles all 709 descriptions and the combined 660-entry
+`devcatalog_sources` compiles all 715 descriptions and the combined 666-entry
 catalog without reference binaries. `devdecompile` decompiles the compiled
-catalogs and reproduces all 708 first-occurrence descriptions byte for byte.
+catalogs and reproduces all 714 first-occurrence descriptions byte for byte.
 Independent mutation checks cover all 19 formerly excluded byte offsets in
 both comparison directions, including compatibility differences and
-reserved-byte failures. `devcatalog_libraries`
-compares all entries against optional reference libraries through every
-record byte and the
-native C reader, then checks clock-selection fuses and fitter input output.
+reserved-byte failures. `devcatalog_libraries` compares the entries of the two
+complete catalogs against optional reference libraries through every record
+byte and the native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` checks all 437 native/PROM descriptions against
+native merger. `devdefault` checks all 443 native/PROM descriptions against
 their family models and compatibility values against their catalogs. Fitter
 coverage compares all 223 contracts byte for byte. Complete registration,
-lookup order and default selection cover all 660 entries without archival
+lookup order and default selection cover all 666 entries without archival
 fallback. Tests reject missing or malformed registrations and verify that a
 family-source edit changes the default image. Native graph regressions audit
 all 99 complete images and compare compiler output through standalone,
@@ -1880,7 +1911,7 @@ Some simulator paths read a 16-bit quantity starting at attribute byte 8;
 the catalog retains both bytes 8 and 9. The profile does not reinterpret or
 repair that historical overlap.
 
-The next-state and input triples (51–53 and 54–56) agree in all 709 source
+The next-state and input triples (51–53 and 54–56) agree in all 715 source
 entries. They remain separate fields rather than treating that observation
 as a format requirement. For example, D-register entries normally specify
 `d, none, 1`, SR entries specify `s, r, 2`, and JK entries specify `j, k, 2`.

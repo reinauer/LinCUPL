@@ -27,7 +27,7 @@ def main():
     checked = 0
     with tempfile.TemporaryDirectory(prefix='devdecompile-') as tmp:
         root = Path(tmp)
-        for name in ('Atmel', 'cupl'):
+        for name in ('Atmel', 'cupl', 'eprom'):
             source = ROOT / 'devices' / name
             library = root / f'{name}.dl'
             library.write_bytes(devcompile.compile_directory(source))
@@ -47,17 +47,17 @@ def main():
             # names, files, flags and order follow the source catalog.
             assert [(e['name'], e['file'], e['flags']) for e in written['entries']] == [
                 (e['name'], e['file'], e['flags']) for e in entries]
-        library = root / 'cupl.dl'
+        library = root / 'eprom.dl'
         # Existing output is never overwritten, unknown and repeated
         # mnemonics are rejected, and nothing is written for them.
-        assert 'refusing to overwrite' in decompile(library, root / 'cupl', ['p22v10'], expected=1)
-        assert 'not in library' in decompile(library, root / 'fresh', ['p99v99'], expected=1)
-        assert 'duplicate' in decompile(library, root / 'fresh', ['p22v10', 'p22v10'], expected=1)
+        assert 'refusing to overwrite' in decompile(library, root / 'eprom', ['27c64dip'], expected=1)
+        assert 'not in library' in decompile(library, root / 'fresh', ['27c512dip'], expected=1)
+        assert 'duplicate' in decompile(library, root / 'fresh', ['27c64dip', '27c64dip'], expected=1)
         assert not (root / 'fresh').exists() or not any((root / 'fresh').iterdir())
-        decompile(library, root / 'plain', ['g16v8'], catalog_manifest=False)
-        assert sorted(p.name for p in (root / 'plain').iterdir()) == ['g16v8.dev']
-        rebuilt, = catalog.compile_text((root / 'plain/g16v8.dev').read_text(encoding='utf-8'))
-        original = {e['name']: e for e in catalog.entries(library.read_bytes())}['g16v8']
+        decompile(library, root / 'plain', ['27c256plcc'], catalog_manifest=False)
+        assert sorted(p.name for p in (root / 'plain').iterdir()) == ['27c256plcc.dev']
+        rebuilt, = catalog.compile_text((root / 'plain/27c256plcc.dev').read_text(encoding='utf-8'))
+        original = {e['name']: e for e in catalog.entries(library.read_bytes())}['27c256plcc']
         assert rebuilt['image'] == original['image']
     print(f'PASS: {checked} descriptions decompiled byte for byte from compiled catalogs')
 
