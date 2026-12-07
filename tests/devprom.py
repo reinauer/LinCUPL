@@ -32,11 +32,48 @@ MAPS = {
     'ra12p4': ([9,8,7,6,5,4,3,2,1,19,18,17], [14,13,12,11], [15,16]),
     'ra12p8': ([8,7,6,5,4,3,2,1,23,22,21,19], [9,10,11,13,14,15,16,17], [18,20]),
     'ra13p8': ([8,7,6,5,4,3,2,1,23,22,21,19,18], [9,10,11,13,14,15,16,17], [20]),
+    # JEDEC 27C64/27C128/27C256 pinouts, A0 first (DIP28 and PLCC32).
+    '27c64dip': ([10,9,8,7,6,5,4,3,25,24,21,23,2], [11,12,13,15,16,17,18,19], []),
+    '27c128dip': ([10,9,8,7,6,5,4,3,25,24,21,23,2,26], [11,12,13,15,16,17,18,19], []),
+    '27c256dip': ([10,9,8,7,6,5,4,3,25,24,21,23,2,26,27], [11,12,13,15,16,17,18,19], []),
+    '27c64plcc': ([11,10,9,8,7,6,5,4,29,28,24,27,3], [13,14,15,18,19,20,21,22], []),
+    '27c128plcc': ([11,10,9,8,7,6,5,4,29,28,24,27,3,30], [13,14,15,18,19,20,21,22], []),
+    '27c256plcc': ([11,10,9,8,7,6,5,4,29,28,24,27,3,30,31], [13,14,15,18,19,20,21,22], []),
 }
+# EPROM chip/output enables (CE, OE) and unconnected VPP, PGM and NC pins.
+CONTROLS = {'27c64dip': [20, 22], '27c128dip': [20, 22], '27c256dip': [20, 22],
+            '27c64plcc': [23, 25], '27c128plcc': [23, 25], '27c256plcc': [23, 25]}
+UNCONNECTED = {'27c64dip': [1, 26, 27], '27c128dip': [1, 27], '27c256dip': [1],
+               '27c64plcc': [1, 2, 12, 17, 26, 30, 31], '27c128plcc': [1, 2, 12, 17, 26, 31],
+               '27c256plcc': [1, 2, 12, 17, 26]}
+
+
+def audit_eprom(expected, name):
+    # The archival entries record 13 address bits for every size, so the
+    # 27C128/27C256 HEX images lose the upper address bits. Their zero fuse
+    # count cannot hold the OR arrays, the PLCC32 entries keep the DIP's 21
+    # input-line slots and zero serves as the inactive configuration marker.
+    attr = expected[3][0]
+    n, plcc = len(MAPS[name][0]), name.endswith('plcc')
+    assert attr[9] == 13 and attr[0] == 1 and struct.unpack_from('<H', attr, 37)[0] == 140
+    attr[9] = n
+    assert struct.unpack_from('<I', attr, 21)[0] == 0
+    struct.pack_into('<I', attr, 21, 8 << n)
+    assert struct.unpack_from('<H', attr, 41)[0] == 21 and len(expected[6]) == (24 if plcc else 20)
+    struct.pack_into('<H', attr, 41, len(expected[6]) + 1)
+    for row in expected[6]:
+        assert row[11] == 0 and struct.unpack_from('<I', row, 12)[0] == 0
+        struct.pack_into('<I', row, 12, 1 << 17)
+    for row in expected[7]:
+        assert struct.unpack_from('<I', row, 10)[0] == 0 and struct.unpack_from('<I', row, 18)[0] == 0
+        struct.pack_into('<I', row, 10, 1 << 17)
+        struct.pack_into('<I', row, 18, 1 << 17)
 
 
 def audit(actual, original, name):
     expected = catalog.records(original)
+    if name in CONTROLS:
+        audit_eprom(expected, name)
     if name == 'ra13p8':
         assert struct.unpack_from('<H', expected[3][0], 41)[0] == 16
         struct.pack_into('<H', expected[3][0], 41, 17)
@@ -94,6 +131,7 @@ def main():
         name = h['mnemonic']
         address, data, enables = MAPS[name]
         assert (h['address'], h['data'], h['enables']) == (address, data, enables)
+        assert (h['controls'], h['unconnected']) == (CONTROLS.get(name, []), UNCONNECTED.get(name, []))
         assert h['words'] == 1 << len(address) and h['width'] == len(data)
         assert set(h['fuse_owners']) == set(range(h['words'] * h['width']))
         audit(generated[name], archives[name], name)
@@ -122,7 +160,14 @@ def main():
                ('[10, 11, 12, 13, 14]', '[10, 11, 12, 13]'),
                ('[1, 2, 3, 4, 5, 6, 7, 9]', '[1, 2, 3, 4, 5, 6, 7]'),
                ('pins = [15]', 'pins = [10]'), ('pins = [15]', 'pins = []'),
-               ('pins = [15]', 'pins = [true]')]
+               ('pins = [15]', 'pins = [true]'),
+               ('control_inputs { pins = [20, 22] }', 'control_inputs { pins = [20, 20] }'),
+               ('control_inputs { pins = [20, 22] }', 'control_inputs { pins = [] }'),
+               ('not_connected { pins = [1, 26, 27] }', 'not_connected { pins = [1, 26] }'),
+               ('package = PLCC32 pins = 32', 'package = PLCC32 pins = 28'),
+               ('compiler { revision = 1 initial_term_capacity = 140 }',
+                'compiler { revision = 0 initial_term_capacity = 140 }'),
+               ('2, 26, 27]', '2, 26, 27, 1]')]
     for before, after in invalid:
         assert before in source
         try:
@@ -149,10 +194,15 @@ def main():
 
         for name, (address, data, enables) in MAPS.items():
             n, width = len(address), len(data)
+            controls = CONTROLS.get(name, [])
+            # cupl rejects the archival EPROM entries: their zero fuse count
+            # cannot hold their OR arrays (and 27C128/27C256 use 13 address bits).
+            libraries = (library, explicit) if controls else (library, explicit, archive)
             for phase, start in itertools.product((0, 1), range(0, n, width)):
                 text = f'Name test;Device {name};'
                 text += ''.join(f'pin {pin}={"!" if phase else ""}a{i};' for i, pin in enumerate(address))
                 text += ''.join(f'pin {pin}=e{i};' for i, pin in enumerate(enables))
+                text += ''.join(f'pin {pin}=c{i};' for i, pin in enumerate(controls))
                 for bit, pin in enumerate(data):
                     index, following = (bit + start) % n, (bit + start + 1) % n
                     text += (f'pin {pin}={"!" if (bit + phase) % 2 else ""}q{bit};'
@@ -165,7 +215,7 @@ def main():
                         v = (values[(bit+start) % n] and not values[(bit+start+1) % n]) or values[-1]
                         word |= (int(v) ^ ((bit + phase) % 2)) << bit
                     words.append(word)
-                for lib in (library, explicit, archive):
+                for lib in libraries:
                     (work / 'test.pld').write_text(text.replace(';', ';\n'))
                     run('cupl', ['-hafm0', '-u', lib, 'test.pld'])
                     check_hex(work / 'test.hex', words, width)
@@ -178,16 +228,18 @@ def main():
                     # Full stored-memory comparison above is independent of
                     # the simulator. Here sample all walking address bits.
                     order = [*(f'a{i}' for i in range(n)), *(f'e{i}' for i in range(len(enables))),
-                             *(f'q{i}' for i in range(width))]
+                             *(f'c{i}' for i in range(len(controls))), *(f'q{i}' for i in range(width))]
                     vectors = []
                     for addr in (range(1 << n) if width == 16 else [0, (1 << n)-1, *(1 << i for i in range(n))]):
                         inp = ''.join(str((addr >> i & 1) ^ phase) for i in range(n))
                         out = ''.join('LH'[(words[addr] >> i & 1) ^ ((i+phase) % 2)] for i in range(width))
-                        vectors.append(inp + '1'*len(enables) + out)
+                        vectors.append(inp + '1'*len(enables) + '0'*len(controls) + out)
                         if width == 16 and enables:
                             vectors.append(inp + '0'*len(enables) + 'Z'*width)
                     (work / 'test.si').write_text('ORDER:' + ','.join(order) + ';\nVECTORS:\n' + '\n'.join(vectors) + '\n')
                     run('csim', ['-l', '-u', lib, 'test'])
+                if controls and not phase and not start:
+                    assert 'bad library file' in run('cupl', ['-hafm0', '-u', archive, 'test.pld'], 1)
             if width == 16:
                 # Exercise each data position separately, including bit 15,
                 # across both halves of the address space and every library.

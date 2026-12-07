@@ -1,0 +1,41 @@
+{
+  "format": "lincupl-device-catalog-1",
+  "entries": [
+    {
+      "name": "27c64dip",
+      "occurrence": 1,
+      "file": "27c64dip.dev",
+      "flags": 1
+    },
+    {
+      "name": "27c64plcc",
+      "occurrence": 1,
+      "file": "27c64plcc.dev",
+      "flags": 1
+    },
+    {
+      "name": "27c128dip",
+      "occurrence": 1,
+      "file": "27c128dip.dev",
+      "flags": 1
+    },
+    {
+      "name": "27c128plcc",
+      "occurrence": 1,
+      "file": "27c128plcc.dev",
+      "flags": 1
+    },
+    {
+      "name": "27c256dip",
+      "occurrence": 1,
+      "file": "27c256dip.dev",
+      "flags": 1
+    },
+    {
+      "name": "27c256plcc",
+      "occurrence": 1,
+      "file": "27c256plcc.dev",
+      "flags": 1
+    }
+  ]
+}

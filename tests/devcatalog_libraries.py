@@ -141,9 +141,6 @@ def main():
         root = Path(temp)
         for name in ('Atmel', 'cupl'):
             (root / f'{name}.dl').write_bytes(devcompile.compile_directory(ROOT / 'devices' / name))
-        # Keep the archival comparison exact; default hardware replacement
-        # and its deliberate differences are checked by devdefault.
-        (root / 'lincupl.dl').write_bytes(devcompile.compile_directory(ROOT / 'devices', hardware=False))
         # Build an independent combined reference with the native merger.
         cbld = bindir / ('cbld.exe' if os.name == 'nt' else 'cbld')
         reference = root / 'reference/lincupl.dl'
@@ -153,6 +150,16 @@ def main():
                            capture_output=True, text=True, timeout=30)
         assert p.returncode == 0, (p.stdout, p.stderr)
         paths.append(reference)
+        # Keep the archival comparison exact; default hardware replacement
+        # and its deliberate differences are checked by devdefault. The
+        # supplementary catalogs have no entries in the reference libraries.
+        merged = [e['name'] for e in catalog.entries(reference.read_bytes())]
+        combined = catalog.entries(devcompile.compile_directory(ROOT / 'devices', hardware=False))
+        supplementary = {e['name'] for name in ('eprom',)
+                         for e in catalog.entries(devcompile.compile_directory(ROOT / 'devices' / name))}
+        assert [e['name'] for e in combined if e['name'] not in supplementary] == merged
+        assert len(supplementary) == 6 and not supplementary & set(merged)
+        (root / 'lincupl.dl').write_bytes(devcompile.compile_directory(ROOT / 'devices', merged, hardware=False))
         for source in paths:
             rebuilt = root / source.name
             original_entries = catalog.entries(source.read_bytes())

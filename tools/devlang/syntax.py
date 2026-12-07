@@ -37,7 +37,7 @@ class Block:
         return [b for b in self.children if b.kind == kind]
 
 
-TOKEN = re.compile(r'\s+|\#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|\.\.|[{}\[\](),.:=+*/-]')
+TOKEN = re.compile(r'\s+|\#[^\n]*|"(?:[^"\\\n]|\\[^\n])*"|[0-9]*[A-Za-z_][A-Za-z_0-9]*|[0-9]+|\.\.|[{}\[\](),.:=+*/-]')
 PRECEDENCE = {'+': 1, '-': 1, '*': 2, '/': 2}
 
 
@@ -77,7 +77,8 @@ class Parser:
         return value
 
     def identifier(self):
-        if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', self.peek()):
+        # Library mnemonics such as 27c256dip may begin with digits.
+        if not re.fullmatch(r'[0-9]*[A-Za-z_][A-Za-z_0-9]*', self.peek()):
             self.fail('expected identifier')
         return self.take()
 
@@ -112,7 +113,7 @@ class Parser:
                 self.take()
             self.take(']')
             value = Expr('list', tuple(values))
-        elif re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', token):
+        elif re.fullmatch(r'[0-9]*[A-Za-z_][A-Za-z_0-9]*', token):
             value = Expr('name', (token,))
         else:
             self.fail(f'expected expression, found {token}')

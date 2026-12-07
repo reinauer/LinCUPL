@@ -1,6 +1,6 @@
 {
   "format": "lincupl-device-catalog-set-5",
-  "catalogs": ["Atmel", "cupl"],
+  "catalogs": ["Atmel", "cupl", "eprom"],
   "hardware": [
     {"file": "families/native_pal_p10.dev", "devices": ["p10p8v"]},
     {"file": "families/native_pal_p1012.dev", "devices": ["p1012c4"]},
@@ -41,7 +41,7 @@
     },
     {
       "file": "families/prom.dev",
-      "devices": ["ra5p8", "ra5p16", "ra6p16", "ra8p4", "ra8p8", "ra9p4", "ra9p8", "ra10p4", "ra10p8", "ra11p4", "ra11p8", "ra12p4", "ra12p8", "ra13p8"]
+      "devices": ["ra5p8", "ra5p16", "ra6p16", "ra8p4", "ra8p8", "ra9p4", "ra9p8", "ra10p4", "ra10p8", "ra11p4", "ra11p8", "ra12p4", "ra12p8", "ra13p8", "27c64dip", "27c128dip", "27c256dip", "27c64plcc", "27c128plcc", "27c256plcc"]
     },
     {
       "file": "families/pls155.dev",
@@ -511,20 +511,7 @@
     },
     {
       "file": "fitters/f1504.dev",
-      "devices": [
-        "f1504plcc44",
-        "f1504ispplcc44",
-        "f1504tqfp44",
-        "f1504isptqfp44",
-        "f1504plcc68",
-        "f1504ispplcc68",
-        "f1504plcc84",
-        "f1504ispplcc84",
-        "f1504qfp100",
-        "f1504ispqfp100",
-        "f1504tqfp100",
-        "f1504isptqfp100"
-      ]
+      "devices": ["f1504plcc44", "f1504ispplcc44", "f1504tqfp44", "f1504isptqfp44", "f1504plcc68", "f1504ispplcc68", "f1504plcc84", "f1504ispplcc84", "f1504qfp100", "f1504ispqfp100", "f1504tqfp100", "f1504isptqfp100"]
     },
     {
       "file": "fitters/f1508.dev",
@@ -728,9 +715,7 @@
     },
     {
       "file": "fitters/mach210.dev",
-      "devices": [
-        "mach210"
-      ]
+      "devices": ["mach210"]
     },
     {
       "file": "fitters/mach215.dev",
