@@ -2361,3 +2361,24 @@ family FITTER_MACH210 {
 
 device mach210 : FITTER_MACH210 {
 }
+
+# MACH211: the MACH210 array with programmable output polarity. Its
+# library entry carries compiler revision 2; every other record is MACH210's.
+family FITTER_MACH211 : FITTER_MACH210 {
+    compiler {
+        revision = 2
+        extra_nodes_b = 64
+        register_resources = 64
+        clocked_resources = 32
+        product_rows = 280
+        initial_term_capacity = 300
+        array_slots = 178
+        input_line_slots = 110
+        extra_symbols = 128
+        download = jedec
+    }
+    simulation { output_polarity_mode = 1 power_up = low preload_polarity = 1 }
+}
+
+device mach211 : FITTER_MACH211 {
+}

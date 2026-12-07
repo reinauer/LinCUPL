@@ -155,10 +155,10 @@ def main():
         # supplementary catalogs have no entries in the reference libraries.
         merged = [e['name'] for e in catalog.entries(reference.read_bytes())]
         combined = catalog.entries(devcompile.compile_directory(ROOT / 'devices', hardware=False))
-        supplementary = {e['name'] for name in ('eprom',)
+        supplementary = {e['name'] for name in ('eprom', 'cpld')
                          for e in catalog.entries(devcompile.compile_directory(ROOT / 'devices' / name))}
         assert [e['name'] for e in combined if e['name'] not in supplementary] == merged
-        assert len(supplementary) == 6 and not supplementary & set(merged)
+        assert len(supplementary) == 11 and not supplementary & set(merged)
         (root / 'lincupl.dl').write_bytes(devcompile.compile_directory(ROOT / 'devices', merged, hardware=False))
         for source in paths:
             rebuilt = root / source.name

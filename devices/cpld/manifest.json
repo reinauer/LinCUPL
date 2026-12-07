@@ -1,0 +1,35 @@
+{
+  "format": "lincupl-device-catalog-1",
+  "entries": [
+    {
+      "name": "f1504a",
+      "occurrence": 1,
+      "file": "f1504a.dev",
+      "flags": 1
+    },
+    {
+      "name": "f1504aj",
+      "occurrence": 1,
+      "file": "f1504aj.dev",
+      "flags": 1
+    },
+    {
+      "name": "f1504at",
+      "occurrence": 1,
+      "file": "f1504at.dev",
+      "flags": 1
+    },
+    {
+      "name": "f1504atj",
+      "occurrence": 1,
+      "file": "f1504atj.dev",
+      "flags": 1
+    },
+    {
+      "name": "mach211",
+      "occurrence": 1,
+      "file": "mach211.dev",
+      "flags": 1
+    }
+  ]
+}
