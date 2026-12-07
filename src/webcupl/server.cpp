@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "../gui/lincupl/device_library.h"
+#include "../gui/lincupl/error_catalog.h"
+#include "../gui/linsim/SimDocument.h"
+
+#include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDirIterator>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMimeDatabase>
+#include <QPointer>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QRandomGenerator>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QStringDecoder>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTextStream>
+#include <QTimer>
+#include <QUrlQuery>
+#include <memory>
+
+namespace {
+constexpr qint64 maxFile = 4 * 1024 * 1024;
+constexpr qint64 maxBody = 8 * maxFile;
+const QStringList sourceTypes{"pld", "si", "inc", "dev"};
+const QStringList textTypes{"pld", "si", "inc", "dev", "jed", "doc",
+                            "lst", "so", "wo",  "sim", "fit", "txt"};
+
+QByteArray digest(const QByteArray &data) {
+    return QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
+}
+QString readText(const QByteArray &data, bool *latin = nullptr) {
+    QStringDecoder decoder(QStringDecoder::Utf8);
+    const QString text = decoder.decode(data);
+    if (latin)
+        *latin = decoder.hasError();
+    return decoder.hasError() ? QString::fromLatin1(data) : text;
+}
+QByteArray readFile(const QString &path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > maxFile)
+        return {};
+    return f.read(maxFile + 1);
+}
+void reply(QTcpSocket *socket, int status, const QByteArray &body,
+           const QByteArray &type = "application/json; charset=utf-8") {
+    const QByteArray reason = status == 200 ? "OK" : status == 409 ? "Conflict" : "Request failed";
+    socket->write("HTTP/1.1 " + QByteArray::number(status) + " " + reason +
+                  "\r\n"
+                  "Connection: close\r\nCache-Control: no-store\r\n"
+                  "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+                  "Content-Security-Policy: default-src 'self'; script-src 'self'; "
+                  "style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; "
+                  "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
+                  "frame-ancestors 'none'; base-uri 'none'\r\n"
+                  "Content-Type: " +
+                  type + "\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n");
+    socket->write(body);
+    socket->disconnectFromHost();
+}
+void json(QTcpSocket *socket, const QJsonObject &object, int status = 200) {
+    reply(socket, status, QJsonDocument(object).toJson(QJsonDocument::Compact));
+}
+void error(QTcpSocket *socket, int status, const QString &message) {
+    json(socket, {{"error", message}}, status);
+}
+
+class Workspace : public QObject {
+  public:
+    QString root, tools, library, token, origin;
+    QTcpServer server;
+    QProcess process;
+    QTimer deadline;
+    DeviceLibrary devices;
+    ErrorCatalog catalog;
+    QElapsedTimer clock;
+    QString output, source, action, phase, jobId;
+    QJsonArray diagnostics;
+    bool running = false, cancelled = false;
+    int exitCode = 0;
+    qint64 duration = 0, started = 0;
+    QString waveform;
+    qsizetype phaseOffset = 0;
+
+    Workspace(const QString &directory, const QString &bin, const QString &dl)
+        : root(directory), tools(bin), library(dl) {
+        for (int n = 0; n < 8; ++n)
+            token +=
+                QString::number(QRandomGenerator::system()->generate(), 16).rightJustified(8, '0');
+        devices.loadLibrary(library);
+        process.setProcessChannelMode(QProcess::MergedChannels);
+        connect(&process, &QProcess::readyReadStandardOutput, this, [this] { consume(); });
+        connect(&process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart) {
+                output += process.errorString() + '\n';
+                finish(-1);
+            }
+        });
+        connect(&process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+                [this](int code, QProcess::ExitStatus status) {
+                    consume();
+                    if (status == QProcess::CrashExit)
+                        code = -1;
+                    collectDiagnostics();
+                    if (code == 0 && !cancelled && phase == "compile" && action == "simulate") {
+                        phase = "simulate";
+                        launch();
+                    } else
+                        finish(code);
+                });
+        deadline.setSingleShot(true);
+        connect(&deadline, &QTimer::timeout, this, [this] {
+            output += "\nJob exceeded the three-minute time limit.\n";
+            cancelled = true;
+            process.kill();
+        });
+        connect(&server, &QTcpServer::newConnection, this, [this] {
+            while (auto *socket = server.nextPendingConnection())
+                accept(socket);
+        });
+    }
+    ~Workspace() override {
+        if (process.state() != QProcess::NotRunning) {
+            process.kill();
+            process.waitForFinished(3000);
+        }
+    }
+    QString path(const QString &relative) const {
+        if (relative.isEmpty() || QDir::isAbsolutePath(relative) || relative.contains('\\'))
+            return {};
+        const QString clean = QDir::cleanPath(relative);
+        if (clean == ".." || clean.startsWith("../") || clean.startsWith('.'))
+            return {};
+        const QFileInfo info(root + '/' + clean);
+        const QString canonical = info.canonicalFilePath();
+        if (!info.isFile() || info.isSymLink() || !canonical.startsWith(root + '/'))
+            return {};
+        if (!textTypes.contains(info.suffix().toLower()) || info.size() > maxFile)
+            return {};
+        return canonical;
+    }
+    QJsonArray files() const {
+        QJsonArray result;
+        QStringList dirs{root};
+        while (!dirs.isEmpty() && result.size() < 3000) {
+            const QString dir = dirs.takeFirst();
+            const auto entries = QDir(dir).entryInfoList(
+                QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name);
+            for (const auto &entry : entries) {
+                const QString rel = QDir(root).relativeFilePath(entry.filePath());
+                if (entry.isDir()) {
+                    if (rel.count('/') < 8 && entry.fileName() != "node_modules" &&
+                        entry.fileName() != "build")
+                        dirs.append(entry.filePath());
+                } else if (textTypes.contains(entry.suffix().toLower()) &&
+                           entry.size() <= maxFile) {
+                    result.append(
+                        QJsonObject{{"path", rel},
+                                    {"size", entry.size()},
+                                    {"editable", sourceTypes.contains(entry.suffix().toLower())}});
+                    if (result.size() >= 3000)
+                        break;
+                }
+            }
+        }
+        return result;
+    }
+    void consume() {
+        const auto bytes = process.readAllStandardOutput();
+        if (output.size() < 1024 * 1024)
+            output += QString::fromLatin1(bytes.left(1024 * 1024 - output.size()));
+    }
+    void collectDiagnostics() {
+        const QFileInfo info(path(source));
+        const QString primary = phase == "simulate"
+                                    ? info.path() + '/' + info.completeBaseName() + ".si"
+                                    : info.filePath();
+        const auto list =
+            catalog.parseToolOutput(output.mid(phaseOffset), primary, readText(readFile(primary)));
+        for (const auto &d : list)
+            diagnostics.append(QJsonObject{{"file", QDir(root).relativeFilePath(d.filePath)},
+                                           {"line", d.line},
+                                           {"column", d.column},
+                                           {"code", d.code},
+                                           {"severity", d.severity},
+                                           {"message", d.message},
+                                           {"vector", d.vectorNumber}});
+    }
+    void launch() {
+        const QFileInfo info(path(source));
+        const QString tool = phase == "compile" ? "cupl" : "csim";
+#ifdef Q_OS_WIN
+        const QString executable = tools + '/' + tool + ".exe";
+#else
+        const QString executable = tools + '/' + tool;
+#endif
+        process.setWorkingDirectory(info.path());
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.remove("LIBCUPL");
+        process.setProcessEnvironment(env);
+        const QStringList args{phase == "compile" ? "-jalxnm4" : "-lnw", "-u", library,
+                               info.fileName()};
+        phaseOffset = output.size();
+        output += "\n› " + tool + ' ' + args.join(' ') + "\n\n";
+        process.start(executable, args);
+    }
+    void finish(int code) {
+        if (!running)
+            return;
+        deadline.stop();
+        running = false;
+        exitCode = cancelled ? -1 : code;
+        duration = clock.elapsed();
+        if (phase == "simulate" && !cancelled) {
+            QFileInfo p(path(source));
+            const QString wo = p.path() + '/' + p.completeBaseName() + ".wo";
+            if (QFileInfo(wo).lastModified().toMSecsSinceEpoch() >= started)
+                waveform = QDir(root).relativeFilePath(wo);
+        }
+    }
+    QJsonObject job() const {
+        return {{"id", jobId},
+                {"running", running},
+                {"cancelled", cancelled},
+                {"phase", phase},
+                {"action", action},
+                {"source", source},
+                {"output", output},
+                {"exitCode", exitCode},
+                {"duration", running ? clock.elapsed() : duration},
+                {"diagnostics", diagnostics},
+                {"waveform", waveform}};
+    }
+    void accept(QTcpSocket *socket) {
+        auto buffer = std::make_shared<QByteArray>();
+        socket->setReadBufferSize(maxBody + 16384);
+        connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+        QTimer::singleShot(10000, socket, [socket] { socket->abort(); });
+        connect(socket, &QTcpSocket::readyRead, socket, [this, socket, buffer] {
+            if (socket->property("handled").toBool())
+                return;
+            buffer->append(socket->readAll());
+            auto reject = [&](int status, const QString &message) {
+                socket->setProperty("handled", true);
+                error(socket, status, message);
+            };
+            const qsizetype end = buffer->indexOf("\r\n\r\n");
+            if (buffer->size() > maxBody + 16384 || (end < 0 && buffer->size() > 16384) ||
+                end > 16384)
+                return reject(413, "Request is too large");
+            if (end < 0)
+                return;
+            const auto lines = buffer->left(end).split('\n');
+            const auto request = lines.first().trimmed().split(' ');
+            if (request.size() != 3 || !request[2].startsWith("HTTP/1."))
+                return reject(400, "Invalid HTTP request");
+            QMap<QByteArray, QByteArray> headers;
+            for (int i = 1; i < lines.size(); ++i) {
+                const auto colon = lines[i].indexOf(':');
+                if (colon < 1)
+                    return reject(400, "Invalid HTTP header");
+                const auto key = lines[i].left(colon).trimmed().toLower();
+                if (headers.contains(key))
+                    return reject(400, "Duplicate HTTP header");
+                headers[key] = lines[i].mid(colon + 1).trimmed();
+            }
+            if (headers.contains("transfer-encoding"))
+                return reject(400, "Chunked requests are not supported");
+            bool valid = true;
+            const qint64 length = headers.contains("content-length")
+                                      ? headers["content-length"].toLongLong(&valid)
+                                      : 0;
+            if (!valid || length < 0 || length > maxBody)
+                return reject(413, "Invalid content length");
+            if (buffer->size() < end + 4 + length)
+                return;
+            socket->setProperty("handled", true);
+            if (headers.value("host") != QUrl(origin).authority().toUtf8() ||
+                (headers.contains("origin") && headers["origin"] != origin.toUtf8()))
+                return error(socket, 403, "Use the local WebCUPL address");
+            const QUrl url = QUrl::fromEncoded(request[1]);
+            if (!url.path().startsWith("/api/")) {
+                if (request[0] != "GET")
+                    return error(socket, 405, "Use GET for interface assets");
+                const QString asset = url.path() == "/" ? "/index.html" : url.path();
+                if (asset.contains(".."))
+                    return error(socket, 404, "Asset not found");
+                QFile f(":/web" + asset);
+                if (!f.open(QIODevice::ReadOnly))
+                    return error(socket, 404, "Asset not found");
+                QByteArray mime = QMimeDatabase().mimeTypeForFile(asset).name().toUtf8();
+                if (asset.endsWith(".js"))
+                    mime = "text/javascript";
+                return reply(socket, 200, f.readAll(), mime);
+            }
+            if (headers.value("authorization") != "Bearer " + token.toUtf8())
+                return error(socket, 401, "Open the full launch URL to connect to this workspace");
+            route(socket, request[0], url, buffer->mid(end + 4, length));
+        });
+    }
+    void route(QTcpSocket *socket, const QByteArray &method, const QUrl &url,
+               const QByteArray &body) {
+        const QString endpoint = url.path();
+        const QUrlQuery query(url);
+        QJsonParseError parseError;
+        QJsonObject data;
+        if (method != "GET") {
+            const auto document = QJsonDocument::fromJson(body, &parseError);
+            if (parseError.error != QJsonParseError::NoError || !document.isObject())
+                return error(socket, 400, "Expected a JSON object");
+            data = document.object();
+        }
+        if (endpoint == "/api/workspace" && method == "GET")
+            return json(socket, {{"name", QFileInfo(root).fileName()},
+                                 {"root", root},
+                                 {"files", files()},
+                                 {"version", LINCUPL_VERSION},
+                                 {"library", devices.libraryName()}});
+        if (endpoint == "/api/job" && method == "GET")
+            return json(socket, job());
+        if (endpoint == "/api/file" && (method == "GET" || method == "PUT")) {
+            const QString file = path(query.queryItemValue("path"));
+            if (file.isEmpty())
+                return error(socket, 404, "File is unavailable or outside this workspace");
+            QFile input(file);
+            if (!input.open(QIODevice::ReadOnly))
+                return error(socket, 403, "Could not read the file: " + input.errorString());
+            QByteArray bytes = input.read(maxFile + 1);
+            if (input.error() != QFileDevice::NoError || bytes.size() > maxFile)
+                return error(socket, 413, "File cannot be read within the 4 MiB limit");
+            input.close();
+            bool latin;
+            const QString text = readText(bytes, &latin);
+            if (method == "GET")
+                return json(socket,
+                            {{"text", text},
+                             {"revision", QString::fromLatin1(digest(bytes))},
+                             {"editable", sourceTypes.contains(QFileInfo(file).suffix().toLower())},
+                             {"encoding", latin ? "Latin-1" : "UTF-8"},
+                             {"newline", text.contains("\r\n") ? "CRLF" : "LF"}});
+            if (!sourceTypes.contains(QFileInfo(file).suffix().toLower()))
+                return error(socket, 403, "Generated files are read-only");
+            if (running)
+                return error(socket, 409, "Wait for the current job to finish before saving");
+            if (data["revision"].toString().toLatin1() != digest(bytes))
+                return error(socket, 409,
+                             "The file changed on disk. Your edits are preserved; reload the file "
+                             "to review the disk version.");
+            if (!data["text"].isString())
+                return error(socket, 400, "Missing file text");
+            QString replacement = data["text"].toString();
+            replacement.replace("\r\n", "\n");
+            if (text.contains("\r\n"))
+                replacement.replace("\n", "\r\n");
+            if (latin)
+                for (QChar ch : replacement)
+                    if (ch.unicode() > 255)
+                        return error(socket, 400,
+                                     "This Latin-1 file cannot represent the new characters");
+            bytes = latin ? replacement.toLatin1() : replacement.toUtf8();
+            if (bytes.size() > maxFile)
+                return error(socket, 413, "File exceeds 4 MiB");
+            QSaveFile out(file);
+            if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size() ||
+                !out.commit())
+                return error(socket, 500, "Could not save the file: " + out.errorString());
+            return json(socket, {{"revision", QString::fromLatin1(digest(bytes))}});
+        }
+        if (endpoint == "/api/run" && method == "POST") {
+            if (running)
+                return error(socket, 409, "A job is already running");
+            const QString selected = path(data["source"].toString());
+            if (selected.isEmpty() || QFileInfo(selected).suffix().toLower() != "pld")
+                return error(socket, 400, "Select a CUPL source file to build");
+            const QString next = data["action"].toString();
+            if (next != "build" && next != "simulate")
+                return error(socket, 400, "Unknown job action");
+            if (next == "simulate" &&
+                !QFileInfo::exists(QFileInfo(selected).path() + '/' +
+                                   QFileInfo(selected).completeBaseName() + ".si"))
+                return error(socket, 400, "This design needs a matching .si vector file");
+            source = QDir(root).relativeFilePath(selected);
+            action = next;
+            phase = "compile";
+            output.clear();
+            diagnostics = {};
+            waveform.clear();
+            jobId = QString::number(QDateTime::currentMSecsSinceEpoch());
+            started = QDateTime::currentMSecsSinceEpoch();
+            running = true;
+            cancelled = false;
+            exitCode = 0;
+            clock.start();
+            deadline.start(180000);
+            launch();
+            return json(socket, job());
+        }
+        if (endpoint == "/api/stop" && method == "POST") {
+            if (running) {
+                cancelled = true;
+                process.kill();
+            }
+            return json(socket, job());
+        }
+        if (endpoint == "/api/design" && method == "GET") {
+            const QString file = path(query.queryItemValue("path"));
+            if (file.isEmpty())
+                return error(socket, 404, "Design not found");
+            SimDocument document;
+            const QFileInfo sourceInfo(file);
+            const QFileInfo simInfo(sourceInfo.path() + '/' + sourceInfo.completeBaseName() +
+                                    ".sim");
+            const bool compiled =
+                simInfo.exists() && simInfo.lastModified() >= sourceInfo.lastModified();
+            if (compiled)
+                document.loadCompanionMetadata(file);
+            QString sourceText = readText(readFile(file));
+            sourceText.remove(
+                QRegularExpression("/\\*.*?\\*/", QRegularExpression::DotMatchesEverythingOption));
+            const auto match = QRegularExpression("\\bDevice\\s+(\\w+)\\s*;",
+                                                  QRegularExpression::CaseInsensitiveOption)
+                                   .match(sourceText);
+            const auto device = devices.findDevice(match.captured(1));
+            QJsonArray pins;
+            for (const auto &p : document.pinMeta)
+                if (!p.pinNumber.isEmpty())
+                    pins.append(QJsonObject{{"number", p.pinNumber.toInt()},
+                                            {"name", p.name},
+                                            {"output", p.isOutput},
+                                            {"activeLow", p.activeLowInDesign}});
+            return json(socket, {{"device", match.captured(1)},
+                                 {"known", device.isValid()},
+                                 {"pins", device.pins},
+                                 {"package", device.packageGroup},
+                                 {"fuses", int(device.fuses)},
+                                 {"terms", device.productTerms},
+                                 {"assignments", pins},
+                                 {"compiled", compiled}});
+        }
+        if (endpoint == "/api/waveform" && method == "GET") {
+            const QString file = path(query.queryItemValue("path"));
+            if (file.isEmpty() || QFileInfo(file).suffix().toLower() != "wo")
+                return error(socket, 404, "Waveform not found");
+            SimDocument document;
+            QString message;
+            if (!document.loadFile(file, &message))
+                return error(socket, 400, message);
+            QJsonArray signals, errors;
+            for (const auto &s : document.signalsList) {
+                QJsonArray values;
+                for (int i = 0; i < document.vectors.size(); ++i)
+                    values.append(s.isBus() ? document.formatBusValue(s, i, BusRadix::Hex, false)
+                                            : QString(document.pinState(i, s.members.value(0))));
+                signals.append(QJsonObject{{"name", s.displayLabel()},
+                                           {"bus", s.isBus()},
+                                           {"width", s.width()},
+                                           {"output", document.isSignalOutput(s)},
+                                           {"values", values}});
+            }
+            for (int i = 0; i < document.vectors.size(); ++i)
+                for (const auto &e : document.vectors[i].errors)
+                    errors.append(QJsonObject{
+                        {"vector", i}, {"pin", e.pinName}, {"expected", QString(e.expected)}});
+            return json(socket, {{"signals", signals},
+                                 {"errors", errors},
+                                 {"count", document.vectors.size()},
+                                 {"path", query.queryItemValue("path")}});
+        }
+        error(socket, 404, "Unknown endpoint or method");
+    }
+};
+} // namespace
+
+int main(int argc, char **argv) {
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setApplicationName("webcupl");
+    QCoreApplication::setApplicationVersion(LINCUPL_VERSION);
+    QCommandLineParser parser;
+    parser.setApplicationDescription("WebCUPL local logic workspace");
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addPositionalArgument("directory", "Project directory", "[directory]");
+    parser.addOptions({{{"p", "port"}, "Local port (0 chooses a free port)", "port", "0"},
+                       {"no-browser", "Print the address without opening a browser"},
+                       {"demo", "Create a persistent example project in the temporary directory"},
+                       {"tools", "Directory containing cupl and csim", "directory",
+                        QCoreApplication::applicationDirPath()},
+                       {"library", "Device library", "file",
+                        QCoreApplication::applicationDirPath() + "/../share/lincupl/lincupl.dl"}});
+    parser.process(app);
+    bool validPort;
+    const uint port = parser.value("port").toUInt(&validPort);
+    if (!validPort || port > 65535 || parser.positionalArguments().size() > 1 ||
+        (parser.isSet("demo") && !parser.positionalArguments().isEmpty()))
+        parser.showHelp(1);
+    QString root = parser.positionalArguments().value(0, QDir::currentPath());
+    if (parser.isSet("demo")) {
+        root = QDir::tempPath() + "/webcupl-demo-" +
+               QString::number(QDateTime::currentMSecsSinceEpoch()) + "/counter";
+        if (!QDir().mkpath(root))
+            return 1;
+        for (const QString &name : {QString("counter.pld"), QString("counter.si")}) {
+            const QString destination = root + '/' + name;
+            if (!QFile::copy(":/examples/" + name, destination))
+                return 1;
+            QFile::setPermissions(destination, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        }
+    }
+    root = QFileInfo(root).canonicalFilePath();
+    const QString tools = QFileInfo(parser.value("tools")).canonicalFilePath();
+    const QString library = QFileInfo(parser.value("library")).canonicalFilePath();
+    if (!QFileInfo(root).isDir() || !QFileInfo(tools).isDir() || library.isEmpty()) {
+        QTextStream(stderr)
+            << "A project directory, tool directory and device library are required.\n";
+        return 1;
+    }
+    Workspace workspace(root, tools, library);
+    if (!workspace.server.listen(QHostAddress::LocalHost, quint16(port))) {
+        QTextStream(stderr) << workspace.server.errorString() << '\n';
+        return 1;
+    }
+    workspace.origin = "http://127.0.0.1:" + QString::number(workspace.server.serverPort());
+    const QString url = workspace.origin + "/#token=" + workspace.token;
+    QTextStream(stdout) << "WebCUPL\nWorkspace: " << root << "\n" << url << Qt::endl;
+    if (!parser.isSet("no-browser")) {
+#ifdef Q_OS_MACOS
+        QProcess::startDetached("/usr/bin/open", {url});
+#elif defined(Q_OS_WIN)
+        QProcess::startDetached("rundll32", {"url.dll,FileProtocolHandler", url});
+#else
+        QProcess::startDetached("xdg-open", {url});
+#endif
+    }
+    return app.exec();
+}

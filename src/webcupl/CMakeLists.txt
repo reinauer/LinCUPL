@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: BSD-2-Clause
+enable_language(CXX)
+find_package(Qt6 REQUIRED COMPONENTS Core Network Gui)
+find_program(WEB_CUPL_NPM npm REQUIRED)
+
+set(_frontend "${CMAKE_CURRENT_SOURCE_DIR}/frontend")
+set(_assets "${CMAKE_CURRENT_BINARY_DIR}/assets")
+file(GLOB_RECURSE _web_sources CONFIGURE_DEPENDS "${_frontend}/src/*")
+add_custom_command(
+    OUTPUT "${_frontend}/node_modules/.webcupl-installed"
+    COMMAND "${WEB_CUPL_NPM}" ci --no-audit --no-fund
+    COMMAND "${CMAKE_COMMAND}" -E touch "${_frontend}/node_modules/.webcupl-installed"
+    WORKING_DIRECTORY "${_frontend}"
+    DEPENDS "${_frontend}/package.json" "${_frontend}/package-lock.json"
+    COMMENT "Installing WebCUPL frontend build dependencies"
+    VERBATIM)
+add_custom_command(
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/web_assets.cpp"
+    COMMAND "${WEB_CUPL_NPM}" run build -- --outDir "${_assets}"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/resources.py"
+        "${_assets}" "${CMAKE_SOURCE_DIR}/doc/help/examples"
+        "${CMAKE_CURRENT_BINARY_DIR}/web_assets.qrc"
+    COMMAND Qt6::rcc --name web_assets --output
+        "${CMAKE_CURRENT_BINARY_DIR}/web_assets.cpp"
+        "${CMAKE_CURRENT_BINARY_DIR}/web_assets.qrc"
+    WORKING_DIRECTORY "${_frontend}"
+    DEPENDS ${_web_sources} "${_frontend}/index.html"
+        "${_frontend}/tsconfig.json" "${_frontend}/vite.config.ts"
+        "${_frontend}/node_modules/.webcupl-installed" resources.py
+        "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.pld"
+        "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.si"
+    COMMENT "Building and embedding the WebCUPL interface"
+    VERBATIM)
+add_executable(webcupl server.cpp "${CMAKE_CURRENT_BINARY_DIR}/web_assets.cpp"
+    ../gui/linsim/SimDocument.cpp ../gui/common/line_endings.cpp
+    ../gui/lincupl/error_catalog.cpp ../gui/lincupl/device_library.cpp)
+target_compile_features(webcupl PRIVATE cxx_std_17)
+target_compile_definitions(webcupl PRIVATE QT_NO_KEYWORDS)
+target_compile_options(webcupl PRIVATE ${_cli_warn_flags})
+target_link_libraries(webcupl PRIVATE Qt6::Core Qt6::Network Qt6::Gui)
+add_dependencies(webcupl cupl csim ${LINCUPL_FIT150X_PROGRAMS} lincupl_data)
+install(TARGETS webcupl RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+add_test(NAME webcupl_api COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_api.py" "$<TARGET_FILE:webcupl>")
+set_tests_properties(webcupl_api PROPERTIES TIMEOUT 60)

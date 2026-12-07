@@ -1,0 +1,1244 @@
+// SPDX-License-Identifier: BSD-2-Clause
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import {
+  Activity,
+  ArrowDownToLine,
+  ArrowRight,
+  BookOpen,
+  Box,
+  Braces,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Command,
+  Cpu,
+  FileCode2,
+  FileText,
+  Files,
+  FolderOpen,
+  Hammer,
+  LoaderCircle,
+  Maximize2,
+  Moon,
+  PanelLeftClose,
+  PanelRightClose,
+  Play,
+  RefreshCw,
+  Save,
+  Search,
+  Settings2,
+  Square,
+  Sun,
+  Terminal,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
+import type { editor as MonacoEditor } from 'monaco-editor';
+import Editor from './Editor';
+import Waveform from './Waveform';
+import Pinout from './Pinout';
+import {
+  api,
+  basename,
+  extension,
+  fileQuery,
+  remembered,
+  type Buffer,
+  type Design,
+  type Diagnostic,
+  type Job,
+  type WaveData,
+  type Workspace,
+} from './api';
+
+type Pane = 'waveforms' | 'problems' | 'output';
+type Modal = 'commands' | 'help' | null;
+const emptyJob: Job = {
+  id: '',
+  running: false,
+  cancelled: false,
+  phase: '',
+  action: '',
+  source: '',
+  output: '',
+  exitCode: 0,
+  duration: 0,
+  diagnostics: [],
+  waveform: '',
+};
+const useSaved = <T,>(key: string, initial: T) => {
+  const [value, setValue] = useState(() => remembered(key, initial));
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* The workspace still works without persisted layout. */
+    }
+  }, [key, value]);
+  return [value, setValue] as const;
+};
+function FileGlyph({ path }: { path: string }) {
+  const ext = extension(path);
+  return ext === 'pld' ? (
+    <FileCode2 size={15} className="source-icon" />
+  ) : ext === 'si' ? (
+    <Activity size={15} className="vector-icon" />
+  ) : ext === 'jed' ? (
+    <Cpu size={15} className="jed-icon" />
+  ) : (
+    <FileText size={15} />
+  );
+}
+function resize(e: PointerEvent<HTMLElement>, update: (dx: number, dy: number) => void) {
+  const element = e.currentTarget,
+    x = e.clientX,
+    y = e.clientY;
+  element.setPointerCapture(e.pointerId);
+  document.body.classList.add('resizing');
+  element.onpointermove = (p) => update(p.clientX - x, p.clientY - y);
+  element.onpointerup = () => {
+    element.onpointermove = null;
+    document.body.classList.remove('resizing');
+  };
+  element.onlostpointercapture = () => {
+    element.onpointermove = null;
+    document.body.classList.remove('resizing');
+  };
+}
+export default function App() {
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [buffers, setBuffers] = useState<Record<string, Buffer>>({});
+  const buffersRef = useRef(buffers);
+  buffersRef.current = buffers;
+  const [tabs, setTabs] = useState<string[]>([]),
+    [active, setActive] = useState(''),
+    [target, setTarget] = useState('');
+  const [job, setJob] = useState<Job>(emptyJob),
+    [wave, setWave] = useState<WaveData | null>(null),
+    [design, setDesign] = useState<Design | null>(null);
+  const [pane, setPane] = useState<Pane>('waveforms'),
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState('');
+  const [online, setOnline] = useState(true),
+    [launching, setLaunching] = useState(false);
+  const [theme, setTheme] = useSaved('webcupl-theme', 'dark');
+  const [sidebar, setSidebar] = useSaved('webcupl-sidebar', true),
+    [inspector, setInspector] = useSaved('webcupl-inspector', true);
+  const [sidebarWidth, setSidebarWidth] = useSaved('webcupl-sidebar-width', 218),
+    [panelHeight, setPanelHeight] = useSaved('webcupl-panel-height', 304);
+  const [panelOpen, setPanelOpen] = useSaved('webcupl-panel-open', true);
+  const [modal, setModal] = useState<Modal>(null),
+    [query, setQuery] = useState(''),
+    [fileFilter, setFileFilter] = useState('');
+  const [position, setPosition] = useState({ line: 1, column: 1 });
+  const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+  const state = useRef({ active, target, buffers, tabs, workspace });
+  state.current = { active, target, buffers, tabs, workspace };
+  const loadedWave = useRef(''),
+    draftsLoaded = useRef(false);
+  const busy = job.running || launching;
+  const dirty = Object.keys(buffers).filter((p) => buffers[p].text !== buffers[p].saved);
+  const errors = job.diagnostics.filter((d) => d.severity !== 'Warning'),
+    warnings = job.diagnostics.filter((d) => d.severity === 'Warning');
+  const showError = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const notify = (message: string) => {
+    setNotice(message);
+  };
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 3500);
+    return () => clearTimeout(t);
+  }, [notice]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = document.querySelector<HTMLElement>('.command-dialog');
+    const selector = 'button:not(:disabled), input, a[href], [tabindex="0"]';
+    dialog?.querySelector<HTMLElement>(selector)?.focus();
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(selector));
+      const first = controls[0],
+        last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', trap);
+    return () => {
+      document.removeEventListener('keydown', trap);
+      previous?.focus();
+    };
+  }, [modal]);
+
+  async function openFile(path: string, line = 0) {
+    try {
+      if (!buffersRef.current[path]) {
+        const data = await api<Omit<Buffer, 'saved'>>(`file?${fileQuery(path)}`);
+        const buffer = { ...data, saved: data.text };
+        setBuffers((b) => ({ ...b, [path]: buffer }));
+        buffersRef.current = { ...buffersRef.current, [path]: buffer };
+      }
+      setTabs((t) => (t.includes(path) ? t : [...t, path]));
+      setActive(path);
+      if (extension(path) === 'pld') setTarget(path);
+      if (line)
+        setTimeout(() => {
+          editorRef.current?.revealLineInCenter(line);
+          editorRef.current?.setPosition({ lineNumber: line, column: 1 });
+          editorRef.current?.focus();
+        }, 80);
+    } catch (e) {
+      showError(e);
+    }
+  }
+  async function refresh() {
+    const next = await api<Workspace>('workspace');
+    setWorkspace(next);
+    setOnline(true);
+    return next;
+  }
+  useEffect(() => {
+    let disposed = false;
+    void refresh()
+      .then(async (w) => {
+        if (disposed) return;
+        const stored = remembered<{
+          tabs: string[];
+          active: string;
+          target: string;
+          drafts: Record<string, Buffer>;
+        }>(`webcupl-workspace:${w.root}`, { tabs: [], active: '', target: '', drafts: {} });
+        const available = new Set(w.files.map((f) => f.path));
+        const recovered = Object.fromEntries(
+          Object.entries(stored.drafts || {}).filter(
+            ([p, b]) =>
+              available.has(p) && typeof b.text === 'string' && typeof b.revision === 'string',
+          ),
+        );
+        if (Object.keys(recovered).length) {
+          setBuffers(recovered);
+          buffersRef.current = recovered;
+          notify('Unsaved edits restored from this browser.');
+        }
+        const restored = (stored.tabs || []).filter((p) => available.has(p));
+        const initial = available.has(stored.active)
+          ? stored.active
+          : restored[0] ||
+            w.files.find((f) => extension(f.path) === 'pld')?.path ||
+            w.files[0]?.path;
+        setTabs(restored);
+        setTarget(
+          available.has(stored.target)
+            ? stored.target
+            : w.files.find((f) => extension(f.path) === 'pld')?.path || '',
+        );
+        draftsLoaded.current = true;
+        if (initial) await openFile(initial);
+      })
+      .catch((e) => {
+        if (!disposed) {
+          showError(e);
+          setOnline(false);
+        }
+      });
+    const timer = setInterval(() => {
+      void refresh().catch(() => setOnline(false));
+    }, 4000);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (!workspace || !draftsLoaded.current) return;
+    const timer = setTimeout(() => {
+      const drafts = Object.fromEntries(
+        Object.entries(buffers).filter(([, b]) => b.text !== b.saved),
+      );
+      try {
+        localStorage.setItem(
+          `webcupl-workspace:${workspace.root}`,
+          JSON.stringify({ tabs, active, target, drafts }),
+        );
+      } catch {
+        setError('Browser storage is full. Save your files to keep your current edits.');
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [workspace?.root, buffers, tabs, active, target]);
+  useEffect(() => {
+    const unload = (e: BeforeUnloadEvent) => {
+      if (Object.values(buffersRef.current).some((b) => b.text !== b.saved)) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', unload);
+    return () => window.removeEventListener('beforeunload', unload);
+  }, []);
+  useEffect(() => {
+    let cancelled = false,
+      timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const next = await api<Job>('job');
+        if (cancelled) return;
+        setJob((current) =>
+          current.id === next.id &&
+          current.running === next.running &&
+          current.phase === next.phase &&
+          current.output === next.output &&
+          current.exitCode === next.exitCode
+            ? current
+            : next,
+        );
+        if (!next.running && next.waveform && loadedWave.current !== next.id) {
+          const result = await api<WaveData>(`waveform?${fileQuery(next.waveform)}`);
+          if (!cancelled) {
+            loadedWave.current = next.id;
+            setWave(result);
+          }
+        }
+      } catch {
+        /* Workspace refresh reports a disconnected service. */
+      }
+      if (!cancelled) timer = setTimeout(poll, 250);
+    }
+    void poll();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (!target) return;
+    let cancelled = false;
+    void api<Design>(`design?${fileQuery(target)}`)
+      .then((d) => {
+        if (!cancelled) setDesign(d);
+      })
+      .catch(() => {
+        if (!cancelled) setDesign(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [target, job.id, job.running]);
+  async function saveAll() {
+    for (const [path, buffer] of Object.entries(buffersRef.current)) {
+      if (buffer.text === buffer.saved || !buffer.editable) continue;
+      const result = await api<{ revision: string }>(`file?${fileQuery(path)}`, 'PUT', {
+        text: buffer.text,
+        revision: buffer.revision,
+      });
+      setBuffers((current) => ({
+        ...current,
+        [path]: { ...current[path], saved: buffer.text, revision: result.revision },
+      }));
+      buffersRef.current = {
+        ...buffersRef.current,
+        [path]: { ...buffersRef.current[path], saved: buffer.text, revision: result.revision },
+      };
+    }
+  }
+  async function run(action: 'build' | 'simulate') {
+    if (busy) return;
+    setError('');
+    setLaunching(true);
+    setPanelOpen(true);
+    try {
+      await saveAll();
+      const result = await api<Job>('run', 'POST', { source: state.current.target, action });
+      setJob(result);
+      if (action === 'simulate') setWave(null);
+      setPane(action === 'simulate' ? 'waveforms' : 'output');
+      void refresh();
+    } catch (e) {
+      showError(e);
+    } finally {
+      setLaunching(false);
+    }
+  }
+  async function reloadFile() {
+    if (!active) return;
+    if (
+      dirty.includes(active) &&
+      !confirm('Discard this file’s unsaved edits and load the current version from disk?')
+    )
+      return;
+    try {
+      const data = await api<Omit<Buffer, 'saved'>>(`file?${fileQuery(active)}`);
+      setBuffers((b) => ({
+        ...b,
+        [active]: { ...data, saved: data.text, loadVersion: Date.now() },
+      }));
+      setError('');
+      notify('File reloaded from disk.');
+    } catch (e) {
+      showError(e);
+    }
+  }
+  function closeTab(path: string) {
+    if (dirty.includes(path) && !confirm(`Discard unsaved edits in ${basename(path)}?`)) return;
+    const remaining = tabs.filter((p) => p !== path);
+    setTabs(remaining);
+    if (active === path) setActive(remaining.at(-1) || '');
+    setBuffers((b) => {
+      const next = { ...b };
+      delete next[path];
+      return next;
+    });
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setModal(null);
+        return;
+      }
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void saveAll()
+          .then(() => notify('All changes saved.'))
+          .catch(showError);
+      }
+      if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuery('');
+        setModal('commands');
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void run(e.shiftKey ? 'simulate' : 'build');
+      }
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [busy]);
+  async function download() {
+    if (!active) return;
+    const file = buffers[active];
+    if (!file) return;
+    const url = URL.createObjectURL(new Blob([file.text], { type: 'text/plain' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = basename(active);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function inspectPin(name: string) {
+    const ed = editorRef.current;
+    if (!ed) return;
+    if (active !== target) {
+      void openFile(target);
+      return;
+    }
+    const match = ed.getModel()?.findMatches(name, false, false, true, null, true)[0];
+    if (match) {
+      ed.setSelection(match.range);
+      ed.revealRangeInCenter(match.range);
+      ed.focus();
+    }
+  }
+  function diagnostic(d: Diagnostic) {
+    if (d.file) void openFile(d.file, d.line);
+  }
+  const actions = [
+    { name: 'Build current design', detail: '⌘ Enter', icon: Hammer, run: () => void run('build') },
+    { name: 'Run simulation', detail: '⌘ ⇧ Enter', icon: Play, run: () => void run('simulate') },
+    {
+      name: 'Save all files',
+      detail: '⌘ S',
+      icon: Save,
+      run: () =>
+        void saveAll()
+          .then(() => notify('All changes saved.'))
+          .catch(showError),
+    },
+    {
+      name: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
+      detail: 'Appearance',
+      icon: theme === 'dark' ? Sun : Moon,
+      run: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+    },
+    {
+      name: 'Reload active file from disk',
+      detail: 'Files',
+      icon: RefreshCw,
+      run: () => void reloadFile(),
+    },
+  ].filter((a) => a.name.toLowerCase().includes(query.toLowerCase()));
+  const filteredFiles = (workspace?.files || []).filter((f) =>
+    f.path.toLowerCase().includes(fileFilter.toLowerCase()),
+  );
+  const status = busy
+    ? 'Working'
+    : !job.id
+      ? 'Ready'
+      : job.cancelled
+        ? 'Stopped'
+        : job.exitCode !== 0
+          ? 'Needs attention'
+          : 'Complete';
+  return (
+    <div
+      className="application"
+      style={
+        {
+          '--sidebar-width': `${sidebarWidth}px`,
+          '--panel-height': `${panelHeight}px`,
+        } as CSSProperties
+      }
+    >
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark">
+            <Cpu size={20} strokeWidth={1.6} />
+          </div>
+          <span>
+            Web<span className="brand-light">CUPL</span>
+          </span>
+          <span className="preview-label">PREVIEW</span>
+        </div>
+        <div className="project-breadcrumb">
+          <span className="slash">/</span>
+          <FolderOpen size={14} />
+          <span>{workspace?.name || 'Connecting…'}</span>
+        </div>
+        <div className="spacer" />
+        <button
+          className="command-trigger"
+          onClick={() => {
+            setQuery('');
+            setModal('commands');
+          }}
+        >
+          <Search size={14} />
+          <span>Search files and commands</span>
+          <kbd>⌘ K</kbd>
+        </button>
+        <div className="top-divider" />
+        <button
+          className="icon-button"
+          title="Keyboard shortcuts"
+          aria-label="Keyboard shortcuts"
+          onClick={() => setModal('help')}
+        >
+          <BookOpen size={17} />
+        </button>
+        <button
+          className="icon-button"
+          title="Toggle color theme"
+          aria-label="Toggle color theme"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+      </header>
+      <div className="workbench">
+        <nav className="activity-rail" aria-label="Workspace views">
+          <button
+            className={sidebar ? 'selected' : ''}
+            aria-label="Toggle project explorer"
+            onClick={() => setSidebar(!sidebar)}
+          >
+            <Files size={20} />
+          </button>
+          <button
+            aria-label="Find a file"
+            onClick={() => {
+              setQuery('');
+              setModal('commands');
+            }}
+          >
+            <Search size={20} />
+          </button>
+          <button
+            className={panelOpen && pane === 'waveforms' ? 'selected' : ''}
+            aria-label="Show waveforms"
+            onClick={() => {
+              setPane('waveforms');
+              setPanelOpen(true);
+            }}
+          >
+            <Activity size={21} />
+          </button>
+          <button
+            className={inspector ? 'selected' : ''}
+            aria-label="Toggle device inspector"
+            onClick={() => setInspector(!inspector)}
+          >
+            <Cpu size={20} />
+          </button>
+          <div className="spacer" />
+          <button
+            aria-label="Show build output"
+            onClick={() => {
+              setPane('output');
+              setPanelOpen(true);
+            }}
+          >
+            <Terminal size={19} />
+          </button>
+          <button
+            aria-label="Workspace commands"
+            onClick={() => {
+              setQuery('');
+              setModal('commands');
+            }}
+          >
+            <Settings2 size={19} />
+          </button>
+          <div className="rail-monogram">LC</div>
+        </nav>
+        {sidebar && (
+          <>
+            <aside className="explorer">
+              <div className="section-heading">
+                WORKSPACE
+                <button
+                  className="icon-button"
+                  aria-label="Hide explorer"
+                  onClick={() => setSidebar(false)}
+                >
+                  <PanelLeftClose size={15} />
+                </button>
+              </div>
+              <div className="project-card">
+                <div className="project-symbol">
+                  <Braces size={20} />
+                </div>
+                <div>
+                  <strong>{workspace?.name || 'Local project'}</strong>
+                  <span>CUPL logic project</span>
+                </div>
+              </div>
+              <label className="file-filter">
+                <Search size={13} />
+                <input
+                  aria-label="Filter project files"
+                  placeholder="Filter files…"
+                  value={fileFilter}
+                  onChange={(e) => setFileFilter(e.target.value)}
+                />
+                <kbd>/</kbd>
+              </label>
+              <div className="file-tree" role="tree" aria-label="Project files">
+                {[
+                  ['Source files', true],
+                  ['Build artifacts', false],
+                ].map(([label, editable]) => (
+                  <section key={String(label)}>
+                    <div className="tree-heading">
+                      <ChevronDown size={12} />
+                      {label}
+                      <span>{filteredFiles.filter((f) => f.editable === editable).length}</span>
+                    </div>
+                    {filteredFiles
+                      .filter((f) => f.editable === editable)
+                      .map((f) => (
+                        <button
+                          role="treeitem"
+                          aria-selected={active === f.path}
+                          className={`file-item ${active === f.path ? 'active' : ''}`}
+                          key={f.path}
+                          onClick={() => void openFile(f.path)}
+                          title={f.path}
+                        >
+                          <FileGlyph path={f.path} />
+                          <span>{f.path}</span>
+                          {dirty.includes(f.path) ? (
+                            <i className="dirty-dot" />
+                          ) : f.path === target ? (
+                            <span className="target-marker">entry</span>
+                          ) : null}
+                        </button>
+                      ))}
+                    {!editable && !filteredFiles.some((f) => !f.editable) && (
+                      <p className="tree-empty">
+                        Generated files appear here
+                        <br />
+                        after your first build.
+                      </p>
+                    )}
+                  </section>
+                ))}
+              </div>
+              <div className="explorer-bottom">
+                <span className="tiny-dot" />
+                <span>Local workspace</span>
+                <span className="offline-pill">OFFLINE READY</span>
+              </div>
+            </aside>
+            <div
+              className="resize-handle horizontal"
+              role="separator"
+              aria-label="Resize explorer"
+              onPointerDown={(e) =>
+                resize(e, (dx) => setSidebarWidth(Math.max(180, Math.min(360, sidebarWidth + dx))))
+              }
+            />
+          </>
+        )}
+        <main className="main-workspace">
+          <div className="design-toolbar">
+            <div className="design-title">
+              <span className="eyebrow">DESIGN</span>
+              <strong>
+                {target ? basename(target).replace(/\.pld$/i, '') : 'Select a design'}
+              </strong>
+              <ChevronRight size={13} />
+              <span className="device-chip">
+                <Cpu size={12} />
+                {design?.device || '—'}
+              </span>
+            </div>
+            <div className="spacer" />
+            <button
+              className="icon-button"
+              aria-label="Save all files"
+              title="Save all · ⌘S"
+              disabled={busy || !dirty.length}
+              onClick={() =>
+                void saveAll()
+                  .then(() => notify('All changes saved.'))
+                  .catch(showError)
+              }
+            >
+              <Save size={16} />
+            </button>
+            {busy ? (
+              <button
+                className="button subtle"
+                onClick={() => void api('stop', 'POST', {}).catch(showError)}
+              >
+                <Square size={13} />
+                Stop
+              </button>
+            ) : (
+              <button
+                className="button subtle"
+                disabled={!target}
+                onClick={() => void run('build')}
+              >
+                <Hammer size={14} />
+                Build<kbd>⌘ ↵</kbd>
+              </button>
+            )}
+            <button
+              className="button primary"
+              disabled={busy || !target}
+              onClick={() => void run('simulate')}
+            >
+              {busy ? (
+                <LoaderCircle className="spin" size={14} />
+              ) : (
+                <Play size={14} fill="currentColor" />
+              )}
+              <span>
+                {busy ? (job.phase === 'simulate' ? 'Simulating…' : 'Building…') : 'Simulate'}
+              </span>
+            </button>
+          </div>
+          {error && (
+            <div className="error-banner" role="alert">
+              <CircleAlert size={16} />
+              <span>{error}</span>
+              {active && <button onClick={() => void reloadFile()}>Reload file</button>}
+              <button aria-label="Dismiss error" onClick={() => setError('')}>
+                <X size={15} />
+              </button>
+            </div>
+          )}
+          <div className="editor-and-inspector">
+            <section className="editor-pane">
+              <div className="editor-tabs" role="tablist" aria-label="Open files">
+                {tabs.map((p) => (
+                  <div className={`editor-tab ${active === p ? 'active' : ''}`} key={p}>
+                    <button
+                      role="tab"
+                      aria-selected={active === p}
+                      onClick={() => void openFile(p)}
+                    >
+                      <FileGlyph path={p} />
+                      {basename(p)}
+                      {dirty.includes(p) && <i className="dirty-dot" />}
+                    </button>
+                    <button
+                      className="tab-close"
+                      aria-label={`Close ${basename(p)}`}
+                      onClick={() => closeTab(p)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+                <div className="spacer" />
+                <button
+                  className="icon-button"
+                  aria-label="Download active file"
+                  title="Download active file"
+                  onClick={() => void download()}
+                  disabled={!active}
+                >
+                  <ArrowDownToLine size={14} />
+                </button>
+              </div>
+              {active && buffers[active] ? (
+                <>
+                  <div className="editor-breadcrumb">
+                    <FileGlyph path={active} />
+                    <span>{active}</span>
+                    <ChevronRight size={11} />
+                    <span className="muted">
+                      {extension(active) === 'pld'
+                        ? 'Source'
+                        : extension(active) === 'si'
+                          ? 'Test vectors'
+                          : 'Generated output'}
+                    </span>
+                    <div className="spacer" />
+                    {!buffers[active].editable && <span className="readonly-label">READ ONLY</span>}
+                  </div>
+                  <Editor
+                    path={active}
+                    buffer={buffers[active]}
+                    theme={theme}
+                    diagnostics={job.diagnostics}
+                    onReady={(e) => {
+                      editorRef.current = e;
+                    }}
+                    onPosition={(line, column) => setPosition({ line, column })}
+                    onChange={(path, text) =>
+                      setBuffers((b) => ({ ...b, [path]: { ...b[path], text } }))
+                    }
+                  />
+                </>
+              ) : (
+                <div className="editor-empty">
+                  <div className="empty-chip">
+                    <Cpu size={46} strokeWidth={1} />
+                  </div>
+                  <h2>
+                    A little logic.
+                    <br />
+                    <span>Endless possibilities.</span>
+                  </h2>
+                  <p>Open a source file to start building.</p>
+                  <button
+                    className="button subtle"
+                    onClick={() => {
+                      setQuery('');
+                      setModal('commands');
+                    }}
+                  >
+                    Open a file <kbd>⌘ K</kbd>
+                  </button>
+                </div>
+              )}
+            </section>
+            {inspector && (
+              <aside className="inspector">
+                <div className="section-heading">
+                  DEVICE INSPECTOR
+                  <button
+                    className="icon-button"
+                    aria-label="Hide device inspector"
+                    onClick={() => setInspector(false)}
+                  >
+                    <PanelRightClose size={15} />
+                  </button>
+                </div>
+                <div className="device-heading">
+                  <div className="device-symbol">
+                    <Cpu size={25} strokeWidth={1.3} />
+                  </div>
+                  <div>
+                    <h2>{design?.device?.toUpperCase() || 'No device'}</h2>
+                    <p>{design?.known ? 'Programmable logic device' : 'Select a source file'}</p>
+                  </div>
+                </div>
+                {design?.known && (
+                  <>
+                    <div className="device-stats">
+                      <div>
+                        <b>{design.pins}</b>
+                        <span>pins</span>
+                      </div>
+                      <div>
+                        <b>{design.fuses.toLocaleString()}</b>
+                        <span>fuses</span>
+                      </div>
+                      <div>
+                        <b>{design.terms}</b>
+                        <span>terms</span>
+                      </div>
+                    </div>
+                    <div className="inspector-rule" />
+                    <div className="small-heading">
+                      PIN ASSIGNMENTS<span>{design.assignments.length}</span>
+                    </div>
+                    {!design.assignments.length && (
+                      <p className="inspector-description muted">
+                        Build this design to inspect its compiled pin assignments.
+                      </p>
+                    )}
+                    <Pinout design={design} select={inspectPin} />
+                    <div className="pin-legend">
+                      <span>
+                        <i />
+                        Input
+                      </span>
+                      <span>
+                        <i />
+                        Output
+                      </span>
+                      <span>Click to locate</span>
+                    </div>
+                    <div className="inspector-rule" />
+                    <div className="small-heading">BUILD TARGET</div>
+                    <p className="inspector-description">
+                      {basename(target)}
+                      <br />
+                      <span>Espresso minimization · JEDEC output</span>
+                    </p>
+                  </>
+                )}
+                <div className="inspector-bottom">
+                  <div className="small-heading">
+                    <Box size={12} /> TOOLCHAIN
+                  </div>
+                  <div>
+                    LinCUPL <span>v{workspace?.version || '1.0.0'}</span>
+                  </div>
+                  <p>Runs on your machine.</p>
+                </div>
+              </aside>
+            )}
+          </div>
+          {panelOpen && (
+            <>
+              <div
+                className="resize-handle vertical"
+                role="separator"
+                aria-label="Resize results panel"
+                onPointerDown={(e) =>
+                  resize(e, (_, dy) =>
+                    setPanelHeight(
+                      Math.max(170, Math.min(window.innerHeight - 280, panelHeight - dy)),
+                    ),
+                  )
+                }
+              />
+              <section className="results-panel">
+                <div className="results-tabs" role="tablist" aria-label="Build results">
+                  <button
+                    role="tab"
+                    aria-selected={pane === 'waveforms'}
+                    className={pane === 'waveforms' ? 'active' : ''}
+                    onClick={() => setPane('waveforms')}
+                  >
+                    <Activity size={14} />
+                    Waveforms{wave && <span>{wave.signals.length}</span>}
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={pane === 'problems'}
+                    className={pane === 'problems' ? 'active' : ''}
+                    onClick={() => setPane('problems')}
+                  >
+                    <CircleAlert size={14} />
+                    Problems
+                    <span className={errors.length ? 'has-errors' : ''}>
+                      {job.diagnostics.length}
+                    </span>
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={pane === 'output'}
+                    className={pane === 'output' ? 'active' : ''}
+                    onClick={() => setPane('output')}
+                  >
+                    <Terminal size={14} />
+                    Output
+                  </button>
+                  <div className="spacer" />
+                  {job.id && !busy && (
+                    <span className={`job-summary ${job.exitCode !== 0 ? 'failed' : ''}`}>
+                      {job.exitCode === 0 ? <Check size={12} /> : <CircleAlert size={12} />}{' '}
+                      {job.cancelled ? 'Stopped' : job.exitCode === 0 ? 'Finished' : 'Failed'} in{' '}
+                      {(job.duration / 1000).toFixed(2)}s
+                    </span>
+                  )}
+                  <button
+                    className="icon-button"
+                    aria-label="Expand results panel"
+                    onClick={() =>
+                      setPanelHeight(
+                        panelHeight > 400 ? 304 : Math.max(304, window.innerHeight - 320),
+                      )
+                    }
+                  >
+                    <Maximize2 size={13} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label="Close results panel"
+                    onClick={() => setPanelOpen(false)}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+                <div className="results-content">
+                  {pane === 'waveforms' ? (
+                    <Waveform
+                      data={wave}
+                      theme={theme}
+                      run={() => void run('simulate')}
+                      busy={busy}
+                    />
+                  ) : pane === 'output' ? (
+                    <div className="output-pane">
+                      <div className="output-heading">
+                        <Terminal size={15} />
+                        <span>
+                          {job.id
+                            ? `${job.action === 'simulate' ? 'Compile + simulate' : 'Compile'} · ${basename(job.source)}`
+                            : 'Build output'}
+                        </span>
+                        <span className="muted">
+                          {busy ? 'Running' : job.id ? `Exit ${job.exitCode}` : 'Ready'}
+                        </span>
+                      </div>
+                      <pre>{job.output || 'Build a design to see compiler output here.'}</pre>
+                    </div>
+                  ) : (
+                    <div className="problems-pane">
+                      {job.diagnostics.length ? (
+                        job.diagnostics.map((d, i) => (
+                          <button className="diagnostic" key={i} onClick={() => diagnostic(d)}>
+                            {d.severity === 'Warning' ? (
+                              <TriangleAlert size={15} />
+                            ) : (
+                              <CircleAlert size={15} />
+                            )}
+                            <span>
+                              <strong>{d.message}</strong>
+                              <small>
+                                {basename(d.file)}
+                                {d.line ? `:${d.line}` : ''} · {d.code}
+                              </small>
+                            </span>
+                            <ArrowRight size={14} />
+                          </button>
+                        ))
+                      ) : (
+                        <div className="problems-empty">
+                          <CircleCheck size={25} />
+                          <div>
+                            <strong>
+                              {job.id && job.exitCode === 0
+                                ? 'Looking good.'
+                                : 'No diagnostics yet.'}
+                            </strong>
+                            <p>
+                              {job.id && job.exitCode === 0
+                                ? 'The toolchain reported no errors or warnings.'
+                                : 'Compiler and simulator messages will appear here.'}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+        </main>
+      </div>
+      <footer className="statusbar">
+        <div className={`connection ${online ? '' : 'disconnected'}`}>
+          <span className="tiny-dot" />
+          {online ? 'Local connection' : 'Disconnected'}
+        </div>
+        <span className="status-divider" />
+        <button
+          onClick={() => {
+            setPane('problems');
+            setPanelOpen(true);
+          }}
+        >
+          <CircleAlert size={12} />
+          {errors.length}
+          <TriangleAlert size={12} />
+          {warnings.length}
+        </button>
+        <span className="save-status">
+          {dirty.length ? (
+            `${dirty.length} unsaved`
+          ) : (
+            <>
+              <CheckCheck size={12} />
+              All changes saved
+            </>
+          )}
+        </span>
+        <div className="spacer" />
+        <span>
+          {busy && <LoaderCircle size={12} className="spin" />}
+          {status}
+        </span>
+        {active && (
+          <>
+            <span>
+              Ln {position.line}, Col {position.column}
+            </span>
+            <span>{buffers[active]?.encoding || 'UTF-8'}</span>
+            <span>{buffers[active]?.newline || 'LF'}</span>
+            <span>{extension(active).toUpperCase()}</span>
+          </>
+        )}
+      </footer>
+      {notice && (
+        <div className="toast" role="status">
+          <CircleCheck size={17} />
+          {notice}
+        </div>
+      )}
+      {modal && (
+        <div
+          className="modal-backdrop"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setModal(null);
+          }}
+        >
+          <section
+            className="command-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={modal === 'commands' ? 'Files and commands' : 'Keyboard shortcuts'}
+          >
+            {modal === 'commands' ? (
+              <>
+                <div className="command-search">
+                  <Search size={19} />
+                  <input
+                    autoFocus
+                    placeholder="Find a file or run a command…"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const file = workspace?.files.find((f) =>
+                          f.path.toLowerCase().includes(query.toLowerCase()),
+                        );
+                        if (query && file) {
+                          void openFile(file.path);
+                          setModal(null);
+                        }
+                      }
+                    }}
+                  />
+                  <button onClick={() => setModal(null)}>
+                    <kbd>esc</kbd>
+                  </button>
+                </div>
+                <div className="command-list">
+                  <div className="small-heading">ACTIONS</div>
+                  {actions.map((a) => (
+                    <button
+                      key={a.name}
+                      onClick={() => {
+                        setModal(null);
+                        a.run();
+                      }}
+                    >
+                      <a.icon size={16} />
+                      <span>{a.name}</span>
+                      <small>{a.detail}</small>
+                    </button>
+                  ))}
+                  <div className="small-heading">PROJECT FILES</div>
+                  {workspace?.files
+                    .filter((f) => f.path.toLowerCase().includes(query.toLowerCase()))
+                    .slice(0, 30)
+                    .map((f) => (
+                      <button
+                        key={f.path}
+                        onClick={() => {
+                          void openFile(f.path);
+                          setModal(null);
+                        }}
+                      >
+                        <FileGlyph path={f.path} />
+                        <span>{f.path}</span>
+                        <small>{f.editable ? 'Source' : 'Artifact'}</small>
+                      </button>
+                    ))}
+                </div>
+                <div className="command-footer">
+                  <Command size={12} /> Your tools, one shortcut away.
+                  <span>Tab to navigate · Enter to select</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="help-heading">
+                  <div className="brand-mark">
+                    <Cpu size={20} />
+                  </div>
+                  <h2>Make room for logic.</h2>
+                  <button
+                    className="icon-button"
+                    aria-label="Close shortcuts"
+                    onClick={() => setModal(null)}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <p className="help-intro">
+                  WebCUPL combines your local toolchain with a browser workspace. Files and builds
+                  stay on this machine.
+                </p>
+                <div className="shortcut-list">
+                  {[
+                    ['Files and commands', '⌘ / Ctrl K'],
+                    ['Save all changes', '⌘ / Ctrl S'],
+                    ['Build design', '⌘ / Ctrl Enter'],
+                    ['Compile and simulate', '⌘ / Ctrl Shift Enter'],
+                    ['Find in editor', '⌘ / Ctrl F'],
+                  ].map(([label, key]) => (
+                    <div key={label}>
+                      <span>{label}</span>
+                      <kbd>{key}</kbd>
+                    </div>
+                  ))}
+                </div>
+                <p className="help-footnote">
+                  The current preview supports CUPL editing, native builds, diagnostics and waveform
+                  inspection. Vector editing is available in the .si source.{' '}
+                  <a href="/licenses.txt" target="_blank" rel="noreferrer">
+                    Third-party notices
+                  </a>
+                  .
+                </p>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
