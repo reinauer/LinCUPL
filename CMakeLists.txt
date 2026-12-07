@@ -538,6 +538,9 @@ if(Python3_EXECUTABLE)
     set_tests_properties(devcatalog_complete PROPERTIES TIMEOUT 120)
     add_test(NAME devcatalog_sources
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devcatalog_sources.py")
+    add_test(NAME devdecompile
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecompile.py")
+    set_tests_properties(devdecompile PROPERTIES TIMEOUT 300)
     add_test(NAME devdefault
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdefault.py"
             "$<TARGET_FILE_DIR:csim>")

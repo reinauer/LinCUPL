@@ -389,6 +389,20 @@ of named options such as `tool_header`, `copy_tt2` and `short_labels`.
 Compilation does not invoke a fitter. Plot rows contain named instructions
 and numeric interpreter operands, not encoded byte strings.
 
+`tools/devdecompile.py` writes library descriptions for entries of an existing
+`.dl`, choosing constant fields as defaults:
+
+```sh
+python3 tools/devdecompile.py library.dl -o devices/new --catalog \
+    --device p22v10 --device g16v8
+```
+
+Each description is compiled again and must reproduce the entry's records;
+bytes after text terminators are not retained. `--catalog` also writes a
+`lincupl-device-catalog-1` manifest with the source SHA-256 and directory
+positions. Existing files are never overwritten. Applied to `cupl.dl` and
+`Atmel.dl`, it reproduces the checked-in catalog descriptions byte for byte.
+
 ## Legacy interface representation
 
 `representation = interface` describes compiler resources with named
