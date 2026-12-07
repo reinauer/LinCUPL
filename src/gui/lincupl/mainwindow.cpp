@@ -861,7 +861,7 @@ void MainWindow::actionReloadFromDisk() {
 }
 
 void MainWindow::actionSave() {
-    saveCurrentTab();
+    (void)saveCurrentTab(); // reports its own failure; nothing follows
 }
 
 void MainWindow::actionSaveAs() {

@@ -260,8 +260,12 @@ static FILE *open_temporary(const char *target, char *name, size_t size)
     struct stat st;
     FILE *fp;
     int fd;
+    mode_t old_mask;
     snprintf(name, size, "%s.XXXXXX", target);
+    /* owner-only until the target's mode is copied below */
+    old_mask = umask(077);
     fd = mkstemp(name);
+    umask(old_mask);
     if (fd < 0) {
         return NULL;
     }

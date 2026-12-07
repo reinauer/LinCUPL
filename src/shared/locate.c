@@ -484,7 +484,8 @@ int lincupl_enter_long_source_dir(
     if (lib_io && *lib_io && strcmp(*lib_io, "&") != 0 && abs_lib_buf && abs_lib_sz > 0) {
         char res_lib[PATH_MAX];
         char real_lib[PATH_MAX];
-        lincupl_resolve_ci_path(*lib_io, res_lib, sizeof(res_lib));
+        /* not found: res_lib holds the normalized name, handled below */
+        (void)lincupl_resolve_ci_path(*lib_io, res_lib, sizeof(res_lib));
 #ifdef _WIN32
         if (_fullpath(real_lib, res_lib, sizeof(real_lib)) != NULL) {
 #else

@@ -336,7 +336,8 @@ void phase_remove(const char *path, int any_case)
 {
     char name[PATH_MAX];
     if (any_case) {
-        lincupl_resolve_ci_path(path, name, sizeof(name));
+        /* not found: name holds the normalized path, which unlink() reports */
+        (void)lincupl_resolve_ci_path(path, name, sizeof(name));
     } else {
         lincupl_normalize_slashes(path, name, sizeof(name));
     }
