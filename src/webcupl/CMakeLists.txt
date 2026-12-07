@@ -33,6 +33,7 @@ add_custom_command(
     VERBATIM)
 add_executable(webcupl server.cpp "${CMAKE_CURRENT_BINARY_DIR}/web_assets.cpp"
     ../gui/linsim/SimDocument.cpp ../gui/common/line_endings.cpp
+    ../gui/common/project_write.cpp
     ../gui/lincupl/error_catalog.cpp ../gui/lincupl/device_library.cpp)
 target_compile_features(webcupl PRIVATE cxx_std_17)
 target_compile_definitions(webcupl PRIVATE QT_NO_KEYWORDS)
