@@ -78,6 +78,32 @@ source archive and compatibility patch, and the build recipe under
 `Contents/Resources/licenses/Qt`. Qt is dynamically linked. Modified builds
 can be packaged with ad-hoc signatures for local use.
 
+## Command-line tools
+
+The direct-download app includes an optional installer for Terminal commands.
+Move the app to its permanent location first, then run:
+
+```sh
+/Applications/LinCUPL.app/Contents/Resources/install-command-line-tools.sh
+```
+
+This creates links in `~/.local/bin` for `cupl`, `csim`, the fitters, JEDEC tools,
+and the `lincupl` and `linsim` applications. Pass another directory as the sole
+argument to install there. The installer checks all destinations first, leaves
+existing files and unrelated links untouched, and accepts links that already
+point to this app. It does not use `sudo` or change shell configuration.
+
+If the directory is not on PATH, add it in your shell configuration; for the
+default directory, use:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+App Store and other sandboxed packages do not include this installer. Their
+helpers run inside the application sandbox and cannot be used as independent
+Terminal commands. Use the direct-download edition for command-line work.
+
 ## App Store builds
 
 The same sources support a separate sandboxed configuration. The pinned Qt

@@ -265,9 +265,21 @@ def verify(app):
     for resource in ("LinCUPL.icns", "share/lincupl/lincupl.dl", "share/lincupl/help/index.html"):
         if not (contents / "Resources" / resource).is_file():
             raise RuntimeError(f"Missing resource: {resource}")
+    installer = contents / "Resources/install-command-line-tools.sh"
+    if info.get("LinCUPLDistributionChannel") == "direct" and not os.access(installer, os.X_OK):
+        raise RuntimeError("The direct-download app has no command-line installer")
+    if info.get("LinCUPLDistributionChannel") in ("sandbox", "app-store") and installer.exists():
+        raise RuntimeError("A sandboxed app must not install standalone command-line helpers")
     run("codesign", "--verify", "--deep", "--strict", app)
     verify_sandbox(app, info, binaries)
     print(f"Verified {len(binaries)} Mach-O files: universal, macOS {info['LSMinimumSystemVersion']}, self-contained")
+
+
+def command_line_installer(resources):
+    source = ROOT / "packaging/macos/install-command-line-tools.sh"
+    installer = resources / source.name
+    installer.write_text(source.read_text().replace("@LINCUPL_TOOLS@", " ".join(TOOLS)))
+    installer.chmod(0o755)
 
 
 def bundle(args):
@@ -296,6 +308,8 @@ def bundle(args):
         raise RuntimeError("The private Qt prefix is missing its corresponding source archive")
     shutil.copy2(prefix / "lincupl-qt.json", resources / "licenses/Qt/build.json")
     shutil.copy2(ROOT / "doc/macos.md", resources / "MACOS.md")
+    if args.distribution == "direct":
+        command_line_installer(resources)
     # The companion simulator and compiler tools use this same runtime.
     (contents / "Resources/qt.conf").write_text("[Paths]\nPlugins = PlugIns\n")
     for category, names in {"platforms": ("qcocoa", "qoffscreen"),
