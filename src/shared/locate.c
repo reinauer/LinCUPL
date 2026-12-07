@@ -370,6 +370,7 @@ int lincupl_find_default_dl(char *out, size_t out_sz) {
     if (lincupl_get_exe_dir(exe_dir, sizeof(exe_dir))) {
         static const char *const rel_dirs[] = {
             "",
+            "/../Resources/share/lincupl",
             "/../share/lincupl",
             "/share/lincupl",
             "/../../share/lincupl",

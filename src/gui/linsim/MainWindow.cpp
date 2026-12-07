@@ -260,6 +260,7 @@ QStringList MainWindow::discoverLibraryCandidates() {
     if (!envShare.isEmpty()) dirs.append(envShare);
 
     const QString appDir = QCoreApplication::applicationDirPath();
+    dirs.append(QDir(appDir).filePath(QStringLiteral("../Resources/share/lincupl")));
     dirs.append(QDir(appDir).filePath(QStringLiteral("../share/lincupl")));
     dirs.append(QDir(appDir).filePath(QStringLiteral("share/lincupl")));
     dirs.append(QDir(appDir).filePath(QStringLiteral("../Shared")));

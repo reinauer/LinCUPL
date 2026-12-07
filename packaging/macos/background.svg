@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480">
+  <!-- SPDX-License-Identifier: BSD-2-Clause -->
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1">
+      <stop stop-color="#101e32"/><stop offset="1" stop-color="#08111e"/>
+    </linearGradient>
+    <linearGradient id="card" x2="0" y2="1">
+      <stop stop-color="#f0f9ff"/><stop offset="1" stop-color="#c6dfed"/>
+    </linearGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#45d6d0" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#45d6d0"/><stop offset="1" stop-color="#8ba9ff"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#237b8c" stop-opacity=".38"/><stop offset="1" stop-color="#237b8c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".65" fill="#52718a" opacity=".35"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="480" fill="url(#ground)"/>
+  <rect width="720" height="480" fill="url(#grid)"/>
+  <ellipse cx="565" cy="200" rx="360" ry="290" fill="url(#glow)"/>
+  <g fill="none" stroke="#2b5366" stroke-width="1.4" opacity=".65">
+    <path d="M0 122H44L80 158H120M0 142H36L72 178H104M0 162H28L64 198H104"/>
+    <path d="M720 64H646L594 116H560M720 84H654L602 136H574M720 104H662L610 156H588"/>
+    <path d="M720 378H628L600 406H472M720 398H636L608 426H440M720 418H644L616 446H408"/>
+    <path d="M0 352H40L84 396H136M0 372H32L76 416H120M0 392H24L68 436H104"/>
+  </g>
+  <g fill="#122c3d" stroke="#3c8394" stroke-width="1.5">
+    <circle cx="560" cy="116" r="3"/><circle cx="574" cy="136" r="3"/>
+    <circle cx="588" cy="156" r="3"/><circle cx="472" cy="406" r="3"/>
+    <circle cx="440" cy="426" r="3"/><circle cx="408" cy="446" r="3"/>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, sans-serif">
+    <text x="48" y="67" fill="#f1f7ff" font-size="34" font-weight="650" letter-spacing="-.9">LinCUPL</text>
+    <text x="49" y="94" fill="#97b4c8" font-size="14" letter-spacing=".2">Design. Compile. Simulate.</text>
+    <text x="672" y="61" text-anchor="end" fill="#6c98af" font-size="10" font-weight="600" letter-spacing="2">PROGRAMMABLE LOGIC</text>
+  </g>
+  <!-- Finder places the real icons and their labels inside these panels. -->
+  <g>
+    <rect x="110" y="172" width="164" height="166" rx="22" fill="#000" opacity=".25"/>
+    <rect x="108" y="168" width="164" height="166" rx="22" fill="url(#card)" stroke="#f1fbff" stroke-opacity=".7"/>
+    <rect x="450" y="172" width="164" height="166" rx="22" fill="#000" opacity=".25"/>
+    <rect x="448" y="168" width="164" height="166" rx="22" fill="url(#card)" stroke="#f1fbff" stroke-opacity=".7"/>
+  </g>
+  <path d="M290 244H316V226H342V262H368V244H418" fill="none" stroke="url(#signal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M406 235L418 244L406 253" fill="none" stroke="#8ba9ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, sans-serif" text-anchor="middle">
+    <text x="360" y="375" fill="#e0edf6" font-size="15">Drag LinCUPL to Applications</text>
+    <text x="360" y="400" fill="#7d9cb3" font-size="12">Your logic workbench, ready to go.</text>
+  </g>
+  <path d="M48 446H148V436H164V446H190V426H216V446H242V436H258V446H324" stroke="#46c9c5" stroke-width="1.5" fill="none" opacity=".5"/>
+  <text x="672" y="466" text-anchor="end" fill="#66879f" font-family="Helvetica, sans-serif" font-size="10" letter-spacing="1.4">COMPILE · SIMULATE · INSPECT</text>
+</svg>

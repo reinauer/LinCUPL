@@ -199,10 +199,68 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+  macos-app:
+    name: Native macOS application (universal)
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install build tools
+        run: brew install ninja
+
+      - name: Identify SDK
+        id: sdk
+        run: echo "version=$(xcrun --show-sdk-version)-$(xcodebuild -version | tail -1 | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache private Qt runtime and sources
+        id: qt
+        uses: actions/cache@v5
+        with:
+          path: build/macos-qt/install
+          key: macos-qt-${{ steps.sdk.outputs.version }}-${{ hashFiles('cmake/macos-qt.json', 'tools/macos-build-qt.py', 'cmake/qt-notices.py') }}
+
+      - name: Build Qt for the release baseline
+        if: steps.qt.outputs.cache-hit != 'true'
+        run: python3 tools/macos-build-qt.py --jobs 3
+
+      - name: Build native application and tools
+        run: |
+          python3 wincupl-extract-data
+          cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
+            -DQt6_DIR="$PWD/build/macos-qt/install/lib/cmake/Qt6" \
+            -DLINCUPL_USE_QTHELP=OFF
+          cmake --build build/macos --parallel 3
+
+      - name: Assemble and verify application
+        run: |
+          python3 tools/macos-package.py
+          python3 tests/macos_package.py build/package/LinCUPL.app
+
+      - name: Create disk image
+        run: |
+          version="$(git describe --tags --always)"
+          python3 tools/macos-dmg.py build/package/LinCUPL.app "dist/lincupl-$version-macos-universal.dmg"
+
+      - name: Upload native application disk image
+        uses: actions/upload-artifact@v7
+        with:
+          name: lincupl-macos-app
+          path: dist/*.dmg
+          if-no-files-found: error
+
   release:
     name: Publish tagged binaries
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, regression, windows]
+    needs: [build, regression, windows, macos-app]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -219,12 +277,12 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          archives=(dist/lincupl-*.tar.gz dist/lincupl-*.zip)
-          if [[ ${#archives[@]} -ne 3 ]]; then
-            echo "Expected Linux, macOS and Windows archives" >&2
+          archives=(dist/lincupl-*.tar.gz dist/lincupl-*.zip dist/lincupl-*.dmg)
+          if [[ ${#archives[@]} -ne 4 ]]; then
+            echo "Expected Linux, macOS and Windows archives plus the native Mac DMG" >&2
             exit 1
           fi
-          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip > SHA256SUMS)
+          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg > SHA256SUMS)
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
@@ -232,6 +290,7 @@ jobs:
           files: |
             dist/lincupl-*.tar.gz
             dist/lincupl-*.zip
+            dist/lincupl-*.dmg
             dist/SHA256SUMS
           fail_on_unmatched_files: true
           generate_release_notes: true

@@ -95,7 +95,8 @@ QString helpDirectory() {
     }
     if (QCoreApplication::instance()) {
         const QDir app(QCoreApplication::applicationDirPath());
-        candidates << app.filePath(QStringLiteral("../share/lincupl/help"))
+        candidates << app.filePath(QStringLiteral("../Resources/share/lincupl/help"))
+                   << app.filePath(QStringLiteral("../share/lincupl/help"))
                    << app.filePath(QStringLiteral("../../share/lincupl/help"));
     }
 #ifdef LINCUPL_DATADIR
