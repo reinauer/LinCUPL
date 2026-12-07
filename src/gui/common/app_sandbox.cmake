@@ -30,6 +30,7 @@ function(lincupl_gui_project_access target)
         set_target_properties(${target} PROPERTIES OBJCXX_STANDARD 17 OBJCXX_STANDARD_REQUIRED ON)
         lincupl_sandbox_helper(${target})
     else()
-        target_sources(${target} PRIVATE "${LINCUPL_SANDBOX_DIR}/project_access.cpp")
+        target_sources(${target} PRIVATE "${LINCUPL_SANDBOX_DIR}/project_access.cpp"
+            "${LINCUPL_SANDBOX_DIR}/project_write.cpp")
     endif()
 endfunction()
