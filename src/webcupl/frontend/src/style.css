@@ -210,16 +210,6 @@ kbd {
   border: 1px solid #9ce2c72b;
   color: var(--accent);
 }
-.preview-label {
-  font-size: 8px;
-  letter-spacing: 1px;
-  font-weight: 550;
-  color: var(--muted);
-  padding: 3px 5px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  margin-left: 2px;
-}
 .project-breadcrumb {
   display: flex;
   align-items: center;
