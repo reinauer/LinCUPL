@@ -19,6 +19,11 @@ Amiga 3000/4000, built for a GAL22V10):
 
 ![linsim showing the ROMY waveforms](doc/images/linsim.png)
 
+`webcupl` brings source editing, compilation, simulation and waveform
+inspection into a local browser workspace, using the native LinCUPL tools:
+
+![WebCUPL simulating a GAL22V10 counter](doc/images/webcupl.png)
+
 ## Tools
 
 | Program | Purpose |

@@ -2,8 +2,8 @@
 
 WebCUPL is an optional browser workspace for the native LinCUPL tools. It
 runs on the local machine and serves its bundled interface over loopback.
-The browser does not need an Internet connection. The initial version is
-an editor, build and waveform-inspection preview.
+The browser does not need an Internet connection. Edit existing projects,
+build designs and inspect simulated waveforms in one workspace.
 
 ## Build and run
 
@@ -64,7 +64,7 @@ trusted compiler input, not an execution sandbox. Jobs have a three-minute
 limit. Stop terminates the immediate compiler or simulator process; a
 separately launched external fitter may require manual termination.
 
-The initial preview does not implement project creation, file creation or
+WebCUPL does not implement project creation, file creation or
 renaming, graphical vector editing, JEDEC simulation mode, equivalence
 controls or all desktop compiler options. Edit vectors in the `.si` tab.
 The desktop applications and command-line tools remain available for the

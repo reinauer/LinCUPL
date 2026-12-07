@@ -509,7 +509,6 @@ export default function App() {
           <span>
             Web<span className="brand-light">CUPL</span>
           </span>
-          <span className="preview-label">PREVIEW</span>
         </div>
         <div className="project-breadcrumb">
           <span className="slash">/</span>
@@ -920,7 +919,7 @@ export default function App() {
                     <Box size={12} /> TOOLCHAIN
                   </div>
                   <div>
-                    LinCUPL <span>v{workspace?.version || '1.0.0'}</span>
+                    LinCUPL {workspace?.version && <span>v{workspace.version}</span>}
                   </div>
                   <p>Runs on your machine.</p>
                 </div>
@@ -1227,7 +1226,7 @@ export default function App() {
                   ))}
                 </div>
                 <p className="help-footnote">
-                  The current preview supports CUPL editing, native builds, diagnostics and waveform
+                  WebCUPL supports CUPL editing, native builds, diagnostics and waveform
                   inspection. Vector editing is available in the .si source.{' '}
                   <a href="/licenses.txt" target="_blank" rel="noreferrer">
                     Third-party notices
