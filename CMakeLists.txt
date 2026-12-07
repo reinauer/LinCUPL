@@ -1053,6 +1053,11 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devv8.py"
                 "${CMAKE_BINARY_DIR}/bin")
     set_tests_properties(devv8 PROPERTIES TIMEOUT 180)
+    if(WIN32)
+        # This catalog sweep launches thousands of short-lived processes.
+        # Keep its per-process watchdog while allowing for runner overhead.
+        set_tests_properties(devv8 PROPERTIES TIMEOUT 600)
+    endif()
     add_test(NAME devdecode_pal_sequence
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devdecode_pal_sequence.py"
             "$<TARGET_FILE_DIR:cupl>")
