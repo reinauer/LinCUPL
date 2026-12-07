@@ -262,7 +262,11 @@ def verify(app):
     for tool in TOOLS:
         if not os.access(contents / "MacOS" / tool, os.X_OK):
             raise RuntimeError(f"Missing executable: {tool}")
-    for resource in ("LinCUPL.icns", "share/lincupl/lincupl.dl", "share/lincupl/help/index.html"):
+    for resource in ("LinCUPL.icns", "share/lincupl/lincupl.dl", "share/lincupl/help/index.html",
+                     "licenses/Qt/SOURCE.md", "licenses/Qt/LICENSES/LGPL-3.0-only.txt",
+                     "licenses/Qt/LICENSES/GPL-3.0-only.txt", "licenses/Qt/source/clang-acle.patch",
+                     "licenses/Qt/source/tools/macos-build-qt.py", "licenses/Qt/source/cmake/macos-qt.json",
+                     "licenses/Qt/source/cmake/qt-notices.py"):
         if not (contents / "Resources" / resource).is_file():
             raise RuntimeError(f"Missing resource: {resource}")
     installer = contents / "Resources/install-command-line-tools.sh"
@@ -280,6 +284,30 @@ def command_line_installer(resources):
     installer = resources / source.name
     installer.write_text(source.read_text().replace("@LINCUPL_TOOLS@", " ".join(TOOLS)))
     installer.chmod(0o755)
+
+
+def qt_licenses(prefix, destination):
+    """Include notices and a complete rebuild recipe without the Qt archive."""
+    licenses = prefix / "licenses"
+    recipe = licenses / "source"
+    metadata = json.loads((prefix / "lincupl-qt.json").read_text())
+    for name in ("clang-acle.patch", "macos-build-qt.py", "macos-qt.json"):
+        if not (recipe / name).is_file():
+            raise RuntimeError(f"The private Qt prefix is missing its build recipe: {name}")
+    text = (ROOT / "packaging/macos/qt-source.md.in").read_text()
+    for key in ("version", "source_url", "sha256"):
+        text = text.replace("@QT_" + key.upper() + "@", metadata[key])
+    shutil.copytree(licenses, destination,
+                    ignore=lambda path, names: ["source"] if Path(path) == licenses else [])
+    source = destination / "source"
+    (source / "tools").mkdir(parents=True)
+    (source / "cmake").mkdir()
+    shutil.copy2(recipe / "clang-acle.patch", source)
+    shutil.copy2(recipe / "macos-build-qt.py", source / "tools")
+    shutil.copy2(recipe / "macos-qt.json", source / "cmake")
+    shutil.copy2(ROOT / "cmake/qt-notices.py", source / "cmake")
+    shutil.copy2(prefix / "lincupl-qt.json", destination / "build.json")
+    (destination / "SOURCE.md").write_text(text)
 
 
 def bundle(args):
@@ -303,10 +331,7 @@ def bundle(args):
     shutil.copy2(ROOT / "packaging/macos/LinCUPL.icns", resources)
     shutil.copy2(ROOT / "LICENSE", resources / "LICENSE")
     shutil.copy2(ROOT / "third_party/espresso/COPYRIGHT", resources / "espresso-COPYRIGHT")
-    shutil.copytree(prefix / "licenses", resources / "licenses/Qt")
-    if not list((resources / "licenses/Qt/source").glob("*.tar.xz")):
-        raise RuntimeError("The private Qt prefix is missing its corresponding source archive")
-    shutil.copy2(prefix / "lincupl-qt.json", resources / "licenses/Qt/build.json")
+    qt_licenses(prefix, resources / "licenses/Qt")
     shutil.copy2(ROOT / "doc/macos.md", resources / "MACOS.md")
     if args.distribution == "direct":
         command_line_installer(resources)

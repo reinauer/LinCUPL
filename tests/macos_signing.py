@@ -5,7 +5,11 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -129,6 +133,39 @@ class SigningTests(unittest.TestCase):
             args.distribution = "app-store"
             with self.assertRaisesRegex(ValueError, "requires"):
                 package.signing_settings(args, build, {"appstore_compliant": True})
+
+
+class QtSourceTests(unittest.TestCase):
+    def test_source_access_without_embedded_archive(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            prefix, destination = root / "prefix", root / "bundle/Qt"
+            recipe = prefix / "licenses/source"
+            recipe.mkdir(parents=True)
+            (prefix / "licenses/NOTICE").write_text("Qt and third-party notices\n")
+            metadata = dict(package.CONFIG, source_url="https://example.org/exact-qt.tar.xz")
+            (prefix / "lincupl-qt.json").write_text(json.dumps(metadata))
+            (recipe / "clang-acle.patch").write_text("compatibility patch\n")
+            (recipe / "qtbase-source.tar.xz").write_bytes(b"source archive must stay outside the app")
+            shutil.copy2(ROOT / "tools/macos-build-qt.py", recipe)
+            shutil.copy2(ROOT / "cmake/macos-qt.json", recipe)
+
+            package.qt_licenses(prefix, destination)
+            instructions = (destination / "SOURCE.md").read_text()
+            self.assertIn(metadata["source_url"], instructions)
+            self.assertIn(metadata["sha256"], instructions)
+            self.assertNotIn("@QT_", instructions)
+            self.assertEqual((destination / "NOTICE").read_text(), "Qt and third-party notices\n")
+            self.assertEqual((destination / "source/clang-acle.patch").read_text(), "compatibility patch\n")
+            self.assertFalse(list(destination.rglob("*.tar.xz")))
+            self.assertTrue((recipe / "qtbase-source.tar.xz").exists())
+            result = subprocess.run([sys.executable, str(destination / "source/tools/macos-build-qt.py"),
+                                     "--help"], cwd=root, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            (recipe / "clang-acle.patch").unlink()
+            with self.assertRaisesRegex(RuntimeError, "clang-acle.patch"):
+                package.qt_licenses(prefix, root / "missing-patch")
 
 
 if __name__ == "__main__":

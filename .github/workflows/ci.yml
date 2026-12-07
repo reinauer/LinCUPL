@@ -249,12 +249,17 @@ jobs:
         run: |
           version="$(git describe --tags --always)"
           python3 tools/macos-dmg.py build/package/LinCUPL.app "dist/lincupl-$version-macos-universal.dmg"
+          cp build/package/LinCUPL.app/Contents/Resources/licenses/Qt/SOURCE.md dist/Qt-source.md
+          ditto -c -k --keepParent build/package/LinCUPL.app/Contents/Resources/licenses/Qt/source dist/Qt-rebuild.zip
 
       - name: Upload native application disk image
         uses: actions/upload-artifact@v7
         with:
           name: lincupl-macos-app
-          path: dist/*.dmg
+          path: |
+            dist/*.dmg
+            dist/Qt-source.md
+            dist/Qt-rebuild.zip
           if-no-files-found: error
 
       - name: Build and verify sandbox packaging
@@ -290,7 +295,9 @@ jobs:
             echo "Expected Linux, macOS and Windows archives plus the native Mac DMG" >&2
             exit 1
           fi
-          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg > SHA256SUMS)
+          test -s dist/Qt-source.md
+          test -s dist/Qt-rebuild.zip
+          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg Qt-source.md Qt-rebuild.zip > SHA256SUMS)
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
@@ -299,7 +306,12 @@ jobs:
             dist/lincupl-*.tar.gz
             dist/lincupl-*.zip
             dist/lincupl-*.dmg
+            dist/Qt-source.md
+            dist/Qt-rebuild.zip
             dist/SHA256SUMS
+          body: |
+            Qt source-download instructions and checksums are in `Qt-source.md`.
+            `Qt-rebuild.zip` contains the compatibility patch and build recipe.
           fail_on_unmatched_files: true
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
