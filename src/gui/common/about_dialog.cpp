@@ -3,11 +3,14 @@
 
 #include <QApplication>
 #include <QDialogButtonBox>
+#include <QDir>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 
 AboutDialog::AboutDialog(const QString &name, const QString &icon,
@@ -97,8 +100,22 @@ AboutDialog::AboutDialog(const QString &name, const QString &icon,
     }
 
     auto *footer = new QHBoxLayout;
-    auto *license = new QLabel(tr("BSD-2-Clause license"), this);
+    const QString licenseFile = QDir(QApplication::applicationDirPath()).filePath(
+        QStringLiteral("../Resources/licenses/Qt/LICENSES/LGPL-3.0-only.txt"));
+    const QString licenseUrl = QFileInfo::exists(licenseFile)
+        ? QUrl::fromLocalFile(licenseFile).toString()
+        : QStringLiteral("https://www.qt.io/development/open-source-lgpl-obligations");
+    QString licenseText = tr("LinCUPL: BSD-2-Clause<br/>"
+        "Uses <a style=\"color: #8be2de\" href=\"%1\">Qt %2 (LGPLv3)</a>")
+        .arg(licenseUrl.toHtmlEscaped(), QString::fromLatin1(qVersion()).toHtmlEscaped());
+    const QString sourceFile = QDir(QApplication::applicationDirPath()).filePath(
+        QStringLiteral("../Resources/licenses/Qt/SOURCE.md"));
+    if (QFileInfo::exists(sourceFile))
+        licenseText += tr(" · <a style=\"color: #8be2de\" href=\"%1\">Source</a>")
+            .arg(QUrl::fromLocalFile(sourceFile).toString().toHtmlEscaped());
+    auto *license = new QLabel(licenseText, this);
     license->setObjectName(QStringLiteral("license"));
+    license->setOpenExternalLinks(true);
     footer->addWidget(license);
     footer->addStretch();
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);

@@ -1,0 +1,35 @@
+# Qt source and build instructions
+
+This application uses Qt @QT_VERSION@ under LGPLv3. The corresponding Qt
+source consists of the upstream archive below and the included compatibility
+patch. The application contains the license texts and third-party notices.
+
+- Source archive: [Qt @QT_VERSION@](@QT_SOURCE_URL@)
+- SHA-256: `@QT_SHA256@`
+- Patch: `source/clang-acle.patch`
+- Build script: `source/tools/macos-build-qt.py`
+- Build configuration: `source/cmake/macos-qt.json`
+
+The patch and build files are in `Contents/Resources/licenses/Qt/source`
+inside the application, and in the separate `Qt-rebuild.zip` download on
+the release page. The Qt archive is downloaded from the link above.
+
+Copy the `source` directory to a writable location, enter it, and run:
+
+```sh
+python3 tools/macos-build-qt.py --work "$PWD/work" --prefix "$PWD/install"
+```
+
+The script downloads the exact archive, verifies its checksum, applies the
+compiler compatibility change and builds the private Qt libraries. It requires
+macOS, Xcode, Python 3.12 or newer, CMake 3.24 or newer and Ninja.
+
+To make your own Qt changes, edit the unpacked source under `work` and rerun
+the script. It retains source edits. LinCUPL's source and application rebuild
+instructions are available in the [project repository](https://github.com/reinauer/LinCUPL),
+in `doc/macos.md`. The app also includes those instructions in
+`Contents/Resources/MACOS.md`.
+
+If the archive becomes unavailable, contact the maintainer through the
+[project issue tracker](https://github.com/reinauer/LinCUPL/issues) for access
+to the corresponding source.

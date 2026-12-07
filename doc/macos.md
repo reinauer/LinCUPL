@@ -73,10 +73,11 @@ The DMG is signed, submitted to Apple's notary service and stapled only when
 the corresponding settings are supplied. Credentials stay in the keychain;
 the scripts do not store them. Verification failures stop packaging.
 
-The app includes Qt license texts, third-party notices, the corresponding
-source archive and compatibility patch, and the build recipe under
-`Contents/Resources/licenses/Qt`. Qt is dynamically linked. Modified builds
-can be packaged with ad-hoc signatures for local use.
+The app includes Qt license texts, third-party notices, the compatibility
+patch and a build recipe under `Contents/Resources/licenses/Qt`. `SOURCE.md`
+there identifies the exact upstream source archive and its SHA-256 checksum.
+The archive stays outside the app and DMG. Qt is dynamically linked; modified
+builds can be packaged with ad-hoc signatures for local use.
 
 ## Command-line tools
 
@@ -169,9 +170,32 @@ Upload the `.pkg` with Apple's Transporter,
 test it through TestFlight, then select the build for App Review in App Store
 Connect. Direct-download releases continue to use the DMG workflow above.
 
-Qt remains dynamically linked, with its licenses, corresponding source and
-build recipe included in both packages. Store packaging does not change the
-licenses of LinCUPL or its dependencies.
+Both distribution channels include the same Qt notices, source-download
+instructions and build recipe. Store packaging does not change the licenses
+of LinCUPL or its dependencies.
+
+### Building with modified Qt
+
+The About dialog links to the Qt license and source instructions. The patch
+and runnable build recipe are in `Contents/Resources/licenses/Qt/source`;
+`SOURCE.md` in the parent directory links to the exact upstream archive.
+The release downloads also include these instructions as `Qt-source.md` and
+the recipe as `Qt-rebuild.zip`. LinCUPL's application source is available
+under BSD-2-Clause from the project repository.
+
+To build with your own Qt changes, first run `tools/macos-build-qt.py` with a
+separate `--work` directory and `--prefix`. Edit the unpacked Qt source under
+that work directory and rerun the command; it retains source edits and rebuilds
+the modified library. Configure LinCUPL with `Qt6_DIR` pointing at the modified
+prefix and `LINCUPL_APP_STORE=OFF`, then package with `--distribution direct`
+and `--identity -`. You can install and run that local build without an Apple
+developer account or the application's distribution certificate.
+
+When distributing your own Qt changes, include them with the rebuild recipe
+and retain the license texts and notices. The build script records its
+compatibility patch; additional edits must also be made available. Keep a copy
+of the pinned upstream archive so source access can be restored if its download
+URL changes.
 
 ## Validation
 
