@@ -1715,9 +1715,11 @@ output-disable and re-enable transitions. The archival PLCC attribute remains
 unchanged.
 
 `devcatalog_sources` compiles all 709 descriptions and the combined 660-entry
-catalog without reference binaries. Independent mutation checks cover all 19
-formerly excluded byte offsets in both comparison directions, including
-compatibility differences and reserved-byte failures. `devcatalog_libraries`
+catalog without reference binaries. `devdecompile` decompiles the compiled
+catalogs and reproduces all 708 first-occurrence descriptions byte for byte.
+Independent mutation checks cover all 19 formerly excluded byte offsets in
+both comparison directions, including compatibility differences and
+reserved-byte failures. `devcatalog_libraries`
 compares all entries against optional reference libraries through every
 record byte and the
 native C reader, then checks clock-selection fuses and fitter input output.
