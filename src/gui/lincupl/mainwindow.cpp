@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "../common/action_icons.h"
+#include "../common/about_dialog.h"
 #include "../common/help_window.h"
 #include "code_editor.h"
 #include "dialogs.h"
@@ -1842,18 +1843,19 @@ void MainWindow::actionErrorMessagesCatalog() {
 }
 
 void MainWindow::actionAbout() {
-    QMessageBox::about(
-        this, QStringLiteral("About LinCUPL"),
+    AboutDialog dialog(
+        QStringLiteral("LinCUPL"), QStringLiteral("lincupl"),
+        tr("Design, compile and simulate programmable logic."),
+        tr("Write CUPL equations, assign device pins and generate JEDEC "
+           "files for SPLDs and CPLDs."),
         QStringLiteral(
-            "<h3>LinCUPL " LINCUPL_VERSION "</h3>"
-            "<p>Native cross-platform Qt6 IDE for CUPL designs.</p>"
             "<p><b>Active Library:</b> %1 (%2 devices)<br/>"
-            "<b>Error Catalog:</b> %3 (%4 entries)</p>"
-            "<p>Supports GAL16V8, GAL20V8, GAL22V10, ATF750C, ATF2500C, ATF150x, and full CUPL/CSIM workflows.</p>")
+            "<b>Error Catalog:</b> %3 (%4 entries)</p>")
             .arg(m_deviceLib.libraryPath().toHtmlEscaped(),
                  QString::number(m_deviceLib.devices().size()),
                  m_errorCatalog.catalogPath().toHtmlEscaped(),
-                 QString::number(m_errorCatalog.entries().size())));
+                 QString::number(m_errorCatalog.entries().size())), this);
+    dialog.exec();
 }
 
 void MainWindow::onCurrentTabChanged(int /*index*/) {

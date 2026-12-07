@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+  <!-- SPDX-License-Identifier: BSD-2-Clause -->
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1">
+      <stop stop-color="#101e32"/><stop offset="1" stop-color="#08111e"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#237b8c" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#237b8c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="signal">
+      <stop stop-color="#45d6d0" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#45d6d0"/>
+      <stop offset="1" stop-color="#8ba9ff"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".65" fill="#52718a" opacity=".28"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="400" fill="url(#ground)"/>
+  <rect width="600" height="400" fill="url(#grid)"/>
+  <ellipse cx="570" cy="70" rx="300" ry="250" fill="url(#glow)"/>
+  <g fill="none" stroke="#2b5366" stroke-width="1.4" opacity=".65">
+    <path d="M600 42H534L500 76H456M600 62H542L508 96H470M600 82H550L516 116H484"/>
+    <path d="M0 310H16L46 340H102M0 330H8L38 360H86M0 350L30 380H70" opacity=".45"/>
+  </g>
+  <g fill="#122c3d" stroke="#3c8394" stroke-width="1.5">
+    <circle cx="456" cy="76" r="3"/><circle cx="470" cy="96" r="3"/>
+    <circle cx="484" cy="116" r="3"/>
+  </g>
+  <path d="M356 302H386V292H402V302H428V282H454V302H480V292H496V302H600"
+        stroke="url(#signal)" stroke-width="1.5" fill="none" opacity=".45"/>
+</svg>

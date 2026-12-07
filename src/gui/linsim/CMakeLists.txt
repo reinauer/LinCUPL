@@ -57,6 +57,8 @@ lincupl_mac_accessibility(linsim)
 include(../common/app_icon.cmake)
 lincupl_app_icon(linsim linsim)
 lincupl_action_icons(linsim)
+include(../common/about_dialog.cmake)
+lincupl_about_dialog(linsim)
 include(../common/help.cmake)
 lincupl_help_window(linsim)
 
