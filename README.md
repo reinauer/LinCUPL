@@ -35,6 +35,7 @@ inspection into a local browser workspace, using the native LinCUPL tools:
 | `jedcompare` | Checks combinational or sequential JEDEC pin equivalence and reports counterexamples |
 | `jedsim` | Steps the fuse map of a JEDEC file interactively or from a script, or prints its logic as CUPL equations |
 | `fit1502`, `fit1504`, `fit1508` | Fitters for ATF150x CPLDs, accepting truth tables, EDIF and Boolean equations |
+| `machfitr` | Fitter for MACH 1, 2, 3 and 4 CPLDs, from [OpenMACHXL](https://github.com/reinauer/OpenMachXL) |
 | `cbld` | Lists the devices of a device library (`.dl`) and builds libraries |
 | `backpin` | Writes the pins a fitter chose back into the `.pld` file |
 | `cfitr` | Helper that runs an external fitter and records its exit status |
@@ -50,10 +51,15 @@ You need:
 
 - CMake 3.16 or newer
 - a C11 compiler
+- a C++17 compiler, for `machfitr`
 - Python 3, to compile the device library
 
-For the GUI programs you also need a C++17 compiler and Qt 6 (Widgets and
-PrintSupport; Qt Help is optional).
+For the GUI programs you also need Qt 6 (Widgets and PrintSupport; Qt Help is
+optional).
+
+`machfitr` is built from the OpenMACHXL submodule in `third_party/openmachxl`.
+Clone with `git clone --recursive`, or run `git submodule update --init` in an
+existing checkout. `-DLINCUPL_BUILD_MACHFITR=OFF` builds without it.
 
 ```sh
 cmake -B build
@@ -168,6 +174,15 @@ write its choice back into the design:
 backpin f1508ispplcc84 design.pld
 ```
 
+**MACH CPLDs.** For the MACH 1, 2, 3 and 4 devices (`mach110` … `mach465`),
+`cupl -j` writes a `.pla` file and runs `machfitr`, which writes the `.jed`
+file and its reports. `machfitr` takes MACHFITR's command line, so it can
+also be run on its own:
+
+```sh
+machfitr design.pla
+```
+
 **Device libraries.** To list the devices, show one device in detail, or
 list the extensions a device takes:
 
@@ -207,6 +222,7 @@ src/shared/    code used by several programs (library files, paths, checksums)
 src/gui/       lincupl, linsim and their shared code
 doc/help/      help pages and the example designs they show
 third_party/espresso/  Berkeley Espresso 2.5.1 (minimization level -m4)
+third_party/openmachxl/  OpenMACHXL, for machfitr (git submodule)
 ```
 
 ## Trademarks
@@ -221,6 +237,8 @@ devices LinCUPL works with.
 
 BSD 2-Clause; see [LICENSE](LICENSE). Berkeley Espresso in
 `third_party/espresso` has its own license
-(`third_party/espresso/COPYRIGHT`). The device libraries and example designs
+(`third_party/espresso/COPYRIGHT`). OpenMACHXL in `third_party/openmachxl`
+is under its own BSD 2-Clause license (`third_party/openmachxl/LICENSE`).
+The device libraries and example designs
 from the download are not covered by this license. They stay under their
 owner's terms.

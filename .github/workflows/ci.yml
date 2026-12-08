@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Check runner architecture
         shell: bash
@@ -67,7 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for tool in cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim fit1502 fit1504 fit1508 lincupl linsim; do
+          for tool in cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim fit1502 fit1504 fit1508 machfitr lincupl linsim; do
             test -x "build/bin/$tool"
           done
 
@@ -88,6 +90,7 @@ jobs:
           cp README.md LICENSE wincupl-extract-data "package/$package/"
           mkdir -p "package/$package/licenses" dist
           cp third_party/espresso/COPYRIGHT "package/$package/licenses/espresso-COPYRIGHT"
+          cp third_party/openmachxl/LICENSE "package/$package/licenses/openmachxl-LICENSE"
           tar -C package -czf "dist/$package.tar.gz" "$package"
           tar -tzf "dist/$package.tar.gz"
 
@@ -116,6 +119,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Download and verify device data
         run: ./wincupl-extract-data
@@ -149,6 +154,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Install Qt for MSVC
         run: |
@@ -206,6 +213,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Set up Python
         uses: actions/setup-python@v6

@@ -29,6 +29,8 @@ jobs:
 
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Install build dependencies
         run: |
@@ -56,7 +58,7 @@ jobs:
           command: >-
             cmake --build . --clean-first --parallel 3
             --target cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim
-            fit1502 fit1504 fit1508 lincupl linsim
+            fit1502 fit1504 fit1508 machfitr lincupl linsim
 
       - name: Verify capture was produced
         run: |

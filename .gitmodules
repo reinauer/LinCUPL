@@ -1,0 +1,3 @@
+[submodule "third_party/openmachxl"]
+	path = third_party/openmachxl
+	url = https://github.com/reinauer/OpenMachXL.git
