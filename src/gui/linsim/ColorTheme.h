@@ -4,17 +4,17 @@
 #include <QSettings>
 
 struct WaveformColorTheme {
-    QColor canvasBg{16, 21, 30};
-    QColor canvasAltRowBg{21, 27, 38};
-    QColor gridLine{38, 48, 66};
-    QColor gridMajorLine{55, 69, 94};
-    QColor rulerBg{24, 31, 44};
+    QColor canvasBg{19, 25, 32};
+    QColor canvasAltRowBg{21, 28, 36};
+    QColor gridLine{31, 41, 52};
+    QColor gridMajorLine{45, 58, 72};
+    QColor rulerBg{24, 32, 41};
     QColor rulerFg{203, 213, 225};
-    QColor headerBg{22, 28, 40};
-    QColor headerSelectedBg{37, 56, 88};
+    QColor headerBg{24, 32, 41};
+    QColor headerSelectedBg{36, 59, 69};
     QColor headerFg{226, 232, 240};
     QColor selectionFill{59, 130, 246, 55};
-    QColor cursorLine{250, 204, 21};
+    QColor cursorLine{90, 213, 193};
     QColor markerLine{244, 114, 182};
 
     // Signal states (distinct colors for 0/1 inputs vs L/H outputs, clocks, Z, X, *, P, Bus)
@@ -36,6 +36,19 @@ struct WaveformColorTheme {
 
     static WaveformColorTheme darkAnalyzer() {
         return WaveformColorTheme{};
+    }
+
+    static WaveformColorTheme lightAnalyzer() {
+        WaveformColorTheme t = classicWinSimLight();
+        t.canvasBg = QColor(252, 253, 254);
+        t.canvasAltRowBg = QColor(248, 250, 252);
+        t.gridLine = QColor(235, 239, 243);
+        t.gridMajorLine = QColor(214, 223, 231);
+        t.rulerBg = QColor(242, 246, 249);
+        t.headerBg = QColor(246, 249, 251);
+        t.headerSelectedBg = QColor(221, 241, 238);
+        t.cursorLine = QColor(16, 135, 118);
+        return t;
     }
 
     static WaveformColorTheme classicWinSimLight() {

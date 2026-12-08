@@ -191,6 +191,9 @@ void MainWindow::finishUserTool(int exitCode, QProcess::ExitStatus exitStatus) {
                              : m_lastRunOk   ? QStringLiteral("Tool finished.")
                                              : QStringLiteral("Tool finished with exit code %1.").arg(m_lastExitCode),
                              5000);
+    finishWorkspaceState(m_stopRequested ? QStringLiteral("Stopped")
+                      : m_lastRunOk ? QStringLiteral("Tool complete") : QStringLiteral("Tool failed"),
+                      m_lastRunOk ? QStringLiteral("success") : QStringLiteral("error"));
     m_stopRequested = false;
     updateCompanionSidebar();
 }

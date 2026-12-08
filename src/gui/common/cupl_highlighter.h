@@ -47,6 +47,7 @@ public:
     void refreshPalette();
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void highlightBlock(const QString &text) override;
 
 private:

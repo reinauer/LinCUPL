@@ -105,6 +105,7 @@ private:
     QColor signalColor(const SignalItem &sig) const;
 
     void updateScrollBars();
+    void zoomAt(int width, int anchorX);
     void ensureVisible(int rowIdx, int vecIdx);
     void emitCursorStatus();
 
@@ -127,6 +128,7 @@ private:
     int headerWidth_ = 248;
     int rulerHeight_ = 32;
     int cellWidth_ = 36;
+    qreal wheelZoomWidth_ = 36.0;
     int rowHeight_ = 30;
     bool showGrid_ = true;
     bool wideSignals_ = false;

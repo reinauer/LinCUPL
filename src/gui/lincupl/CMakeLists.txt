@@ -26,6 +26,8 @@ get_filename_component(LINCUPL_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." 
 
 set(LINCUPL_SOURCES
     main.cpp
+    ../common/desktop_theme.cpp
+    ../common/desktop_theme.h
     tool_paths.h
     tool_paths.cpp
     device_library.h
@@ -38,6 +40,8 @@ set(LINCUPL_SOURCES
     ../common/line_endings.cpp
     code_editor.h
     code_editor.cpp
+    pin_diagram.h
+    pin_diagram.cpp
     compiler_options.h
     compiler_options.cpp
     dialogs.h

@@ -23,6 +23,7 @@
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QTimer>
+#include <QWheelEvent>
 
 #include <algorithm>
 #include <cstdio>
@@ -363,6 +364,87 @@ int runLinSimSelfTest() {
     QString err;
     st.check(win.openDocument(count10Si, &err), QStringLiteral("Open COUNT10.SI in MainWindow"), err);
 
+    // A trackpad can provide precise pixels with no wheel angle. Preserve
+    // each axis, and keep the vector under the pointer fixed while zooming.
+    {
+        SimDocument wheelDoc = win.document();
+        WaveformEditorWidget editor;
+        editor.resize(620, 180);
+        editor.setDocument(&wheelDoc);
+        editor.setRowHeight(48);
+        editor.show();
+        QApplication::processEvents();
+        auto *horizontal = editor.findChild<QScrollBar *>(QStringLiteral("WaveformHorizontalScroll"));
+        auto *vertical = editor.findChild<QScrollBar *>(QStringLiteral("WaveformVerticalScroll"));
+        horizontal->setValue(40);
+        vertical->setValue(40);
+        const QPointF pos(450, 80);
+        const QPointF global = editor.mapToGlobal(pos.toPoint());
+        QWheelEvent scroll(pos, global, QPoint(-37, -23), QPoint(), Qt::NoButton,
+                           Qt::NoModifier, Qt::ScrollUpdate, false);
+        QApplication::sendEvent(&editor, &scroll);
+        st.check(horizontal->value() == 77 && vertical->value() == 63,
+                 QStringLiteral("Trackpad pixel deltas scroll both waveform axes precisely"));
+        QWheelEvent shift(pos, global, QPoint(0, -11), QPoint(), Qt::NoButton,
+                          Qt::ShiftModifier, Qt::ScrollUpdate, false);
+        QApplication::sendEvent(&editor, &shift);
+        st.check(horizontal->value() == 88 && vertical->value() == 63,
+                 QStringLiteral("Shift-trackpad scrolls horizontally without vertical movement"));
+        const int anchor = qRound(pos.x()) - horizontal->x();
+        const qreal vector = qreal(horizontal->value() + anchor) / editor.cellWidth();
+        const int oldWidth = editor.cellWidth();
+        QWheelEvent zoom(pos, global, QPoint(0, 60), QPoint(), Qt::NoButton,
+                         Qt::ControlModifier, Qt::ScrollBegin, false);
+        QApplication::sendEvent(&editor, &zoom);
+        st.check(editor.cellWidth() > oldWidth &&
+                     qAbs(horizontal->value() + anchor - vector * editor.cellWidth()) <= 0.51,
+                 QStringLiteral("Trackpad zoom preserves the vector under the pointer"),
+                 QStringLiteral("width %1 -> %2, anchor %3, vector %4, scroll %5")
+                     .arg(oldWidth).arg(editor.cellWidth()).arg(anchor).arg(vector).arg(horizontal->value()));
+        QWheelEvent wheel(pos, global, QPoint(), QPoint(0, 120), Qt::NoButton,
+                          Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&editor, &wheel);
+        st.check(vertical->value() == 3,
+                 QStringLiteral("Conventional wheel scrolling remains available"));
+    }
+
+    // Exercise the real Appearance actions, including their style sheets.
+    // Formatting-only highlighter changes must not dirty the source text.
+    {
+        auto *appearance = win.findChild<QMenu *>(QStringLiteral("AppearanceMenu"));
+        QAction *restore = nullptr;
+        for (QAction *action : appearance->actions()) if (action->isChecked()) restore = action;
+        auto changeAppearance = [&](const QString &mode) {
+            for (QAction *action : appearance->actions()) {
+                if (action->data().toString() == mode) action->trigger();
+            }
+            QApplication::processEvents();
+        };
+        changeAppearance(QStringLiteral("light"));
+        st.check(win.waveformEditor()->colorTheme().canvasBg.lightness() > 128,
+                 QStringLiteral("Default waveform follows light application appearance"));
+        changeAppearance(QStringLiteral("dark"));
+        st.check(win.waveformEditor()->colorTheme().canvasBg.lightness() < 128,
+                 QStringLiteral("Default waveform follows dark application appearance"));
+        st.check(!win.hasUnsavedChanges(),
+                 QStringLiteral("Appearance and syntax highlighting do not modify the source"));
+        QSettings settings;
+        WaveformColorTheme custom;
+        custom.canvasBg = QColor(40, 10, 50);
+        custom.save(settings);
+        settings.setValue(QStringLiteral("View/followAppearance"), false);
+        {
+            MainWindow customWindow;
+            changeAppearance(QStringLiteral("light"));
+            st.check(customWindow.waveformEditor()->colorTheme().canvasBg == custom.canvasBg,
+                     QStringLiteral("Appearance changes preserve custom waveform colors"));
+        }
+        settings.remove(QStringLiteral("Colors"));
+        settings.remove(QStringLiteral("View/followAppearance"));
+        if (restore) restore->trigger();
+        QApplication::processEvents();
+    }
+
     // Exercise the real menu connections and modal event loops, not only the
     // document/parser APIs. Cancel each dialog without modifying the design.
     for (const QString &label : {
@@ -370,7 +452,7 @@ int runLinSimSelfTest() {
              QStringLiteral("Add Signal / Bus..."),
              QStringLiteral("Add Vectors..."),
              QStringLiteral("Grid Size..."),
-             QStringLiteral("Colors..."),
+             QStringLiteral("Waveform Colors..."),
              QStringLiteral("Set Library..."),
              QStringLiteral("Waveform States Shortcuts...")}) {
         QAction *action = nullptr;
@@ -401,6 +483,38 @@ int runLinSimSelfTest() {
     QString simLog;
     const bool simCount10Ok = win.runSimulation(true, false, &simLog);
     st.check(simCount10Ok, QStringLiteral("Compile & Simulate COUNT10 via cupl + csim -lw"), simLog);
+
+    const QString captureDir = qEnvironmentVariable("LINCUPL_WORKSPACE_CAPTURE_DIR");
+    if (!captureDir.isEmpty() && simCount10Ok) {
+        QDir().mkpath(captureDir);
+        const bool wasVisible = win.isVisible();
+        const QSize oldSize = win.size();
+        QPointer<QWidget> oldActive = QApplication::activeWindow();
+        QPointer<QWidget> oldFocus = QApplication::focusWidget();
+        win.resize(1280, 820);
+        win.show();
+        win.waveformEditor()->setAllBusesExpanded(true);
+        win.waveformEditor()->zoomFit();
+        auto *appearance = win.findChild<QMenu *>(QStringLiteral("AppearanceMenu"));
+        QAction *restore = nullptr;
+        if (appearance) {
+            for (QAction *action : appearance->actions()) if (action->isChecked()) restore = action;
+            for (const QString &mode : {QStringLiteral("light"), QStringLiteral("dark")}) {
+                for (QAction *action : appearance->actions()) {
+                    if (action->data().toString() != mode) continue;
+                    action->trigger();
+                    QApplication::processEvents();
+                    const QString file = QDir(captureDir).filePath(QStringLiteral("linsim-%1.png").arg(mode));
+                    st.check(win.grab().save(file), QStringLiteral("Capture %1 workspace").arg(mode), file);
+                }
+            }
+            if (restore) restore->trigger();
+        }
+        win.resize(oldSize);
+        win.setVisible(wasVisible);
+        if (oldActive) oldActive->activateWindow();
+        if (oldFocus) oldFocus->setFocus();
+    }
 
     // A fuse-map run must not require or regenerate the ABS, even with
     // a companion source available. Missing JEDEC is a separate error.
@@ -502,6 +616,21 @@ int runLinSimSelfTest() {
         const SimError *simErr = win.document().findError(0, QStringLiteral("carry"));
         st.check(!mismatchRun && simErr != nullptr && simErr->expected == QLatin1Char('H'),
                  QStringLiteral("Detect CSIM [0019sa] mismatch and parse #E line on 'carry'"), simLog);
+
+        {
+            MainWindow navigation;
+            navigation.document() = win.document();
+            for (VectorRow &row : navigation.document().vectors) row.errors.clear();
+            SimError mismatch;
+            mismatch.pinName = QStringLiteral("carry");
+            navigation.document().vectors[0].errors.append(mismatch);
+            navigation.document().vectors[3].errors.append(mismatch);
+            navigation.waveformEditor()->setDocument(&navigation.document());
+            st.check(navigation.navigateMismatch(false) && navigation.waveformEditor()->cursorVector() == 3 &&
+                         navigation.navigateMismatch(false) && navigation.waveformEditor()->cursorVector() == 0 &&
+                         navigation.navigateMismatch(true) && navigation.waveformEditor()->cursorVector() == 3,
+                     QStringLiteral("Mismatch navigation advances and wraps in both directions"));
+        }
 
         // Re-simulating BEFORE Assign Simulator Results must STILL fail (must NOT overwrite expected 'H' in .SI)
         const bool secondMismatchRun = win.runSimulation(false, false, &simLog);

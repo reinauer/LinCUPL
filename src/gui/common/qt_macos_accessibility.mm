@@ -60,12 +60,15 @@ bool hasType(Ivar field, const char *type)
 void installMacAccessibilityWorkaround()
 {
     // QTBUG-149612, upstream 8148c48deb8e4345bacb797cb75c011df6f797fa.
-    // Qt 6.12.0 deletes live table/cell interfaces from invalidate/dealloc.
+    // Qt 6.10.3 and 6.12.0 delete live table/cell interfaces from
+    // invalidate/dealloc, including the Qt 6.10.3 bundled runtime.
     // Apply the ownership correction locally without changing Homebrew Qt or
     // disabling accessibility. Do not touch other Qt versions or fixed builds
     // (the upstream fix removes removeElementsFromCache:).
     static bool installed = false;
-    if (installed || std::strcmp(qVersion(), "6.12.0") != 0 ||
+    const bool affected = std::strcmp(qVersion(), "6.10.3") == 0 ||
+                          std::strcmp(qVersion(), "6.12.0") == 0;
+    if (installed || !affected ||
         QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
 

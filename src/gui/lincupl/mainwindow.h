@@ -11,12 +11,14 @@
 #include <QList>
 #include <QMainWindow>
 #include <QProcess>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 
 #include <functional>
 
 class CodeEditor;
+class PinDiagram;
 class FindReplaceDialog;
 class QAction;
 class QDockWidget;
@@ -24,6 +26,9 @@ class QLabel;
 class QMenu;
 class QPlainTextEdit;
 class QTabWidget;
+class QStackedWidget;
+class QToolButton;
+class QTimer;
 class QToolBar;
 class QTextBrowser;
 class QTreeWidget;
@@ -201,6 +206,12 @@ private:
     QString extractPldHeaderName(const QString &text) const;
     QString findCompanionFile(const QString &baseSourcePath, const QString &extWithoutDot) const;
     void updateCompanionSidebar();
+    void updateDeviceInspector(const QString &mnemonic, CodeEditor *source);
+    void setWorkspaceState(const QString &text, const QString &state);
+    void finishWorkspaceState(const QString &text, const QString &state);
+    void invalidateWorkspaceResult(bool edited);
+    void sourceEdited(CodeEditor *editor);
+    void refreshWelcomeRecentProjects();
     void addRecentFile(const QString &path);
     void rebuildRecentFilesMenu();
     void addRecentProject(const QString &path);
@@ -232,6 +243,31 @@ private:
     ProjectSwitchPrompt m_projectSwitchPrompt;
 
     QTabWidget *m_tabWidget = nullptr;
+    QStackedWidget *m_workspaceStack = nullptr;
+    QWidget *m_welcome = nullptr;
+    QWidget *m_welcomeRecent = nullptr;
+    QStringList m_welcomeRecentPaths;
+    QStringList m_workspaceContext;
+    quint64 m_workspaceGeneration = 0;
+    quint64 m_jobWorkspaceGeneration = 0;
+    bool m_workspaceEdited = false;
+    QLabel *m_workspaceTitle = nullptr;
+    QLabel *m_workspaceSubtitle = nullptr;
+    QLabel *m_workspaceState = nullptr;
+    QToolButton *m_deviceButton = nullptr;
+    QDockWidget *m_deviceDock = nullptr;
+    QLabel *m_deviceSummary = nullptr;
+    PinDiagram *m_pinDiagram = nullptr;
+    QTextBrowser *m_pinBrowser = nullptr;
+    QTimer *m_contextTimer = nullptr;
+    QPointer<CodeEditor> m_inspectorEditor;
+    int m_inspectorRevision = -1;
+    QString m_sourceDeviceMnemonic;
+    QString m_inspectorLibrary;
+    QString m_inspectorPath;
+    QString m_inspectorMnemonic;
+    QWidget *m_explainPane = nullptr;
+    bool m_outputAutoShown = false;
     QDockWidget *m_companionDock = nullptr;
     QTreeWidget *m_companionTree = nullptr;
     QDockWidget *m_bottomDock = nullptr;

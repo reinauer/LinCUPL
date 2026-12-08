@@ -11,6 +11,7 @@
 #include "error_catalog.h"
 #include "font_settings.h"
 #include "mainwindow.h"
+#include "pin_diagram.h"
 #include "tool_paths.h"
 #include "user_tools.h"
 
@@ -18,11 +19,15 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QLayout>
+#include <QPushButton>
 #include <QMessageBox>
 #include <QPalette>
 #include <QPixmap>
@@ -32,7 +37,9 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QMap>
+#include <QMenu>
 #include <QTextBlock>
+#include <QTextBrowser>
 #include <QTextDocument>
 #include <QTextLayout>
 #include <QTimer>
@@ -514,6 +521,46 @@ bool checkCompilerOptions() {
 int run() {
     bool allOk = true;
 
+    {
+        const auto pins = PinDiagram::sourcePins(QStringLiteral(
+            "/* PIN 2 = commented; */\nName \"PIN 3 = quoted;\";\n"
+            "PIN 1 = !clk;\nPIN [14..17] = [q0..3];\n"
+            "PIN [9..7] = [d3..1];\nq0.d = clk;\n"
+            "$IFDEF OPTION\nPIN 4 = conditional;\n$ENDIF\n"
+            "$MACRO sample\nPIN 5 = macro;\n$MEND\n"
+            "$REPEAT i=[0..1]\nPIN 6 = repeated;\n$REPEND\n"
+            "PIN 18 = one; PIN 18 = two; PIN 99 = outside;"), 24);
+        allOk &= check(pins.value(1).name == QStringLiteral("!clk") && pins.value(1).line == 3 &&
+                           pins.value(14).name == QStringLiteral("q0") && pins.value(14).output &&
+                           pins.value(17).name == QStringLiteral("q3") &&
+                           pins.value(9).name == QStringLiteral("d3") && pins.value(7).name == QStringLiteral("d1"),
+                       "Pin diagram expands literal ranges and preserves polarity and source lines");
+        allOk &= check(!pins.contains(2) && !pins.contains(3) && !pins.contains(4) &&
+                           !pins.contains(5) && !pins.contains(6) && !pins.contains(99) && pins.value(18).ambiguous,
+                       "Pin diagram excludes unresolved source and marks conflicting assignments");
+        allOk &= check(PinDiagram::hasTwoBanks(QStringLiteral("g22v10"), 24, QStringLiteral("DIP / Standard")) &&
+                           !PinDiagram::hasTwoBanks(QStringLiteral("v750clcc"), 28, QStringLiteral("DIP / Standard")) &&
+                           !PinDiagram::hasTwoBanks(QStringLiteral("f1508becbga132"), 132, QStringLiteral("DIP / Standard")),
+                       "Pin diagram does not give LCC and BGA packages a two-bank outline");
+        PinDiagram diagram;
+        diagram.setDesign(QStringLiteral("g22v10"), 24, QStringLiteral("DIP / Standard"),
+                          QStringLiteral("\nPIN 1=clk;\nPIN [14..17]=[q0..3];"));
+        diagram.resize(300, diagram.sizeHint().height());
+        diagram.show();
+        QApplication::processEvents();
+        auto *first = diagram.findChild<QAbstractButton *>(QStringLiteral("SourcePin1"));
+        auto *last = diagram.findChild<QAbstractButton *>(QStringLiteral("SourcePin24"));
+        auto *bottomRight = diagram.findChild<QAbstractButton *>(QStringLiteral("SourcePin13"));
+        int selectedLine = 0;
+        QObject::connect(&diagram, &PinDiagram::sourceLineActivated,
+                         &diagram, [&selectedLine](int line) { selectedLine = line; });
+        if (first) first->click();
+        allOk &= check(first && last && bottomRight && first->y() == last->y() &&
+                           first->x() < last->x() && bottomRight->y() > last->y() &&
+                           first->accessibleName().contains(QStringLiteral("clk")) && selectedLine == 2,
+                       "Pin diagram renders both numbered banks with accessible source navigation");
+    }
+
     // Isolate QSettings from the user's real configuration: a saved custom
     // library / bin dir must not influence the test, and the test must not
     // pollute the user's recent-files list with deleted temp paths.
@@ -746,6 +793,15 @@ int run() {
     win.show();
     QApplication::processEvents();
 
+    const QString captureDir = qEnvironmentVariable("LINCUPL_WORKSPACE_CAPTURE_DIR");
+    const auto captureWorkspace = [&](const QString &name) {
+        if (captureDir.isEmpty()) return;
+        QApplication::processEvents();
+        const bool saved = QDir().mkpath(captureDir) && win.grab().save(QDir(captureDir).filePath(name));
+        allOk &= check(saved, "Save workspace render", name);
+    };
+    captureWorkspace(QStringLiteral("lincupl-welcome.png"));
+
     // Copy real COUNT10 example (or fallback to wizard design) into tempDir
     const QString examplesDir = ToolPaths::findExamplesDir();
     const QString tempPldPath = QDir(tempDir.path()).filePath(QStringLiteral("COUNT10.PLD"));
@@ -818,6 +874,26 @@ int run() {
     {
         const QPixmap shot = win.grab();
         allOk &= check(!shot.isNull() && shot.width() > 200, "Offscreen render of MainWindow & CodeEditor");
+        captureWorkspace(QStringLiteral("lincupl-editor.png"));
+        if (!captureDir.isEmpty()) {
+            auto *appearance = win.findChild<QMenu *>(QStringLiteral("AppearanceMenu"));
+            QAction *restore = nullptr;
+            if (appearance) {
+                for (auto *action : appearance->actions()) if (action->isChecked()) restore = action;
+                for (const QString &mode : {QStringLiteral("light"), QStringLiteral("dark")}) {
+                    for (auto *action : appearance->actions()) {
+                        if (action->data().toString() != mode) continue;
+                        action->trigger();
+                        captureWorkspace(QStringLiteral("lincupl-editor-%1.png").arg(mode));
+                    }
+                }
+                if (restore) restore->trigger();
+            }
+            auto *inspector = win.findChild<QDockWidget *>(QStringLiteral("DeviceInspectorDock"));
+            if (inspector) inspector->show();
+            captureWorkspace(QStringLiteral("lincupl-inspector.png"));
+            if (inspector) inspector->hide();
+        }
 
         DeviceBrowserDialog devDlg(&win.deviceLibrary(), QStringLiteral("g16v8a"), true, &win);
         devDlg.show();
@@ -898,6 +974,42 @@ int run() {
         allOk &= check(finished && win.lastRunSucceeded() && win.lastProcessExitCode() == 0,
                        "Run cupl compile via QProcess",
                        win.buildLogText().right(300));
+        {
+            auto *badge = win.findChild<QLabel *>(QStringLiteral("StatusBadge"));
+            CodeEditor *source = win.editorForPath(tempPldPath);
+            const bool hadResult = badge && badge->text() == QStringLiteral("Build complete");
+            allOk &= check(win.openFile(tempPldPath, true) && hadResult &&
+                               badge->text() == QStringLiteral("Build complete"),
+                           "Reopening unchanged source preserves the build result");
+            auto *appearance = win.findChild<QMenu *>(QStringLiteral("AppearanceMenu"));
+            QAction *restoreAppearance = nullptr;
+            if (appearance) {
+                for (auto *action : appearance->actions())
+                    if (action->isChecked()) restoreAppearance = action;
+                for (auto *action : appearance->actions()) {
+                    if (action->data() == QStringLiteral("system")) continue;
+                    action->trigger();
+                    QApplication::processEvents();
+                    allOk &= check(source && !source->document()->isModified() && badge &&
+                                       badge->text() == QStringLiteral("Build complete"),
+                                   "Appearance changes preserve source and its build result");
+                }
+                if (restoreAppearance) restoreAppearance->trigger();
+            }
+            if (source) source->appendPlainText(QStringLiteral("/* unsaved change */"));
+            allOk &= check(hadResult && badge->text() == QStringLiteral("Edited"),
+                           "Editing a compiled source invalidates the success badge");
+            if (source) source->undo();
+            win.startCompile(false);
+            if (source) source->appendPlainText(QStringLiteral("/* edited while compiling */"));
+            const bool keptRunning = badge && badge->text() == QStringLiteral("Building…");
+            win.waitForActiveProcess(15000);
+            allOk &= check(keptRunning && win.lastRunSucceeded() && badge &&
+                               badge->text() == QStringLiteral("Edited"),
+                           "A completed build does not claim unsaved edits made during it passed");
+            if (source) source->undo();
+        }
+
 
         // Check that companion tabs loaded (.doc, .jed, .lst, .abs, .pla)
         bool hasDoc = false, hasJed = false, hasLst = false, hasAbs = false, hasPla = false;
@@ -1015,6 +1127,8 @@ int run() {
                            "Diagnostic activation jumps editor cursor to error line",
                            QStringLiteral("line=%1").arg(jumpedLine));
         }
+
+        captureWorkspace(QStringLiteral("lincupl-diagnostics.png"));
 
         // 7b. A design the ATF1502 fitter cannot fit: the compile counts as failed
         if (!ToolPaths::findExecutable(QStringLiteral("fit1502")).isEmpty()) {
@@ -1255,14 +1369,19 @@ int run() {
                            win.windowTitle());
 
             win.openFile(tblMacPld, true);
-            QTreeWidget *sidebar = nullptr;
-            for (QTreeWidget *tw : win.findChildren<QTreeWidget *>()) {
-                if (tw->columnCount() == 3) sidebar = tw;
+            auto *sidebar = win.findChild<QTreeWidget *>(QStringLiteral("ProjectFiles"));
+            bool hasProjectSource = false;
+            QStringList sourceNames;
+            if (sidebar && sidebar->topLevelItemCount() > 0) {
+                auto *sources = sidebar->topLevelItem(0);
+                for (int i = 0; i < sources->childCount(); ++i) {
+                    auto *source = sources->child(i);
+                    sourceNames << source->text(0);
+                    hasProjectSource |= QFileInfo(source->data(0, Qt::UserRole).toString()) == QFileInfo(tempPldPath);
+                }
             }
-            allOk &= check(sidebar && sidebar->topLevelItemCount() > 0 &&
-                               sidebar->topLevelItem(0)->text(0).compare(QStringLiteral("COUNT10.PLD"),
-                                                                         Qt::CaseInsensitive) == 0,
-                           "Sidebar lists the project's files while another design is active");
+            allOk &= check(hasProjectSource,
+                           "Sidebar lists the project's files while another design is active", sourceNames.join(QStringLiteral(", ")));
 
             QStringList asked;
             win.setProjectSwitchPrompt([&asked](const QString &pld) {
@@ -1293,6 +1412,12 @@ int run() {
                            "Compiling another .PLD can make it the project",
                            win.windowTitle());
             win.setProjectSwitchPrompt(nullptr);
+            auto *badge = win.findChild<QLabel *>(QStringLiteral("StatusBadge"));
+            const bool hadResult = badge && badge->text() == QStringLiteral("Build complete");
+            win.openProject(tempPldPath);
+            allOk &= check(hadResult && badge->text() == QStringLiteral("Ready"),
+                           "A different project does not inherit the previous build result");
+            win.openProject(tblMacPld);
 
             {
                 MainWindow restored;
@@ -1306,6 +1431,37 @@ int run() {
                                !win.windowTitle().contains(QStringLiteral("Project")) &&
                                !QSettings().contains(QStringLiteral("project/last")),
                            "Close project closes its tabs and leaves project mode", win.windowTitle());
+
+            const auto welcomeRecentPaths = [&win] {
+                QStringList paths;
+                auto *area = win.findChild<QWidget *>(QStringLiteral("WelcomeRecentProjects"));
+                if (!area || !area->layout()) return paths;
+                for (int i = 0; i < area->layout()->count(); ++i) {
+                    auto *button = qobject_cast<QPushButton *>(area->layout()->itemAt(i)->widget());
+                    if (button) paths << button->property("projectPath").toString();
+                }
+                return paths;
+            };
+            allOk &= check(!welcomeRecentPaths().isEmpty() &&
+                               QFileInfo(welcomeRecentPaths().first()) == QFileInfo(tblMacPld),
+                           "Welcome recent projects refresh after opening and closing a project");
+            QAction *clearRecent = nullptr;
+            for (auto *action : win.findChildren<QAction *>())
+                if (action->text() == QStringLiteral("Clear Recent Files")) clearRecent = action;
+            if (clearRecent) clearRecent->trigger();
+            allOk &= check(clearRecent && welcomeRecentPaths().isEmpty(),
+                           "Clear Recent Files also removes welcome project buttons");
+        }
+
+        {
+            auto *output = win.findChild<QDockWidget *>(QStringLiteral("BuildDiagnosticsDock"));
+            if (output) output->hide();
+            QMetaObject::invokeMethod(&win, "actionInspectLibraryToc", Qt::DirectConnection);
+            win.waitForActiveProcess(15000);
+            auto *badge = win.findChild<QLabel *>(QStringLiteral("StatusBadge"));
+            allOk &= check(win.lastRunSucceeded() && output && output->isVisible() && badge &&
+                               badge->text() == QStringLiteral("Library listed"),
+                           "Device-library listing keeps its output open and reports the right operation");
         }
 
 #ifndef LINCUPL_APP_STORE
