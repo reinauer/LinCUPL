@@ -7,12 +7,22 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(*args, **kwargs):
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
+
+
+def detach(mount):
+    """Detach a mounted image; Spotlight or fseventsd may briefly hold it."""
+    for attempt in range(6):
+        if subprocess.run(["hdiutil", "detach", str(mount)]).returncode == 0:
+            return
+        time.sleep(2 * (attempt + 1))
+    run("hdiutil", "detach", "-force", mount)
 
 
 def main():
@@ -72,7 +82,7 @@ def main():
             if not (mount / ".DS_Store").exists():
                 raise RuntimeError("Finder did not save the disk image layout")
         finally:
-            run("hdiutil", "detach", mount)
+            detach(mount)
         run("hdiutil", "convert", writable, "-format", "UDZO", "-imagekey", "zlib-level=9", "-o", output)
     if args.identity != "-":
         run("codesign", "--sign", args.identity, "--timestamp", output)
