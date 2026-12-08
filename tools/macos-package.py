@@ -17,7 +17,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "cmake/macos-qt.json").read_text())
 TOOLS = ("lincupl", "linsim", "cupl", "csim", "cbld", "backpin", "cfitr",
-         "jedinspect", "jededit", "jedcompare", "jedsim", "fit1502", "fit1504", "fit1508")
+         "jedinspect", "jededit", "jedcompare", "jedsim", "fit1502", "fit1504", "fit1508",
+         "machfitr")
 MAGIC = {bytes.fromhex(value) for value in
          ("feedface", "feedfacf", "cefaedfe", "cffaedfe", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")}
 ENTITLEMENTS = ROOT / "packaging/macos"
@@ -331,6 +332,7 @@ def bundle(args):
     shutil.copy2(ROOT / "packaging/macos/LinCUPL.icns", resources)
     shutil.copy2(ROOT / "LICENSE", resources / "LICENSE")
     shutil.copy2(ROOT / "third_party/espresso/COPYRIGHT", resources / "espresso-COPYRIGHT")
+    shutil.copy2(ROOT / "third_party/openmachxl/LICENSE", resources / "openmachxl-LICENSE")
     qt_licenses(prefix, resources / "licenses/Qt")
     shutil.copy2(ROOT / "doc/macos.md", resources / "MACOS.md")
     if args.distribution == "direct":

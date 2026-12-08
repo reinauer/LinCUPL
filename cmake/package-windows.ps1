@@ -11,7 +11,8 @@ $package = Join-Path $PWD "package/$name"
 Move-Item package/stage $package
 
 $tools = 'cupl', 'csim', 'cbld', 'backpin', 'cfitr', 'jedinspect',
-         'jededit', 'jedcompare', 'jedsim', 'fit1502', 'fit1504', 'fit1508', 'lincupl', 'linsim'
+         'jededit', 'jedcompare', 'jedsim', 'fit1502', 'fit1504', 'fit1508', 'machfitr',
+         'lincupl', 'linsim'
 foreach ($tool in $tools) {
     if (!(Test-Path "$package/bin/$tool.exe")) {
         throw "Missing executable: $tool.exe"
@@ -35,6 +36,7 @@ Copy-Item README.md, LICENSE, wincupl-extract-data $package
 Copy-Item doc/windows.md "$package/WINDOWS.md"
 New-Item -ItemType Directory -Force "$package/licenses", dist | Out-Null
 Copy-Item third_party/espresso/COPYRIGHT "$package/licenses/espresso-COPYRIGHT"
+Copy-Item third_party/openmachxl/LICENSE "$package/licenses/openmachxl-LICENSE"
 python cmake/qt-notices.py "$env:RUNNER_TEMP/QtSources" "$package/licenses/Qt"
 
 $archive = Join-Path $PWD "dist/$name.zip"

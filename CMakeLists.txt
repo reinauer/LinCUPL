@@ -226,6 +226,26 @@ foreach(_fit IN LISTS LINCUPL_FIT150X_PROGRAMS)
 endforeach()
 
 # ------------------------------------------------------------------------------
+# MACH fitter
+# ------------------------------------------------------------------------------
+# machfitr from OpenMACHXL (third_party/openmachxl) fits the PLA that cupl
+# writes for the MACH 1, 2, 3 and 4 devices.  cupl starts it when it sits next
+# to cupl.
+option(LINCUPL_BUILD_MACHFITR "Build machfitr from third_party/openmachxl" ON)
+set(LINCUPL_MACHFITR_PROGRAMS)
+if(LINCUPL_BUILD_MACHFITR)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/openmachxl/CMakeLists.txt")
+        message(FATAL_ERROR "third_party/openmachxl is empty: run "
+            "'git submodule update --init', or configure with -DLINCUPL_BUILD_MACHFITR=OFF")
+    endif()
+    enable_language(CXX)
+    add_subdirectory(third_party/openmachxl)
+    # Only machfitr is shipped; machxl, the MachXL compiler, is not built.
+    set_target_properties(machxl PROPERTIES EXCLUDE_FROM_ALL ON)
+    set(LINCUPL_MACHFITR_PROGRAMS machfitr)
+endif()
+
+# ------------------------------------------------------------------------------
 # Qt6 GUI Discovery & Conditional Targets (lincupl, linsim)
 # ------------------------------------------------------------------------------
 if(LINCUPL_BUILD_GUI)
@@ -320,7 +340,7 @@ if(LINCUPL_APP_STORE)
         message(FATAL_ERROR "LINCUPL_APP_STORE requires both Qt GUI applications")
     endif()
     foreach(_sandbox_tool IN ITEMS cupl csim cbld backpin cfitr jedinspect jededit
-            jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS})
+            jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS} ${LINCUPL_MACHFITR_PROGRAMS})
         lincupl_sandbox_helper(${_sandbox_tool})
     endforeach()
 endif()
@@ -1271,6 +1291,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_builtin.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(fit150x_builtin PROPERTIES TIMEOUT 600)
+    add_test(NAME machfitr
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/machfitr.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(machfitr PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     add_test(NAME fit150x_edif
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_edif.py"
             "$<TARGET_FILE_DIR:cupl>")
@@ -1644,7 +1668,8 @@ if(MSVC)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${CMAKE_INSTALL_BINDIR}")
     include(InstallRequiredSystemLibraries)
 endif()
-set(_install_targets cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS})
+set(_install_targets cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS}
+    ${LINCUPL_MACHFITR_PROGRAMS})
 if(TARGET lincupl)
     list(APPEND _install_targets lincupl)
 endif()
