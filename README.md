@@ -10,14 +10,14 @@ waveform editor.
 
 ## Screenshots
 
-`lincupl`, the IDE, editing the source of ROMY (a Kickstart ROM mapper for the
-Amiga 3000/4000, built for a GAL22V10):
+`lincupl` editing a GAL22V10 counter, with its source pin assignments in the
+device inspector:
 
-![lincupl editing romy.pld](doc/images/lincupl.png)
+![LinCUPL editing a GAL22V10 counter in dark mode](doc/images/lincupl.png)
 
-`linsim` showing the waveform that `csim` produced for ROMY's test vectors:
+`linsim` showing the counter's simulated waveforms and test-vector results:
 
-![linsim showing the ROMY waveforms](doc/images/linsim.png)
+![LinSIM showing the counter waveforms in dark mode](doc/images/linsim.png)
 
 `webcupl` brings source editing, compilation, simulation and waveform
 inspection into a local browser workspace, using the native LinCUPL tools:

@@ -1,5 +1,6 @@
 #include "cupl_highlighter.h"
 
+#include <QEvent>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QPalette>
@@ -127,6 +128,7 @@ int substitutionEnd(const QString &text, int pos) {
 CuplHighlighter::CuplHighlighter(QTextDocument *parent, Language language, Theme theme)
     : QSyntaxHighlighter(parent), m_language(language), m_theme(theme) {
     buildFormats();
+    if (qGuiApp) qGuiApp->installEventFilter(this);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this]() {
         if (m_theme == Theme::Auto) {
@@ -134,6 +136,12 @@ CuplHighlighter::CuplHighlighter(QTextDocument *parent, Language language, Theme
         }
     });
 #endif
+}
+
+bool CuplHighlighter::eventFilter(QObject *watched, QEvent *event) {
+    if (watched == qGuiApp && event->type() == QEvent::ApplicationPaletteChange &&
+        m_theme == Theme::Auto) refreshPalette();
+    return QSyntaxHighlighter::eventFilter(watched, event);
 }
 
 CuplHighlighter::Language CuplHighlighter::languageForFile(const QString &filePath) {

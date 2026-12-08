@@ -102,6 +102,10 @@ void CodeEditor::applyZoomedFont() {
 
 void CodeEditor::changeEvent(QEvent *event) {
     QPlainTextEdit::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange) {
+        updateExtraSelections();
+        m_lineNumberArea->update();
+    }
     if (event->type() == QEvent::FontChange) {
         setTabStopDistance(fontMetrics().horizontalAdvance(QLatin1Char(' ')) * 4.0);
         updateLineNumberAreaWidth(0);

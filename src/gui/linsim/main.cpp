@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "SelfTest.h"
 #include "../common/app_icon.h"
+#include "../common/desktop_theme.h"
 #include "../common/qt_macos_accessibility.h"
 #include "../common/file_open.h"
 #include "../common/project_access.h"
@@ -68,6 +69,7 @@ int main(int argc, char *argv[]) {
     if (parser.isSet(fileWorkflowOpt) || parser.isSet(fileRestoreOpt))
         QApplication::setApplicationName(QStringLiteral("LinSIM File Scope Test"));
 #endif
+    DesktopTheme::install(app);
     ProjectAccess::initialize();
     const auto projectScopes = qScopeGuard([] { ProjectAccess::shutdown(); });
 #ifdef LINCUPL_APP_STORE

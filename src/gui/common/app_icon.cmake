@@ -36,13 +36,7 @@ function(lincupl_app_icon target name)
     endif()
 endfunction()
 
-# Toolbar and menu icons: every icons/actions/png/<name>-<size>.png as
-# :/actions/<name>-<size>.png, read by action_icons.h.
+# Toolbar and menu icons are painted as vectors in the application palette.
 function(lincupl_action_icons target)
-    file(GLOB _files "${_lincupl_icon_dir}/actions/png/*.png")
-    qt_add_resources(${target} "${target}_action_icons"
-        PREFIX "/actions"
-        BASE "${_lincupl_icon_dir}/actions/png"
-        FILES ${_files}
-    )
+    target_sources(${target} PRIVATE "${_lincupl_common_dir}/action_icons.cpp")
 endfunction()

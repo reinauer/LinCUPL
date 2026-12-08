@@ -13,6 +13,8 @@
 #include <QRegularExpression>
 #include <QWheelEvent>
 
+#include <cmath>
+
 #ifdef LINSIM_HAS_PRINTSUPPORT
 #include <QPageLayout>
 #include <QPageSize>
@@ -423,7 +425,9 @@ WaveformEditorWidget::WaveformEditorWidget(QWidget *parent)
     headerWidget_ = new SignalHeaderWidget(this);
     canvasWidget_ = new WaveformCanvasWidget(this);
     hScroll_ = new QScrollBar(Qt::Horizontal, this);
+    hScroll_->setObjectName(QStringLiteral("WaveformHorizontalScroll"));
     vScroll_ = new QScrollBar(Qt::Vertical, this);
+    vScroll_->setObjectName(QStringLiteral("WaveformVerticalScroll"));
 
     connect(hScroll_, &QScrollBar::valueChanged, this, [this]() {
         rulerWidget_->update();
@@ -505,12 +509,18 @@ void WaveformEditorWidget::setColorTheme(const WaveformColorTheme &theme) {
     refreshAll();
 }
 
+void WaveformEditorWidget::zoomAt(int width, int anchorX) {
+    const qreal vectorAtAnchor = qreal(hScroll_->value() + anchorX) / cellWidth_;
+    setCellWidth(width);
+    hScroll_->setValue(qRound(vectorAtAnchor * cellWidth_ - anchorX));
+}
+
 void WaveformEditorWidget::zoomIn() {
-    setCellWidth(qRound(cellWidth_ * 1.25));
+    zoomAt(qRound(cellWidth_ * 1.25), canvasWidget_->width() / 2);
 }
 
 void WaveformEditorWidget::zoomOut() {
-    setCellWidth(qMax(10, qRound(cellWidth_ / 1.25)));
+    zoomAt(qMax(10, qRound(cellWidth_ / 1.25)), canvasWidget_->width() / 2);
 }
 
 void WaveformEditorWidget::zoomFit() {
@@ -812,13 +822,13 @@ void WaveformEditorWidget::emitCursorStatus() {
     const SignalItem &sig = doc_->signalsList[vr.sigIndex];
 
     QStringList parts;
-    parts.append(QStringLiteral("Vec: %1/%2")
+    parts.append(QStringLiteral("Vector %1 / %2")
                      .arg(v + 1, 4, 10, QLatin1Char('0'))
                      .arg(doc_->vectors.size(), 4, 10, QLatin1Char('0')));
 
     if (markerVec_ >= 0 && markerVec_ < doc_->vectors.size()) {
         int delta = v - markerVec_;
-        parts.append(QStringLiteral("Ref: %1 (Δ %2%3)")
+        parts.append(QStringLiteral("Reference %1  ·  Δ %2%3 vectors")
                          .arg(markerVec_ + 1, 4, 10, QLatin1Char('0'))
                          .arg(delta >= 0 ? QStringLiteral("+") : QString())
                          .arg(delta));
@@ -827,7 +837,7 @@ void WaveformEditorWidget::emitCursorStatus() {
     int sv0, sv1;
     selectedVectorRange(sv0, sv1);
     if (sv1 > sv0) {
-        parts.append(QStringLiteral("Sel: %1..%2 (%3 vecs)").arg(sv0 + 1).arg(sv1 + 1).arg(sv1 - sv0 + 1));
+        parts.append(QStringLiteral("Selection %1–%2  ·  %3 vectors").arg(sv0 + 1).arg(sv1 + 1).arg(sv1 - sv0 + 1));
     }
 
     if (!vr.isBusMember() && sig.isBus()) {
@@ -957,19 +967,36 @@ void WaveformEditorWidget::keyPressEvent(QKeyEvent *event) {
 }
 
 void WaveformEditorWidget::wheelEvent(QWheelEvent *event) {
+    const QPoint pixels = event->pixelDelta();
+    const QPoint angle = event->angleDelta();
     if (event->modifiers() & Qt::ControlModifier) {
-        if (event->angleDelta().y() > 0) zoomIn();
-        else if (event->angleDelta().y() < 0) zoomOut();
+        const qreal delta = pixels.isNull() ? angle.y() / 120.0 : pixels.y() / 60.0;
+        if (delta != 0) {
+            if (qRound(wheelZoomWidth_) != cellWidth_ || event->phase() == Qt::ScrollBegin)
+                wheelZoomWidth_ = cellWidth_;
+            wheelZoomWidth_ = qBound(10.0, wheelZoomWidth_ * std::pow(1.25, delta), 160.0);
+            const int anchor = qBound(0, qRound(event->position().x()) - headerWidth_,
+                                      canvasWidget_->width());
+            zoomAt(qRound(wheelZoomWidth_), anchor);
+        }
         event->accept();
         return;
     }
-    if (event->modifiers() & Qt::ShiftModifier || qAbs(event->angleDelta().x()) > qAbs(event->angleDelta().y())) {
-        int delta = (event->angleDelta().x() != 0) ? event->angleDelta().x() : event->angleDelta().y();
+    // Trackpads already report distance and natural-scroll direction in
+    // pixels. Preserve both axes so diagonal and inertial scrolling work.
+    if (!pixels.isNull()) {
+        if ((event->modifiers() & Qt::ShiftModifier) && pixels.x() == 0)
+            hScroll_->setValue(hScroll_->value() - pixels.y());
+        else {
+            hScroll_->setValue(hScroll_->value() - pixels.x());
+            vScroll_->setValue(vScroll_->value() - pixels.y());
+        }
+    } else if (event->modifiers() & Qt::ShiftModifier || qAbs(angle.x()) > qAbs(angle.y())) {
+        const int delta = angle.x() != 0 ? angle.x() : angle.y();
         hScroll_->setValue(hScroll_->value() - delta / 2);
-        event->accept();
-        return;
+    } else {
+        vScroll_->setValue(vScroll_->value() - angle.y() / 2);
     }
-    vScroll_->setValue(vScroll_->value() - event->angleDelta().y() / 2);
     event->accept();
 }
 
@@ -989,7 +1016,7 @@ void WaveformEditorWidget::paintCorner(QPainter &p, const QRect &rect) const {
     const int nSigs = doc_ ? doc_->signalsList.size() : 0;
     const int nVecs = doc_ ? doc_->vectors.size() : 0;
     p.drawText(rect.adjusted(10, 0, -8, 0), Qt::AlignVCenter | Qt::AlignLeft,
-               QStringLiteral("Signal (%1)  •  Vecs (%2)").arg(nSigs).arg(nVecs));
+               QStringLiteral("Signals %1  ·  Vectors %2").arg(nSigs).arg(nVecs));
 }
 
 void WaveformEditorWidget::paintRuler(QPainter &p, const QRect &rect, int scrollX) const {
@@ -1074,8 +1101,8 @@ void WaveformEditorWidget::paintHeaders(QPainter &p, const QRect &rect, int scro
     int selR0, selR1;
     selectedRowRange(selR0, selR1);
 
-    QFont nameFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    nameFont.setPointSizeF(10.5);
+    QFont nameFont = font();
+    nameFont.setPointSizeF(12.0);
 
     QFont badgeFont = font();
     badgeFont.setPointSizeF(8.5);
@@ -1092,7 +1119,7 @@ void WaveformEditorWidget::paintHeaders(QPainter &p, const QRect &rect, int scro
         if (r >= selR0 && r <= selR1) {
             p.fillRect(rowRect, th.headerSelectedBg);
         } else if (r % 2 == 1) {
-            p.fillRect(rowRect, th.headerBg.lighter(106));
+            p.fillRect(rowRect, th.canvasAltRowBg);
         }
 
         // Optional custom color indicator bar on left edge

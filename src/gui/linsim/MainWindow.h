@@ -7,6 +7,8 @@
 #include <QMainWindow>
 
 class QAction;
+class CuplHighlighter;
+class QToolBar;
 class QDockWidget;
 class QLabel;
 class QListWidget;
@@ -70,6 +72,8 @@ public:
     FindDialog *findDialog();
 
     // File > Print Colors: whether Print and PDF export are in colour.
+    bool navigateMismatch(bool backward);
+
     bool printColors() const;
     void setPrintColors(bool on);
 
@@ -80,6 +84,7 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
     void setupUi();
@@ -93,6 +98,9 @@ private:
     void saveSettings() const;
     void settingsChanged();
     void refreshLibraryLabel();
+    void refreshAppearance();
+    void refreshWorkspaceHeader();
+    void setRunStatus(const QString &text, const QString &tone = QString());
 
     void adoptDocument(SimDocument &&doc);
     void rebuildWindowList();
@@ -112,7 +120,7 @@ private:
     void refreshWindowTitle();
     void refreshCompanionTabs();
     void refreshSignalDefinitionPane(int sigIndex);
-    void populateDiagnosticsFromLog(const QString &logText);
+    void populateDiagnosticsFromLog(const QString &logText, bool succeeded = false);
 
     // Menu/Dialog handlers
     void onFileNew();
@@ -152,10 +160,18 @@ private:
     bool simulateJedec_ = false;
     bool loadingSettings_ = false;
     bool simulationRunning_ = false;
+    bool followAppearance_ = true;
     bool siEditorDirty_ = false;
     bool syncingSiEditor_ = false;
 
     QTabWidget *centralTabs_ = nullptr;
+    QToolBar *waveformToolbar_ = nullptr;
+    QLabel *designTitle_ = nullptr;
+    QLabel *designDetails_ = nullptr;
+    QLabel *runStatus_ = nullptr;
+    QLabel *mismatchLabel_ = nullptr;
+    CuplHighlighter *listingHighlighter_ = nullptr;
+    CuplHighlighter *sourceHighlighter_ = nullptr;
     QSplitter *waveSplitter_ = nullptr;
     WaveformEditorWidget *waveformEditor_ = nullptr;
     QPlainTextEdit *sigDefView_ = nullptr;
@@ -171,6 +187,11 @@ private:
     QLabel *libStatusLabel_ = nullptr;
 
     QAction *actUndo_ = nullptr;
+    QAction *actFollowAppearance_ = nullptr;
+    QAction *actPreviousMismatch_ = nullptr;
+    QAction *actNextMismatch_ = nullptr;
+    QAction *actSimulate_ = nullptr;
+    QAction *actCompileSimulate_ = nullptr;
     QAction *actRedo_ = nullptr;
     QAction *actFindNext_ = nullptr;
     QAction *actFindPrev_ = nullptr;

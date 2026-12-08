@@ -4,6 +4,7 @@
 #include "../common/action_icons.h"
 #include "../common/about_dialog.h"
 #include "../common/cupl_highlighter.h"
+#include "../common/desktop_theme.h"
 #include "../common/help_window.h"
 
 #include <QApplication>
@@ -17,6 +18,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
@@ -37,6 +39,9 @@
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QToolBar>
+#include <QToolButton>
+#include <QStyle>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #ifdef LINSIM_HAS_PRINTSUPPORT
@@ -57,7 +62,7 @@ QList<MainWindow *> &windowRegistry() {
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), doc_(SimDocument::createDefaultNew()) {
     windowRegistry().append(this);
-    setWindowTitle(QStringLiteral("LinSim — CUPL Digital Waveform Simulator"));
+    setWindowTitle(QStringLiteral("LinSIM — Logic simulation"));
     resize(1240, 780);
 
     setupUi();
@@ -309,37 +314,70 @@ QString MainWindow::resolveActiveLibrary() const {
 }
 
 void MainWindow::setupUi() {
-    centralTabs_ = new QTabWidget(this);
+    auto *workspace = new QWidget(this);
+    auto *layout = new QVBoxLayout(workspace);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    auto *header = new QFrame(workspace);
+    header->setObjectName(QStringLiteral("WorkspaceHeader"));
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(20, 14, 20, 14);
+    auto *titleLayout = new QVBoxLayout;
+    titleLayout->setSpacing(4);
+    designTitle_ = new QLabel(header);
+    designTitle_->setObjectName(QStringLiteral("WorkspaceTitle"));
+    designTitle_->setTextFormat(Qt::PlainText);
+    designTitle_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    designDetails_ = new QLabel(header);
+    designDetails_->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    designDetails_->setTextFormat(Qt::PlainText);
+    designDetails_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    titleLayout->addWidget(designTitle_);
+    titleLayout->addWidget(designDetails_);
+    headerLayout->addLayout(titleLayout, 1);
+    runStatus_ = new QLabel(QStringLiteral("Ready"), header);
+    runStatus_->setObjectName(QStringLiteral("StatusBadge"));
+    runStatus_->setAccessibleName(QStringLiteral("Simulation status"));
+    headerLayout->addWidget(runStatus_);
+    layout->addWidget(header);
+    centralTabs_ = new QTabWidget(workspace);
     centralTabs_->setDocumentMode(true);
-    setCentralWidget(centralTabs_);
+    layout->addWidget(centralTabs_, 1);
+    setCentralWidget(workspace);
 
     // Tab 0: Waveform Editor + collapsible Signal Definitions Inspector
-    waveSplitter_ = new QSplitter(Qt::Vertical, centralTabs_);
+    auto *wavePage = new QWidget(centralTabs_);
+    auto *waveLayout = new QVBoxLayout(wavePage);
+    waveLayout->setContentsMargins(0, 0, 0, 0);
+    waveLayout->setSpacing(0);
+    waveformToolbar_ = new QToolBar(QStringLiteral("Waveform controls"), wavePage);
+    waveformToolbar_->setObjectName(QStringLiteral("WaveformToolbar"));
+    waveformToolbar_->setIconSize(QSize(18, 18));
+    waveformToolbar_->setMovable(false);
+    waveLayout->addWidget(waveformToolbar_);
+    waveSplitter_ = new QSplitter(Qt::Vertical, wavePage);
+    waveLayout->addWidget(waveSplitter_, 1);
     waveformEditor_ = new WaveformEditorWidget(waveSplitter_);
 
     sigDefView_ = new QPlainTextEdit(waveSplitter_);
     sigDefView_->setReadOnly(true);
     sigDefView_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     sigDefView_->setMaximumHeight(160);
-    sigDefView_->setStyleSheet(QStringLiteral(
-        "QPlainTextEdit { background-color: #111827; color: #e2e8f0; border-top: 1px solid #334155; }"));
+
     sigDefView_->hide();
 
     waveSplitter_->setStretchFactor(0, 5);
     waveSplitter_->setStretchFactor(1, 1);
-    centralTabs_->addTab(waveSplitter_, QStringLiteral("Waveform Editor"));
+    centralTabs_->addTab(wavePage, QStringLiteral("Waveforms"));
 
     // Tab 1: Simulation Listing (.SO)
     soListingView_ = new QPlainTextEdit(centralTabs_);
     soListingView_->setReadOnly(true);
     soListingView_->setLineWrapMode(QPlainTextEdit::NoWrap);
     soListingView_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    soListingView_->setStyleSheet(QStringLiteral(
-        "QPlainTextEdit { background-color: #0f172a; color: #e2e8f0; }"));
-    // Both views always draw on a dark background.
-    new CuplHighlighter(soListingView_->document(), CuplHighlighter::Language::SiListing,
-                        CuplHighlighter::Theme::Dark);
-    centralTabs_->addTab(soListingView_, QStringLiteral("Simulation Listing (.SO)"));
+    listingHighlighter_ = new CuplHighlighter(soListingView_->document(),
+                                              CuplHighlighter::Language::SiListing);
+    centralTabs_->addTab(soListingView_, QStringLiteral("Run listing"));
 
     // Tab 2: Simulation Source (.SI)
     auto *siTabContainer = new QWidget(centralTabs_);
@@ -351,7 +389,7 @@ void MainWindow::setupUi() {
     auto *siBarLay = new QHBoxLayout(siBar);
     siBarLay->setContentsMargins(8, 4, 8, 4);
     // The caption is cut off rather than widening the window
-    auto *siCaption = new QLabel(QStringLiteral("Direct .SI Test-Vector Source:"), siBar);
+    auto *siCaption = new QLabel(QStringLiteral("Edit test vectors, then apply them to the waveform."), siBar);
     siCaption->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     siBarLay->addWidget(siCaption, 1);
     auto *applySiBtn = new QPushButton(QStringLiteral("Apply to Waveform"), siBar);
@@ -365,16 +403,17 @@ void MainWindow::setupUi() {
     siSourceEdit_ = new QPlainTextEdit(siTabContainer);
     siSourceEdit_->setLineWrapMode(QPlainTextEdit::NoWrap);
     siSourceEdit_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    siSourceEdit_->setStyleSheet(QStringLiteral(
-        "QPlainTextEdit { background-color: #0f172a; color: #f1f5f9; }"));
-    new CuplHighlighter(siSourceEdit_->document(), CuplHighlighter::Language::Si,
-                        CuplHighlighter::Theme::Dark);
+    sourceHighlighter_ = new CuplHighlighter(siSourceEdit_->document(),
+                                             CuplHighlighter::Language::Si);
     siLay->addWidget(siSourceEdit_, 1);
-    centralTabs_->addTab(siTabContainer, QStringLiteral("Simulation Source (.SI)"));
+    centralTabs_->addTab(siTabContainer, QStringLiteral("Test vectors"));
 
-    connect(siSourceEdit_, &QPlainTextEdit::textChanged, this, [this]() {
-        if (!syncingSiEditor_) {
+    connect(siSourceEdit_->document(), &QTextDocument::contentsChange, this,
+            [this](int, int removed, int added) {
+        if (!syncingSiEditor_ && (removed != 0 || added != 0)) {
             siEditorDirty_ = true;
+            refreshWindowTitle();
+            setRunStatus(QStringLiteral("Edited"));
         }
     });
     connect(applySiBtn, &QPushButton::clicked, this, &MainWindow::onApplySiSourceEdits);
@@ -392,14 +431,14 @@ void MainWindow::setupUi() {
     connect(centralTabs_, &QTabWidget::currentChanged, this, &MainWindow::updateFindScope);
 
     // Bottom Dock: Simulator Console & Clickable Diagnostics
-    simConsoleDock_ = new QDockWidget(QStringLiteral("Simulator Output & Diagnostics"), this);
+    simConsoleDock_ = new QDockWidget(QStringLiteral("Simulation output"), this);
     simConsoleDock_->setObjectName(QStringLiteral("SimConsoleDock"));
     auto *dockSplit = new QSplitter(Qt::Horizontal, simConsoleDock_);
 
     simConsoleOut_ = new QPlainTextEdit(dockSplit);
     simConsoleOut_->setReadOnly(true);
     simConsoleOut_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    simConsoleOut_->setPlaceholderText(QStringLiteral("Press F9 (Simulator -> Simulate) to run CSIM..."));
+    simConsoleOut_->setPlaceholderText(QStringLiteral("Compiler and simulator output appears here when you run a simulation."));
 
     diagList_ = new QListWidget(dockSplit);
     diagList_->setAlternatingRowColors(true);
@@ -408,7 +447,8 @@ void MainWindow::setupUi() {
 
     simConsoleDock_->setWidget(dockSplit);
     addDockWidget(Qt::BottomDockWidgetArea, simConsoleDock_);
-    simConsoleDock_->setMaximumHeight(220);
+    simConsoleDock_->hide();
+    resizeDocks({simConsoleDock_}, {180}, Qt::Vertical);
 
     connect(diagList_, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
         const int vecIdx = item->data(Qt::UserRole).toInt();
@@ -427,6 +467,9 @@ void MainWindow::setupUi() {
     libStatusLabel_ = new QLabel(this);
     statusBar()->addWidget(cursorStatusLabel_, 1);
     statusBar()->addPermanentWidget(libStatusLabel_);
+    connect(statusBar(), &QStatusBar::messageChanged, this, [this](const QString &message) {
+        cursorStatusLabel_->setVisible(message.isEmpty());
+    });
     refreshLibraryLabel();
 
     // Connect WaveformEditor signals
@@ -439,6 +482,7 @@ void MainWindow::setupUi() {
             syncingSiEditor_ = false;
         }
         refreshWindowTitle();
+        setRunStatus(QStringLiteral("Edited"));
     });
     connect(waveformEditor_, &WaveformEditorWidget::cursorChanged,
             cursorStatusLabel_, &QLabel::setText);
@@ -490,7 +534,7 @@ void MainWindow::setupMenusAndToolbar() {
     fileMenu->addSeparator();
     fileMenu->addAction(QStringLiteral("Export Waveform &PNG..."), this, &MainWindow::onExportPng);
     fileMenu->addAction(QStringLiteral("Export Waveform P&DF..."), this, &MainWindow::onExportPdf);
-    QAction *actPrint = fileMenu->addAction(lincuplIcon(QStringLiteral("print")), QStringLiteral("&Print..."), QKeySequence::Print, this, &MainWindow::onPrint);
+    fileMenu->addAction(lincuplIcon(QStringLiteral("print")), QStringLiteral("&Print..."), QKeySequence::Print, this, &MainWindow::onPrint);
     // Print and PDF export in colour, or in black and white when unchecked.
     actPrintColors_ = fileMenu->addAction(QStringLiteral("Print &Colors"));
     actPrintColors_->setCheckable(true);
@@ -511,15 +555,15 @@ void MainWindow::setupMenusAndToolbar() {
     actUndo_->setEnabled(false);
     actRedo_->setEnabled(false);
     editMenu->addSeparator();
-    QAction *actCut = editMenu->addAction(lincuplIcon(QStringLiteral("cut")), QStringLiteral("Cu&t Vectors"), QKeySequence::Cut, this, [this, deleteSelectedVectors]() {
+    editMenu->addAction(lincuplIcon(QStringLiteral("cut")), QStringLiteral("Cu&t Vectors"), QKeySequence::Cut, this, [this, deleteSelectedVectors]() {
         copySelectedVectors();
         deleteSelectedVectors();
     });
-    QAction *actCopy = editMenu->addAction(lincuplIcon(QStringLiteral("copy")), QStringLiteral("&Copy Vectors"), QKeySequence::Copy, this, &MainWindow::copySelectedVectors);
-    QAction *actPaste = editMenu->addAction(lincuplIcon(QStringLiteral("paste")), QStringLiteral("&Paste Vectors"), QKeySequence::Paste, this, &MainWindow::pasteVectors);
+    editMenu->addAction(lincuplIcon(QStringLiteral("copy")), QStringLiteral("&Copy Vectors"), QKeySequence::Copy, this, &MainWindow::copySelectedVectors);
+    editMenu->addAction(lincuplIcon(QStringLiteral("paste")), QStringLiteral("&Paste Vectors"), QKeySequence::Paste, this, &MainWindow::pasteVectors);
     editMenu->addAction(QStringLiteral("Select &All"), QKeySequence::SelectAll, waveformEditor_, &WaveformEditorWidget::selectAll);
     editMenu->addSeparator();
-    QAction *actFind = editMenu->addAction(lincuplIcon(QStringLiteral("find")), QStringLiteral("&Find..."), QKeySequence::Find, this, &MainWindow::onFind);
+    editMenu->addAction(lincuplIcon(QStringLiteral("find")), QStringLiteral("&Find..."), QKeySequence::Find, this, &MainWindow::onFind);
     // The platform's Find Next / Find Previous keys, and F3 / Shift+F3 everywhere.
     auto withKey = [](QKeySequence::StandardKey standard, const QKeySequence &extra) {
         QList<QKeySequence> keys = QKeySequence::keyBindings(standard);
@@ -536,11 +580,11 @@ void MainWindow::setupMenusAndToolbar() {
     QAction *actZoomIn = viewMenu->addAction(lincuplIcon(QStringLiteral("zoom-in")), QStringLiteral("Zoom &In"), QKeySequence::ZoomIn, waveformEditor_, &WaveformEditorWidget::zoomIn);
     QAction *actZoomOut = viewMenu->addAction(lincuplIcon(QStringLiteral("zoom-out")), QStringLiteral("Zoom &Out"), QKeySequence::ZoomOut, waveformEditor_, &WaveformEditorWidget::zoomOut);
     QAction *actZoomFit = viewMenu->addAction(lincuplIcon(QStringLiteral("zoom-fit")), QStringLiteral("Zoom &Fit"), QKeySequence(Qt::CTRL | Qt::Key_0), waveformEditor_, &WaveformEditorWidget::zoomFit);
-    QAction *actTaller = viewMenu->addAction(lincuplIcon(QStringLiteral("rows-taller")), QStringLiteral("&Taller Rows"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Equal), this, [this]() {
+    viewMenu->addAction(lincuplIcon(QStringLiteral("rows-taller")), QStringLiteral("&Taller Rows"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Equal), this, [this]() {
         waveformEditor_->setRowHeight(waveformEditor_->rowHeight() + 4);
         settingsChanged();
     });
-    QAction *actShorter = viewMenu->addAction(lincuplIcon(QStringLiteral("rows-shorter")), QStringLiteral("S&horter Rows"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Minus), this, [this]() {
+    viewMenu->addAction(lincuplIcon(QStringLiteral("rows-shorter")), QStringLiteral("S&horter Rows"), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Minus), this, [this]() {
         waveformEditor_->setRowHeight(waveformEditor_->rowHeight() - 4);
         settingsChanged();
     });
@@ -573,7 +617,15 @@ void MainWindow::setupMenusAndToolbar() {
     });
 
     viewMenu->addSeparator();
-    viewMenu->addAction(QStringLiteral("&Colors..."), this, &MainWindow::onColorsDialog);
+    viewMenu->addAction(QStringLiteral("Waveform &Colors..."), this, &MainWindow::onColorsDialog);
+    actFollowAppearance_ = viewMenu->addAction(QStringLiteral("Use Application Colors"));
+    actFollowAppearance_->setCheckable(true);
+    connect(actFollowAppearance_, &QAction::toggled, this, [this](bool enabled) {
+        followAppearance_ = enabled;
+        refreshAppearance();
+        settingsChanged();
+    });
+    DesktopTheme::addAppearanceMenu(viewMenu);
 
     // 4. Signal menu (WinSim.cnt: Add/Delete/Rename Signal, Bus Members, Set Bus, Add/Insert/Delete Vector, Message)
     QMenu *sigMenu = menuBar()->addMenu(QStringLiteral("&Signal"));
@@ -581,7 +633,7 @@ void MainWindow::setupMenusAndToolbar() {
     sigMenu->addAction(QStringLiteral("&Rename Signal..."), this, [this]() {
         onRenameSignal(waveformEditor_->selectedSignalIndex());
     });
-    QAction *actDelSig = sigMenu->addAction(lincuplIcon(QStringLiteral("delete-signal")), QStringLiteral("&Delete Signal"), this, [this]() {
+    sigMenu->addAction(lincuplIcon(QStringLiteral("delete-signal")), QStringLiteral("&Delete Signal"), this, [this]() {
         onDeleteSignal(waveformEditor_->selectedSignalIndex());
     });
     sigMenu->addAction(QStringLiteral("Move Signal &Up"), QKeySequence(Qt::ALT | Qt::Key_Up), this, [this]() {
@@ -622,7 +674,7 @@ void MainWindow::setupMenusAndToolbar() {
             refreshWindowTitle();
         }
     });
-    QAction *actDelVec = sigMenu->addAction(lincuplIcon(QStringLiteral("delete-vector")), QStringLiteral("De&lete Selected Vector(s)"), this, deleteSelectedVectors);
+    sigMenu->addAction(lincuplIcon(QStringLiteral("delete-vector")), QStringLiteral("De&lete Selected Vector(s)"), this, deleteSelectedVectors);
     sigMenu->addAction(QStringLiteral("Edit Vector &Message / Comment..."), this, [this]() {
         if (!doc_.vectors.isEmpty()) onEditVectorAnnotation(waveformEditor_->cursorVector());
     });
@@ -649,10 +701,10 @@ void MainWindow::setupMenusAndToolbar() {
 
     // 5. Simulator menu (WinSim.cnt: Simulate F9, Compile & Simulate, Assign Simulator Results, Set Library)
     QMenu *simMenu = menuBar()->addMenu(QStringLiteral("S&imulator"));
-    QAction *actSimulate = simMenu->addAction(lincuplIcon(QStringLiteral("simulate")), QStringLiteral("&Simulate"), QKeySequence(Qt::Key_F9), this, [this]() {
+    actSimulate_ = simMenu->addAction(lincuplIcon(QStringLiteral("simulate")), QStringLiteral("&Simulate"), QKeySequence(Qt::Key_F9), this, [this]() {
         runSimulation(false, true);
     });
-    QAction *actCompSim = simMenu->addAction(lincuplIcon(QStringLiteral("compile-simulate")), QStringLiteral("&Compile && Simulate"), QKeySequence(Qt::SHIFT | Qt::Key_F9), this, [this]() {
+    actCompileSimulate_ = simMenu->addAction(lincuplIcon(QStringLiteral("compile-simulate")), QStringLiteral("&Compile && Simulate"), QKeySequence(Qt::SHIFT | Qt::Key_F9), this, [this]() {
         runSimulation(true, true);
     });
     simMenu->addSeparator();
@@ -713,7 +765,7 @@ void MainWindow::setupMenusAndToolbar() {
     // rebuildWindowList().
     winMenu->addSeparator();
     windowListEnd_ = winMenu->addSeparator();
-    QAction *actRetCupl = winMenu->addAction(lincuplIcon(QStringLiteral("app-lincupl")), QStringLiteral("Open &LinCUPL IDE"), this, &MainWindow::onLaunchLinCupl);
+    QAction *actRetCupl = winMenu->addAction(lincuplIcon(QStringLiteral("app-lincupl")), QStringLiteral("Open in &LinCUPL"), this, &MainWindow::onLaunchLinCupl);
     windowMenu_ = winMenu;
     connect(winMenu, &QMenu::aboutToShow, this, &MainWindow::rebuildWindowList);
 
@@ -724,33 +776,65 @@ void MainWindow::setupMenusAndToolbar() {
     helpMenu->addAction(QStringLiteral("&Waveform States && Shortcuts..."), this, &MainWindow::onShowQuickReference);
     helpMenu->addAction(QStringLiteral("&About LinSim..."), this, &MainWindow::onAbout);
 
-    // Toolbar: the buttons of the original program in its order; the
-    // horizontal grid size is the zoom, plus Zoom Fit, Cut/Copy/Paste and Find.
-    QToolBar *tb = addToolBar(QStringLiteral("Main Toolbar"));
-    tb->setObjectName(QStringLiteral("MainToolbar"));
+    auto *tb = addToolBar(QStringLiteral("Workspace"));
+    tb->setObjectName(QStringLiteral("WorkspaceToolbar"));
     tb->setMovable(false);
-    tb->setIconSize(QSize(24, 24));
-    tb->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    const QList<QAction *> toolbarActions = {
-        actNew, actOpen, actSave, actPrint, nullptr,
-        actCut, actCopy, actPaste, actFind, nullptr,
-        actAddSig, actDelSig, actAddVec, actDelVec, nullptr,
-        actSimulate, actCompSim, nullptr,
-        actZoomIn, actZoomOut, actZoomFit, actTaller, actShorter, nullptr,
-        actRetCupl
-    };
-    for (QAction *a : toolbarActions) {
-        if (a == nullptr) {
-            tb->addSeparator();
-            continue;
+    tb->setIconSize(QSize(20, 20));
+    tb->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    actNew->setIconText(QStringLiteral("New"));
+    actOpen->setIconText(QStringLiteral("Open"));
+    actSave->setIconText(QStringLiteral("Save"));
+    actRetCupl->setIconText(QStringLiteral("Open in LinCUPL"));
+    actSimulate_->setIconText(QStringLiteral("Simulate"));
+    actCompileSimulate_->setIconText(QStringLiteral("Build + Simulate"));
+    for (QAction *a : {actNew, actOpen, actSave}) tb->addAction(a);
+    tb->addSeparator();
+    tb->addAction(actRetCupl);
+    auto *spacer = new QWidget(tb);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    tb->addWidget(spacer);
+    tb->addAction(actCompileSimulate_);
+    tb->addAction(actSimulate_);
+    if (auto *button = qobject_cast<QToolButton *>(tb->widgetForAction(actSimulate_)))
+        button->setProperty("primary", true);
+
+    actAddSig->setIconText(QStringLiteral("Signal"));
+    actAddVec->setIconText(QStringLiteral("Vectors"));
+    waveformToolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    waveformToolbar_->addAction(actAddSig);
+    waveformToolbar_->addAction(actAddVec);
+    waveformToolbar_->addSeparator();
+    for (QAction *a : {actZoomOut, actZoomIn, actZoomFit}) {
+        waveformToolbar_->addAction(a);
+        if (auto *button = qobject_cast<QToolButton *>(waveformToolbar_->widgetForAction(a)))
+            button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    }
+    auto *waveSpacer = new QWidget(waveformToolbar_);
+    waveSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    waveformToolbar_->addWidget(waveSpacer);
+    mismatchLabel_ = new QLabel(waveformToolbar_);
+    mismatchLabel_->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    waveformToolbar_->addWidget(mismatchLabel_);
+    actPreviousMismatch_ = viewMenu->addAction(QStringLiteral("Previous Mismatch"),
+        QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_E), this, [this] { navigateMismatch(true); });
+    actNextMismatch_ = viewMenu->addAction(QStringLiteral("Next Mismatch"),
+        QKeySequence(Qt::CTRL | Qt::Key_E), this, [this] { navigateMismatch(false); });
+    actPreviousMismatch_->setIcon(lincuplIcon(QStringLiteral("previous")));
+    actNextMismatch_->setIcon(lincuplIcon(QStringLiteral("next")));
+    for (QAction *a : {actPreviousMismatch_, actNextMismatch_}) {
+        waveformToolbar_->addAction(a);
+        if (auto *button = qobject_cast<QToolButton *>(waveformToolbar_->widgetForAction(a)))
+            button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    }
+    for (QToolBar *bar : {tb, waveformToolbar_}) {
+        for (QAction *a : bar->actions()) {
+            if (a->isSeparator() || a->text().isEmpty()) continue;
+            QString tip = a->text();
+            tip.remove(QLatin1Char('&'));
+            if (!a->shortcut().isEmpty())
+                tip += QStringLiteral(" (%1)").arg(a->shortcut().toString(QKeySequence::NativeText));
+            a->setToolTip(tip);
         }
-        tb->addAction(a);
-        // Name and shortcut in the tooltip, as there is no button text.
-        QString tip = a->iconText();
-        if (!a->shortcut().isEmpty()) {
-            tip += QStringLiteral(" (%1)").arg(a->shortcut().toString(QKeySequence::NativeText));
-        }
-        a->setToolTip(tip);
     }
 }
 
@@ -771,9 +855,18 @@ void MainWindow::loadSettings() {
 void MainWindow::loadSharedSettings() {
     loadingSettings_ = true;
     QSettings s;
-    WaveformColorTheme theme = waveformEditor_->colorTheme();
-    theme.load(s);
-    waveformEditor_->setColorTheme(theme);
+    followAppearance_ = s.value(QStringLiteral("View/followAppearance"),
+                                !s.contains(QStringLiteral("Colors/canvasBg"))).toBool();
+    {
+        const QSignalBlocker blocker(actFollowAppearance_);
+        actFollowAppearance_->setChecked(followAppearance_);
+    }
+    if (!followAppearance_) {
+        WaveformColorTheme theme = waveformEditor_->colorTheme();
+        theme.load(s);
+        waveformEditor_->setColorTheme(theme);
+    }
+    refreshAppearance();
 
     customLibraryPath_ = s.value(QStringLiteral("Simulator/libraryPath")).toString();
     appendVectorsToJedec_ = s.value(QStringLiteral("Simulator/appendJedec"), false).toBool();
@@ -789,7 +882,8 @@ void MainWindow::loadSharedSettings() {
 
 void MainWindow::saveSettings() const {
     QSettings s;
-    waveformEditor_->colorTheme().save(s);
+    s.setValue(QStringLiteral("View/followAppearance"), followAppearance_);
+    if (!followAppearance_) waveformEditor_->colorTheme().save(s);
     s.setValue(QStringLiteral("View/cellWidth"), waveformEditor_->cellWidth());
     s.setValue(QStringLiteral("View/rowHeight"), waveformEditor_->rowHeight());
     s.setValue(QStringLiteral("View/wideSignals"), waveformEditor_->wideSignals());
@@ -1037,6 +1131,7 @@ void MainWindow::adoptDocument(SimDocument &&doc) {
     actRedo_->setEnabled(false);
 
     doc_ = std::move(doc);
+    setRunStatus(doc_.loadedFromWo ? QStringLiteral("Results loaded") : QStringLiteral("Ready"));
     siEditorDirty_ = false;
     waveformEditor_->setDocument(&doc_);
     refreshCompanionTabs();
@@ -1099,6 +1194,63 @@ void MainWindow::refreshWindowTitle() {
     }
     setWindowTitle(QStringLiteral("%1 — LinSim [%2]").arg(
         docName, doc_.header.device.isEmpty() ? QStringLiteral("PLD") : doc_.header.device));
+    refreshWorkspaceHeader();
+}
+
+
+void MainWindow::setRunStatus(const QString &text, const QString &tone) {
+    runStatus_->setText(text);
+    runStatus_->setProperty("tone", tone);
+    runStatus_->style()->unpolish(runStatus_);
+    runStatus_->style()->polish(runStatus_);
+    runStatus_->update();
+}
+
+void MainWindow::refreshWorkspaceHeader() {
+    if (!designTitle_) return;
+    designTitle_->setText(documentDisplayName());
+    designTitle_->setToolTip(doc_.filePath);
+    designDetails_->setText(QStringLiteral("%1  ·  %2 signals  ·  %3 vectors%4")
+        .arg(doc_.header.device.isEmpty() ? QStringLiteral("Select a device") : doc_.header.device.toUpper())
+        .arg(doc_.signalsList.size()).arg(doc_.vectors.size())
+        .arg(doc_.modified || siEditorDirty_ ? QStringLiteral("  ·  Unsaved changes") : QString()));
+    int errors = 0;
+    for (const VectorRow &vector : doc_.vectors) errors += vector.errors.size();
+    if (mismatchLabel_) mismatchLabel_->setText(errors
+        ? QStringLiteral("%1 mismatches").arg(errors) : QStringLiteral("No mismatches"));
+    if (actNextMismatch_) actNextMismatch_->setEnabled(errors > 0);
+    if (actPreviousMismatch_) actPreviousMismatch_->setEnabled(errors > 0);
+}
+
+bool MainWindow::navigateMismatch(bool backward) {
+    const int size = doc_.vectors.size();
+    if (size == 0) return false;
+    const int current = waveformEditor_->cursorVector();
+    for (int step = 1; step <= size; ++step) {
+        const int next = (current + (backward ? -step : step) + size) % size;
+        if (doc_.vectors[next].errors.isEmpty()) continue;
+        centralTabs_->setCurrentIndex(0);
+        waveformEditor_->jumpToSignalAndVector(doc_.vectors[next].errors.first().pinName, next);
+        waveformEditor_->setFocus();
+        return true;
+    }
+    return false;
+}
+
+void MainWindow::refreshAppearance() {
+    if (!waveformEditor_) return;
+    if (followAppearance_) {
+        waveformEditor_->setColorTheme(DesktopTheme::isDark()
+            ? WaveformColorTheme::darkAnalyzer() : WaveformColorTheme::lightAnalyzer());
+    }
+    if (cursorStatusLabel_)
+        cursorStatusLabel_->setVisible(statusBar()->currentMessage().isEmpty());
+}
+
+void MainWindow::changeEvent(QEvent *event) {
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange)
+        refreshAppearance();
 }
 
 void MainWindow::refreshCompanionTabs() {
@@ -1160,7 +1312,7 @@ void MainWindow::refreshSignalDefinitionPane(int sigIndex) {
     sigDefView_->setPlainText(lines.join(QLatin1Char('\n')));
 }
 
-void MainWindow::populateDiagnosticsFromLog(const QString &logText) {
+void MainWindow::populateDiagnosticsFromLog(const QString &logText, bool succeeded) {
     diagList_->clear();
 
     // Parse CSIM vector number context (e.g. "0002: C000  LLLH L") and "[0019sa] ..." lines
@@ -1191,7 +1343,7 @@ void MainWindow::populateDiagnosticsFromLog(const QString &logText) {
                                             .arg(code, msg)
                                       : QStringLiteral("[%1] %2").arg(code, msg);
             auto *item = new QListWidgetItem(label, diagList_);
-            item->setForeground(QColor(248, 113, 113));
+            item->setForeground(DesktopTheme::isDark() ? QColor(248, 113, 113) : QColor(180, 45, 55));
             item->setData(Qt::UserRole, currentVecIdx);
             item->setData(Qt::UserRole + 1, sigName);
         }
@@ -1199,9 +1351,11 @@ void MainWindow::populateDiagnosticsFromLog(const QString &logText) {
 
     if (diagList_->count() == 0) {
         auto *okItem = new QListWidgetItem(
-            QStringLiteral("✓ Simulation completed cleanly (%1 vectors, 0 errors)").arg(doc_.vectors.size()),
+            succeeded ? QStringLiteral("Passed · %1 vectors, no errors").arg(doc_.vectors.size())
+                      : QStringLiteral("Run failed. See the output for details."),
             diagList_);
-        okItem->setForeground(QColor(74, 222, 128));
+        if (succeeded)
+            okItem->setForeground(DesktopTheme::isDark() ? QColor(74, 222, 128) : QColor(29, 120, 85));
         okItem->setData(Qt::UserRole, -1);
     }
 }
@@ -1212,7 +1366,18 @@ bool MainWindow::runSimulation(bool compileFirst, bool interactive, QString *log
         return false;
     }
     simulationRunning_ = true;
-    const auto clearRunning = qScopeGuard([this]() { simulationRunning_ = false; });
+    bool started = false;
+    bool succeeded = false;
+    const auto clearRunning = qScopeGuard([this, &started, &succeeded]() {
+        simulationRunning_ = false;
+        actSimulate_->setEnabled(true);
+        actCompileSimulate_->setEnabled(true);
+        if (started) {
+            setRunStatus(succeeded ? QStringLiteral("Passed") : QStringLiteral("Failed"),
+                         succeeded ? QStringLiteral("success") : QStringLiteral("error"));
+            if (!succeeded) simConsoleDock_->show();
+        }
+    });
 
     if (siEditorDirty_) {
         onApplySiSourceEdits();
@@ -1252,7 +1417,10 @@ bool MainWindow::runSimulation(bool compileFirst, bool interactive, QString *log
     QString combinedLog;
     simConsoleOut_->clear();
     diagList_->clear();
-    simConsoleDock_->show();
+    started = true;
+    setRunStatus(compileFirst ? QStringLiteral("Building…") : QStringLiteral("Simulating…"));
+    actSimulate_->setEnabled(false);
+    actCompileSimulate_->setEnabled(false);
 
     auto runTool = [&](const QString &exe, const QStringList &args, int &exitCodeOut) -> bool {
         combinedLog += QStringLiteral("$ %1 %2\n").arg(exe, args.join(QLatin1Char(' ')));
@@ -1382,11 +1550,12 @@ bool MainWindow::runSimulation(bool compileFirst, bool interactive, QString *log
     }
 
     refreshCompanionTabs();
-    populateDiagnosticsFromLog(combinedLog);
+    populateDiagnosticsFromLog(combinedLog, ranOk && csimExit == 0);
     refreshWindowTitle();
 
     if (logOut) *logOut = combinedLog;
-    return ranOk && (csimExit == 0);
+    succeeded = ranOk && (csimExit == 0);
+    return succeeded;
 }
 
 void MainWindow::onFileNew() {
@@ -1675,6 +1844,9 @@ void MainWindow::onGridSizeDialog() {
 void MainWindow::onColorsDialog() {
     WaveformColorsDialog dlg(waveformEditor_->colorTheme(), this);
     if (dlg.exec() == QDialog::Accepted) {
+        followAppearance_ = false;
+        const QSignalBlocker blocker(actFollowAppearance_);
+        actFollowAppearance_->setChecked(false);
         waveformEditor_->setColorTheme(dlg.themeResult());
         settingsChanged();
     }

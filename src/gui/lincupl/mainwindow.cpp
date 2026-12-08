@@ -4,7 +4,9 @@
 #include "../common/action_icons.h"
 #include "../common/about_dialog.h"
 #include "../common/help_window.h"
+#include "../common/desktop_theme.h"
 #include "code_editor.h"
+#include "pin_diagram.h"
 #include "dialogs.h"
 #include "tool_paths.h"
 
@@ -19,6 +21,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -30,13 +33,17 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QScrollArea>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -52,8 +59,8 @@
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent) {
-    setWindowTitle(QStringLiteral("LinCUPL - Universal Compiler for Programmable Logic IDE"));
-    resize(1240, 820);
+    setWindowTitle(QStringLiteral("LinCUPL"));
+    resize(1280, 840);
 
     m_compilerOpts.loadFromSettings();
     m_simulatorOpts.loadFromSettings();
@@ -76,7 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     QSettings settings;
     restoreGeometry(settings.value(QStringLiteral("ui/geometry")).toByteArray());
-    restoreState(settings.value(QStringLiteral("ui/windowState")).toByteArray());
+    restoreState(settings.value(QStringLiteral("ui/workspaceState")).toByteArray());
 
     updateWindowTitleAndStatus();
 }
@@ -104,31 +111,180 @@ void MainWindow::setupDataFiles() {
 }
 
 void MainWindow::buildUi() {
+    m_contextTimer = new QTimer(this);
+    m_contextTimer->setSingleShot(true);
+    m_contextTimer->setInterval(180);
+    connect(m_contextTimer, &QTimer::timeout, this, &MainWindow::updateWindowTitleAndStatus);
     m_tabWidget = new QTabWidget(this);
-    m_tabWidget->setTabsClosable(true);
+    m_tabWidget->setTabsClosable(false);
     m_tabWidget->setMovable(true);
     m_tabWidget->setDocumentMode(true);
     connect(m_tabWidget, &QTabWidget::tabCloseRequested, this, &MainWindow::closeTabAt);
     connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onCurrentTabChanged);
-    setCentralWidget(m_tabWidget);
+    auto *workspace = new QWidget(this);
+    auto *workspaceLayout = new QVBoxLayout(workspace);
+    workspaceLayout->setContentsMargins(0, 0, 0, 0);
+    workspaceLayout->setSpacing(0);
+    auto *header = new QFrame(workspace);
+    header->setObjectName(QStringLiteral("WorkspaceHeader"));
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(18, 12, 18, 12);
+    auto *headings = new QVBoxLayout;
+    headings->setSpacing(3);
+    m_workspaceTitle = new QLabel(QStringLiteral("LinCUPL"), header);
+    m_workspaceTitle->setObjectName(QStringLiteral("WorkspaceTitle"));
+    m_workspaceTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_workspaceSubtitle = new QLabel(QStringLiteral("Design workspace"), header);
+    m_workspaceSubtitle->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    m_workspaceSubtitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    headings->addWidget(m_workspaceTitle);
+    headings->addWidget(m_workspaceSubtitle);
+    headerLayout->addLayout(headings, 1);
+    m_deviceButton = new QToolButton(header);
+    m_deviceButton->setIcon(lincuplIcon(QStringLiteral("devices")));
+    m_deviceButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_deviceButton->setToolTip(QStringLiteral("Inspect the target device and source pin assignments"));
+    headerLayout->addWidget(m_deviceButton);
+    m_workspaceState = new QLabel(QStringLiteral("Ready"), header);
+    m_workspaceState->setObjectName(QStringLiteral("StatusBadge"));
+    m_workspaceState->setAccessibleName(QStringLiteral("Build and simulation status"));
+    headerLayout->addWidget(m_workspaceState);
+    workspaceLayout->addWidget(header);
+
+    m_workspaceStack = new QStackedWidget(workspace);
+    m_welcome = new QWidget(m_workspaceStack);
+    m_welcome->setObjectName(QStringLiteral("WelcomePage"));
+    auto *welcomeLayout = new QVBoxLayout(m_welcome);
+    welcomeLayout->setContentsMargins(36, 36, 36, 36);
+    welcomeLayout->addStretch();
+    auto *card = new QFrame(m_welcome);
+    card->setObjectName(QStringLiteral("WelcomeCard"));
+    card->setMaximumWidth(640);
+    auto *cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(32, 32, 32, 32);
+    cardLayout->setSpacing(16);
+    auto *eyebrow = new QLabel(QStringLiteral("PROGRAMMABLE LOGIC"), card);
+    eyebrow->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    cardLayout->addWidget(eyebrow);
+    auto *title = new QLabel(QStringLiteral("Make your logic work."), card);
+    QFont titleFont = title->font();
+    titleFont.setPointSize(27);
+    titleFont.setWeight(QFont::DemiBold);
+    title->setFont(titleFont);
+    cardLayout->addWidget(title);
+    auto *description = new QLabel(QStringLiteral(
+        "Write equations, choose your device and test your design. "
+        "Your source, generated files and simulation stay together."), card);
+    description->setWordWrap(true);
+    description->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    cardLayout->addWidget(description);
+    auto *welcomeActions = new QHBoxLayout;
+    auto *newProject = new QPushButton(lincuplIcon(QStringLiteral("new")), QStringLiteral("New project"), card);
+    newProject->setProperty("primary", true);
+    auto *openProjectButton = new QPushButton(lincuplIcon(QStringLiteral("open")), QStringLiteral("Open project…"), card);
+    welcomeActions->addWidget(newProject);
+    welcomeActions->addWidget(openProjectButton);
+    welcomeActions->addStretch();
+    connect(newProject, &QPushButton::clicked, this, &MainWindow::actionNewProject);
+    connect(openProjectButton, &QPushButton::clicked, this, &MainWindow::actionOpenProject);
+    cardLayout->addLayout(welcomeActions);
+    m_welcomeRecent = new QWidget(card);
+    m_welcomeRecent->setObjectName(QStringLiteral("WelcomeRecentProjects"));
+    auto *recentLayout = new QVBoxLayout(m_welcomeRecent);
+    recentLayout->setContentsMargins(0, 0, 0, 0);
+    recentLayout->setSpacing(8);
+    cardLayout->addWidget(m_welcomeRecent);
+    refreshWelcomeRecentProjects();
+    welcomeLayout->addWidget(card, 0, Qt::AlignHCenter);
+    welcomeLayout->addStretch();
+    m_workspaceStack->addWidget(m_welcome);
+    m_workspaceStack->addWidget(m_tabWidget);
+    workspaceLayout->addWidget(m_workspaceStack, 1);
+    setCentralWidget(workspace);
 
     // Left Dock: Project & Companion Output Files
-    m_companionDock = new QDockWidget(QStringLiteral("Design && Output Files"), this);
+    m_companionDock = new QDockWidget(QStringLiteral("Project files"), this);
     m_companionDock->setObjectName(QStringLiteral("CompanionFilesDock"));
     m_companionTree = new QTreeWidget(m_companionDock);
-    m_companionTree->setRootIsDecorated(false);
-    m_companionTree->setAlternatingRowColors(true);
+    m_companionTree->setObjectName(QStringLiteral("ProjectFiles"));
+    m_companionTree->setRootIsDecorated(true);
+    m_companionTree->setAlternatingRowColors(false);
+    m_companionTree->setIndentation(14);
+    m_companionTree->setHeaderHidden(true);
+    m_companionTree->setUniformRowHeights(true);
+    m_companionTree->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_companionTree->setHeaderLabels({QStringLiteral("File"), QStringLiteral("Role"), QStringLiteral("Status")});
-    m_companionTree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_companionTree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_companionTree->setColumnHidden(1, true);
+    m_companionTree->setColumnHidden(2, true);
     connect(m_companionTree, &QTreeWidget::itemDoubleClicked,
             this, &MainWindow::onCompanionItemDoubleClicked);
     m_companionDock->setWidget(m_companionTree);
     addDockWidget(Qt::LeftDockWidgetArea, m_companionDock);
+    resizeDocks({m_companionDock}, {240}, Qt::Horizontal);
+
+    m_deviceDock = new QDockWidget(QStringLiteral("Device inspector"), this);
+    m_deviceDock->setObjectName(QStringLiteral("DeviceInspectorDock"));
+    auto *devicePanel = new QWidget(m_deviceDock);
+    auto *deviceLayout = new QVBoxLayout(devicePanel);
+    deviceLayout->setContentsMargins(14, 14, 14, 14);
+    deviceLayout->setSpacing(12);
+    m_deviceSummary = new QLabel(devicePanel);
+    m_deviceSummary->setWordWrap(true);
+    m_deviceSummary->setTextFormat(Qt::RichText);
+    deviceLayout->addWidget(m_deviceSummary);
+    auto *chooseDevice = new QPushButton(QStringLiteral("Change device…"), devicePanel);
+    connect(chooseDevice, &QPushButton::clicked, this, &MainWindow::actionSelectDevice);
+    deviceLayout->addWidget(chooseDevice);
+    m_pinDiagram = new PinDiagram(devicePanel);
+    deviceLayout->addWidget(m_pinDiagram);
+    connect(m_pinDiagram, &PinDiagram::sourceLineActivated, this, [this](int line) {
+        if (m_inspectorPath.isEmpty() || openFile(m_inspectorPath, true)) {
+            if (CodeEditor *source = currentEditor()) {
+                source->gotoLineColumn(line, 1);
+                source->setFocus();
+            }
+        }
+    });
+    auto *pinCaption = new QLabel(QStringLiteral("SOURCE PIN DECLARATIONS"), devicePanel);
+    pinCaption->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    deviceLayout->addWidget(pinCaption);
+    m_pinBrowser = new QTextBrowser(devicePanel);
+    m_pinBrowser->setObjectName(QStringLiteral("PinDeclarations"));
+    m_pinBrowser->setOpenLinks(false);
+    m_pinBrowser->setFrameShape(QFrame::NoFrame);
+    m_pinBrowser->setMinimumHeight(120);
+    m_pinBrowser->setMaximumHeight(190);
+    connect(m_pinBrowser, &QTextBrowser::anchorClicked, this, [this](const QUrl &url) {
+        bool ok = false;
+        const int line = url.path().toInt(&ok);
+        if (url.scheme() != QStringLiteral("line") || !ok) return;
+        if (m_inspectorPath.isEmpty() || openFile(m_inspectorPath, true)) {
+            if (CodeEditor *source = currentEditor()) source->gotoLineColumn(line, 1);
+        }
+    });
+    deviceLayout->addWidget(m_pinBrowser, 1);
+    auto *placement = new QPushButton(QStringLiteral("Pin placement…"), devicePanel);
+    connect(placement, &QPushButton::clicked, this, &MainWindow::actionRunBackpin);
+    deviceLayout->addWidget(placement);
+    deviceLayout->addStretch();
+    auto *deviceScroll = new QScrollArea(m_deviceDock);
+    deviceScroll->setWidgetResizable(true);
+    deviceScroll->setFrameShape(QFrame::NoFrame);
+    deviceScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    deviceScroll->setWidget(devicePanel);
+    m_deviceDock->setWidget(deviceScroll);
+    addDockWidget(Qt::RightDockWidgetArea, m_deviceDock);
+    resizeDocks({m_deviceDock}, {330}, Qt::Horizontal);
+    connect(m_deviceButton, &QToolButton::clicked, this, [this] {
+        m_deviceDock->setVisible(!m_deviceDock->isVisible());
+    });
 
     // Bottom Dock: Diagnostics + CuplErr.txt Explanation + Live Build Log
-    m_bottomDock = new QDockWidget(QStringLiteral("Diagnostics && Build Output"), this);
+    m_bottomDock = new QDockWidget(QStringLiteral("Build output"), this);
     m_bottomDock->setObjectName(QStringLiteral("BuildDiagnosticsDock"));
     m_bottomTabs = new QTabWidget(m_bottomDock);
+    m_bottomTabs->setDocumentMode(true);
 
     auto *diagContainer = new QWidget(m_bottomTabs);
     auto *diagLayout = new QVBoxLayout(diagContainer);
@@ -137,7 +293,7 @@ void MainWindow::buildUi() {
 
     m_diagTree = new QTreeWidget(diagSplitter);
     m_diagTree->setRootIsDecorated(false);
-    m_diagTree->setAlternatingRowColors(true);
+    m_diagTree->setAlternatingRowColors(false);
     m_diagTree->setHeaderLabels({
         QStringLiteral("Severity"),
         QStringLiteral("Code"),
@@ -152,13 +308,14 @@ void MainWindow::buildUi() {
     connect(m_diagTree, &QTreeWidget::itemClicked, this, &MainWindow::onDiagnosticItemClicked);
     connect(m_diagTree, &QTreeWidget::itemDoubleClicked, this, &MainWindow::onDiagnosticItemDoubleClicked);
 
-    auto *explainPane = new QWidget(diagSplitter);
+    m_explainPane = new QWidget(diagSplitter);
+    auto *explainPane = m_explainPane;
     auto *explainVBox = new QVBoxLayout(explainPane);
     explainVBox->setContentsMargins(0, 0, 0, 0);
     auto *explainHdr = new QHBoxLayout();
-    explainHdr->addWidget(new QLabel(QStringLiteral("<b>CuplErr.txt Explanation:</b>"), explainPane));
+    explainHdr->addWidget(new QLabel(QStringLiteral("<b>Diagnostic details</b>"), explainPane));
     explainHdr->addStretch();
-    auto *openCatalogBtn = new QPushButton(QStringLiteral("Search Error Catalog..."), explainPane);
+    auto *openCatalogBtn = new QPushButton(QStringLiteral("Reference…"), explainPane);
     connect(openCatalogBtn, &QPushButton::clicked, this, &MainWindow::actionErrorMessagesCatalog);
     explainHdr->addWidget(openCatalogBtn);
     explainVBox->addLayout(explainHdr);
@@ -167,6 +324,7 @@ void MainWindow::buildUi() {
     m_errorExplainBrowser->setPlaceholderText(
         QStringLiteral("Click any compiler or simulator diagnostic on the left to jump to its source line and view its CuplErr.txt explanation here."));
     explainVBox->addWidget(m_errorExplainBrowser, 1);
+    m_explainPane->hide();
 
     diagSplitter->setStretchFactor(0, 3);
     diagSplitter->setStretchFactor(1, 2);
@@ -176,14 +334,24 @@ void MainWindow::buildUi() {
     m_buildLogEdit = new QPlainTextEdit(m_bottomTabs);
     m_buildLogEdit->setReadOnly(true);
     m_buildLogEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_bottomTabs->addTab(m_buildLogEdit, QStringLiteral("Build && Simulation Log"));
+    m_bottomTabs->addTab(m_buildLogEdit, QStringLiteral("Output"));
 
     m_bottomDock->setWidget(m_bottomTabs);
     addDockWidget(Qt::BottomDockWidgetArea, m_bottomDock);
+    resizeDocks({m_bottomDock}, {190}, Qt::Vertical);
+    m_bottomDock->hide();
 
     // Status bar widgets
     m_statusProjectLabel = new QLabel(this);
-    statusBar()->addPermanentWidget(m_statusProjectLabel);
+    statusBar()->addWidget(m_statusProjectLabel, 1);
+    auto *outputButton = new QToolButton(this);
+    outputButton->setText(QStringLiteral("Build output"));
+    outputButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    connect(outputButton, &QToolButton::clicked, this, [this] {
+        m_bottomDock->setVisible(!m_bottomDock->isVisible());
+        m_outputAutoShown = false;
+    });
+    statusBar()->addPermanentWidget(outputButton);
     m_statusDeviceLabel = new QLabel(this);
     m_statusLibLabel = new QLabel(this);
     m_statusCursorLabel = new QLabel(this);
@@ -194,9 +362,9 @@ void MainWindow::buildUi() {
 
 void MainWindow::buildMenusAndToolbars() {
     auto *tb = addToolBar(QStringLiteral("Main Toolbar"));
-    tb->setObjectName(QStringLiteral("MainToolBar"));
+    tb->setObjectName(QStringLiteral("WorkspaceToolbar"));
     tb->setMovable(false);
-    tb->setIconSize(QSize(24, 24));
+    tb->setIconSize(QSize(18, 18));
     tb->setToolButtonStyle(Qt::ToolButtonIconOnly);
 
     // --- File Menu ---
@@ -311,6 +479,8 @@ void MainWindow::buildMenusAndToolbars() {
     QMenu *viewMenu = menuBar()->addMenu(QStringLiteral("&View"));
     viewMenu->addAction(m_companionDock->toggleViewAction());
     viewMenu->addAction(m_bottomDock->toggleViewAction());
+    viewMenu->addAction(m_deviceDock->toggleViewAction());
+    DesktopTheme::addAppearanceMenu(viewMenu);
     viewMenu->addSeparator();
     viewMenu->addAction(QStringLiteral("Refresh &Companion Output Tabs"),
                         QKeySequence(QStringLiteral("Shift+F5")), this, [this]() {
@@ -411,29 +581,49 @@ void MainWindow::buildMenusAndToolbars() {
     helpMenu->addSeparator();
     helpMenu->addAction(QStringLiteral("&About LinCUPL..."), this, &MainWindow::actionAbout);
 
-    // Toolbar: the buttons of the original program in its order, plus the
-    // device and option dialogs, LinSim and the error help.
-    const QList<QAction *> toolbarActions = {
-        actNewWiz, actNewSi, actOpen, actSave, nullptr,
-        actPrint, nullptr,
-        actCut, actCopy, actPaste, nullptr,
-        actDevices, actCompOpts, nullptr,
-        actCompDep, actCompIndep, actSimDep, actSimIndep, actLinSim, nullptr,
-        actErrHelp
+    // Keep the most frequent actions visible; every command remains in its menu.
+    auto addButton = [tb](QAction *action, const QString &label, bool primary = false) {
+        auto *button = new QToolButton(tb);
+        action->setIconText(label);
+        button->setDefaultAction(action);
+        button->setText(label);
+        button->setAccessibleName(label);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setProperty("primary", primary);
+        QString tip = action->text().remove(QLatin1Char('&'));
+        if (!action->shortcut().isEmpty())
+            tip += QStringLiteral(" (%1)").arg(action->shortcut().toString(QKeySequence::NativeText));
+        button->setToolTip(tip);
+        tb->addWidget(button);
+        return button;
     };
-    for (QAction *a : toolbarActions) {
-        if (a == nullptr) {
-            tb->addSeparator();
-            continue;
-        }
-        tb->addAction(a);
-        // Name and shortcut in the tooltip, as there is no button text.
-        QString tip = a->iconText();
-        if (!a->shortcut().isEmpty()) {
-            tip += QStringLiteral(" (%1)").arg(a->shortcut().toString(QKeySequence::NativeText));
-        }
-        a->setToolTip(tip);
-    }
+    addButton(actOpen, QStringLiteral("Open"));
+    addButton(actSave, QStringLiteral("Save"));
+    tb->addSeparator();
+    addButton(actCompDep, QStringLiteral("Build"), true);
+    addButton(actSimDep, QStringLiteral("Simulate"));
+    addButton(m_stopToolAction, QStringLiteral("Stop"));
+    auto *stopVisibility = tb->actions().constLast();
+    stopVisibility->setVisible(false);
+    connect(m_stopToolAction, &QAction::changed, stopVisibility, [this, stopVisibility] {
+        stopVisibility->setVisible(m_stopToolAction->isEnabled());
+    });
+    auto *spacer = new QWidget(tb);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    tb->addWidget(spacer);
+    addButton(actLinSim, QStringLiteral("Waveforms"));
+    addButton(actCompOpts, QStringLiteral("Settings"));
+    // These actions are intentionally available in menus only.
+    Q_UNUSED(actNewWiz);
+    Q_UNUSED(actNewSi);
+    Q_UNUSED(actPrint);
+    Q_UNUSED(actCut);
+    Q_UNUSED(actCopy);
+    Q_UNUSED(actPaste);
+    Q_UNUSED(actDevices);
+    Q_UNUSED(actCompIndep);
+    Q_UNUSED(actSimIndep);
+    Q_UNUSED(actErrHelp);
 }
 
 bool MainWindow::isCompanionOutputExtension(const QString &filePath) {
@@ -590,7 +780,7 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
         if (!decoded.isEmpty()) {
             existing->setAlternateViews(decoded, text);
         } else if (companion || !existing->document()->isModified()) {
-            existing->setPlainText(text);
+            if (existing->toPlainText() != text) existing->setPlainText(text);
             existing->setLineEnding(LineEndings::detect(bytes));
             existing->document()->setModified(false);
         }
@@ -622,6 +812,12 @@ bool MainWindow::openFile(const QString &filePath, bool activateTab) {
         }
     });
     connect(editor, &CodeEditor::cursorPositionChanged, this, &MainWindow::updateWindowTitleAndStatus);
+    connect(editor->document(), &QTextDocument::contentsChange, this,
+            [this, editor](int, int removed, int added) {
+        if (!removed && !added) return; // Syntax colors are not source edits.
+        m_contextTimer->start();
+        sourceEdited(editor);
+    });
 
     const int newIdx = m_tabWidget->addTab(editor, QFileInfo(absPath).fileName());
     updateTabTitle(newIdx);
@@ -663,6 +859,12 @@ void MainWindow::createNewTabWithContent(const QString &titleHint,
         }
     });
     connect(editor, &CodeEditor::cursorPositionChanged, this, &MainWindow::updateWindowTitleAndStatus);
+    connect(editor->document(), &QTextDocument::contentsChange, this,
+            [this, editor](int, int removed, int added) {
+        if (!removed && !added) return; // Syntax colors are not source edits.
+        m_contextTimer->start();
+        sourceEdited(editor);
+    });
 
     const int idx = m_tabWidget->addTab(editor, titleHint);
     updateTabTitle(idx);
@@ -688,6 +890,22 @@ void MainWindow::updateTabTitle(int index) {
     }
     m_tabWidget->setTabText(index, base);
     m_tabWidget->setTabToolTip(index, ed->filePath().isEmpty() ? base : ed->filePath());
+    auto *closeButton = qobject_cast<QToolButton *>(m_tabWidget->tabBar()->tabButton(index, QTabBar::RightSide));
+    if (!closeButton) {
+        closeButton = new QToolButton(m_tabWidget->tabBar());
+        closeButton->setObjectName(QStringLiteral("TabCloseButton"));
+        closeButton->setAutoRaise(true);
+        closeButton->setIcon(lincuplIcon(QStringLiteral("close")));
+        closeButton->setIconSize(QSize(12, 12));
+        closeButton->setFixedSize(22, 22);
+        const QPointer<CodeEditor> editor = ed;
+        connect(closeButton, &QToolButton::clicked, this, [this, editor] {
+            if (editor) closeTabAt(m_tabWidget->indexOf(editor));
+        });
+        m_tabWidget->tabBar()->setTabButton(index, QTabBar::RightSide, closeButton);
+    }
+    closeButton->setToolTip(QStringLiteral("Close %1").arg(base));
+    closeButton->setAccessibleName(closeButton->toolTip());
 }
 
 bool MainWindow::saveTab(int tabIndex, bool saveAs) {
@@ -773,7 +991,7 @@ void MainWindow::closeEvent(QCloseEvent *event) {
     }
     QSettings settings;
     settings.setValue(QStringLiteral("ui/geometry"), saveGeometry());
-    settings.setValue(QStringLiteral("ui/windowState"), saveState());
+    settings.setValue(QStringLiteral("ui/workspaceState"), saveState());
     event->accept();
 }
 
@@ -1302,6 +1520,9 @@ void MainWindow::startCompile(bool deviceIndependent) {
         m_lastRunOk = false;
         m_lastExitCode = 127;
         m_buildLogEdit->appendPlainText(QStringLiteral("[ERROR] Could not find sibling 'cupl' executable."));
+        m_bottomTabs->setCurrentWidget(m_buildLogEdit);
+        m_bottomDock->show();
+        setWorkspaceState(QStringLiteral("Tool unavailable"), QStringLiteral("error"));
         return;
     }
 
@@ -1340,6 +1561,9 @@ void MainWindow::startSimulate(bool deviceIndependent) {
         m_lastRunOk = false;
         m_lastExitCode = 127;
         m_buildLogEdit->appendPlainText(QStringLiteral("[ERROR] Could not find sibling 'csim' executable."));
+        m_bottomTabs->setCurrentWidget(m_buildLogEdit);
+        m_bottomDock->show();
+        setWorkspaceState(QStringLiteral("Tool unavailable"), QStringLiteral("error"));
         return;
     }
 
@@ -1378,15 +1602,25 @@ void MainWindow::runToolCommand(JobKind kind,
         m_lastExitCode = -1;
         return;
     }
+    updateWindowTitleAndStatus();
+    m_jobWorkspaceGeneration = m_workspaceGeneration;
+    m_workspaceEdited = false;
     m_activeJob = kind;
     m_activeJobSourcePath = primarySourcePath;
     m_accumulatedOutput.clear();
     m_diagnostics.clear();
     m_diagTree->clear();
     m_errorExplainBrowser->clear();
+    m_explainPane->hide();
     m_bottomTabs->setTabText(0, QStringLiteral("Diagnostics (0)"));
     m_bottomTabs->setCurrentWidget(m_buildLogEdit);
+    m_outputAutoShown = !m_bottomDock->isVisible();
     m_bottomDock->show();
+    resizeDocks({m_bottomDock}, {190}, Qt::Vertical);
+    setWorkspaceState(kind == JobKind::Simulate ? QStringLiteral("Simulating…")
+                      : (kind == JobKind::Compile || kind == JobKind::CompileThenSimulate)
+                          ? QStringLiteral("Building…") : QStringLiteral("Running…"),
+                      QStringLiteral("running"));
 
     m_buildLogEdit->clear();
     m_buildLogEdit->appendPlainText(
@@ -1408,6 +1642,7 @@ void MainWindow::runToolCommand(JobKind kind,
         m_lastRunOk = false;
         m_lastExitCode = -1;
         m_buildLogEdit->appendPlainText(QStringLiteral("[ERROR] %1").arg(accessError));
+        setWorkspaceState(QStringLiteral("Could not start"), QStringLiteral("error"));
         return;
     }
     m_process->setProcessEnvironment(env);
@@ -1432,6 +1667,7 @@ void MainWindow::onProcessReadyRead() {
 }
 
 void MainWindow::onProcessError(QProcess::ProcessError error) {
+    setWorkspaceState(QStringLiteral("Process failed"), QStringLiteral("error"));
     m_lastRunOk = false;
     m_lastExitCode = -1;
     m_buildLogEdit->appendPlainText(
@@ -1512,12 +1748,29 @@ void MainWindow::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus
         showErrorExplanation(m_diagnostics.first());
     }
 
+    const QString completed = finishedJob == JobKind::Simulate ? QStringLiteral("Simulation passed")
+        : finishedJob == JobKind::CbldToc ? QStringLiteral("Library listed")
+        : finishedJob == JobKind::Backpin ? QStringLiteral("Pin placement complete")
+        : QStringLiteral("Build complete");
+    finishWorkspaceState(m_lastRunOk ? completed : QStringLiteral("Needs attention"),
+                      m_lastRunOk ? (m_diagnostics.isEmpty() ? QStringLiteral("success")
+                                                           : QStringLiteral("warning"))
+                                  : QStringLiteral("error"));
+    const bool buildOrSimulation = finishedJob == JobKind::Compile ||
+        finishedJob == JobKind::CompileThenSimulate || finishedJob == JobKind::Simulate;
+    if (buildOrSimulation && m_lastRunOk && m_diagnostics.isEmpty() && m_outputAutoShown)
+        m_bottomDock->hide();
+
     // Refresh or auto-load companion tabs
     if (finishedJob == JobKind::Compile || finishedJob == JobKind::CompileThenSimulate) {
         refreshCompanionTabs(m_activeJobSourcePath, true);
         if (finishedJob == JobKind::CompileThenSimulate && m_lastRunOk) {
-            startSimulate(m_activeJobDeviceIndependent);
-            return;
+            if (m_jobWorkspaceGeneration == m_workspaceGeneration) {
+                startSimulate(m_activeJobDeviceIndependent);
+                return;
+            }
+            m_buildLogEdit->appendPlainText(QStringLiteral(
+                "Source or target changed during compilation. Rebuild before simulating."));
         }
     } else if (finishedJob == JobKind::Simulate) {
         refreshCompanionTabs(m_activeJobSourcePath, true);
@@ -1590,46 +1843,61 @@ void MainWindow::refreshCompanionTabs(const QString &designSourcePath, bool auto
 }
 
 void MainWindow::updateCompanionSidebar() {
+    const bool generatedExpanded = m_companionTree->topLevelItemCount() < 2 ||
+        m_companionTree->topLevelItem(1)->isExpanded();
     m_companionTree->clear();
     const QString base = !activeDesignPldPath().isEmpty()
                              ? activeDesignPldPath()
                              : activeDesignSiPath();
-    if (base.isEmpty()) {
-        return;
+    if (base.isEmpty()) return;
+
+    auto *sources = new QTreeWidgetItem(m_companionTree, {QStringLiteral("Sources")});
+    auto *generated = new QTreeWidgetItem(m_companionTree, {QStringLiteral("Generated")});
+    for (auto *group : {sources, generated}) {
+        QFont font = m_companionTree->font();
+        font.setWeight(QFont::DemiBold);
+        group->setFont(0, font);
+        group->setFlags(Qt::ItemIsEnabled);
+        group->setFirstColumnSpanned(true);
     }
-
-    struct CompanionRole {
-        QString ext;
-        QString role;
-    };
+    struct CompanionRole { QString ext; QString role; };
     const QList<CompanionRole> specs = {
-        {QStringLiteral("pld"), QStringLiteral("CUPL Source")},
-        {QStringLiteral("si"),  QStringLiteral("Simulation Vectors")},
-        {QStringLiteral("doc"), QStringLiteral("Equations / Doc")},
-        {QStringLiteral("jed"), QStringLiteral("JEDEC Fuse Map")},
-        {QStringLiteral("lst"), QStringLiteral("Compiler Listing")},
-        {QStringLiteral("abs"), QStringLiteral("Absolute File (binary)")},
-        {QStringLiteral("sim"), QStringLiteral("Simulator Equations")},
+        {QStringLiteral("pld"), QStringLiteral("CUPL source")},
+        {QStringLiteral("si"),  QStringLiteral("Simulation vectors")},
+        {QStringLiteral("doc"), QStringLiteral("Equations and documentation")},
+        {QStringLiteral("jed"), QStringLiteral("JEDEC fuse map")},
+        {QStringLiteral("lst"), QStringLiteral("Compiler listing")},
+        {QStringLiteral("abs"), QStringLiteral("Compiled design")},
+        {QStringLiteral("sim"), QStringLiteral("Simulator equations")},
         {QStringLiteral("pla"), QStringLiteral("Berkeley PLA")},
-        {QStringLiteral("so"),  QStringLiteral("Simulation Listing")},
-        {QStringLiteral("wo"),  QStringLiteral("Waveform Output")}
+        {QStringLiteral("so"),  QStringLiteral("Simulation listing")},
+        {QStringLiteral("wo"),  QStringLiteral("Waveforms")}
     };
-
-    for (const CompanionRole &s : specs) {
-        const QString found = findCompanionFile(base, s.ext);
-        auto *item = new QTreeWidgetItem(m_companionTree);
-        if (!found.isEmpty()) {
-            const QFileInfo fi(found);
-            item->setText(0, fi.fileName());
-            item->setText(1, s.role);
-            item->setText(2, QStringLiteral("%1 B").arg(fi.size()));
-            item->setData(0, Qt::UserRole, found);
-        } else {
-            item->setText(0, QFileInfo(base).completeBaseName() + QLatin1Char('.') + s.ext);
-            item->setText(1, s.role);
-            item->setText(2, QStringLiteral("Not generated"));
-            item->setForeground(2, QColor(140, 140, 140));
+    for (const CompanionRole &spec : specs) {
+        const QString found = findCompanionFile(base, spec.ext);
+        if (found.isEmpty()) continue;
+        const bool source = spec.ext == QStringLiteral("pld") || spec.ext == QStringLiteral("si");
+        auto *item = new QTreeWidgetItem(source ? sources : generated);
+        const QFileInfo info(found);
+        item->setText(0, info.fileName());
+        item->setText(1, spec.role);
+        item->setText(2, QStringLiteral("%1 B").arg(info.size()));
+        item->setData(0, Qt::UserRole, found);
+        item->setToolTip(0, QStringLiteral("%1\n%2\n%3 bytes").arg(spec.role, found).arg(info.size()));
+        item->setIcon(0, lincuplIcon(source ? (spec.ext == QStringLiteral("si")
+                                               ? QStringLiteral("new-si") : QStringLiteral("new"))
+                                           : (spec.ext == QStringLiteral("wo")
+                                               ? QStringLiteral("app-linsim") : QStringLiteral("document"))));
+        if (CodeEditor *editor = currentEditor()) {
+            if (editor->filePath() == found) m_companionTree->setCurrentItem(item);
         }
+    }
+    sources->setExpanded(true);
+    generated->setExpanded(generatedExpanded);
+    if (generated->childCount() == 0) {
+        auto *empty = new QTreeWidgetItem(generated, {QStringLiteral("Build to generate outputs")});
+        empty->setFlags(Qt::ItemIsEnabled);
+        empty->setForeground(0, palette().color(QPalette::Disabled, QPalette::Text));
     }
 }
 
@@ -1678,6 +1946,7 @@ void MainWindow::applyDiagnosticsToEditors() {
 }
 
 void MainWindow::showErrorExplanation(const DiagnosticItem &diag) {
+    m_explainPane->show();
     const CuplErrorEntry entry = m_errorCatalog.lookup(diag.lookupCode);
     if (entry.isValid()) {
         m_errorExplainBrowser->setHtml(QStringLiteral(
@@ -1831,6 +2100,9 @@ void MainWindow::startBackpin(const BackpinRequest &req) {
         m_lastRunOk = false;
         m_lastExitCode = 127;
         m_buildLogEdit->appendPlainText(QStringLiteral("[ERROR] Could not find sibling 'backpin' binary."));
+        m_bottomTabs->setCurrentWidget(m_buildLogEdit);
+        m_bottomDock->show();
+        setWorkspaceState(QStringLiteral("Tool unavailable"), QStringLiteral("error"));
         return;
     }
 
@@ -1921,6 +2193,12 @@ void MainWindow::onCurrentTabChanged(int /*index*/) {
 void MainWindow::updateWindowTitleAndStatus() {
     CodeEditor *ed = currentEditor();
     QString activeDev = m_deviceOverride;
+    CodeEditor *source = editorForPath(activeDesignPldPath());
+    if (!source && ed && !ed->isCompanionOutput()) source = ed;
+    if (!source) m_sourceDeviceMnemonic.clear();
+    else if (source != m_inspectorEditor || source->document()->revision() != m_inspectorRevision)
+        m_sourceDeviceMnemonic = extractPldDeviceMnemonic(source->toPlainText());
+    if (activeDev.isEmpty()) activeDev = m_sourceDeviceMnemonic;
 
     if (ed) {
         const QString titleFile = ed->filePath().isEmpty()
@@ -1931,10 +2209,6 @@ void MainWindow::updateWindowTitleAndStatus() {
                                 m_projectPld.isEmpty() ? QString()
                                                        : QStringLiteral(" - Project %1").arg(projectName())));
 
-        if (activeDev.isEmpty()) {
-            activeDev = extractPldDeviceMnemonic(ed->toPlainText());
-        }
-
         const QTextCursor c = ed->textCursor();
         m_statusCursorLabel->setText(
             QStringLiteral("Ln %1, Col %2%3")
@@ -1943,7 +2217,7 @@ void MainWindow::updateWindowTitleAndStatus() {
                 .arg(ed->isReadOnly() ? QStringLiteral(" [Read-Only]") : QString()));
     } else {
         setWindowTitle(m_projectPld.isEmpty()
-                           ? QStringLiteral("LinCUPL - Universal Compiler for Programmable Logic IDE")
+                           ? QStringLiteral("LinCUPL")
                            : QStringLiteral("Project %1 - LinCUPL").arg(projectName()));
         m_statusCursorLabel->setText(QStringLiteral("No file open"));
     }
@@ -1952,9 +2226,25 @@ void MainWindow::updateWindowTitleAndStatus() {
                                                          : QStringLiteral("Project: %1").arg(projectName()));
     m_statusProjectLabel->setToolTip(m_projectPld);
     m_closeProjectAction->setEnabled(!m_projectPld.isEmpty());
-    m_companionDock->setWindowTitle(m_projectPld.isEmpty()
-                                        ? QStringLiteral("Design && Output Files")
-                                        : QStringLiteral("Project %1: Design && Output Files").arg(projectName()));
+    m_companionDock->setWindowTitle(QStringLiteral("Project files"));
+    m_workspaceStack->setCurrentWidget(m_tabWidget->count() > 0 ? static_cast<QWidget *>(m_tabWidget) : m_welcome);
+    const QString displayName = !m_projectPld.isEmpty() ? projectName()
+        : (ed ? (ed->filePath().isEmpty() ? ed->property("untitledName").toString()
+                                        : QFileInfo(ed->filePath()).fileName()) : QStringLiteral("LinCUPL"));
+    m_workspaceTitle->setText(displayName);
+    m_workspaceTitle->setToolTip(m_projectPld.isEmpty() ? (ed ? ed->filePath() : QString()) : m_projectPld);
+    m_workspaceSubtitle->setText(!m_projectPld.isEmpty() ? QFileInfo(m_projectPld).absolutePath()
+        : (ed ? QStringLiteral("Design workspace") : QStringLiteral("Design · Build · Simulate")));
+    m_workspaceSubtitle->setToolTip(m_workspaceSubtitle->text());
+    m_deviceButton->setText(activeDev.isEmpty() ? QStringLiteral("Device") : activeDev.toUpper());
+    const QStringList context{m_projectPld, activeDesignPldPath(), activeDev,
+                              m_deviceOverride, m_deviceLib.libraryPath()};
+    if (context != m_workspaceContext) {
+        m_workspaceContext = context;
+        invalidateWorkspaceResult(source && source->document()->isModified());
+    }
+    if (m_tabWidget->count() == 0) refreshWelcomeRecentProjects();
+    updateDeviceInspector(activeDev, source);
 
     if (activeDev.isEmpty()) {
         m_statusDeviceLabel->setText(QStringLiteral("Device: (from .PLD)"));
@@ -1972,11 +2262,132 @@ void MainWindow::updateWindowTitleAndStatus() {
         }
     }
 
+    m_statusDeviceLabel->setToolTip(m_statusDeviceLabel->text());
+    m_statusDeviceLabel->setText(activeDev.toUpper());
     m_statusLibLabel->setText(
         m_deviceLib.libraryPath().isEmpty()
             ? QStringLiteral("Lib: Not found")
             : QStringLiteral("Lib: %1 (%2)").arg(QFileInfo(m_deviceLib.libraryPath()).fileName(),
                                                  m_deviceLib.libraryRevision()));
+}
+
+void MainWindow::setWorkspaceState(const QString &text, const QString &state) {
+    m_workspaceState->setText(text);
+    m_workspaceState->setProperty("state", state);
+    m_workspaceState->style()->unpolish(m_workspaceState);
+    m_workspaceState->style()->polish(m_workspaceState);
+}
+
+void MainWindow::invalidateWorkspaceResult(bool edited) {
+    ++m_workspaceGeneration;
+    m_workspaceEdited = edited;
+    if (m_process && m_process->state() != QProcess::NotRunning) return;
+    setWorkspaceState(edited ? QStringLiteral("Edited") : QStringLiteral("Ready"),
+                      edited ? QStringLiteral("warning") : QStringLiteral("neutral"));
+}
+
+void MainWindow::sourceEdited(CodeEditor *editor) {
+    if (editor->isCompanionOutput()) return;
+    const QString path = editor->filePath();
+    if ((path.isEmpty() && editor == currentEditor()) ||
+        path == activeDesignPldPath() || path == activeDesignSiPath())
+        invalidateWorkspaceResult(true);
+}
+
+void MainWindow::finishWorkspaceState(const QString &text, const QString &state) {
+    // A finished process describes the inputs it started with. Source edits
+    // or a different project must not inherit a successful result.
+    if (m_jobWorkspaceGeneration != m_workspaceGeneration) {
+        setWorkspaceState(m_workspaceEdited ? QStringLiteral("Edited") : QStringLiteral("Ready"),
+                          m_workspaceEdited ? QStringLiteral("warning") : QStringLiteral("neutral"));
+        return;
+    }
+    setWorkspaceState(text, state);
+}
+
+void MainWindow::refreshWelcomeRecentProjects() {
+    if (!m_welcomeRecent) return;
+    const QStringList paths = recentProjects().mid(0, 4);
+    m_welcomeRecent->setVisible(!paths.isEmpty());
+    if (paths == m_welcomeRecentPaths) return;
+    m_welcomeRecentPaths = paths;
+    auto *layout = m_welcomeRecent->layout();
+    while (auto *item = layout->takeAt(0)) {
+        if (auto *widget = item->widget()) {
+            widget->hide();
+            widget->deleteLater();
+        }
+        delete item;
+    }
+    if (paths.isEmpty()) return;
+    auto *heading = new QLabel(QStringLiteral("RECENT PROJECTS"), m_welcomeRecent);
+    heading->setObjectName(QStringLiteral("WorkspaceSubtitle"));
+    layout->addWidget(heading);
+    for (const QString &path : paths) {
+        auto *button = new QPushButton(lincuplIcon(QStringLiteral("project")),
+                                      QFileInfo(path).completeBaseName(), m_welcomeRecent);
+        button->setProperty("projectPath", path);
+        button->setToolTip(path);
+        connect(button, &QPushButton::clicked, this, [this, path] { openProject(path); });
+        layout->addWidget(button);
+    }
+}
+
+void MainWindow::updateDeviceInspector(const QString &mnemonic, CodeEditor *source) {
+    const QString sourcePath = source ? source->filePath() : QString();
+    const int revision = source ? source->document()->revision() : -1;
+    const QString library = m_deviceLib.libraryPath();
+    if (m_inspectorEditor == source && m_inspectorRevision == revision &&
+        m_inspectorPath == sourcePath && m_inspectorMnemonic == mnemonic &&
+        m_inspectorLibrary == library && !m_deviceSummary->text().isEmpty()) return;
+    const QString sourceText = source ? source->toPlainText() : QString();
+    m_inspectorEditor = source;
+    m_inspectorRevision = revision;
+    m_inspectorPath = sourcePath;
+    m_inspectorMnemonic = mnemonic;
+    m_inspectorLibrary = library;
+    const DeviceInfo info = m_deviceLib.findDevice(mnemonic);
+    m_pinDiagram->setDesign(mnemonic, info.pins, info.packageGroup, sourceText);
+    if (info.isValid()) {
+        m_deviceSummary->setText(QStringLiteral(
+            "<h2>%1</h2><p>%2 pins · %3 product terms<br>%4 fuses</p><p>%5</p>%6")
+            .arg(info.mnemonic.toUpper().toHtmlEscaped()).arg(info.pins).arg(info.productTerms)
+            .arg(info.fuses).arg(info.packageGroup.toHtmlEscaped(),
+                m_deviceOverride.isEmpty() ? QString() : QStringLiteral("<p>Compiler device override</p>")));
+    } else {
+        m_deviceSummary->setText(mnemonic.isEmpty() ? QStringLiteral("<h2>Target device</h2><p>Choose a device or open a CUPL design.</p>")
+            : QStringLiteral("<h2>%1</h2><p>Device details are unavailable in the active library.</p>").arg(mnemonic.toHtmlEscaped()));
+    }
+    // Show declarations as written, including ranges and preprocessor branches.
+    // This inspector does not attempt to evaluate or replace the CUPL compiler.
+    QString clean = sourceText;
+    static const QRegularExpression comments(QStringLiteral(R"(/\*.*?(?:\*/|$)|//[^\n]*|"(?:\\.|[^"\\])*")"),
+                                               QRegularExpression::DotMatchesEverythingOption);
+    auto commentsIt = comments.globalMatch(clean);
+    while (commentsIt.hasNext()) {
+        const auto match = commentsIt.next();
+        for (qsizetype i = match.capturedStart(); i < match.capturedEnd(); ++i)
+            if (clean.at(i) != QLatin1Char('\n')) clean[i] = QLatin1Char(' ');
+    }
+    static const QRegularExpression declarations(
+        QStringLiteral(R"(\b(PIN|PINNODE|NODE)\b\s*([^;=]*)=\s*([^;]+);)"),
+        QRegularExpression::CaseInsensitiveOption);
+    QString html;
+    auto pins = declarations.globalMatch(clean);
+    int line = 1;
+    qsizetype previous = 0;
+    while (pins.hasNext()) {
+        const auto pin = pins.next();
+        line += QStringView(clean).mid(previous, pin.capturedStart() - previous).count(QLatin1Char('\n'));
+        previous = pin.capturedStart();
+        const QString number = pin.captured(2).simplified();
+        html += QStringLiteral("<p><b>%1 %2</b><br><a href='line:%3'>%4</a></p>")
+            .arg(pin.captured(1).toUpper().toHtmlEscaped(), number.isEmpty() ? QStringLiteral("—") : number.toHtmlEscaped())
+            .arg(line).arg(pin.captured(3).simplified().toHtmlEscaped());
+    }
+    if (html.isEmpty()) html = QStringLiteral("<p>No pin declarations in the current design.</p>");
+    else html += QStringLiteral("<p>Declarations from source. Build the design to resolve includes, macros and conditional definitions.</p>");
+    m_pinBrowser->setHtml(html);
 }
 
 void MainWindow::addRecentFile(const QString &path) {
@@ -1994,6 +2405,7 @@ void MainWindow::addRecentFile(const QString &path) {
 
 // Recent projects first, then recent files.
 void MainWindow::rebuildRecentFilesMenu() {
+    refreshWelcomeRecentProjects();
     if (!m_recentMenu) return;
     m_recentMenu->clear();
     QSettings s;

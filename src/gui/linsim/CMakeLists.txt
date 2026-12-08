@@ -34,6 +34,8 @@ get_filename_component(_LINSIM_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." 
 
 set(LINSIM_SOURCES
     main.cpp
+    ../common/desktop_theme.cpp
+    ../common/desktop_theme.h
     SimDocument.h
     SimDocument.cpp
     ColorTheme.h
