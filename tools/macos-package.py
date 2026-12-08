@@ -200,7 +200,7 @@ def verify_sandbox(app, info, binaries):
     if profile.is_file():
         with tempfile.TemporaryDirectory(prefix="lincupl-certificate-") as temporary:
             prefix = Path(temporary) / "certificate"
-            run("codesign", "--display", "--extract-certificates", prefix, app)
+            run("codesign", "--display", f"--extract-certificates={prefix}", app)
             certificate = hashlib.sha1(Path(str(prefix) + "0").read_bytes()).hexdigest()
         expected = profile_entitlements(read_profile(profile), info["CFBundleIdentifier"],
                                         signature.get("TeamIdentifier"), certificate, mode)
