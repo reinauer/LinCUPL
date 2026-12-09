@@ -23,8 +23,11 @@ def compile_model(device):
     cv8, compat = profile == 'cv8', profile == 'cv10_compat'
     cells = 8 if cv8 else 10
     logical, width, rows = (20, 36, 74) if cv8 else (24, 44, 92 if profile == 'cg10' else 132)
-    pins = 28 if compat else logical
-    expect(d, dict(logical_pins=logical, pins=pins, package='PLCC28' if compat else f'DIP{pins}',
+    # The CG10 map has a DIP24 and a PLCC28 package; the PLCC numbers the
+    # same 24 signals around four unconnected pins.
+    plcc = compat or (profile == 'cg10' and d.fields.get('package') == symbol('PLCC28'))
+    pins = 28 if plcc else logical
+    expect(d, dict(logical_pins=logical, pins=pins, package='PLCC28' if plcc else f'DIP{pins}',
                    normal_encoding=0 if cv8 else 1, register_encoding=int(cv8),
                    reset_row=73 if cv8 else 0, preset_row=72 if cv8 else rows-1))
     power = d.one('power')
@@ -34,7 +37,7 @@ def compile_model(device):
     shape(mapping, ('physical', 'unconnected'))
     require(len(mapping.fields['physical']) == logical, 'invalid logical package size')
     package = Package(atom(d.fields['package']), pins, tuple(mapping.fields['physical']),
-                      tuple(mapping.fields['unconnected']), int(compat))
+                      tuple(mapping.fields['unconnected']), int(plcc))
     a = d.one('array', 'logic')
     shape(a, ('rows', 'columns', 'first_fuse', 'address_order'), ('crosspoint',))
     expect(a, dict(rows=rows, columns=width, first_fuse=0, address_order='row_major'))

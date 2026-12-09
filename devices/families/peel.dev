@@ -167,6 +167,14 @@ family PEEL20CG10 : PEEL {
     }
 }
 
+# The 28-pin PLCC carries the same array and macrocells. Pins 1, 8, 15 and
+# 22 are not connected; the 24 signals follow in DIP order.
+family PEEL20CG10_PLCC : PEEL20CG10 {
+    package = PLCC28
+    pins = 28
+    pin_map { physical = [2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28] unconnected = [1, 8, 15, 22] }
+}
+
 family PEEL22CV10Z : PEEL {
     profile = cv10z
     package = DIP24
@@ -300,6 +308,8 @@ family PEEL22CV10_COMPAT : PEEL {
 device p18cv8 : PEEL18CV8 { mnemonic = p18cv8 }
 
 device p20cg10 : PEEL20CG10 { mnemonic = p20cg10 }
+
+device p20cg10lcc : PEEL20CG10_PLCC { mnemonic = p20cg10lcc }
 
 device p22cv10z : PEEL22CV10Z { mnemonic = p22cv10z }
 

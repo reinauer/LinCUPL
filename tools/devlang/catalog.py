@@ -217,6 +217,12 @@ def preserve_compatibility(generated, reference, name=None):
     rotate_vp8 = (old_header[8] == new_header[8] == 28 and
                   old_header[21:25] == new_header[21:25] == (2714).to_bytes(4, 'little') and
                   old_header[2:4] == bytes([14, 28]) and new_header[2:4] == bytes([21, 7]))
+    # The archival PEEL20CG10 PLCC entry numbers its nodes as the DIP does.
+    # Match each node to the PLCC28 pin of the same signal, which skips the
+    # unconnected pins 1, 8, 15 and 22.
+    plcc_cg10 = (name == 'p20cg10lcc' and old_header[8] == 24 and new_header[8] == 28 and
+                 old_header[21:25] == new_header[21:25] == (4088).to_bytes(4, 'little') and
+                 old_header[2:4] == bytes([12, 24]) and new_header[2:4] == bytes([14, 28]))
 
     def value(row, name):
         field = fields[name]
@@ -227,6 +233,8 @@ def preserve_compatibility(generated, reference, name=None):
         pin = 0 if function == binary.ARRAY else value(row, 'pin')
         if original and rotate_vp8 and 1 <= pin <= 28:
             pin = (pin + 6) % 28 + 1
+        if original and plcc_cg10 and 1 <= pin <= 24:
+            pin += 1 + (pin - 1) // 6
         return value(row, 'array'), pin, function
 
     widths = {}

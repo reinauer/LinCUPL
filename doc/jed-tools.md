@@ -399,6 +399,7 @@ Current proof scope:
   pad feedback, asynchronous reset and synchronous preset are decoded.
   Registers and feedback use sequential mode, including raw-Q preloads.
 - PEEL18CV8, PEEL20CG10, PEEL22CV10Z and the `p22cv10lcc` catalog map.
+  A PEEL20CG10 map with `QP28` uses the PLCC numbering of `p20cg10lcc`.
   Registers, hidden register feedback and physical output feedback use
   sequential mode. Hidden storage is listed by `--list-state` and accepts
   raw-Q preload values. The 22CV10Z standby option does not change logical

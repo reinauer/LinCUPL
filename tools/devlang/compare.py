@@ -263,7 +263,8 @@ def compare_libraries(generated, reference):
                      for size in (16, 20) for mode in ('', 'd', 's')})
     families.update({name: 'pal_steering' for name in ('p1020p8', 'p1020p8lcc')})
     families.update({name: 'plc18' for name in ('f18v8z', 'f18v8zd', 'f18v8zs')})
-    families.update({name: 'peel' for name in ('p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc')})
+    families.update({name: 'peel' for name in
+                     ('p18cv8', 'p20cg10', 'p20cg10lcc', 'p22cv10z', 'p22cv10lcc')})
     families.update({name: 'pal_g' for name in
                      ('p18g8', 'p20g10', 'p20g10lcc', 'p20g10slcc', 'p20g10mlcc')})
     families.update({f'g20xv10{mode}{pkg}': 'gal20x'

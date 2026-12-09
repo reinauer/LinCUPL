@@ -73,7 +73,7 @@ def main():
                                 ([255, 255] if name == 'p22cv10lcc' else [255, 1]))
                     assert all(cell[5][mode] == expected for cell in d['cells']), (name, mode)
                 for i, cell in enumerate(d['cells']):
-                    config = 2664 if name == 'p18cv8' else 4048 if name == 'p20cg10' else 5808
+                    config = 2664 if name == 'p18cv8' else 4048 if name.startswith('p20cg10') else 5808
                     stride = 2 if name == 'p22cv10lcc' or name.startswith('p22vp10') else 4
                     assert cell[1:3] == [d['pins'] + i + 1, config + stride * i]
                     assert cell[3:5] == ([5828 + i, 1] if stride == 2 else [config + stride*i + 2, 2])
@@ -109,7 +109,16 @@ def main():
                     f'Name test;Device {name};Pin {input_pin}=a;Pin {output}=q;q=a;')
                 run('cupl', ['-jam0', '-u', library, 'test.pld'], work)
                 (work / 'test.si').write_text(f'ORDER:P{input_pin},P{output};\nVECTORS:\n0L\n1H\n')
+                error = 'device library does not match generated feedback model'
                 for lib in (library, archive):
+                    if (name, lib) == ('p20cg10lcc', archive):
+                        # Its archival image keeps the 24-pin DIP numbering,
+                        # which is not the PLCC28 model of this name.
+                        assert error in run('csim', ['-fl', '-u', lib, name, 'test'], work, 1)
+                        assert 'has QP28, device p20cg10lcc has 24 pins' in run(
+                            'jedcompare', ['--sequential', '-u', lib, '-d', name,
+                                           'test.jed', 'test.jed'], work, 2)
+                        continue
                     run('csim', ['-fl', '-u', lib, name, 'test'], work)
                     assert 'Equivalent:' in run('jedcompare', ['--sequential', '-u', lib, '-d', name,
                                                                'test.jed', 'test.jed'], work)
@@ -126,7 +135,6 @@ def main():
                            and p[7] != p[8])
                 pin[7], pin[8] = pin[8], pin[7]
                 custom.write_bytes(catalog.pack_library([dict(entry, image=binary.image(changed))]))
-                error = 'device library does not match generated feedback model'
                 assert error in run('csim', ['-fl', '-u', custom, name, 'test'], work, 1)
                 assert error in run('jedcompare', ['--sequential', '-u', custom, '-d', name,
                                                    'test.jed', 'test.jed'], work, 2)
@@ -135,7 +143,7 @@ def main():
         for left, right in (('p20cg10', 'p22vp10'), ('p22vp10', 'p20cg10')):
             assert 'Equivalent:' in run('jedcompare', ['--sequential', '-u', library,
                                                        root / left / 'test.jed', root / right / 'test.jed'])
-    print(f'PASS: six feedback models, encoding matrices, package mutation and {checks} runtime checks')
+    print(f'PASS: seven feedback models, encoding matrices, package mutation and {checks} runtime checks')
 
 
 if __name__ == '__main__':

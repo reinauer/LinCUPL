@@ -86,7 +86,7 @@ FAMILIES = {
     'gal24': {'g24v10', 'g24v10ms', 'g24v10ma', 'g24v10s'},
     'plc_v8': {f'f{size}v8{mode}' for size in (16, 20) for mode in ('', 'd', 's')},
     'plc18': {'f18v8z', 'f18v8zd', 'f18v8zs'},
-    'peel': {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'},
+    'peel': {'p18cv8', 'p20cg10', 'p20cg10lcc', 'p22cv10z', 'p22cv10lcc'},
     'pal_shared': set(SHARED_PAL),
     'ra10': set(RA10),
     'gal20x': {f'g20xv10{mode}{pkg}' for mode in ('', 'i', 'f') for pkg in ('', 'lcc')},
@@ -192,6 +192,10 @@ def check_metadata(actual, model, original, name=None):
         if old[3][0][2:4] == bytes([14, 28]) and b[3][0][2:4] == bytes([21, 7]):
             array, pin, function = key
             key = array, (pin + 6) % 28 + 1 if pin else 0, function
+        if name == 'p20cg10lcc' and key[1]:
+            # The archival nodes carry DIP numbers (devp20cg10lcc).
+            assert old[3][0][8] == 24 and b[3][0][8] == 28 and key[1] <= 24
+            key = key[0], key[1] + 1 + (key[1] - 1) // 6, key[2]
         if name == 'p20l2mlcc' and key == (2, 21, 0):
             key = (2, 22, 0)
         if name == 'p12l10lcc' and key == (9, 16, 0):
@@ -225,13 +229,13 @@ def main():
     data = devcompile.compile_directory(ROOT / 'devices')
     old, actual = catalog.entries(old_data), catalog.entries(data)
     expected = {entry['name']: entry for entry in old}
-    assert len(actual) == len(old) == 672
+    assert len(actual) == len(old) == 673
     assert [(e['name'], e['flags']) for e in actual] == [(e['name'], e['flags']) for e in old]
     manifest = json.loads((ROOT / 'devices/manifest.json').read_text())
     generated = {}
     graph_names, fitter_names = set(), set()
     registered = {}
-    for category, count in (('hardware', 444), ('fitters', 228)):
+    for category, count in (('hardware', 445), ('fitters', 228)):
         names = set()
         for definition in manifest[category]:
             path = ROOT / 'devices' / definition['file']
@@ -305,7 +309,7 @@ def main():
         emitted = catalog.entries(devcompile.compile_text(path.read_text(), str(path)))
         assert {e['name'] for e in emitted} == names
         models.update({e['name']: e['image'] for e in emitted})
-    assert len(models) == 348
+    assert len(models) == 349
     assert set(models) == registered['hardware'] - graph_names
     assert all(image == generated[name] for name, image in models.items())
     for entry in actual:
@@ -737,7 +741,7 @@ def main():
                         (work / 'test.si').write_text('ORDER:clk,a,b,!r,y,q;\nVECTORS:\n' +
                                                       '\n'.join(lines) + '\n')
                         run('csim', ['-fl', 'test'], work)
-    print(f'PASS: 444 hardware and 228 fitter entries cover the complete catalog; '
+    print(f'PASS: 445 hardware and 228 fitter entries cover the complete catalog; '
           f'{len(graph_names)} graph and {len(fitter_names)} fitter images preserve every byte '
           'apart from reviewed corrections; '
           f'{len(models)} geometry/behavior fixtures, metadata and selection checks')

@@ -566,6 +566,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devp7c335.py"
                 "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(devp7c335 PROPERTIES TIMEOUT 120)
+    add_test(NAME devp20cg10lcc
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devp20cg10lcc.py"
+                "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(devp20cg10lcc PROPERTIES TIMEOUT 120)
     add_test(NAME devnative_logic
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/devnative_logic.py"
                 "$<TARGET_FILE_DIR:cupl>")

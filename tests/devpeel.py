@@ -7,6 +7,7 @@ import itertools
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -18,16 +19,17 @@ from devlang import catalog, model, syntax
 from devlang.compare import normalize_compatibility
 from defects import fuses
 
-NAMES = {'p18cv8', 'p20cg10', 'p22cv10z', 'p22cv10lcc'}
+NAMES = {'p18cv8', 'p20cg10', 'p20cg10lcc', 'p22cv10z', 'p22cv10lcc'}
 PLOTS = {
     'p18cv8': '2f9bae486d6f0f6dd219ea67e2e9ac360e74dcd8f8b003c7494745452d93e704',
     'p20cg10': 'a37ee3ca5408726be00bbd8f5188df450119bf3f30c0ceab90eaf7a2241dea6b',
+    'p20cg10lcc': 'a37ee3ca5408726be00bbd8f5188df450119bf3f30c0ceab90eaf7a2241dea6b',
     'p22cv10z': 'cbbd874c897342536c82ded4439c79e19dd89cd62aeb3021879043b146d2bb4d',
     'p22cv10lcc': '23cc63e08b6f138795f6085399fa95646db036de94bde6befd3f8a9fda6570f4',
 }
 
 
-def check_records(actual, original, name):
+def check_records(actual, original, name, h):
     a, b = map(catalog.records, (actual, original))
     normalize_compatibility(a, Counter())
     normalize_compatibility(b, Counter())
@@ -42,6 +44,21 @@ def check_records(actual, original, name):
             row[6] = int(row[5] == 7)  # same correction as the native reader
     assert b[11] == [bytes(24)]
     b[11] = []
+    if name == 'p20cg10lcc':
+        # The archival entry keeps the DIP numbering: 24 pins, ground 12,
+        # supply 24. The generated one numbers the PLCC28 package.
+        physical = h['package'].number
+        assert b[3][0][2:4] == bytes([12, 24]) and b[3][0][8] == 24
+        assert struct.unpack_from('<H', b[3][0], 41)[0] == 25
+        b[3][0][2:4], b[3][0][8] = bytes([physical(12), physical(24)]), 28
+        struct.pack_into('<H', b[3][0], 41, 29)
+        for section in (6, 7, 10):
+            for row in b[section]:
+                pin = struct.unpack_from('<H', row, 2)[0]
+                assert pin <= 24
+                struct.pack_into('<H', row, 2, physical(pin))
+        for line, pin in enumerate(h['package'].unconnected, 25):
+            b[6].append(bytearray(struct.pack('<HHBB', line, pin, 0, 19) + bytes(10)))
     assert hashlib.sha256(b''.join(b[8])).hexdigest() == PLOTS[name]
     a[8] = b[8] = []  # every generated plot bit is checked below
     assert a == b, (name, [s for s in range(13) if a[s] != b[s]])
@@ -81,11 +98,11 @@ def main():
         devcompile.compile_directory(ROOT / 'devices', NAMES, hardware=False))}
     assert set(descriptions) == set(generated) == set(original) == NAMES
     for name, h in descriptions.items():
-        check_records(generated[name], original[name], name)
+        check_records(generated[name], original[name], name, h)
         assert set(h['fuse_owners']) == set(range(h['fuses']))
         for cell in h['cells']:
             for mux in cell['feedback'].values():
-                assert set(mux.selector.choices.values()) == ({0, 1} if name.endswith('lcc') else {0, 1, 3})
+                assert set(mux.selector.choices.values()) == ({0, 1} if name == 'p22cv10lcc' else {0, 1, 3})
     mutations = [('columns = 36', 'columns = 32'), ('fuses = 2696', 'fuses = 2695'),
                  ('first_row = 8', 'first_row = 7'), ('config = 2668', 'config = 2664'),
                  ('feedback_fuses = [2666, 2667]', 'feedback_fuses = [2665, 2666]'),
@@ -113,8 +130,10 @@ def main():
         archive.write_bytes(catalog.pack_library([dict(name=n, image=original[n]) for n in sorted(NAMES)]))
         for name, registered, invert in itertools.product(sorted(NAMES), (False, True), (False, True)):
             h, maps = descriptions[name], []
-            p = h['package'].number
             for library in (hardware, archive):
+                # The archival p20cg10lcc takes DIP numbers only.
+                p = ((lambda pin: pin) if (name, library) == ('p20cg10lcc', archive)
+                     else h['package'].number)
                 work = root / f'{name}-{registered}-{invert}-{library.stem}'
                 work.mkdir()
                 text = (f'Name test;Device {name};pin {p(1)}=clk;pin {p(2)}=a;pin {p(3)}=en;'
@@ -134,7 +153,7 @@ def main():
                     check_plot((work / 'test.doc').read_text(), bits, h)
                 count += 1
             assert maps[0] == maps[1], (name, registered, invert)
-    print(f'PASS: four PEEL profiles, every fuse owned, 14 invalid models, reviewed records, '
+    print(f'PASS: five PEEL entries, every fuse owned, 14 invalid models, reviewed records, '
           f'{count} native maps and full plots')
 
 
