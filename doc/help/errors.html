@@ -49,6 +49,7 @@ its line.</p>
 <tr><td><i>expression already assigned to</i></td><td>Two equations for the same output; use <a href="lang-equations.html#append">APPEND</a> or combine them.</td></tr>
 <tr><td><i>intermediate var not assigned an expression</i></td><td>A misspelt name, or a pin that was never declared.</td></tr>
 <tr><td><i>unknown extension</i>, <i>invalid usage</i></td><td>The device has no such <a href="lang-extensions.html#device">extension</a> or the pin cannot do this.</td></tr>
+<tr><td><i>invalid input</i></td><td>A signal read where the device cannot read it, such as an unconnected pin; the message names the signal.</td></tr>
 <tr><td><i>invalid output pin</i></td><td>An equation for an input-only pin.</td></tr>
 <tr><td><i>pin/node N redeclared</i></td><td>A pin number used twice.</td></tr>
 <tr><td><i>excessive number of product terms</i></td><td>The output needs more terms than its macrocell has; see <a href="minimization.html#hints">Minimization</a>.</td></tr>

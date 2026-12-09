@@ -406,78 +406,25 @@ static void reduce_rows(void)
     }
 }
 
-/* Detail text of some "invalid input" errors.  It is deliberately computed
- * as if a node were laid out as type byte, flags byte and two 32-bit
- * operands, and the four bytes at offset 2 of whatever the node's right
- * operand points to were a string pointer; the messages depend on this.
- * When the right operand is a sub-tree those bytes are its left operand:
- * the name of a variable, or a null pointer for the constant 0.  When it is
- * a variable they are characters 3 to 6 of its name: a null pointer for
- * names of one or two characters, otherwise no usable text (the result is
- * empty).  Returns NULL for a null pointer. */
-static const char *wild_detail(const node_t *n, char *out, size_t size)
-{
-    int op = op_of(n->type);
-    operand_kind_t rk = op != 0 ? right_kind(n) : K_VAR;
-    out[0] = '\0';
-    if (op == 0 && n->type != NODE_VAR && n->type != NODE_LIST) {
-        return NULL;
-    }
-    if (rk == K_ZERO || rk == K_ONE) {
-        return NULL;
-    }
-    if (rk == K_VAR || rk == K_NVAR) {
-        const symbol_t *sym = n->right.sym;
-        if (sym == NULL || (sym->name[2] == 0 && sym->name[3] == 0 && sym->name[4] == 0 &&
-                            sym->name[5] == 0)) {
-            return NULL;
-        }
-        return out;
-    }
-    const node_t *r = n->right.node;
-    if (r == NULL) {
-        return NULL;
-    }
-    int rop = op_of(r->type);
-    operand_kind_t lk = rop != 0 ? left_kind(r) : K_ZERO;
-    if (rop == 0) {
-        return r->left.raw == 0 ? NULL : out;
-    }
-    if (lk == K_VAR || lk == K_NVAR) {
-        if (r->left.sym == NULL) {
-            return NULL;
-        }
-        symbol_name(r->left.sym, out, size);
-    } else if (lk == K_NODE) {
-        const node_t *l = r->left.node;
-        if (l == NULL) {
-            return NULL;
-        }
-        snprintf(out, size, "%c%c", l->type, l->flags);
-    } else if (r->left.raw == 0) {
-        return NULL;
-    }
-    return out;
-}
-
 /* Part of add_variable(): check that the variable can be used as an input
  * of the current output */
-static void check_input(const node_t *n, const symbol_t *sym, int right_side, int negated)
+static void check_input(const symbol_t *sym, int right_side, int negated)
 {
+    /* Every refusal names the input.  The original took the detail text of
+     * most of them from unrelated bytes of the expression tree, which gave
+     * "(null)", an empty name or a stray one. */
     char name[SYMBOL_NAME_SIZE + 1];
-    char wild_text[SYMBOL_NAME_SIZE + 1];
     symbol_name(sym, name, sizeof(name));
-    const char *wild = wild_detail(n, wild_text, sizeof(wild_text));
     if (sym->pin_fn < 0) {
         if (!right_side && negated) {
-            expand_report_error(ERR_INVALID_INPUT, wild);
+            expand_report_error(ERR_INVALID_INPUT, name);
         } else {
             expand_report_pin_error(ERR_INVALID_INPUT, sym);
         }
         return;
     }
     if (map_test(expand_pin_foreign, expand_pin_words, (int)dev_u16(dev_pinfn(sym->pin_fn, PINFN_PIN)))) {
-        expand_report_error(ERR_INVALID_INPUT, wild);
+        expand_report_error(ERR_INVALID_INPUT, name);
         return;
     }
     unsigned ext = dev_u8(dev_nodefn(expand_cur_sym->node_fn, NODEFN_EXT));
@@ -501,7 +448,7 @@ static void check_input(const node_t *n, const symbol_t *sym, int right_side, in
         if (ext == '*' || ext == 'C' || ext == ',') {
             return;
         }
-        expand_report_error(ERR_INVALID_INPUT, wild);
+        expand_report_error(ERR_INVALID_INPUT, name);
         if (right_side && !negated) {
             return;
         }
@@ -517,10 +464,10 @@ static void check_input(const node_t *n, const symbol_t *sym, int right_side, in
         if (ext == '+' || (right_side && !negated && (ext == '>' || ext == '?'))) {
             return;
         }
-        expand_report_error(ERR_INVALID_INPUT, (!right_side && negated) ? wild : name);
+        expand_report_error(ERR_INVALID_INPUT, name);
     }
     if (!is_virtual_device()) {
-        expand_report_error(ERR_INVALID_INPUT, wild);
+        expand_report_error(ERR_INVALID_INPUT, name);
     }
 }
 
@@ -551,7 +498,7 @@ static void add_variable(const node_t *n, int right_side, int negated)
         return;
     }
     if (sym != NULL) {
-        check_input(n, sym, right_side, negated);
+        check_input(sym, right_side, negated);
     }
 }
 
