@@ -56,6 +56,85 @@ device demo : Demo { }
 '''
 
 
+def check_f1504plcc44(generated, archival, alias):
+    """Audit the one fitter image that deliberately differs from its entry.
+
+    The archival f1504plcc44 image counts 64 internal nodes and 109 input
+    lines but records neither the buried register nodes 45..108 nor the two
+    pin-4 clock views. The generated image adds exactly those 66 pin
+    records, as the f1504a alias of the same package has them.
+    """
+    new, old, peer = (catalog.records(image) for image in (generated, archival, alias))
+    assert [n for n, (a, b) in enumerate(zip(new, old)) if a != b] == [6]
+    attr = new[3][0]
+    # 44 pins, 64 internal nodes and 109 input lines, as in the archival header.
+    assert (attr[8], *struct.unpack_from('<H', attr, 12),
+            *struct.unpack_from('<H', attr, 41)) == (44, 64, 109)
+
+    def views(rows):
+        return [(*struct.unpack_from('<HH', row), row[4], row[5]) for row in rows]
+
+    rows, base = [bytes(r) for r in new[6]], [bytes(r) for r in old[6]]
+    assert max(pin for _, pin, _, _ in views(base)) == 44 and len(base) == 177
+    # Pin 4: pad, register, .io, .iod and .iol feedback views.
+    assert views(base[4:9]) == [(4, 4, 0, 7), (4, 4, 0, 11), (4, 4, 0x25, 7),
+                                (4, 4, 0x33, 7), (4, 4, 0x34, 7)]
+    # The .iod view again as a clock (5) and as an unspecified (0) source.
+    clock, plain = bytearray(base[7]), bytearray(base[7])
+    clock[5], plain[5] = 5, 0
+    # Nodes repeat the register-feedback record of a pin on their own line.
+    nodes = [struct.pack('<HH', n, n) + base[5][4:] for n in range(45, 109)]
+    assert rows == base[:9] + [bytes(clock), bytes(plain)] + base[9:] + nodes
+    assert views(rows) == views(peer[6]) and len(rows) == 243
+    return len(rows) - len(base)
+
+
+# Fitter images that deliberately differ from their archival entries.
+DELIBERATE = {'f1504plcc44': (check_f1504plcc44, 'f1504a')}
+
+
+def nodes_exchange(bindir, old, new, root):
+    """Buried nodes and pin-4 views reach the fitter unchanged.
+
+    A fitter-family entry binds a pin or node without a record to record
+    zero, so the archival image already compiles such designs. The added
+    records must leave every exchange file as it was, and equal to the
+    f1504a alias apart from the device name.
+    """
+    exe = bindir / ('cupl.exe' if os.name == 'nt' else 'cupl')
+    env = dict(os.environ, LINCUPL_SHARE=str(bindir.parent / 'share/lincupl'))
+    env.pop('LIBCUPL', None)
+    env.pop('FITTERDIR', None)
+    designs = [
+        'pin 43=clk; pin 8=d; pin 5=e; pin 6=q; pinnode 45=n1; pinnode 60=n2; pinnode 108=n3;'
+        'n1.d=d&e; n1.ck=clk; n2.d=n1$d; n2.ck=clk; n3.t=n2#e; n3.ck=clk; q=n1&n2&!n3;',
+        'pin 43=clk; pin 8=d; pin 5=e; pin 6=q; node n1; node n2;'
+        'n1.d=d&e; n1.ck=clk; n2.d=n1$d; n2.ck=clk; q=n1&n2;',
+        'pin 4=ck; pin 8=d; pin 5=e; pin 6=q; pin 9=r;'
+        'q.d=d&e; q.ck=ck; r.d=q$d; r.ck=ck;',
+        'pin 43=clk; pin 4=x; pin 8=d; pin 6=q; pin 9=r;'
+        'q.d=x.iod&d; q.ck=clk; r=x.iod$q;',
+        'pin 4=x; pin 8=d; pin 6=q; q.d=d; q.ck=x.iod;',
+    ]
+    for number, body in enumerate(designs):
+        results = []
+        for label, library, device in (('old', old, 'f1504plcc44'), ('new', new, 'f1504plcc44'),
+                                       ('alias', new, 'f1504a')):
+            work = root / f'nodes-{number}-{label}'
+            work.mkdir()
+            (work / 'test.pld').write_text(f'Name test; Device {device}; {body}')
+            proc = subprocess.run([str(exe), '-bm1', '-u', str(library), 'test.pld'],
+                cwd=work, env=env, capture_output=True, text=True, timeout=15)
+            assert proc.returncode == 0, (number, label, proc.stdout, proc.stderr)
+            files = {p.suffix: re.sub(r'^#\s+Created.*$', '', p.read_text(), flags=re.M)
+                         .replace(device, 'DEVICE')
+                     for p in work.iterdir() if p.suffix in ('.pla', '.tt2')}
+            assert set(files) == {'.pla', '.tt2'}, (number, label)
+            results.append(files)
+        assert results[0] == results[1] == results[2], number
+    return len(designs)
+
+
 def rejected(text):
     try:
         devcompile.compile_text(text)
@@ -223,7 +302,7 @@ def main():
     archive = {e['name']: e for e in catalog.entries(
         devcompile.compile_directory(ROOT / 'devices', hardware=False))}
     default = {e['name']: e for e in catalog.entries(devcompile.compile_directory(ROOT / 'devices'))}
-    entries, sources = {}, set()
+    entries, sources, added = {}, set(), 0
     for definition in manifest['fitters']:
         path = ROOT / 'devices' / definition['file']
         sources.add(path.resolve())
@@ -233,16 +312,21 @@ def main():
             name = item['name']
             assert name not in entries, name
             assert catalog.records(item['image'])[3][0][17] == 9
-            assert item['image'] == archive[name]['image'] == default[name]['image'], name
+            assert item['image'] == default[name]['image'], name
+            if name in DELIBERATE:
+                check, alias = DELIBERATE[name]
+                added += check(item['image'], archive[name]['image'], default[alias]['image'])
+            else:
+                assert item['image'] == archive[name]['image'], name
             entries[name] = item
-    assert len(entries) == 228
+    assert len(entries) == 228 and added == 66
     assert set(entries) == {n for n, e in archive.items() if catalog.records(e['image'])[3][0][17] == 9}
     assert sources == {p.resolve() for p in (ROOT / 'devices/fitters').glob('*.dev')}
     chosen = list(entries)[::19]
     selected = catalog.entries(devcompile.compile_directory(ROOT / 'devices', chosen))
     assert [(e['name'], e['image'], e['flags']) for e in selected] == [
         (e['name'], e['image'], e['flags']) for e in default.values() if e['name'] in chosen]
-    native = cases = 0
+    native = cases = node_cases = 0
     with tempfile.TemporaryDirectory(prefix='devfitters-') as temp:
         root = Path(temp)
         definition = manifest['fitters'][0]
@@ -261,11 +345,13 @@ def main():
                                           capture_output=True, text=True, timeout=15)
                     assert proc.returncode == 0, (name, proc.stdout, proc.stderr)
                     images.append(output.read_bytes())
-                assert images[0] == images[1], name
+                assert (images[0] == images[1]) == (name not in DELIBERATE), name
                 native += 1
             cases = exchange(bindir, old, new, list(entries.values()), root)
-    print(f'PASS: {len(entries)} exact fitter images, {native} native readers, '
-          f'{cases} fitter exchange cases, {rejected_count} malformed models/registrations')
+            node_cases = nodes_exchange(bindir, old, new, root)
+    print(f'PASS: {len(entries) - len(DELIBERATE)} exact fitter images, {added} audited '
+          f'f1504plcc44 pin records, {native} native readers, {cases} fitter exchange cases, '
+          f'{node_cases} node exchange cases, {rejected_count} malformed models/registrations')
 
 
 if __name__ == '__main__':
