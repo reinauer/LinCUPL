@@ -41,11 +41,15 @@ target_compile_features(webcupl PRIVATE cxx_std_17)
 target_compile_definitions(webcupl PRIVATE QT_NO_KEYWORDS)
 target_compile_options(webcupl PRIVATE ${_cli_warn_flags})
 target_link_libraries(webcupl PRIVATE Qt6::Core Qt6::Network Qt6::Gui)
-add_dependencies(webcupl cupl csim ${LINCUPL_FIT150X_PROGRAMS} lincupl_data)
+add_dependencies(webcupl cupl csim jedcompare ${LINCUPL_MACHFITR_PROGRAMS}
+    ${LINCUPL_FIT150X_PROGRAMS} lincupl_data)
 install(TARGETS webcupl RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 add_test(NAME webcupl_api COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/webcupl_api.py" "$<TARGET_FILE:webcupl>")
 set_tests_properties(webcupl_api PROPERTIES TIMEOUT 60)
+add_test(NAME webcupl_process_tree COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_process_tree.py" "$<TARGET_FILE:webcupl>")
+set_tests_properties(webcupl_process_tree PROPERTIES TIMEOUT 30)
 add_test(NAME webcupl_backend COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
     "${CMAKE_SOURCE_DIR}/tests/webcupl_backend.ts" "$<TARGET_FILE:webcupl>")
 set_tests_properties(webcupl_backend PROPERTIES TIMEOUT 60)
@@ -66,3 +70,6 @@ add_test(NAME webcupl_offline COMMAND "${WEB_CUPL_NODE}"
 set_tests_properties(webcupl_offline PROPERTIES TIMEOUT 60)
 add_test(NAME webcupl_site COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/webcupl_site.py")
+add_test(NAME webcupl_vectors COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_vectors.ts" "$<TARGET_FILE_DIR:cupl>")
+set_tests_properties(webcupl_vectors PROPERTIES TIMEOUT 60)

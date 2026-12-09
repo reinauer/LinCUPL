@@ -165,7 +165,9 @@ export class DirectoryProject implements BrowserToolProject {
     }
   }
 
-  private async scan(): Promise<BrowserSnapshot> {
+  private async scan(
+    limits = { maxBytes: io.maxProject, maxFiles: 3000 },
+  ): Promise<BrowserSnapshot> {
     await this.requireAccess();
     const files: BrowserFile[] = [];
     let size = 0;
@@ -181,14 +183,14 @@ export class DirectoryProject implements BrowserToolProject {
         } else {
           const data = await fileBytes(entry);
           size += data.length;
-          if (size > io.maxProject) throw new Error('The project exceeds 32 MiB');
+          if (size > limits.maxBytes) throw new Error('The project exceeds 32 MiB');
           files.push({ path, data });
-          if (files.length > 3000) throw new Error('The project exceeds 3000 files');
+          if (files.length > limits.maxFiles) throw new Error('The project exceeds 3000 files');
         }
       }
     }
     await walk(this.handle);
-    const checked = io.checkedFiles(files);
+    const checked = io.checkedFiles(files, limits);
     return { files: checked, generation: await generation(checked) };
   }
 
@@ -228,8 +230,11 @@ export class DirectoryProject implements BrowserToolProject {
     });
   }
 
-  private async assertState(expected: Map<string, BrowserFile>) {
-    const actual = await this.scan();
+  private async assertState(
+    expected: Map<string, BrowserFile>,
+    limits: { maxBytes: number; maxFiles: number },
+  ) {
+    const actual = await this.scan(limits);
     if (actual.generation !== (await generation(expected.values()))) throw conflict();
   }
 
@@ -241,6 +246,24 @@ export class DirectoryProject implements BrowserToolProject {
     removals: string[],
   ): Promise<string> {
     const expected = new Map(before.files.map((file) => [file.path, file]));
+    // Renames and replacements can briefly hold both old and new files. Permit
+    // only that bounded temporary space during inspection; public snapshots
+    // and the validated final project keep the normal size/count limits.
+    const limits = {
+      maxBytes: Math.max(
+        io.maxProject,
+        before.files.reduce((sum, file) => sum + file.data.length, 0) +
+          writes.reduce(
+            (sum, file) =>
+              sum + Math.max(0, file.data.length - (expected.get(file.path)?.data.length ?? 0)),
+            0,
+          ),
+      ),
+      maxFiles: Math.max(
+        3000,
+        before.files.length + writes.filter((file) => !expected.has(file.path)).length,
+      ),
+    };
     const staged: StagedFile[] = [];
     const created = new Map<string, DirectoryFileHandle>();
     const completed: string[] = [];
@@ -267,7 +290,7 @@ export class DirectoryProject implements BrowserToolProject {
       // external editor does not participate in Web Locks.
       for (const file of staged) {
         await this.requireAccess();
-        await this.assertState(expected);
+        await this.assertState(expected, limits);
         await file.writer.close();
         file.closed = true;
         completed.push(file.path);
@@ -277,14 +300,14 @@ export class DirectoryProject implements BrowserToolProject {
       }
       for (const path of removals) {
         await this.requireAccess();
-        await this.assertState(expected);
+        await this.assertState(expected, limits);
         const { directory, name } = await this.parent(path);
         await directory.removeEntry(name);
         completed.push(path);
         expected.delete(path);
         this.generated.delete(path);
       }
-      await this.assertState(expected);
+      await this.assertState(expected, limits);
       return generation(expected.values());
     } catch (error) {
       await Promise.allSettled(
@@ -323,6 +346,45 @@ export class DirectoryProject implements BrowserToolProject {
       io.checkedFiles(before.files.map((existing) => (existing.path === path ? file : existing)));
       await this.apply(before, io.sameBytes(old.data, file.data) ? [] : [file], []);
       return { revision: await io.revision(file.data) };
+    });
+  }
+
+  async create(path: string, text: string): Promise<ProjectDocument> {
+    return withFolderLock(async () => {
+      io.checkedSourcePath(path);
+      const before = await this.scan();
+      if (before.files.some((file) => file.path === path))
+        throw new Error(`A file already exists: ${path}`);
+      const data = new TextEncoder().encode(text);
+      io.checkedFiles([...before.files, { path, data }]);
+      await this.apply(before, [{ path, data }], []);
+      return { ...io.decode(data), revision: await io.revision(data), editable: true };
+    });
+  }
+
+  async rename(
+    path: string,
+    newPath: string,
+    expectedRevision: string,
+  ): Promise<{ revision: string }> {
+    return withFolderLock(async () => {
+      io.checkedSourcePath(path);
+      io.checkedSourcePath(newPath);
+      const before = await this.scan();
+      const file = before.files.find((candidate) => candidate.path === path);
+      if (!file) throw new Error(`File is unavailable: ${path}`);
+      const currentRevision = await io.revision(file.data);
+      if (currentRevision !== expectedRevision) throw conflict();
+      if (path === newPath) return { revision: currentRevision };
+      if (before.files.some((candidate) => candidate.path === newPath))
+        throw new Error(`A file already exists: ${newPath}`);
+      io.checkedFiles(
+        before.files.map((candidate) =>
+          candidate.path === path ? { path: newPath, data: candidate.data } : candidate,
+        ),
+      );
+      await this.apply(before, [{ path: newPath, data: file.data }], [path]);
+      return { revision: currentRevision };
     });
   }
 

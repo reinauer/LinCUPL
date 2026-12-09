@@ -68,8 +68,26 @@ with tempfile.TemporaryDirectory(prefix='webcupl-api-') as temporary:
                        {'text': value['text'].replace('a;', 'b;'), 'revision': value['revision']})[0] == 200
         assert (root / 'legacy.inc').read_bytes() == legacy.replace(b'a;', b'b;')
 
-        def run(action):
-            status, job = request('/api/run', 'POST', {'source': 'counter.pld', 'action': action})
+        # Creation never replaces an existing file; renames retain exact bytes.
+        status, created = request('/api/file', 'POST', {'path': 'nested/new.inc', 'text': '/* new */\n'})
+        assert status == 200 and created['editable'], created
+        assert request('/api/file', 'POST', {'path': 'nested/new.inc', 'text': 'overwrite'})[0] == 409
+        assert (root / 'nested/new.inc').read_text() == '/* new */\n'
+        for path in ('../escape.pld', '.hidden/file.pld', 'nested/../escape.pld', 'new.jed',
+                     'build/new.pld', 'nested/node_modules/new.pld'):
+            assert request('/api/file', 'POST', {'path': path, 'text': ''})[0] == 400
+        value = request('/api/file?path=legacy.inc')[1]
+        assert request('/api/rename', 'POST', {'path': 'legacy.inc', 'newPath': 'nested/new.inc', 'revision': value['revision']})[0] == 409
+        assert request('/api/rename', 'POST', {'path': 'legacy.inc', 'newPath': 'nested/renamed.inc', 'revision': 'stale'})[0] == 409
+        assert request('/api/rename', 'POST', {'path': 'legacy.inc', 'newPath': 'nested/renamed.inc', 'revision': value['revision']})[0] == 200
+        assert not (root / 'legacy.inc').exists()
+        assert (root / 'nested/renamed.inc').read_bytes() == legacy.replace(b'a;', b'b;')
+
+        def run(action, selected='counter.pld', options=None):
+            data = {'source': selected, 'action': action}
+            if options is not None:
+                data['options'] = options
+            status, job = request('/api/run', 'POST', data)
             assert status == 200, job
             for _ in range(200):
                 job = request('/api/job')[1]
@@ -90,6 +108,30 @@ with tempfile.TemporaryDirectory(prefix='webcupl-api-') as temporary:
         design = request('/api/design?path=counter.pld')[1]
         assert design['known'] and design['device'] == 'g22v10' and design['pins'] == 24
         assert any(p['number'] == 18 and p['output'] for p in design['assignments'])
+        # Fuse simulation works without ABS and never rebuilds the source.
+        before_jed = (root / 'counter.jed').read_bytes()
+        (root / 'counter.abs').unlink()
+        job = run('jedec', 'counter.jed')
+        assert job['exitCode'] == 0 and job['waveform'] == 'counter.wo', job
+        assert not (root / 'counter.abs').exists()
+        assert (root / 'counter.jed').read_bytes() == before_jed
+        # Compiler options are structured flags; comparison preserves its input maps.
+        gate = 'Name Gate; Device g22v10; Pin 2=a; Pin 23=q; q=a;\n'
+        assert request('/api/file', 'POST', {'path': 'gate.pld', 'text': gate})[0] == 200
+        job = run('build', 'gate.pld', {'compiler': {'minimization': 2, 'edif': True, 'pla': True}})
+        assert job['exitCode'] == 0 and '-m2' in job['output'], job
+        assert (root / 'gate.edf').exists() and (root / 'gate.pla').exists()
+        assert request('/api/file', 'POST', {'path': '-dash.pld', 'text': gate})[0] == 200
+        assert run('build', '-dash.pld')['exitCode'] == 0
+        shutil.copyfile(root / 'gate.jed', root / 'reference.jed')
+        job = run('compare', 'gate.jed', {'reference': 'reference.jed'})
+        assert job['exitCode'] == 0 and 'Equivalent:' in job['output'], job
+        (root / 'gate.pld').write_text(gate.replace('q=a;', 'q=!a;'))
+        assert run('build', 'gate.pld')['exitCode'] == 0
+        job = run('compare', 'gate.jed', {'reference': 'reference.jed'})
+        assert job['exitCode'] == 1 and 'Not equivalent:' in job['output'], job
+        assert request('/api/run', 'POST', {'source': 'gate.pld', 'action': 'build', 'options': {'compiler': {'minimization': 99}}})[0] == 400
+        assert request('/api/run', 'POST', {'source': 'gate.jed', 'action': 'compare', 'options': {'reference': '../reference.jed'}})[0] == 400
         # Diagnostics carry source coordinates; a failed build cannot start simulation.
         (root / 'counter.pld').write_text(original['text'].replace('Pin 2  = en;', 'Pin 99 = en;'))
         job = run('simulate')

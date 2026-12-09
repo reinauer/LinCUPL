@@ -35,7 +35,9 @@ class Disk {
   aborts: string[] = [];
   failWrite = new Set<string>();
   failClose = new Set<string>();
+  failRemove = new Set<string>();
   onWrite?: (path: string) => void;
+  onClose?: (path: string) => void;
   serial = 0;
   constructor(
     files: Record<string, string | Uint8Array> = { "part.pld": source },
@@ -114,6 +116,7 @@ class Handle implements DirectoryFileHandle {
         this.entry().data = data;
         entry.locked = false;
         this.disk.commits.push(this.path);
+        this.disk.onClose?.(this.path);
       },
       abort: async () => {
         entry.locked = false;
@@ -173,6 +176,8 @@ class Directory implements DirectoryHandle {
   }
   async removeEntry(name: string) {
     const path = this.child(name);
+    if (this.disk.failRemove.has(path))
+      throw new Error(`Cannot remove ${path}`);
     const entry = this.disk.entries.get(path);
     if (!entry) throw absent();
     if (entry.locked)
@@ -203,6 +208,154 @@ function open(disk = new Disk(), id = "test-folder") {
     id,
   });
 }
+
+test("source creation writes a new file without replacing existing data", async () => {
+  const disk = new Disk();
+  const project = await open(disk);
+  const text = "/* λ */\r\n";
+  const document = await project.create("logic/new.inc", text);
+  assert.equal(document.editable, true);
+  assert.equal(document.encoding, "UTF-8");
+  assert.equal(document.newline, "CRLF");
+  assert.equal(disk.text("logic/new.inc"), text);
+  assert.deepEqual(await project.read("logic/new.inc"), document);
+  const before = await project.snapshot();
+  for (const path of [
+    "part.pld",
+    "../escape.pld",
+    "build/hidden.pld",
+    "new.jed",
+    "part.pld/child.inc",
+  ])
+    await assert.rejects(project.create(path, "replacement"));
+  assert.deepEqual(await project.snapshot(), before);
+  disk.failWrite.add("broken.pld");
+  await assert.rejects(project.create("broken.pld", "new"), /No space/);
+  assert.deepEqual(await project.snapshot(), before);
+});
+
+test("directory renames preserve byte encoding and reject stale or occupied destinations", async () => {
+  const bytes = Uint8Array.from([0x2f, 0x2a, 0xe9, 0x80, 0x2a, 0x2f, 13, 10]);
+  const disk = new Disk({ "part.pld": source, "original.inc": bytes });
+  const project = await open(disk);
+  const original = await project.read("original.inc");
+  const before = await project.snapshot();
+  await assert.rejects(
+    project.rename("original.inc", "part.pld", original.revision),
+    /exists/,
+  );
+  await assert.rejects(
+    project.rename("original.inc", "new.inc", "stale"),
+    /changed/,
+  );
+  await assert.rejects(
+    project.rename("original.inc", "new.jed", original.revision),
+  );
+  assert.deepEqual(await project.snapshot(), before);
+  assert.deepEqual(
+    await project.rename(
+      "original.inc",
+      "logic/renamed.inc",
+      original.revision,
+    ),
+    { revision: original.revision },
+  );
+  assert.equal(disk.entries.has("original.inc"), false);
+  assert.deepEqual(disk.entries.get("logic/renamed.inc")!.data, bytes);
+  assert.deepEqual(await project.read("logic/renamed.inc"), original);
+});
+
+test("a failed directory rename retains the original and reports a completed copy", async () => {
+  const disk = new Disk();
+  const project = await open(disk);
+  const original = await project.read("part.pld");
+  disk.failWrite.add("new.pld");
+  await assert.rejects(
+    project.rename("part.pld", "new.pld", original.revision),
+    /No space/,
+  );
+  assert.equal(disk.text("part.pld"), source);
+  assert.equal(disk.entries.has("new.pld"), false);
+  disk.failWrite.clear();
+  disk.failRemove.add("part.pld");
+  await assert.rejects(
+    project.rename("part.pld", "new.pld", original.revision),
+    (error) => {
+      assert.ok(error instanceof DirectoryCommitError);
+      assert.deepEqual(error.completedPaths, ["new.pld"]);
+      assert.match(error.message, /Cannot remove part.pld/);
+      return true;
+    },
+  );
+  assert.equal(disk.text("part.pld"), source);
+  assert.equal(disk.text("new.pld"), source);
+});
+
+test("external edits during a rename survive both staging and a committed copy", async () => {
+  for (const afterClose of [false, true]) {
+    const disk = new Disk();
+    const project = await open(disk);
+    const original = await project.read("part.pld");
+    const change = (path: string) => {
+      if (path === "new.pld") disk.replace("part.pld", "Name External;\n");
+    };
+    if (afterClose) disk.onClose = change;
+    else disk.onWrite = change;
+    await assert.rejects(
+      project.rename("part.pld", "new.pld", original.revision),
+      /changed on disk/,
+    );
+    assert.equal(disk.text("part.pld"), "Name External;\n");
+    assert.equal(disk.entries.has("new.pld"), afterClose);
+    if (afterClose) assert.equal(disk.text("new.pld"), source);
+  }
+});
+
+test("concurrent folder creates and rename/save operations do not overwrite a source", async () => {
+  const disk = new Disk();
+  const a = await open(disk, "picker-a");
+  const b = await open(disk, "picker-b");
+  const created = await Promise.allSettled([
+    a.create("new.inc", "first"),
+    b.create("new.inc", "second"),
+  ]);
+  assert.equal(
+    created.filter((result) => result.status === "fulfilled").length,
+    1,
+  );
+  const original = await a.read("part.pld");
+  const renamed = await Promise.allSettled([
+    a.rename("part.pld", "moved.pld", original.revision),
+    b.write("part.pld", "Name Changed;", original.revision),
+  ]);
+  assert.equal(
+    renamed.filter((result) => result.status === "fulfilled").length,
+    1,
+  );
+  assert.equal(disk.entries.has("part.pld"), false);
+  assert.equal(disk.text("moved.pld"), source);
+});
+
+test("a project at its file limit can rename without treating the temporary copy as an input", async () => {
+  const disk = new Disk(
+    Object.fromEntries(
+      Array.from({ length: 3000 }, (_, index) => [
+        `file-${index}.inc`,
+        "source",
+      ]),
+    ),
+  );
+  const project = await open(disk);
+  const original = await project.read("file-0.inc");
+  await project.rename("file-0.inc", "renamed.inc", original.revision);
+  assert.equal(disk.entries.size, 3000);
+  assert.equal(disk.text("renamed.inc"), "source");
+  assert.equal(disk.entries.has("file-0.inc"), false);
+  await assert.rejects(
+    project.create("one-too-many.inc", "source"),
+    /3000 files/,
+  );
+});
 
 test("remembered folders reopen without requesting permission automatically", async () => {
   const disk = new Disk();

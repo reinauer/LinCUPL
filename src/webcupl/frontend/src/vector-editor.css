@@ -1,0 +1,299 @@
+/* SPDX-License-Identifier: BSD-2-Clause */
+.vector-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--editor);
+}
+.vector-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.vector-title,
+.vector-actions,
+.vector-palette,
+.vector-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vector-title {
+  color: var(--accent);
+  font-size: 12px;
+}
+.vector-title strong {
+  color: var(--strong);
+  font-weight: 600;
+}
+.vector-title > span {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.vector-actions > button,
+.vector-pages button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 5px;
+  color: var(--muted);
+}
+.vector-actions > button:hover:not(:disabled),
+.vector-pages button:hover:not(:disabled) {
+  background: var(--raised);
+  color: var(--strong);
+}
+.vector-actions > .vector-add {
+  padding: 6px 9px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  font-size: 11px;
+}
+.vector-divider {
+  width: 1px;
+  height: 17px;
+  background: var(--border);
+  margin: 0 3px;
+}
+.vector-table-scroll {
+  flex: 1;
+  min-height: 100px;
+  overflow: auto;
+  scrollbar-color: var(--border) transparent;
+}
+.vector-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  table-layout: auto;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 12px;
+}
+.vector-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.vector-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.vector-table th {
+  min-width: 64px;
+  padding: 11px 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.vector-table th .vector-group {
+  display: block;
+  color: var(--accent);
+  font-size: 9px;
+  margin-bottom: 3px;
+  opacity: 0.75;
+}
+.vector-table td {
+  border-right: 1px solid var(--faint);
+  border-bottom: 1px solid var(--faint);
+  height: 39px;
+  padding: 3px;
+  transition: background 0.12s;
+}
+.vector-table tbody tr:hover td {
+  background: var(--hover);
+}
+.vector-table .vector-index {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 67px;
+  min-width: 67px;
+  padding: 0;
+  border-right: 1px solid var(--border);
+}
+.vector-table thead .vector-index {
+  padding: 11px 12px;
+}
+.vector-index button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 39px;
+  padding: 5px;
+  font-size: 10px;
+}
+.vector-index small {
+  color: var(--accent);
+  font-size: 9px;
+}
+.vector-note {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.vector-table .vector-selected .vector-index {
+  color: var(--accent);
+  background: var(--raised);
+}
+.vector-table td.vector-active {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.vector-value {
+  display: block;
+  width: 100%;
+  min-width: 48px;
+  height: 32px;
+  border-radius: 4px;
+  text-align: center;
+  font:
+    12px 'JetBrains Mono Variable',
+    monospace;
+  color: var(--text);
+}
+.vector-value:focus {
+  background: var(--raised);
+  outline: none;
+}
+.vector-value[readonly] {
+  cursor: default;
+}
+.vector-state-1,
+.vector-state-H {
+  color: var(--accent);
+}
+.vector-state-0,
+.vector-state-L {
+  color: var(--muted);
+}
+.vector-state-C,
+.vector-state-K {
+  color: #c5a1df;
+}
+.vector-state-X,
+.vector-state-N {
+  color: var(--quiet);
+}
+.vector-state-Z,
+.vector-state-P,
+.vector-state-R {
+  color: #c49d68;
+}
+.vector-bus {
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+.vector-palette {
+  padding: 11px 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+.vector-palette > span {
+  color: var(--muted);
+  font-size: 10px;
+  min-width: 80px;
+  margin-right: 5px;
+}
+.vector-palette button {
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font:
+    11px 'JetBrains Mono Variable',
+    monospace;
+}
+.vector-palette button:hover:not(:disabled) {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.vector-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  border-top: 1px solid var(--faint);
+  font-size: 10px;
+  color: var(--muted);
+}
+.vector-footer > span:first-child {
+  flex: 1;
+  min-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vector-error {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 18px;
+  color: #e6b497;
+  background: #e6b4970b;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.vector-unavailable,
+.vector-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 35px;
+  color: var(--muted);
+}
+.vector-unavailable h2,
+.vector-empty h3 {
+  color: var(--strong);
+  font-size: 15px;
+  font-weight: 500;
+  margin: 17px 0 8px;
+}
+.vector-unavailable p,
+.vector-empty p {
+  max-width: 480px;
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 0 0 15px;
+}
+.vector-unavailable span {
+  font-size: 11px;
+  color: var(--quiet);
+}
+@media (max-width: 760px) {
+  .vector-title > span {
+    display: none;
+  }
+  .vector-toolbar {
+    padding: 11px;
+  }
+  .vector-footer > span:last-child {
+    display: none;
+  }
+}

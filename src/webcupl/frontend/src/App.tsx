@@ -16,6 +16,9 @@ import {
   Command,
   Cpu,
   FileCode2,
+  FilePlus2,
+  FolderPlus,
+  Pencil,
   FileText,
   Files,
   FolderOpen,
@@ -40,6 +43,15 @@ import type { editor as MonacoEditor } from 'monaco-editor';
 import Editor from './Editor';
 import Waveform from './Waveform';
 import Pinout from './Pinout';
+import ProjectDialog from './ProjectDialogs';
+import ToolDialog from './ToolDialog';
+import VectorEditor from './VectorEditor';
+import {
+  defaultCompiler,
+  type CompilerOptions,
+  type ToolAction,
+  type ToolOptions,
+} from './tool_options';
 import {
   basename,
   extension,
@@ -108,6 +120,7 @@ function resize(e: PointerEvent<HTMLElement>, update: (dx: number, dy: number) =
   };
 }
 export interface ProjectActions {
+  createProject?(name: string, save: () => Promise<void>): Promise<void>;
   openFiles(save: () => Promise<void>): Promise<void>;
   openFolder(save: () => Promise<void>): Promise<void>;
   download(): Promise<void>;
@@ -149,12 +162,21 @@ export default function App({
     [query, setQuery] = useState(''),
     [fileFilter, setFileFilter] = useState('');
   const [position, setPosition] = useState({ line: 1, column: 1 });
+  const [fileDialog, setFileDialog] = useState<'project' | 'file' | 'rename' | null>(null);
+  const [fileError, setFileError] = useState('');
+  const [managing, setManaging] = useState(false);
+  const [showTools, setShowTools] = useState(false);
+  const [compiler, setCompiler] = useSaved<CompilerOptions>('webcupl-compiler', defaultCompiler);
+  const [vectorView, setVectorView] = useSaved('webcupl-vector-view', false);
+  const [vectorSource, setVectorSource] = useState('');
+  const vectorCompanion = active.replace(/\.si$/i, '.pld');
+  const vectorSourceBuffer = buffers[vectorCompanion]?.text;
   const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
   const state = useRef({ active, target, buffers, tabs, workspace });
   state.current = { active, target, buffers, tabs, workspace };
   const loadedWave = useRef(''),
     draftsLoaded = useRef(false);
-  const busy = job.running || launching || Boolean(projectActions?.locked);
+  const busy = job.running || launching || managing || Boolean(projectActions?.locked);
   const dirty = Object.keys(buffers).filter((p) => buffers[p].text !== buffers[p].saved);
   const errors = job.diagnostics.filter((d) => d.severity !== 'Warning'),
     warnings = job.diagnostics.filter((d) => d.severity === 'Warning');
@@ -360,6 +382,23 @@ export default function App({
       cancelled = true;
     };
   }, [target, job.id, job.running]);
+  useEffect(() => {
+    let disposed = false;
+    setVectorSource('');
+    if (/\.si$/i.test(active)) {
+      if (vectorSourceBuffer !== undefined) setVectorSource(vectorSourceBuffer);
+      else
+        void backend.files
+          .read(vectorCompanion)
+          .then((document) => {
+            if (!disposed) setVectorSource(document.text);
+          })
+          .catch(() => {});
+    }
+    return () => {
+      disposed = true;
+    };
+  }, [active, vectorCompanion, vectorSourceBuffer, job.id]);
   async function saveAll() {
     for (const [path, buffer] of Object.entries(buffersRef.current)) {
       if (buffer.text === buffer.saved || !buffer.editable) continue;
@@ -377,23 +416,73 @@ export default function App({
     // Persist the new revisions now so saved files cannot revive stale drafts.
     persistWorkspace();
   }
-  async function run(action: 'build' | 'simulate') {
+  async function run(action: ToolAction, selected?: string, options?: ToolOptions) {
     if (busy) return;
+    const source = selected || state.current.target;
     setError('');
     setLaunching(true);
     setPanelOpen(true);
     try {
       await saveAll();
-      const result = await backend.tools.run(state.current.target, action);
+      const result = await backend.tools.run(source, action, {
+        compiler,
+        ...options,
+      });
       setJob(result);
-      if (action === 'simulate') setWave(null);
-      setPane(action === 'simulate' ? 'waveforms' : 'output');
+      if (action === 'simulate' || action === 'jedec') setWave(null);
+      setPane(action === 'simulate' || action === 'jedec' ? 'waveforms' : 'output');
       void refresh();
     } catch (e) {
       showError(e);
     } finally {
       setLaunching(false);
     }
+  }
+  async function manageFile(name: string) {
+    setManaging(true);
+    setFileError('');
+    try {
+      await saveAll();
+      if (fileDialog === 'project') {
+        await projectActions?.createProject?.(name, saveAll);
+      } else if (fileDialog === 'file') {
+        const text = /\.pld$/i.test(name)
+          ? 'Name Design;\nDevice g22v10;\n\nPin 2 = a;\nPin 23 = q;\n\nq = a;\n'
+          : /\.si$/i.test(name)
+            ? 'ORDER: a,q;\nVECTORS:\n0L\n1H\n'
+            : '';
+        await backend.files.create(name, text);
+        await refresh();
+        await openFile(name);
+      } else if (fileDialog === 'rename') {
+        const path = state.current.active;
+        const buffer = buffersRef.current[path];
+        if (!buffer) throw new Error('Open a source file to rename');
+        await backend.files.rename(path, name, buffer.revision);
+        const next = { ...buffersRef.current, [name]: buffer };
+        if (name !== path) delete next[path];
+        buffersRef.current = next;
+        setBuffers(next);
+        const nextTabs = state.current.tabs.map((tab) => (tab === path ? name : tab));
+        const nextTarget =
+          state.current.target === path ? (/\.pld$/i.test(name) ? name : '') : state.current.target;
+        setTabs(nextTabs);
+        setActive(name);
+        setTarget(nextTarget);
+        state.current = { ...state.current, active: name, tabs: nextTabs, target: nextTarget };
+        persistWorkspace();
+        await refresh();
+      }
+      setFileDialog(null);
+    } catch (error) {
+      setFileError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setManaging(false);
+    }
+  }
+  function showFileDialog(kind: 'project' | 'file' | 'rename') {
+    setFileError('');
+    setFileDialog(kind);
   }
   async function reloadFile() {
     if (!active) return;
@@ -428,6 +517,7 @@ export default function App({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (projectActions?.locked) return;
+      if (fileDialog || showTools) return;
       if (e.key === 'Escape') {
         setModal(null);
         return;
@@ -451,7 +541,7 @@ export default function App({
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [busy]);
+  }, [busy, fileDialog, showTools, compiler]);
   async function download() {
     if (!active) return;
     const file = buffers[active];
@@ -503,6 +593,18 @@ export default function App({
     if (d.file) void openFile(d.file, d.line);
   }
   const actions = [
+    {
+      name: 'Create a new file',
+      detail: 'Files',
+      icon: FilePlus2,
+      run: () => showFileDialog('file'),
+    },
+    {
+      name: 'Compiler and JEDEC tools',
+      detail: 'Tools',
+      icon: Settings2,
+      run: () => setShowTools(true),
+    },
     { name: 'Build current design', detail: '⌘ Enter', icon: Hammer, run: () => void run('build') },
     { name: 'Run simulation', detail: '⌘ ⇧ Enter', icon: Play, run: () => void run('simulate') },
     {
@@ -566,6 +668,17 @@ export default function App({
         <div className="spacer" />
         {projectActions && (
           <div className="browser-project-actions">
+            {projectActions.createProject && (
+              <button
+                className="icon-button"
+                aria-label="New project"
+                title="New project"
+                disabled={busy}
+                onClick={() => showFileDialog('project')}
+              >
+                <FolderPlus size={17} />
+              </button>
+            )}
             <button
               className="icon-button"
               aria-label="Open project files or ZIP"
@@ -705,6 +818,15 @@ export default function App({
                 WORKSPACE
                 <button
                   className="icon-button"
+                  aria-label="New file"
+                  title="New file"
+                  disabled={busy}
+                  onClick={() => showFileDialog('file')}
+                >
+                  <FilePlus2 size={15} />
+                </button>
+                <button
+                  className="icon-button"
                   aria-label="Hide explorer"
                   onClick={() => setSidebar(false)}
                 >
@@ -811,6 +933,15 @@ export default function App({
             <div className="spacer" />
             <button
               className="icon-button"
+              aria-label="Compiler and JEDEC tools"
+              title="Compiler and JEDEC tools"
+              disabled={busy}
+              onClick={() => setShowTools(true)}
+            >
+              <Settings2 size={16} />
+            </button>
+            <button
+              className="icon-button"
               aria-label="Save all files"
               title="Save all · ⌘S"
               disabled={busy || !dirty.length}
@@ -851,7 +982,13 @@ export default function App({
                 <Play size={14} fill="currentColor" />
               )}
               <span>
-                {busy ? (job.phase === 'simulate' ? 'Simulating…' : 'Building…') : 'Simulate'}
+                {busy
+                  ? job.phase === 'compare'
+                    ? 'Comparing…'
+                    : job.phase === 'simulate' || job.phase === 'jedec'
+                      ? 'Simulating…'
+                      : 'Building…'
+                  : 'Simulate'}
               </span>
             </button>
           </div>
@@ -891,6 +1028,15 @@ export default function App({
                 <div className="spacer" />
                 <button
                   className="icon-button"
+                  aria-label="Rename active file"
+                  title="Rename active file"
+                  disabled={busy || !buffers[active]?.editable}
+                  onClick={() => showFileDialog('rename')}
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  className="icon-button"
                   aria-label="Download active file"
                   title="Download active file"
                   onClick={() => void download()}
@@ -913,21 +1059,46 @@ export default function App({
                           : 'Generated output'}
                     </span>
                     <div className="spacer" />
+                    {extension(active) === 'si' && (
+                      <div className="editor-view-switch" aria-label="Vector view">
+                        <button aria-pressed={!vectorView} onClick={() => setVectorView(false)}>
+                          Source
+                        </button>
+                        <button aria-pressed={vectorView} onClick={() => setVectorView(true)}>
+                          Vector grid
+                        </button>
+                      </div>
+                    )}
                     {!buffers[active].editable && <span className="readonly-label">READ ONLY</span>}
                   </div>
-                  <Editor
-                    path={active}
-                    buffer={buffers[active]}
-                    theme={theme}
-                    diagnostics={job.diagnostics}
-                    onReady={(e) => {
-                      editorRef.current = e;
-                    }}
-                    onPosition={(line, column) => setPosition({ line, column })}
-                    onChange={(path, text) =>
-                      setBuffers((b) => ({ ...b, [path]: { ...b[path], text } }))
-                    }
-                  />
+                  {extension(active) === 'si' && vectorView ? (
+                    <VectorEditor
+                      key={active}
+                      text={buffers[active].text}
+                      source={vectorSource}
+                      readOnly={busy || !buffers[active].editable}
+                      onChange={(text) =>
+                        setBuffers((current) => ({
+                          ...current,
+                          [active]: { ...current[active], text },
+                        }))
+                      }
+                    />
+                  ) : (
+                    <Editor
+                      path={active}
+                      buffer={buffers[active]}
+                      theme={theme}
+                      diagnostics={job.diagnostics}
+                      onReady={(e) => {
+                        editorRef.current = e;
+                      }}
+                      onPosition={(line, column) => setPosition({ line, column })}
+                      onChange={(path, text) =>
+                        setBuffers((b) => ({ ...b, [path]: { ...b[path], text } }))
+                      }
+                    />
+                  )}
                 </>
               ) : (
                 <div className="editor-empty">
@@ -1015,7 +1186,14 @@ export default function App({
                     <p className="inspector-description">
                       {basename(target)}
                       <br />
-                      <span>Espresso minimization · JEDEC output</span>
+                      <span>
+                        {
+                          ['No', 'Quick', 'Quine–McCluskey', 'Presto', 'Espresso'][
+                            compiler.minimization
+                          ]
+                        }{' '}
+                        minimization · JEDEC output
+                      </span>
                     </p>
                   </>
                 )}
@@ -1218,6 +1396,37 @@ export default function App({
           <CircleCheck size={17} />
           {notice}
         </div>
+      )}
+      {fileDialog && (
+        <ProjectDialog
+          kind={fileDialog}
+          name={
+            fileDialog === 'rename'
+              ? active
+              : fileDialog === 'file'
+                ? 'design.pld'
+                : 'Untitled project'
+          }
+          busy={managing}
+          error={fileError}
+          onClose={() => {
+            if (!managing) setFileDialog(null);
+          }}
+          onSubmit={(name) => void manageFile(name)}
+        />
+      )}
+      {showTools && (
+        <ToolDialog
+          files={workspace?.files || []}
+          selected={active}
+          compiler={compiler}
+          onCompilerChange={setCompiler}
+          onClose={() => setShowTools(false)}
+          onRun={(source, action, options) => {
+            setShowTools(false);
+            void run(action, source, options);
+          }}
+        />
       )}
       {modal && (
         <div
