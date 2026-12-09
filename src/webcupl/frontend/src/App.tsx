@@ -107,7 +107,18 @@ function resize(e: PointerEvent<HTMLElement>, update: (dx: number, dy: number) =
     document.body.classList.remove('resizing');
   };
 }
-export default function App({ backend }: { backend: WorkspaceBackend }) {
+export interface ProjectActions {
+  openFiles(): Promise<void>;
+  openFolder(): Promise<void>;
+  download(): Promise<void>;
+}
+export default function App({
+  backend,
+  projectActions,
+}: {
+  backend: WorkspaceBackend;
+  projectActions?: ProjectActions;
+}) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [buffers, setBuffers] = useState<Record<string, Buffer>>({});
   const buffersRef = useRef(buffers);
@@ -303,10 +314,15 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
             : next,
         );
         if (!next.running && next.waveform && loadedWave.current !== next.id) {
-          const result = await backend.tools.waveform(next.waveform);
-          if (!cancelled) {
-            loadedWave.current = next.id;
-            setWave(result);
+          loadedWave.current = next.id;
+          try {
+            const result = await backend.tools.waveform(next.waveform);
+            if (!cancelled) setWave(result);
+          } catch (error) {
+            if (!cancelled) {
+              setWave(null);
+              showError(error);
+            }
           }
         }
       } catch {
@@ -371,7 +387,7 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
     if (!active) return;
     if (
       dirty.includes(active) &&
-      !confirm('Discard this file’s unsaved edits and load the current version from disk?')
+      !confirm('Discard this file’s unsaved edits and load the saved version?')
     )
       return;
     try {
@@ -381,7 +397,7 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
         [active]: { ...data, saved: data.text, loadVersion: Date.now() },
       }));
       setError('');
-      notify('File reloaded from disk.');
+      notify('Saved file reloaded.');
     } catch (e) {
       showError(e);
     }
@@ -434,6 +450,15 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  async function projectAction(action: () => Promise<void>) {
+    if (busy) return;
+    try {
+      await saveAll();
+      await action();
+    } catch (error) {
+      showError(error);
+    }
+  }
   function inspectPin(name: string) {
     const ed = editorRef.current;
     if (!ed) return;
@@ -470,7 +495,7 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
       run: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
     },
     {
-      name: 'Reload active file from disk',
+      name: 'Reload saved file',
       detail: 'Files',
       icon: RefreshCw,
       run: () => void reloadFile(),
@@ -513,6 +538,37 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
           <span>{workspace?.name || 'Connecting…'}</span>
         </div>
         <div className="spacer" />
+        {projectActions && (
+          <div className="browser-project-actions">
+            <button
+              className="icon-button"
+              aria-label="Open project files or ZIP"
+              title="Open project files or ZIP"
+              disabled={busy}
+              onClick={() => void projectAction(projectActions.openFiles)}
+            >
+              <Files size={17} />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Open project folder"
+              title="Open project folder"
+              disabled={busy}
+              onClick={() => void projectAction(projectActions.openFolder)}
+            >
+              <FolderOpen size={17} />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Download project ZIP"
+              title="Download project ZIP"
+              disabled={busy}
+              onClick={() => void projectAction(projectActions.download)}
+            >
+              <ArrowDownToLine size={17} />
+            </button>
+          </div>
+        )}
         <button
           className="command-trigger"
           onClick={() => {
@@ -673,8 +729,10 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
               </div>
               <div className="explorer-bottom">
                 <span className="tiny-dot" />
-                <span>Local workspace</span>
-                <span className="offline-pill">OFFLINE READY</span>
+                <span>{projectActions ? 'Saved in this browser' : 'Local workspace'}</span>
+                <span className="offline-pill">
+                  {projectActions ? 'FILES STAY LOCAL' : 'OFFLINE READY'}
+                </span>
               </div>
             </aside>
             <div
@@ -1065,7 +1123,7 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
       <footer className="statusbar">
         <div className={`connection ${online ? '' : 'disconnected'}`}>
           <span className="tiny-dot" />
-          {online ? 'Local connection' : 'Disconnected'}
+          {online ? (projectActions ? 'Runs on your device' : 'Local connection') : 'Disconnected'}
         </div>
         <span className="status-divider" />
         <button
@@ -1203,8 +1261,10 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
                   </button>
                 </div>
                 <p className="help-intro">
-                  WebCUPL combines your local toolchain with a browser workspace. Files and builds
-                  stay on this machine.
+                  WebCUPL brings logic design, compilation and simulation into one workspace. Files
+                  and builds stay on this machine.
+                  {projectActions &&
+                    ' Save keeps a copy in this browser. Download a project ZIP to keep a separate backup.'}
                 </p>
                 <div className="shortcut-list">
                   {[
@@ -1221,9 +1281,9 @@ export default function App({ backend }: { backend: WorkspaceBackend }) {
                   ))}
                 </div>
                 <p className="help-footnote">
-                  WebCUPL supports CUPL editing, native builds, diagnostics and waveform inspection.
-                  Vector editing is available in the .si source.{' '}
-                  <a href="/licenses.txt" target="_blank" rel="noreferrer">
+                  WebCUPL supports CUPL editing, builds, diagnostics and waveform inspection. Vector
+                  editing is available in the .si source.{' '}
+                  <a href="./licenses.txt" target="_blank" rel="noreferrer">
                     Third-party notices
                   </a>
                   .

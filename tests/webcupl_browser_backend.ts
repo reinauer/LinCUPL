@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: BSD-2-Clause
+import assert from "node:assert/strict";
+import test from "node:test";
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { createBrowserBackend } from "../src/webcupl/frontend/src/browser_backend.ts";
+import { BrowserProject } from "../src/webcupl/frontend/src/browser_storage.ts";
+import type {
+  BrowserFile,
+  BrowserPersistence,
+  StoredBrowserProject,
+} from "../src/webcupl/frontend/src/browser_storage.ts";
+
+const encode = (text: string) => new TextEncoder().encode(text);
+const source = "Name part; Device g22v10; Pin 2=a; Pin 23=q; q=a;\n";
+const sourcePath = "nested/part.pld";
+const seed = {
+  name: "Browser project",
+  files: [
+    { path: sourcePath, data: encode(source) },
+    { path: "nested/part.si", data: encode("ORDER: a,q;\nVECTORS:\n0L\n1H\n") },
+    { path: "nested/part.wo", data: encode("old waveform") },
+    { path: "nested/part.jed", data: encode("old fuse map") },
+  ],
+};
+
+class MemoryStore implements BrowserPersistence {
+  record: StoredBrowserProject | null = null;
+  afterSave?: (project: StoredBrowserProject) => Promise<void>;
+  async load() {
+    return structuredClone(this.record);
+  }
+  async save(project: StoredBrowserProject, expectedGeneration: string | null) {
+    if ((this.record?.generation ?? null) !== expectedGeneration)
+      throw new Error("The browser project changed");
+    this.record = structuredClone(project);
+    await this.afterSave?.(structuredClone(project));
+  }
+}
+
+interface WorkerRequest {
+  id: string;
+  tool: string;
+  args: string[];
+  cwd: string;
+  files: BrowserFile[];
+}
+
+async function until(
+  predicate: () => boolean | Promise<boolean>,
+  message: string,
+) {
+  const deadline = Date.now() + 3000;
+  while (!(await predicate())) {
+    assert.ok(Date.now() < deadline, message);
+    await nextTurn();
+  }
+}
+
+async function fixture() {
+  const store = new MemoryStore();
+  const project = await BrowserProject.open({
+    version: "test-version",
+    seed,
+    persistence: store,
+  });
+  const workers: ControlledWorker[] = [];
+  class ControlledWorker {
+    request!: WorkerRequest;
+    terminated = false;
+    onmessage?: (event: { data: unknown }) => void;
+    onerror?: (event: { message: string }) => void;
+    onmessageerror?: () => void;
+    constructor() {
+      workers.push(this);
+    }
+    postMessage(request: WorkerRequest) {
+      this.request = structuredClone(request);
+    }
+    terminate() {
+      this.terminated = true;
+    }
+    complete(files: BrowserFile[], status = 0) {
+      this.onmessage?.({
+        data: {
+          id: this.request.id,
+          result: {
+            status,
+            stdout: [],
+            stderr: [],
+            files: structuredClone(files),
+          },
+        },
+      });
+    }
+  }
+  const properties = ["Worker", "document", "fetch"] as const;
+  const originals = properties.map((name) =>
+    Object.getOwnPropertyDescriptor(globalThis, name),
+  );
+  Object.defineProperties(globalThis, {
+    Worker: { value: ControlledWorker, configurable: true, writable: true },
+    document: {
+      value: { baseURI: "https://webcupl.test/" },
+      configurable: true,
+      writable: true,
+    },
+    fetch: {
+      configurable: true,
+      writable: true,
+      value: async (input: URL) => {
+        if (input.href === "https://webcupl.test/wasm/lincupl.dl")
+          return new Response(Uint8Array.from([0, 1, 2, 3]));
+        if (input.href === "https://webcupl.test/devices.json")
+          return new Response("{}", {
+            headers: { "Content-Type": "application/json" },
+          });
+        throw new Error(`Unexpected asset request: ${input}`);
+      },
+    },
+  });
+  const backend = createBrowserBackend(project);
+  return {
+    project,
+    store,
+    backend,
+    workers,
+    async cleanup() {
+      await backend.tools.stop();
+      await nextTurn();
+      properties.forEach((name, index) => {
+        if (originals[index])
+          Object.defineProperty(globalThis, name, originals[index]!);
+        else Reflect.deleteProperty(globalThis, name);
+      });
+    },
+  };
+}
+
+test("browser backend protects project changes across asynchronous jobs", async (t) => {
+  await t.test("simultaneous requests start only one compilation", async () => {
+    const f = await fixture();
+    try {
+      const requests = await Promise.allSettled([
+        f.backend.tools.run(sourcePath, "build"),
+        f.backend.tools.run(sourcePath, "build"),
+      ]);
+      assert.equal(
+        requests.filter((request) => request.status === "fulfilled").length,
+        1,
+      );
+      const rejected = requests.find(
+        (request) => request.status === "rejected",
+      );
+      assert.ok(rejected && rejected.status === "rejected");
+      assert.match(String(rejected.reason), /already running/);
+      await until(
+        () => f.workers.length > 0,
+        "The compiler worker did not start",
+      );
+      assert.equal(f.workers.length, 1);
+      const worker = f.workers[0];
+      // The source is below the project root, so compilation must resolve its
+      // companion files in that directory while keeping project-relative paths.
+      assert.equal(worker.request.cwd, "nested");
+      assert.ok(
+        worker.request.files.some((file) => file.path === "nested/part.si"),
+      );
+      worker.complete([
+        ...worker.request.files,
+        { path: "nested/part.jed", data: encode("new fuse map") },
+      ]);
+      await until(
+        async () => !(await f.backend.tools.status()).running,
+        "The compilation did not finish",
+      );
+      assert.equal((await f.backend.tools.status()).exitCode, 0);
+      assert.equal(
+        (await f.project.read("nested/part.jed")).text,
+        "new fuse map",
+      );
+      assert.equal(worker.terminated, true);
+      assert.equal(f.workers.length, 1);
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test(
+    "stopping a worker prevents late results from publishing",
+    async () => {
+      const f = await fixture();
+      try {
+        const before = await f.project.snapshot();
+        await f.backend.tools.run(sourcePath, "simulate");
+        await until(
+          () => f.workers.length === 1,
+          "The compiler worker did not start",
+        );
+        const worker = f.workers[0];
+        const stopped = await f.backend.tools.stop();
+        assert.equal(stopped.cancelled, true);
+        assert.equal(stopped.running, false);
+        assert.equal(worker.terminated, true);
+        // Deliver a queued response even though terminate() was called.
+        worker.complete([
+          ...worker.request.files,
+          { path: "nested/part.jed", data: encode("late fuse map") },
+        ]);
+        await nextTurn();
+        await nextTurn();
+        assert.deepEqual(await f.project.snapshot(), before);
+        assert.equal((await f.backend.tools.status()).exitCode, -1);
+        assert.equal(
+          f.workers.length,
+          1,
+          "A cancelled build must not start simulation",
+        );
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+
+  await t.test(
+    "a source saved at the phase boundary invalidates simulation results",
+    async () => {
+      const f = await fixture();
+      try {
+        const secondTab = await BrowserProject.open({
+          version: "test-version",
+          seed,
+          persistence: f.store,
+        });
+        const updatedSource = source + "/* saved in another tab */\n";
+        let edited = false;
+        f.store.afterSave = async (committed) => {
+          if (!committed.files.some((file) => file.path === "nested/part.abs"))
+            return;
+          f.store.afterSave = undefined;
+          // Commit an independent edit after compilation was saved but before
+          // its publish promise returns to the simulator orchestration.
+          const original = await secondTab.read(sourcePath);
+          await secondTab.write(sourcePath, updatedSource, original.revision);
+          edited = true;
+        };
+        await f.backend.tools.run(sourcePath, "simulate");
+        await until(
+          () => f.workers.length === 1,
+          "The compiler worker did not start",
+        );
+        const compiler = f.workers[0];
+        compiler.complete([
+          ...compiler.request.files,
+          { path: "nested/part.abs", data: Uint8Array.from([1, 2, 3]) },
+          { path: "nested/part.sim", data: encode("%END\n") },
+        ]);
+        await until(
+          () => f.workers.length === 2,
+          "The simulator worker did not start",
+        );
+        assert.equal(edited, true);
+        const simulator = f.workers[1];
+        simulator.complete([
+          ...simulator.request.files,
+          {
+            path: "nested/part.wo",
+            data: encode("waveforms for the old source"),
+          },
+          {
+            path: "nested/part.so",
+            data: encode("results for the old source"),
+          },
+        ]);
+        await until(
+          async () => !(await f.backend.tools.status()).running,
+          "The simulation did not finish",
+        );
+        const job = await f.backend.tools.status();
+        assert.equal(job.exitCode, -1);
+        assert.match(job.output, /project changed/);
+        assert.equal(job.waveform, "");
+        assert.equal((await f.project.read(sourcePath)).text, updatedSource);
+        const paths = (await f.project.snapshot()).files.map(
+          (file) => file.path,
+        );
+        assert.ok(
+          !paths.includes("nested/part.wo"),
+          "Old or stale waveforms must not be offered",
+        );
+        assert.ok(
+          !paths.includes("nested/part.so"),
+          "Stale simulation results must not be published",
+        );
+        assert.ok(f.workers.every((worker) => worker.terminated));
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+});

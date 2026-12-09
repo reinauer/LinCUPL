@@ -1,6 +1,7 @@
 # Browser tools reuse the CLI entry points, phases and generated device data.
 # Each invocation owns its own module and virtual filesystem.
-foreach(_tool IN ITEMS cupl csim)
+set_target_properties(fit1502 PROPERTIES OUTPUT_NAME "fit150x")
+foreach(_tool IN ITEMS cupl csim fit1502)
     set_target_properties(${_tool} PROPERTIES SUFFIX ".mjs")
     target_link_options(${_tool} PRIVATE
         "-sMODULARIZE=1"
@@ -16,20 +17,26 @@ foreach(_tool IN ITEMS cupl csim)
     )
 endforeach()
 
-# Only the compiler and simulator are packaged for browser use at this stage.
+# One fitter module serves all three devices through the existing -dev option.
 foreach(_tool IN ITEMS cbld jedinspect jededit jedcompare jedsim backpin cfitr
-        fit150x_objects ${LINCUPL_FIT150X_PROGRAMS})
+        fit1504 fit1508)
     set_target_properties(${_tool} PROPERTIES EXCLUDE_FROM_ALL TRUE)
 endforeach()
 
 set(_wasm_runtime "${CMAKE_CURRENT_SOURCE_DIR}/src/webcupl/wasm")
+configure_file("${EMSCRIPTEN_ROOT_PATH}/LICENSE"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Emscripten-LICENSE.txt" COPYONLY)
+configure_file("${CMAKE_SOURCE_DIR}/LICENSE"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/LICENSE" COPYONLY)
+configure_file("${CMAKE_SOURCE_DIR}/third_party/espresso/COPYRIGHT"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Espresso-COPYRIGHT.txt" COPYONLY)
 add_custom_target(webcupl_wasm ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LINCUPL_MERGED_DL}" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/lincupl.dl"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${_wasm_runtime}/run.mjs" "${_wasm_runtime}/worker.mjs"
         "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
-    DEPENDS cupl csim lincupl_dl
+    DEPENDS cupl csim fit1502 lincupl_dl
     COMMENT "Staging the WebAssembly tools and device library"
     VERBATIM
 )
@@ -49,6 +56,37 @@ install(FILES
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/cupl.wasm"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/csim.mjs"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/csim.wasm"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fit150x.mjs"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fit150x.wasm"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Emscripten-LICENSE.txt"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Espresso-COPYRIGHT.txt"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/LICENSE"
     "${_wasm_runtime}/run.mjs" "${_wasm_runtime}/worker.mjs"
     "${LINCUPL_MERGED_DL}"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl/wasm")
+
+option(LINCUPL_BUILD_WEB_STATIC "Build the static WebCUPL application" OFF)
+if(LINCUPL_BUILD_WEB_STATIC)
+    find_program(WEB_CUPL_NPM npm REQUIRED)
+    set(_frontend "${CMAKE_SOURCE_DIR}/src/webcupl/frontend")
+    set(_site "${CMAKE_BINARY_DIR}/site")
+    add_custom_command(OUTPUT "${_frontend}/node_modules/.webcupl-installed"
+        COMMAND "${WEB_CUPL_NPM}" ci --no-audit --no-fund
+        COMMAND "${CMAKE_COMMAND}" -E touch "${_frontend}/node_modules/.webcupl-installed"
+        WORKING_DIRECTORY "${_frontend}"
+        DEPENDS "${_frontend}/package.json" "${_frontend}/package-lock.json"
+        VERBATIM)
+    add_custom_target(webcupl_static ALL
+        COMMAND "${WEB_CUPL_NPM}" run build -- --mode browser --outDir "${_site}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory
+            "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${_site}/wasm"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
+            "${LINCUPL_MERGED_DL}" "${_site}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/webcupl/resources.py"
+            "${_site}" "${CMAKE_SOURCE_DIR}/doc/help/examples" -
+        DEPENDS webcupl_wasm "${_frontend}/node_modules/.webcupl-installed"
+        WORKING_DIRECTORY "${_frontend}"
+        COMMENT "Building the static WebCUPL application"
+        VERBATIM)
+    install(DIRECTORY "${_site}/" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl/web")
+endif()

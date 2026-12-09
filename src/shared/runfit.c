@@ -23,7 +23,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
-#ifdef _WIN32
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#elif defined(_WIN32)
 #include <windows.h>
 #else
 #include <sys/wait.h>
@@ -110,7 +112,23 @@ int runfit_find_fitter(const char *name, const char *lib_path, char *out, size_t
     return 0;
 }
 
-#ifdef _WIN32
+#ifdef __EMSCRIPTEN__
+/* The worker owns the fitter module and copies its virtual project files. */
+EM_JS(int, runfit_browser, (char *const *argv), {
+    if (!Module['runFitter']) return -1;
+    var args = [];
+    for (var p = argv; HEAPU32[p >> 2]; p += 4)
+        args.push(UTF8ToString(HEAPU32[p >> 2]));
+    return Module['runFitter'](args);
+});
+
+int runfit_spawn(const char *const *progs, char *const argv[], const char *fitter_dir)
+{
+    (void)progs;
+    (void)fitter_dir;
+    return runfit_browser(argv);
+}
+#elif defined(_WIN32)
 /* Quote each argument using the Windows C runtime's backslash/quote rules. */
 static char *command_line(char *const argv[])
 {

@@ -1672,3 +1672,43 @@ svg.jed-icon {
 .package-pin-list .pin-lead {
   display: none;
 }
+
+.browser-project-actions {
+  display: flex;
+  gap: 4px;
+  margin-right: 12px;
+}
+.browser-start {
+  display: grid;
+  place-content: center;
+  height: 100dvh;
+  text-align: center;
+  gap: 16px;
+  background: #11171c;
+  color: #dce4eb;
+}
+.browser-start strong {
+  font-size: 28px;
+  font-weight: 600;
+}
+.browser-error {
+  position: fixed;
+  z-index: 100;
+  top: 58px;
+  left: 25%;
+  right: 25%;
+  padding: 14px 20px;
+  background: #472b2d;
+  color: #fff;
+  border: 1px solid #bc6b6e;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #0006;
+}
+.browser-error button {
+  margin-left: 16px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}

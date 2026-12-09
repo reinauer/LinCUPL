@@ -9,6 +9,7 @@ modules = Path(__file__).parent / 'frontend/node_modules'
 notices = []
 for package in ('react', 'react-dom', 'scheduler', 'lucide-react',
                 'monaco-editor', '@vscode/diff', 'dompurify', 'marked',
+                'fflate',
                 '@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono'):
     folder = modules / package
     license_file = next((folder / name for name in ('LICENSE', 'LICENSE.md', 'LICENSE.txt')
@@ -20,6 +21,13 @@ for package in ('react', 'react-dom', 'scheduler', 'lucide-react',
     if extra.is_file():
         notices.append(extra.read_text())
 (assets / 'licenses.txt').write_text('\n\n'.join(notices))
+if str(output) == '-':
+    source = Path(__file__).resolve().parents[2]
+    with (assets / 'licenses.txt').open('a') as stream:
+        stream.write('\n\n=== LinCUPL ===\n\n' + (source / 'LICENSE').read_text())
+        stream.write('\n\n=== Espresso ===\n\n' +
+                     (source / 'third_party/espresso/COPYRIGHT').read_text())
+    raise SystemExit(0)
 root = ET.Element('RCC')
 web = ET.SubElement(root, 'qresource', prefix='/web')
 for path in sorted(assets.rglob('*')):

@@ -5,7 +5,10 @@ self.onmessage = async ({ data }) => {
   self.onmessage = null;
   const { id, ...job } = data;
   try {
-    const result = await runTool(job);
+    const result = await runTool({
+      ...job,
+      onOutput: (stream, line) => self.postMessage({ id, stream, line }),
+    });
     self.postMessage({ id, result });
   } catch (error) {
     self.postMessage({ id, error: String(error) });

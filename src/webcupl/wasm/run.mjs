@@ -1,89 +1,145 @@
 import createCompiler from "./cupl.mjs";
 import createSimulator from "./csim.mjs";
 
-const factories = { cupl: createCompiler, csim: createSimulator };
-
 function projectPath(path) {
   if (
     typeof path !== "string" ||
     !path ||
     path.split("/").some((part) => !part || part === "." || part === "..") ||
     /[\\\0]/.test(path)
-  ) {
+  )
     throw new Error(`Invalid project path: ${path}`);
-  }
   return `/project/${path}`;
 }
 
-// A CLI invocation gets fresh globals, memory and files, just like a process.
-// Nothing is mounted from the host filesystem, including when run under Node.
-export async function runTool({ tool, args, files, library, epoch }) {
-  if (!Object.hasOwn(factories, tool)) throw new Error(`Unknown tool: ${tool}`);
-  if (epoch !== undefined && (!Number.isSafeInteger(epoch) || epoch < 0)) {
-    throw new Error("The output timestamp must be a nonnegative integer");
+function writeFiles(FS, files) {
+  for (const { path, data } of files) {
+    const fullPath = projectPath(path);
+    FS.mkdirTree(fullPath.slice(0, fullPath.lastIndexOf("/")));
+    FS.writeFile(fullPath, data);
   }
-  const inputs = files.map((file) => ({
-    ...file,
-    fullPath: projectPath(file.path),
-  }));
-  const stdout = [];
-  const stderr = [];
-  let exitStatus;
-  const module = await factories[tool]({
-    thisProgram: tool,
-    print: (line) => stdout.push(line),
-    printErr: (line) => stderr.push(line),
-    stdin: () => null,
-    onExit: (status) => {
-      exitStatus = status;
+}
+
+function readFiles(FS, directory = "/project") {
+  const files = [];
+  for (const name of FS.readdir(directory).sort()) {
+    if (name === "." || name === "..") continue;
+    const path = `${directory}/${name}`;
+    const mode = FS.stat(path).mode;
+    if (FS.isDir(mode)) files.push(...readFiles(FS, path));
+    else if (FS.isFile(mode))
+      files.push({
+        path: path.slice("/project/".length),
+        data: FS.readFile(path),
+      });
+  }
+  return files;
+}
+
+function invoke(module, args) {
+  // Emscripten sets the Node host's exit code even when callMain catches exit.
+  const host = globalThis.process?.versions?.node ? globalThis.process : null;
+  const previous = host?.exitCode;
+  try {
+    const status = module.callMain([...args]);
+    if (!Number.isInteger(status))
+      throw new Error("The tool did not return an exit status");
+    return status;
+  } finally {
+    if (host) host.exitCode = previous;
+  }
+}
+
+// Each invocation owns fresh globals and a virtual filesystem. No host files
+// are mounted, including under Node. The worker can terminate the whole job.
+export async function runTool({
+  tool,
+  args,
+  files,
+  library,
+  epoch,
+  cwd = "",
+  fitterMode = "legacy",
+  onOutput,
+}) {
+  if (!["cupl", "csim", "fit1502", "fit1504", "fit1508"].includes(tool))
+    throw new Error(`Unknown tool: ${tool}`);
+  if (epoch !== undefined && (!Number.isSafeInteger(epoch) || epoch < 0))
+    throw new Error("The output timestamp must be a nonnegative integer");
+  if (!["legacy", "extended"].includes(fitterMode))
+    throw new Error("Unknown fitter mode");
+  for (const file of files) projectPath(file.path);
+  const directory = cwd ? projectPath(cwd) : "/project";
+  const stdout = [],
+    stderr = [];
+  const common = {
+    print: (line) => {
+      stdout.push(line);
+      onOutput?.("stdout", line);
     },
+    printErr: (line) => {
+      stderr.push(line);
+      onOutput?.("stderr", line);
+    },
+    stdin: () => null,
     preRun: [
       ({ FS, ENV }) => {
         FS.mkdir("/library");
         FS.writeFile("/library/lincupl.dl", library);
-        FS.mkdir("/project");
-        for (const file of inputs) {
-          FS.mkdirTree(file.fullPath.slice(0, file.fullPath.lastIndexOf("/")));
-          FS.writeFile(file.fullPath, file.data);
-        }
-        FS.chdir("/project");
+        FS.mkdirTree(directory);
+        FS.chdir(directory);
         ENV.LINCUPL_SHARE = "/library";
-        ENV.PATH = "";
+        ENV.LINCUPL_FIT150X_MODE = fitterMode;
+        ENV.PATH = "/bin";
         if (epoch !== undefined) ENV.SOURCE_DATE_EPOCH = String(epoch);
       },
     ],
+  };
+  // A ready fitter lets the compiler's synchronous phase handoff stay intact.
+  // The generated request includes -dev, which selects the device in the
+  // shared fitter when its program name is fit150x.
+  let fitter;
+  if (tool !== "csim") {
+    const { default: createFitter } = await import("./fit150x.mjs");
+    fitter = await createFitter({
+      ...common,
+      thisProgram: tool === "cupl" ? "fit150x" : tool,
+    });
+  }
+  if (tool.startsWith("fit")) {
+    writeFiles(fitter.FS, files);
+    const status = invoke(fitter, args);
+    return { status, stdout, stderr, files: readFiles(fitter.FS) };
+  }
+  const module = await (tool === "cupl" ? createCompiler : createSimulator)({
+    ...common,
+    thisProgram: tool,
   });
-  const { FS } = module;
-  // Emscripten's Node exit handler changes process.exitCode even when callMain
-  // catches the exit. Return the status to our caller without exiting its host.
-  const nodeProcess = globalThis.process?.versions?.node
-    ? globalThis.process
-    : null;
-  const hostStatus = nodeProcess?.exitCode;
-  let returnedStatus;
-  try {
-    returnedStatus = module.callMain([...args]);
-  } finally {
-    if (nodeProcess) nodeProcess.exitCode = hostStatus;
-  }
-  const status = exitStatus ?? returnedStatus;
-  if (!Number.isInteger(status))
-    throw new Error("The tool did not return an exit status");
-  const output = [];
-  function collect(directory) {
-    for (const name of FS.readdir(directory).sort()) {
-      if (name === "." || name === "..") continue;
-      const path = `${directory}/${name}`;
-      const mode = FS.stat(path).mode;
-      if (FS.isDir(mode)) collect(path);
-      else if (FS.isFile(mode)) {
-        output.push({
-          path: path.slice("/project/".length),
-          data: FS.readFile(path),
-        });
-      }
+  writeFiles(module.FS, files);
+  if (fitter) {
+    module.FS.mkdir("/bin");
+    for (const name of ["fit1502", "fit1504", "fit1508"]) {
+      module.FS.writeFile(`/bin/${name}`, new Uint8Array());
+      module.FS.chmod(`/bin/${name}`, 0o755);
     }
+    let used = false;
+    module.runFitter = (argv) => {
+      const name = argv[0].split("/").pop();
+      const deviceOption = argv.findIndex((arg) => /^-dev(?:ice)?$/i.test(arg));
+      if (
+        !/^fit150[248]$/.test(name) ||
+        deviceOption < 0 ||
+        !argv[deviceOption + 1]?.includes(name.slice(3)) ||
+        used
+      )
+        return -1;
+      used = true;
+      writeFiles(fitter.FS, readFiles(module.FS));
+      const status = invoke(fitter, argv.slice(1));
+      writeFiles(module.FS, readFiles(fitter.FS));
+      return status;
+    };
   }
-  collect("/project");
-  return { status, stdout, stderr, files: output };
+  const status = invoke(module, args);
+  return { status, stdout, stderr, files: readFiles(module.FS) };
 }
