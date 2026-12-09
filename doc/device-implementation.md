@@ -8,14 +8,14 @@
 | `devices/cupl/*.dev` | 624 | Preserve the catalog's records, including both `p16l8` entries |
 | `devices/eprom/*.dev` | 6 | 27C64, 27C128 and 27C256 EPROM entries |
 | `devices/cpld/*.dev` | 5 | `f1504a`, `f1504aj`, `f1504at`, `f1504atj` and `mach211` entries |
-| `devices/pld/*.dev` | 1 | `p7c335` entry |
-| `devices/manifest.json` | 672 selected | Atmel precedence; every entry has a family registration |
-| `devices/families/*.dev` | 444 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
+| `devices/pld/*.dev` | 2 | `p7c335` and `p20cg10lcc` entries |
+| `devices/manifest.json` | 673 selected | Atmel precedence; every entry has a family registration |
+| `devices/families/*.dev` | 445 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
 | `devices/fitters/*.dev` | 228 external-fitter interfaces | Compiler exchange contracts; archival images are exact except `f1502plcc44` and `f1504plcc44` |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, the three supplementary catalogs and registered hardware and fitter
-families. The format-5 manifest requires all 672 entries to come from those
+families. The format-5 manifest requires all 673 entries to come from those
 family descriptions; missing registrations fail instead of falling back to archival device images.
 Catalogs retain lookup order, directory flags and reviewed compatibility
 metadata. Hardware models include the connection, feedback, startup and
@@ -28,7 +28,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 444 native/PROM interfaces include four complementary-output PALs,
+The 445 native/PROM interfaces include four complementary-output PALs,
 two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -46,7 +46,7 @@ DIP/PLCC and CP interfaces, eight PALCE16V8HD interfaces (`g16v8h*`), eight
 ATF750C package/options, four ATV750/750B package interfaces, seven 22V10
 interfaces, four ATF2500C package/keeper combinations and four ATV2500/2500B
 package interfaces, plus six PLC16V8/PLC20V8 and three PLC18V8Z compiler
-views, four PEEL CV/CG profiles, six GAL20XV10 routing/package views and
+views, five PEEL CV/CG package views, six GAL20XV10 routing/package views and
 four GAL24V10 compiler-map views.
 The ATV5000 adds one PLCC68 quadrant-based model. GAL26CV12 and PAL26V12
 add two PLCC28 configurable-register models. PAL18V8 adds a DIP20 model.
@@ -342,6 +342,64 @@ wherever that name accepts the design. For the two designs with `.iockmux`
 on pin 16 it requires the map of the same design with `.ckmux` there.
 `devdefault` removes the added record again and requires the archival
 image byte for byte.
+
+## PEEL20CG10 PLCC package
+
+`families/peel.dev` derives `PEEL20CG10_PLCC` from `PEEL20CG10` for
+`p20cg10lcc`: the same 92 × 44 array, ten macrocells and 4088 fuses in the
+28-pin PLCC. Pins 1, 8, 15 and 22 are not connected and the 24 signals
+follow in DIP order, so DIP pins 1–6, 7–12, 13–18 and 19–24 are PLCC pins
+2–7, 9–14, 16–21 and 23–28. Ground is pin 14 and supply pin 28. Figure 1
+of the data sheet, page 5-14 of the ICT
+[1990 CMOS Programmable Products Data Book](https://bitsavers.org/components/ict/1990_ICT_CMOS_Programmable_Products.pdf),
+shows this package: I/CLK on pin 2, inputs on 3–7, 9–13 and 16, I/O on
+17–21 and 23–27. It labels each pin by function; within a group the
+signals are taken in DIP order, as in `p22cv10lcc`.
+
+The archival entry is the DIP entry with the PLCC drawing style. It differs
+from the archival `p20cg10` in that byte only and keeps 24 pins, ground 12,
+supply 24 and pin records 1 to 24. A design written with PLCC pin numbers
+cannot use it: pins 25 to 28 are refused as an invalid usage and lower
+numbers are taken as DIP pins. WinCUPL does the same with that entry.
+
+The generated image is `p20cg10` in the PLCC numbering, a deliberate
+difference from the archival image. It differs from the generated `p20cg10`
+image in these records only:
+
+- the header has 28 pins, ground 14, supply 28, drawing style 4 and 29
+  input-line slots;
+- every pin, node and connection record names the PLCC pin of its signal;
+- four not-connected pin records for pins 1, 8, 15 and 22 follow the others;
+- the fuse plot labels each macrocell with its PLCC pin.
+
+Lines, columns, product rows and configuration fuses are those of `p20cg10`.
+A design gives the same fuses under both names once its pin numbers are
+translated; the JEDEC file states `QP28`, and its test vectors carry `N` on
+the unconnected pins. An unconnected pin takes no signal: an equation that
+uses one as an input or an output is refused. Catalog compatibility
+metadata is attached by signal, the archival DIP number of a node matched to
+its PLCC pin. Against the archival image the generated one also has the
+changes common to the PEEL entries: revision, inactive PROM width, the empty
+fitter argument and the complete fuse plot. The archival description
+remains unchanged.
+
+Without a device name, `csim` and `jedcompare` take a 4088-fuse map with
+`QP28` as `p20cg10lcc` and any other as `p20cg10`. They refuse the archival
+image under this name, since its records are not those of the PLCC model.
+
+`devp20cg10lcc` states the image as `p20cg10` with exactly these record
+differences, and the archival image as the archival `p20cg10` apart from the
+drawing style. It compiles eight designs and 32 single-signal placements,
+every signal pin as an input and every macrocell as an output, three ways:
+with PLCC numbers, with DIP numbers for `p20cg10`, and with DIP numbers
+through the archival image. All three fuse maps must be equal, and each
+placement must sit at its array coordinates. It freezes the refusal of every
+unconnected pin as an input and as an output and of pins 25 to 28 by the
+archival image, and requires six simulations, which together use every
+signal pin, to agree in their listings and, pin for pin, in their JEDEC test
+vectors. `devpeel` audits the generated records against the archival ones,
+`csim_peel` simulates raw maps with `QP28`, and `devdecoders_feedback` holds
+the refusal of the archival image.
 
 ## PLS161 and PLS173 shared arrays
 
@@ -1142,7 +1200,7 @@ by itself. Attribute resource limits are separate and remain intact.
 | --- | --- | --- |
 | Attributes (3) | 4 | Retained as `compatibility.attribute_4`; nonzero only in `f506`, `f506lcc` and `mapl144` |
 | Attributes (3) | 5, 7, 20 | Retained as `compatibility.attribute_5`, `attribute_7` and `attribute_20`; no circuit meaning established |
-| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 721 entries, emitted as zero and compared |
+| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 722 entries, emitted as zero and compared |
 | Pin functions (6) | 9 | Reserved zero byte; zero in every source record, emitted as zero and compared |
 | Node functions (7) | 26 | Retained as `legacy_width`; the historical field label is `width`, distinct from the next byte's `jwidth` |
 | Connections (10) | 4 | Reserved zero byte; zero in every source record, emitted as zero and compared |
@@ -1902,19 +1960,19 @@ and output polarities in ABS and JEDEC modes before any clock edge, including
 output-disable and re-enable transitions. The archival PLCC attribute remains
 unchanged.
 
-`devcatalog_sources` compiles all 721 descriptions and the combined 672-entry
+`devcatalog_sources` compiles all 722 descriptions and the combined 673-entry
 catalog without reference binaries. `devdecompile` decompiles the compiled
-catalogs and reproduces all 720 first-occurrence descriptions byte for byte.
+catalogs and reproduces all 721 first-occurrence descriptions byte for byte.
 Independent mutation checks cover all 19 formerly excluded byte offsets in
 both comparison directions, including compatibility differences and
 reserved-byte failures. `devcatalog_libraries` compares the entries of the two
 complete catalogs against optional reference libraries through every record
 byte and the native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` checks all 444 native/PROM descriptions against
+native merger. `devdefault` checks all 445 native/PROM descriptions against
 their family models and compatibility values against their catalogs. Fitter
 coverage compares all 228 contracts byte for byte. Complete registration,
-lookup order and default selection cover all 672 entries without archival
+lookup order and default selection cover all 673 entries without archival
 fallback. Tests reject missing or malformed registrations and verify that a
 family-source edit changes the default image. Native graph regressions audit
 all 99 complete images and compare compiler output through standalone,
@@ -2067,7 +2125,7 @@ Some simulator paths read a 16-bit quantity starting at attribute byte 8;
 the catalog retains both bytes 8 and 9. The profile does not reinterpret or
 repair that historical overlap.
 
-The next-state and input triples (51–53 and 54–56) agree in all 721 source
+The next-state and input triples (51–53 and 54–56) agree in all 722 source
 entries. They remain separate fields rather than treating that observation
 as a format requirement. For example, D-register entries normally specify
 `d, none, 1`, SR entries specify `s, r, 2`, and JK entries specify `j, k, 2`.
@@ -2263,14 +2321,15 @@ physical programming results.
 
 ## PEEL CV/CG hardware models
 
-`devices/families/peel.dev` generates `p18cv8`, `p20cg10`, `p22cv10z` and
-`p22cv10lcc`. A shared macrocell template describes data and OE products,
-D registers, shared asynchronous reset and synchronous preset, programmable
-output polarity, and independently selected feedback. Internal register
-feedback uses Q-bar; raw-sum feedback bypasses the register and output stage;
-physical feedback observes the pad. The CV8 and CG/CV10 selector encodings
-remain distinct. Package maps preserve the PLCC pin ordering and unconnected
-pins without putting compiler line identifiers in the hardware descriptions.
+`devices/families/peel.dev` generates `p18cv8`, `p20cg10`, `p20cg10lcc`,
+`p22cv10z` and `p22cv10lcc`. A shared macrocell template describes data and OE
+products, D registers, shared asynchronous reset and synchronous preset,
+programmable output polarity, and independently selected feedback. Internal
+register feedback uses Q-bar; raw-sum feedback bypasses the register and
+output stage; physical feedback observes the pad. The CV8 and CG/CV10 selector
+encodings remain distinct. Package maps preserve the PLCC pin ordering and
+unconnected pins without putting compiler line identifiers in the hardware
+descriptions.
 
 The ICT [1990 CMOS Programmable Products Data Book](https://bitsavers.org/components/ict/1990_ICT_CMOS_Programmable_Products.pdf),
 pages 5-3 through 5-6, 5-15 through 5-18, and 5-23 through 5-34, supplies the
@@ -2303,7 +2362,7 @@ The feedback suites exercise `.dfb`, `.io` and `.int`. These checks establish
 software behavior and do not substitute for device programming/readback.
 
 The shared decoder now evaluates the validated feedback mux objects at build
-time to emit the four PEEL profiles and both PAL22VP10 package views. Each
+time to emit the five PEEL entries and both PAL22VP10 package views. Each
 cell supplies its physical pin, private state endpoint, output and feedback
 selector positions, and selected pad/sum/Q-bar source. Reserved selections
 remain explicit errors. No separate C selector-address or routing formula
@@ -2311,13 +2370,15 @@ is needed; products, register controls and polarity still use the library.
 PAL22VP10 combinational feedback observes the pad for either feedback-bit
 value, while the same-sized PEEL profile retains its independent mux.
 
-Admission uses the common reviewed metadata rules, without ATF-specific
-pin or preset exceptions. All six archival interfaces match after existing
-reader repairs. Live custom-library changes require rebuilding matching
-decoder tables. `devdecoders_feedback` checks the complete selector tables,
-a package mutation affecting both outputs, metadata/live-field admission and
-alternating architectures in sequential comparison. All library images remain
-byte-identical to those generated before the decoder migration.
+Admission uses the common reviewed metadata rules, without ATF-specific pin or
+preset exceptions. Six archival interfaces match after existing reader
+repairs; that of `p20cg10lcc` keeps its DIP numbering and is refused, as
+described under PEEL20CG10 PLCC package. Live custom-library changes require
+rebuilding matching decoder tables. `devdecoders_feedback` checks the complete
+selector tables, a package mutation affecting both outputs,
+metadata/live-field admission and alternating architectures in sequential
+comparison. All library images remain byte-identical to those generated before
+the decoder migration.
 
 ### PAL18G8 and PAL20G10 hardware families
 

@@ -11,6 +11,7 @@ import tempfile
 
 FAMILIES = [('p18cv8', 2696, 20, 36, 2664, [8] * 8),
             ('p20cg10', 4088, 24, 44, 4048, [8] * 10),
+            ('p20cg10lcc', 4088, 28, 44, 4048, [8] * 10),
             ('p22cv10z', 5873, 24, 44, 5808, [8, 10, 12, 14, 16, 16, 14, 12, 10, 8]),
             ('p22cv10lcc', 5838, 28, 44, 5808, [8, 10, 12, 14, 16, 16, 14, 12, 10, 8])]
 
@@ -43,8 +44,8 @@ def main():
                   (0,1,0,0,0,1), (1,1,0,0,0,0), (0,1,0,0,0,1),
                   (0,0,0,1,0,0), (1,0,0,1,0,0)]
         for device, nfuses, package, width, config, capacities in FAMILIES:
-            is18, compat = device == 'p18cv8', package == 28
-            pins = list(range(19, 11, -1)) if is18 else [27,26,25,24,23,21,20,19,18,17] if compat else list(range(23,13,-1))
+            is18, plcc, compat = device == 'p18cv8', package == 28, device == 'p22cv10lcc'
+            pins = list(range(19, 11, -1)) if is18 else [27,26,25,24,23,21,20,19,18,17] if plcc else list(range(23,13,-1))
             data_rows, enable_rows = [], []
             start = 1
             for mc, terms in enumerate(capacities):
@@ -52,7 +53,7 @@ def main():
                 enable_rows.append(64 + mc if is18 else start)
                 start += terms + 1
             ar, sp = (73, 72) if is18 else (0, start)
-            clock, a_pin, reset, enable, preset = (2,3,4,5,6) if compat else (1,2,3,4,5)
+            clock, a_pin, reset, enable, preset = (2,3,4,5,6) if plcc else (1,2,3,4,5)
 
             def configure(bits, mc, registered, positive, path):
                 polarity = 1 - positive if is18 else positive

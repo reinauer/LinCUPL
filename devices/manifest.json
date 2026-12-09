@@ -219,7 +219,7 @@
     },
     {
       "file": "families/peel.dev",
-      "devices": ["p18cv8", "p20cg10", "p22cv10z", "p22cv10lcc"]
+      "devices": ["p18cv8", "p20cg10", "p20cg10lcc", "p22cv10z", "p22cv10lcc"]
     },
     {
       "file": "families/pal_polarity.dev",
