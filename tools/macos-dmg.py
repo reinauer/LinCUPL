@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import time
 
+from macos_dmg_layout import verify_layout
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -49,41 +51,76 @@ def main():
         shutil.copy2(ROOT / "packaging/macos/background.tiff", stage / ".background/background.tiff")
         shutil.copy2(app / "Contents/Resources/LinCUPL.icns", stage / ".VolumeIcon.icns")
         writable = work / "writable.dmg"
-        run("hdiutil", "create", "-srcfolder", stage, "-volname", "LinCUPL",
+        # Finder resolves disk references by name even when given an alias.
+        # Use a unique name until the layout is saved to avoid mounted copies.
+        run("hdiutil", "create", "-srcfolder", stage, "-volname", work.name,
             "-fs", "HFS+", "-format", "UDRW", writable)
         mount = work / "mounted"
         run("hdiutil", "attach", "-readwrite", "-noautoopen", "-nobrowse", "-mountpoint", mount, writable)
         try:
             run("xcrun", "SetFile", "-a", "C", mount)
-            # Resolve the mounted folder by path; never select another disk
-            # named LinCUPL that the user may already have open.
+            # Establish the folder's view before saving the window layout.
+            # A newly created window can save icon positions without saving
+            # its size, icon settings or background in the folder's metadata.
             script = '''on run argv
                 set targetFolder to POSIX file (item 1 of argv) as alias
+                set backgroundFile to POSIX file ((item 1 of argv) & "/.background/background.tiff") as alias
                 tell application "Finder"
                     open targetFolder
+                    delay 2
+                    set targetWindow to container window of targetFolder
+                    set current view of targetWindow to icon view
+                    set opts to icon view options of targetWindow
+                    set arrangement of opts to not arranged
+                    set icon size of opts to 96
+                    set background picture of opts to backgroundFile
+                    update targetFolder
+                    delay 2
+                    close targetWindow
+                    open targetFolder
+                    delay 2
                     set targetWindow to container window of targetFolder
                     set current view of targetWindow to icon view
                     set toolbar visible of targetWindow to false
                     set statusbar visible of targetWindow to false
+                    set sidebar width of targetWindow to 0
                     set bounds of targetWindow to {100, 100, 820, 608}
                     set opts to icon view options of targetWindow
                     set arrangement of opts to not arranged
                     set icon size of opts to 96
                     set text size of opts to 13
-                    set background picture of opts to file ".background:background.tiff" of targetFolder
+                    set background picture of opts to backgroundFile
                     set position of item "LinCUPL.app" of targetFolder to {190, 232}
                     set position of item "Applications" of targetFolder to {530, 232}
-                    update targetFolder without registering applications
+                    update targetFolder
                     delay 2
                     close targetWindow
+                    open targetFolder
+                    delay 2
+                    close container window of targetFolder
                 end tell
             end run'''
             run("osascript", "-", mount, input=script, text=True)
-            if not (mount / ".DS_Store").exists():
-                raise RuntimeError("Finder did not save the disk image layout")
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    verify_layout(mount)
+                    break
+                except ValueError as error:
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError(f"Finder did not save the disk image layout: {error}") from error
+                    time.sleep(0.1)
+            run("diskutil", "renameVolume", mount, "LinCUPL")
         finally:
             detach(mount)
         run("hdiutil", "convert", writable, "-format", "UDZO", "-imagekey", "zlib-level=9", "-o", output)
+        run("hdiutil", "attach", "-readonly", "-noautoopen", "-nobrowse", "-mountpoint", mount, output)
+        try:
+            verify_layout(mount)
+            if (mount / ".background/background.tiff").read_bytes() != (ROOT / "packaging/macos/background.tiff").read_bytes():
+                raise RuntimeError("The disk image background differs from the packaged artwork")
+        finally:
+            detach(mount)
     if args.identity != "-":
         run("codesign", "--sign", args.identity, "--timestamp", output)
     run("hdiutil", "verify", output)
