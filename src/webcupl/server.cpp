@@ -671,6 +671,9 @@ int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     std::signal(SIGINT, requestQuit);
     std::signal(SIGTERM, requestQuit);
+#ifdef Q_OS_WIN
+    std::signal(SIGBREAK, requestQuit);
+#endif
 #ifdef Q_OS_UNIX
     std::signal(SIGHUP, requestQuit);
 #endif

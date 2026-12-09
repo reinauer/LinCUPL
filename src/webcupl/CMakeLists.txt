@@ -50,8 +50,12 @@ add_test(NAME webcupl_api COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/webcupl_api.py" "$<TARGET_FILE:webcupl>")
 set_tests_properties(webcupl_api PROPERTIES TIMEOUT 60)
 add_test(NAME webcupl_process_tree COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_SOURCE_DIR}/tests/webcupl_process_tree.py" "$<TARGET_FILE:webcupl>")
-set_tests_properties(webcupl_process_tree PROPERTIES TIMEOUT 30)
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_process_tree.py" "$<TARGET_FILE:webcupl>"
+    "$<TARGET_FILE:webcupl_process_fixture>")
+add_executable(webcupl_process_fixture "${CMAKE_SOURCE_DIR}/tests/webcupl_process_fixture.cpp")
+target_compile_features(webcupl_process_fixture PRIVATE cxx_std_17)
+target_link_libraries(webcupl_process_fixture PRIVATE Qt6::Core)
+set_tests_properties(webcupl_process_tree PROPERTIES TIMEOUT 60)
 add_test(NAME webcupl_backend COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
     "${CMAKE_SOURCE_DIR}/tests/webcupl_backend.ts" "$<TARGET_FILE:webcupl>")
 set_tests_properties(webcupl_backend PROPERTIES TIMEOUT 60)

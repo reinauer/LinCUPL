@@ -5,20 +5,32 @@ import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from urllib.parse import parse_qs, urlsplit
 
-if os.name != 'posix':
-    print('SKIP: executable-script process-tree fixture requires POSIX')
-    sys.exit(0)
-
 binary = Path(sys.argv[1]).resolve()
+fixture = Path(sys.argv[2]).resolve()
+windows = os.name == 'nt'
+handles = []
+if windows:
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel.WaitForSingleObject.restype = wintypes.DWORD
+    kernel.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+    kernel.TerminateProcess.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
 
 
-def wait_for(predicate, message, timeout=5):
+def wait_for(predicate, message, timeout=10):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -36,33 +48,11 @@ with tempfile.TemporaryDirectory(prefix='webcupl-process-tree-') as temporary:
     for name in ('slow.pld', 'fresh.pld'):
         (root / name).write_text('Name Cancel; Device g22v10;\n')
 
-    grandchild = tools / 'grandchild.py'
-    grandchild.write_text('''import os, pathlib, time
-pathlib.Path('grandchild.started').write_text(str(os.getpid()))
-time.sleep(1)
-pathlib.Path('grandchild.jed').write_text('stale descendant result')
-''')
-    child = tools / 'child.py'
-    child.write_text(f'''import os, pathlib, subprocess, sys, time
-subprocess.Popen([sys.executable, {str(grandchild)!r}])
-pathlib.Path('child.started').write_text(str(os.getpid()))
-time.sleep(1)
-pathlib.Path('late.jed').write_text('stale fitter result')
-pathlib.Path('fresh.jed').write_text('stale fitter result')
-''')
-    compiler = tools / 'cupl'
-    compiler.write_text(f'''#!{sys.executable}
-import pathlib, subprocess, sys, time
-if sys.argv[-1].endswith('fresh.pld'):
-    pathlib.Path('fresh.jed').write_text('fresh build result')
-else:
-    subprocess.Popen([sys.executable, {str(child)!r}])
-    time.sleep(20)
-''')
-    compiler.chmod(0o755)
+    shutil.copy2(fixture, tools / ('cupl.exe' if windows else 'cupl'))
     proc = subprocess.Popen(
         [str(binary), '--no-browser', '--tools', str(tools), str(root)],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0)
     try:
         address = ''
         for _ in range(3):
@@ -74,7 +64,7 @@ else:
         token = parse_qs(parsed.fragment)['token'][0]
 
         def request(path, data=None):
-            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+            connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
             connection.request('GET' if data is None else 'POST', path,
                                None if data is None else json.dumps(data),
                                {'Authorization': 'Bearer ' + token,
@@ -86,32 +76,49 @@ else:
             return body
 
         def slow_build():
-            for name in ('child.started', 'grandchild.started'):
-                (root / name).unlink(missing_ok=True)
+            (root / 'release').unlink(missing_ok=True)
+            for role in ('compiler', 'child', 'grandchild'):
+                (root / (role + '.started')).unlink(missing_ok=True)
             request('/api/run', {'source': 'slow.pld', 'action': 'build'})
-            wait_for(lambda: all((root / name).exists()
-                                 for name in ('child.started', 'grandchild.started')),
+            wait_for(lambda: all((root / (role + '.started')).exists() and
+                                 (root / (role + '.started')).stat().st_size > 0
+                                 for role in ('compiler', 'child', 'grandchild')),
                      'Fitter descendants did not start')
+            if windows:
+                for role in ('compiler', 'child', 'grandchild'):
+                    pid = int((root / (role + '.started')).read_text())
+                    # Keep handles open to detect exits without racing PID reuse.
+                    handle = kernel.OpenProcess(0x100001, False, pid)  # SYNCHRONIZE | PROCESS_TERMINATE
+                    assert handle, ctypes.WinError(ctypes.get_last_error())
+                    handles.append(handle)
+
+        def stopped_tree():
+            if windows:
+                wait_for(lambda: all(kernel.WaitForSingleObject(handle, 0) == 0
+                                     for handle in handles),
+                         'A cancelled Windows process is still running')
+            (root / 'release').touch()
+            time.sleep(.3)
+            for role in ('compiler', 'child', 'grandchild'):
+                assert not (root / (role + '.jed')).exists(), f'Cancelled {role} kept writing files'
 
         slow_build()
         request('/api/stop', {})
         wait_for(lambda: not request('/api/job')['running'], 'Cancelled job did not finish')
-        assert request('/api/job')['cancelled']
+        job = request('/api/job')
+        assert job['cancelled'] and job['exitCode'] == -1, job
+        assert 'Could not terminate' not in job['output'], job
         request('/api/run', {'source': 'fresh.pld', 'action': 'build'})
         wait_for(lambda: not request('/api/job')['running'], 'Following build did not finish')
         assert request('/api/job')['exitCode'] == 0
-        time.sleep(1.2)
-        assert not (root / 'late.jed').exists(), 'Cancelled fitter kept writing files'
-        assert not (root / 'grandchild.jed').exists(), 'Cancelled descendant kept writing files'
+        stopped_tree()
         assert (root / 'fresh.jed').read_text() == 'fresh build result'
 
         slow_build()
-        proc.terminate()
+        proc.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
         proc.communicate(timeout=5)
         assert proc.returncode == 0, 'Server did not shut down cleanly'
-        time.sleep(1.2)
-        assert not (root / 'late.jed').exists(), 'Fitter survived server shutdown'
-        assert not (root / 'grandchild.jed').exists(), 'Descendant survived server shutdown'
+        stopped_tree()
         print('PASS: stopping a build and server shutdown terminate fitter descendants')
     finally:
         if proc.poll() is None:
@@ -122,8 +129,16 @@ else:
                 proc.kill()
                 proc.wait()
         # Also clean up the fixture if an implementation regression left it alive.
-        for marker in ('child.started', 'grandchild.started'):
-            if (root / marker).exists():
+        if windows:
+            for handle in handles:
+                if kernel.WaitForSingleObject(handle, 0) != 0:
+                    kernel.TerminateProcess(handle, 1)
+                    kernel.WaitForSingleObject(handle, 3000)
+                kernel.CloseHandle(handle)
+        else:
+            for marker in ('compiler.started', 'child.started', 'grandchild.started'):
+                if not (root / marker).exists():
+                    continue
                 try:
                     os.kill(int((root / marker).read_text()), signal.SIGKILL)
                 except ProcessLookupError:

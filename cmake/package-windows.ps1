@@ -12,13 +12,13 @@ Move-Item package/stage $package
 
 $tools = 'cupl', 'csim', 'cbld', 'backpin', 'cfitr', 'jedinspect',
          'jededit', 'jedcompare', 'jedsim', 'fit1502', 'fit1504', 'fit1508', 'machfitr',
-         'lincupl', 'linsim'
+         'lincupl', 'linsim', 'webcupl'
 foreach ($tool in $tools) {
     if (!(Test-Path "$package/bin/$tool.exe")) {
         throw "Missing executable: $tool.exe"
     }
 }
-foreach ($gui in 'lincupl', 'linsim') {
+foreach ($gui in 'lincupl', 'linsim', 'webcupl') {
     & "$env:QT_ROOT/bin/windeployqt.exe" --release --no-translations `
         --no-compiler-runtime --include-plugins qsvgicon,qsvg "$package/bin/$gui.exe"
 }
