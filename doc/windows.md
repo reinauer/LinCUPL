@@ -4,6 +4,9 @@ Extract the Windows x64 ZIP to a directory of your choice. Start
 `bin/lincupl.exe` for the editor or `bin/linsim.exe` for the waveform viewer.
 The command-line tools are in the same directory and run from PowerShell
 or Command Prompt. Keep the DLLs and plugin directories beside them.
+Run `bin/webcupl.exe C:\path\to\project` for the browser workspace.
+Its Stop button terminates the compiler and its fitter subprocesses;
+Ctrl+C or Ctrl+Break in the launching console shuts down the workspace.
 
 The binaries are built with Visual C++ 2022. The archive includes the
 Visual C++ runtime and Qt libraries; no development environment is needed.

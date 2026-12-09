@@ -157,6 +157,13 @@ jobs:
         with:
           submodules: true
 
+      - name: Set up Node for WebCUPL
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/webcupl/frontend/package-lock.json
+
       - name: Install Qt for MSVC
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
@@ -171,6 +178,7 @@ jobs:
           cmake -S . -B build -G "Visual Studio 17 2022" -A x64
           -DCMAKE_PREFIX_PATH="$env:QT_ROOT"
           -DLINCUPL_BUILD_GUI=ON
+          -DLINCUPL_BUILD_WEB=ON
 
       - name: Build
         run: cmake --build build --config Release --parallel 3

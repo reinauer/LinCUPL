@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory(prefix="LinCUPL package ") as tmp:
         run(gui, "--quit-after", "100")
     run("jedinspect", "--help")
     run("jedcompare", "--help")
+    run("webcupl", "--version")
 
     # Compile and simulate with the library shipped in the archive.
     assert (package / "share/lincupl/lincupl.dl").is_file()
