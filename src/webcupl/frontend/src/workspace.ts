@@ -11,14 +11,16 @@ export interface Workspace {
   version: string;
   library: string;
 }
-export interface Buffer {
-  loadVersion?: number;
+export interface ProjectDocument {
   text: string;
-  saved: string;
   revision: string;
   editable: boolean;
   encoding: string;
   newline: string;
+}
+export interface Buffer extends ProjectDocument {
+  loadVersion?: number;
+  saved: string;
 }
 export interface Diagnostic {
   file: string;
@@ -64,25 +66,22 @@ export interface Design {
   terms: number;
   assignments: { number: number; name: string; output: boolean; activeLow: boolean }[];
 }
-const supplied = new URLSearchParams(location.hash.slice(1)).get('token');
-if (supplied) {
-  sessionStorage.setItem('webcupl-token', supplied);
-  history.replaceState(null, '', location.pathname);
+export interface ProjectStorage {
+  describe(): Promise<Workspace>;
+  read(path: string): Promise<ProjectDocument>;
+  write(path: string, text: string, revision: string): Promise<{ revision: string }>;
 }
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-  const response = await fetch(`/api/${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${sessionStorage.getItem('webcupl-token') || ''}`,
-      ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    body: data === undefined ? undefined : JSON.stringify(data),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
-  return result;
+export interface ToolRunner {
+  status(): Promise<Job>;
+  run(source: string, action: 'build' | 'simulate'): Promise<Job>;
+  stop(): Promise<Job>;
+  design(path: string): Promise<Design>;
+  waveform(path: string): Promise<WaveData>;
 }
-export const fileQuery = (path: string) => `path=${encodeURIComponent(path)}`;
+export interface WorkspaceBackend {
+  files: ProjectStorage;
+  tools: ToolRunner;
+}
 export const basename = (path: string) => path.split('/').pop() || path;
 export const extension = (path: string) => path.split('.').pop()?.toLowerCase() || '';
 export function remembered<T>(key: string, fallback: T): T {

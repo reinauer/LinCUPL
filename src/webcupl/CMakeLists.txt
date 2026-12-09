@@ -2,6 +2,7 @@
 enable_language(CXX)
 find_package(Qt6 REQUIRED COMPONENTS Core Network Gui)
 find_program(WEB_CUPL_NPM npm REQUIRED)
+find_program(WEB_CUPL_NODE node REQUIRED)
 
 set(_frontend "${CMAKE_CURRENT_SOURCE_DIR}/frontend")
 set(_assets "${CMAKE_CURRENT_BINARY_DIR}/assets")
@@ -26,6 +27,7 @@ add_custom_command(
     WORKING_DIRECTORY "${_frontend}"
     DEPENDS ${_web_sources} "${_frontend}/index.html"
         "${_frontend}/tsconfig.json" "${_frontend}/vite.config.ts"
+        "${CMAKE_SOURCE_DIR}/CMakeLists.txt"
         "${_frontend}/node_modules/.webcupl-installed" resources.py
         "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.pld"
         "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.si"
@@ -44,3 +46,6 @@ install(TARGETS webcupl RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 add_test(NAME webcupl_api COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/webcupl_api.py" "$<TARGET_FILE:webcupl>")
 set_tests_properties(webcupl_api PROPERTIES TIMEOUT 60)
+add_test(NAME webcupl_backend COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_backend.ts" "$<TARGET_FILE:webcupl>")
+set_tests_properties(webcupl_backend PROPERTIES TIMEOUT 60)

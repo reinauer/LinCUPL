@@ -12,8 +12,8 @@ import 'monaco-editor/editor/contrib/hover/browser/hoverContribution.js';
 import 'monaco-editor/editor/contrib/comment/browser/comment.js';
 import 'monaco-editor/editor/contrib/clipboard/browser/clipboard.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
-import type { Buffer, Diagnostic } from './api';
-import { extension } from './api';
+import type { Buffer, Diagnostic } from './workspace';
+import { extension } from './workspace';
 (globalThis as typeof globalThis & { MonacoEnvironment: unknown }).MonacoEnvironment = {
   getWorker: () => new EditorWorker(),
 };
