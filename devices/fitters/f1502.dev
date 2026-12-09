@@ -103,7 +103,7 @@ family FITTER_F1502 {
         ports group17 : ground { pins = [42] }
         ports group18 : clock_input { pins = [43] }
         ports group19 : io { pins = [44] }
-        ports group20 : register_feedback { pins = [45..108] }
+        ports group20 : register_feedback { pins = [45..76] }
     }
     logic {
         reserved { address = unused16 selector = unused16 }
@@ -111,8 +111,8 @@ family FITTER_F1502 {
 }
 
 # The family's port map is the PLCC44 package with the JTAG pins as ordinary
-# I/O. It adds the pin-4 clock views and the 64 buried register nodes that
-# the archival f1502plcc44 entry omits.
+# I/O. It adds the pin-4 clock views and one buried register node for each
+# of the 32 macrocells (45..76) that the archival f1502plcc44 entry omits.
 device f1502plcc44 : FITTER_F1502 {
 }
 

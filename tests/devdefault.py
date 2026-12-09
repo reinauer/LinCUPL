@@ -130,11 +130,14 @@ REVIEWED_FITTERS = {'f1502plcc44', 'f1504plcc44'}
 def archival_graph(name, image):
     """Undo the reviewed corrections of a native graph or fitter image."""
     if name in REVIEWED_FITTERS:
-        # The pin-4 clock views and the buried register nodes 45..108 are
-        # additions to the archival records (devfitters audits each one).
+        # The pin-4 clock views and the buried register nodes, 45..108 for
+        # the ATF1504 and 45..76 for the ATF1502, are additions to the
+        # archival records (devfitters audits each one).
         records = catalog.records(image)
         pins = [struct.unpack_from('<H', row, 2)[0] for row in records[6]]
-        assert len(pins) == 243 and pins[9:11] == [4, 4] and pins[179:] == list(range(45, 109)), name
+        last = 109 if name == 'f1504plcc44' else 77
+        assert (len(pins) == 134 + last and pins[9:11] == [4, 4] and
+                pins[179:] == list(range(45, last))), name
         del records[6][179:], records[6][9:11]
         return binary.image(records)
     if name not in REVIEWED_GRAPHS:
