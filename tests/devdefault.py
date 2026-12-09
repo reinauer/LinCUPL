@@ -123,7 +123,7 @@ FAMILIES = {
 
 
 MEGAPAL = {'p32r16', 'p32r16lcc', 'p64r32', 'p64r32pga'}
-REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'} | MEGAPAL
+REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508', 'p7c335'} | MEGAPAL
 REVIEWED_FITTERS = {'f1502plcc44', 'f1504plcc44'}
 
 
@@ -139,6 +139,15 @@ def archival_graph(name, image):
         return binary.image(records)
     if name not in REVIEWED_GRAPHS:
         return image
+    if name == 'p7c335':
+        # The .iockmux view of pin 16 is an addition to the archival
+        # records (devp7c335 audits it).
+        records = catalog.records(image)
+        views = [n for n, row in enumerate(records[7])
+                 if (*struct.unpack_from('<HH', row), row[4]) == (43, 16, 67)]
+        assert len(views) == 1 and len(records[7]) == 259, name
+        del records[7][views[0]]
+        return binary.image(records)
     if name == 'pc508':
         # The 85C508 guarantees no power-up state (devnative_logic).
         records = catalog.records(image)

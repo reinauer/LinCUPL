@@ -3,7 +3,9 @@
 """Hold p7c335 to its archival image, compiler results and simulation.
 
 The entry has the array and configuration layout of p7c330 with 17082 fuses.
-The image audit states every record in which the two differ. Fuse digests,
+The image audit states every record in which the two differ. The generated
+image adds one record to the archival image: the .iockmux view of pin 16,
+which programs the fuse that .ckmux reaches there. Fuse digests,
 diagnostics and simulation vectors are frozen from the established compiler
 interface; a source that both names accept gives the same fuse map and the
 same simulation. csim treats the name like p7c330: a state register is
@@ -22,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import devcompile
 from devlang import catalog
+from devlang.syntax import Error
 from defects import fuses
 
 IMAGE = 'b142b2a9856507e280fb754ad4ae14bb83895afba04820e5ef266dbe336755ab'
@@ -32,7 +35,7 @@ ALIASES = [('ap', 'ap'), ('ar', 'ar'), ('ck', 'c'), ('d', 'D'), ('t', 'T'), ('l'
            ('ioar', 'AR'), ('ioap', 'AP'), ('iosp', 'PR'), ('iosr', 'RE'), ('iock', 'C'), ('int', 'X'),
            ('ckmux', 'C'), ('lemux', 'LH'), ('oemux', 'OE'), ('j', 'J'), ('k', 'K'), ('ce', 'CE'),
            ('reg', 'Q')]
-IOCK, IOCKMUX, NOT_CONNECTED = 0x3a, 0x43, 19
+IOCK, IOCKMUX, CKMUX, NOT_CONNECTED = 0x3a, 0x43, 0x2a, 19
 
 PINS = 'pin 1 = clk; pin 4 = a; pin 5 = b; pin 28 = q0; pin 27 = q1; '
 CLOCKS = 'pin 1 = clk; pin 2 = ck1; pin 3 = ck2; pin 4 = a; pin 28 = q0; pin 27 = q1; '
@@ -85,6 +88,14 @@ MAPS = {
                         '1f694f2bc4ad066f85613cf3601816743eb49b6b1b2b46da88d31fb5a82665f2', False),
     'io_clock_pin3': (CLOCKS + 'q0.d = a; q0.iockmux = ck2; q1.d = q0.iod;',
                       'ddaf2915db5e294bcb817bbfbe55fe66d6bd70b5acbf989f2dc35ffb35a29b5a', False),
+    # Pin 16 has its .iockmux view only in the generated image. Pin 2 is the
+    # default input clock; pin 3 programs the select fuse.
+    'io_clock_pin16': (PINS + 'pin 2 = clk2; pin 16 = q10; q0.d = a & b; q0.iockmux = clk2; '
+                       'q10.d = a # b; q10.iockmux = clk2; q1.d = q0.iod & q10.iod;',
+                       '1e9038daacfe86ed644af1e1c2956145c2968cab8beaa96501e3cc48209a6b86', False),
+    'io_clock_select_pin16': ('pin 1 = clk; pin 2 = ck1; pin 3 = ck2; pin 4 = a; pin 16 = q10; '
+                              'pin 27 = q1; q10.d = a; q10.iockmux = ck2; q1.d = q10.iod;',
+                              '798e24737028f9fd9a2d048728c859757d86b5a239eefe664ecbac8b519433bc', False),
 }
 
 # name: (source, diagnostics, whether a fuse file is still written)
@@ -98,9 +109,6 @@ REFUSED = {
     'combinational': (PINS + 'q0 = a & b; q1 = a # b;',
                       ['[0013cb] pin/node 28 invalid output extension or usage:  q0',
                        '[0010cb] pin/node 27 invalid output:  q1'], False),
-    'io_clock_pin16': (PINS + 'pin 2 = clk2; pin 16 = q10; q0.d = a & b; q0.iockmux = clk2; '
-                       'q10.d = a # b; q10.iockmux = clk2; q1.d = q0.iod & q10.iod;',
-                       ['[0012cb] pin/node 16 invalid usage:  q10.iockmux'], False),
     'iock_pin16': (PINS + 'pin 2 = clk2; pin 16 = q10; q0.d = a & b; q0.iock = clk2; '
                    'q10.d = a # b; q10.iock = clk2; q1.d = q0.iod & q10.iod;',
                    ['[0011cb] unknown extension:  q0.iock',
@@ -132,8 +140,14 @@ SIMULATIONS = {
     'io_clock_pin3': ('clk, ck1, ck2, a, q0, q1', 4,
                       ['0000HH', 'C001HL', 'C001HL', '0C01HL', 'C001HL', '00C1HL', 'C000LL',
                        '0C00LL', 'C000LL']),
-    # The two sources below put .ckmux on an I/O macrocell. Its state
+    'io_clock_select_pin16': ('clk, ck1, ck2, a, q10, q1', 4,
+                              ['0000HH', 'C001HL', 'C001HL', '0C01HL', 'C001HL', '00C1HL', 'C000LL',
+                               '0C00LL', 'C000LL']),
+    # The three sources below put .ckmux on an I/O macrocell. Its state
     # register follows the data at every pulse of pin 1, as for p7c330.
+    'clock_select_pin16': ('clk, ck1, ck2, a, q10, q1', 4,
+                           ['0000HH', 'C001HL', 'C001HL', '0C01HL', 'C001HL', '00C1HL', 'C000LL',
+                            '0C00LL', 'C000LL']),
     'state_clock': ('clk, ck1, ck2, a, q0, q1', 4,
                     ['0000HH', 'C000LL', 'C001HL', '00C0HL', '00C1HL', '0C00HL', 'C000LL', 'CCC0LL']),
     'mixed_clocks': ('clk, clk2, a, b, q0, q1', 4,
@@ -146,9 +160,9 @@ def text(record, width):
     return bytes(record[:width]).split(b'\0')[0].decode('ascii')
 
 
-def check_image(image, peer):
+def check_image(image, peer, archival):
     """State p7c335 as p7c330 with its recorded differences, record by record."""
-    assert hashlib.sha256(image).hexdigest() == IMAGE
+    assert hashlib.sha256(archival).hexdigest() == IMAGE
     mine, base = catalog.records(image), catalog.records(peer)
     expected = [[bytes(r) for r in section] for section in base]
     expected[3][0] = bytes([1]) + expected[3][0][1:]              # compiler revision 1, not 5
@@ -169,13 +183,22 @@ def check_image(image, peer):
         if (array, row[4]) == (5, 0) and pin in (27, 34):          # pin 27: no combinational views
             continue
         if row[4] == IOCK:
-            if pin == 16:                                          # pin 16: no input-clock view
-                continue
             row = row[:4] + bytes([IOCKMUX]) + row[5:]
         nodes.append(row)
     expected[7] = [bytes(len(nodes[0]))] + nodes
-    assert len(expected[6]) == 86 and len(expected[7]) == 258 and len(base[7]) == 260
-    assert [[bytes(r) for r in section] for section in mine] == expected
+    assert len(expected[6]) == 86 and len(expected[7]) == 259 and len(base[7]) == 260
+    generated = [[bytes(r) for r in section] for section in mine]
+    assert generated == expected
+    # The archival image lacks exactly one of these records: the .iockmux view
+    # of pin 16, which precedes the cell's .ckmux view and equals it apart
+    # from the function.
+    added = [n for n, row in enumerate(generated[7])
+             if (int.from_bytes(row[2:4], 'little'), row[4]) == (16, IOCKMUX)]
+    assert len(added) == 1
+    view, select = generated[7][added[0]], generated[7][added[0] + 1]
+    assert select[4] == CKMUX and view[:4] + view[5:] == select[:4] + select[5:]
+    del generated[7][added[0]]
+    assert generated == [[bytes(r) for r in section] for section in catalog.records(archival)]
     return sum(map(len, mine))
 
 
@@ -185,8 +208,19 @@ def main():
     installed = {e['name']: e for e in catalog.entries(library.read_bytes())}
     archival = {e['name']: e for e in catalog.entries(
         devcompile.compile_directory(ROOT / 'devices', ['p7c335'], hardware=False))}
-    assert installed['p7c335']['image'] == archival['p7c335']['image']
-    records = check_image(installed['p7c335']['image'], installed['p7c330']['image'])
+    records = check_image(installed['p7c335']['image'], installed['p7c330']['image'],
+                          archival['p7c335']['image'])
+    # The archival image supplies the metadata of the added record under
+    # this name only; elsewhere a record without an archival peer is refused.
+    images = installed['p7c335']['image'], archival['p7c335']['image']
+    assert catalog.preserve_compatibility(*images, 'p7c335') == images[0]
+    for name in ('p7c330', None):
+        try:
+            catalog.preserve_compatibility(*images, name)
+        except Error as error:
+            assert 'no catalog legacy width for node (43, 16, 67)' in str(error), error
+        else:
+            raise AssertionError(name)
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
     suffix = '.exe' if os.name == 'nt' else ''
@@ -220,7 +254,8 @@ def main():
             for device in ('p7c335', 'p7c330'):
                 work, code, diagnostics, output = compile_source(name, device, source, '-jam1')
                 if device == 'p7c330' and not both:
-                    assert code == 1 and '[0011cb] unknown extension:  q0.iockmux' in diagnostics, name
+                    assert code == 1 and any(re.fullmatch(r'\[0011cb\] unknown extension:  q1?0\.iockmux', d)
+                                             for d in diagnostics), (name, diagnostics)
                     assert not (work / 'test.jed').exists(), name
                     continue
                 assert code == 0 and not diagnostics, (name, device, output)
@@ -229,12 +264,23 @@ def main():
                 assert (work / 'test.abs').is_file()
                 selected[name, device] = bits
                 maps += 1
-        # .iockmux and .ckmux program the clock-select fuse of their macrocell;
-        # on pin 16 only .ckmux reaches it.
+        # .iockmux and .ckmux program the clock-select fuse of their macrocell
+        # when they name pin 3; p7c330 reaches the fuse with .ckmux only.
         for device in ('p7c335', 'p7c330'):
             assert [selected[n, device][17030] for n in ('registers', 'state_clock')] == [0, 1]
             assert [selected[n, device][17065] for n in ('registers', 'clock_select_pin16')] == [0, 1]
         assert selected['io_clock_pin3', 'p7c335'][17030] == 1
+        assert [selected[n, 'p7c335'][17065] for n in ('io_clock_pin16', 'io_clock_select_pin16')] == [0, 1]
+        assert selected['io_clock_select_pin16', 'p7c335'] == selected['clock_select_pin16', 'p7c330']
+        # On pin 16 .iockmux gives the map that .ckmux gives there.
+        for name in ('io_clock_pin16', 'io_clock_select_pin16'):
+            source = MAPS[name][0]
+            assert source.count('q10.iockmux') == 1
+            work, code, diagnostics, output = compile_source(
+                name + '-ckmux', 'p7c335', source.replace('q10.iockmux', 'q10.ckmux'), '-jam1')
+            assert code == 0 and not diagnostics, (name, output)
+            assert fuses(work / 'test.jed') == selected[name, 'p7c335'], name
+            maps += 1
         for name, (source, expected, written) in REFUSED.items():
             work, code, diagnostics, output = compile_source(name, 'p7c335', source, '-jam1')
             assert code == 1 and diagnostics == expected, (name, output)
@@ -249,7 +295,8 @@ def main():
                 listing = (work / 'test.so').read_text(encoding='latin1')
                 assert re.findall(r'^\d{4}: (\S+)$', listing, re.M) == vectors[2], (name, device, listing)
                 simulations += 1
-    print(f'PASS: p7c335 image of {records} records audited against p7c330, {maps} complete maps, '
+    print(f'PASS: p7c335 image of {records} records audited against p7c330 and its archival image, '
+          f'{maps} complete maps, '
           f'{refusals} refusals with their diagnostics, {simulations} simulations')
 
 

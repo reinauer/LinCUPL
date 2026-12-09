@@ -232,6 +232,9 @@ PROFILES = {'p10p8v': ([[2, ''], [1, '']],
 
 EXPRESSIONS = ('a', '!a', 'a # b', 'a & b', 'a $ b')
 NAMES = set(PROFILES)
+# The generated image adds one reviewed record to the archival image
+# (devp7c335 audits it); both compile every profile to the same maps.
+REVIEWED = {'p7c335'}
 
 
 def source(name, inputs, outputs, expression):
@@ -261,8 +264,8 @@ def main():
     installed = {e['name']: e for e in catalog.entries(library.read_bytes())}
     assert len(NAMES) == 30
     for name in NAMES:
-        assert generated[name]['image'] == originals[name]['image'], name
-        assert installed[name]['image'] == originals[name]['image'], name
+        assert (generated[name]['image'] == originals[name]['image']) == (name not in REVIEWED), name
+        assert installed[name]['image'] == generated[name]['image'], name
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop('LIBCUPL', None)
     checks = maps = overflows = 0
@@ -290,7 +293,7 @@ def main():
                 path = work / 'loaded.image'
                 run('devlib_read_test', [selected, name, path], work)
                 images.append(path.read_bytes())
-            assert images[0] == images[1] == images[2], name
+            assert images[1] == images[2] and (images[0] == images[1]) == (name not in REVIEWED), name
             for expression, expected in zip(EXPRESSIONS, hashes):
                 (work / 'test.pld').write_text(source(name, inputs, outputs, expression))
                 for selected in (archive, standalone, library):
@@ -305,7 +308,8 @@ def main():
                     else:
                         assert 'product terms' in text.lower() and not jedec.exists(), (name, expression)
                         overflows += 1
-    print(f'PASS: {len(NAMES)} native PAL graphs, exact images, {maps} complete maps, '
+    print(f'PASS: {len(NAMES)} native PAL graphs, {len(NAMES - REVIEWED)} exact images, '
+          f'{maps} complete maps, '
           f'{overflows} capacity rejections and {checks} native reader/compiler checks')
 
 
