@@ -24,7 +24,7 @@ jobs:
             architecture: x86_64
             cc: gcc
             cxx: g++
-          - runner: macos-15
+          - runner: macos-latest
             platform: macos-arm64
             architecture: arm64
             cc: clang
@@ -48,6 +48,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qt6-base-dev qt6-tools-dev qt6-tools-dev-tools
 
+      # The macOS archive links Homebrew's Qt, which is built for the runner's
+      # system. It stays a per-commit artifact; releases ship the DMG instead,
+      # whose Qt is built for macOS 13 (macos-app).
       - name: Install macOS Qt dependencies
         if: runner.os == 'macOS'
         run: brew install qt
@@ -112,7 +115,7 @@ jobs:
           - runner: ubuntu-24.04
             platform: linux-x86_64
             cc: gcc
-          - runner: macos-15
+          - runner: macos-latest
             platform: macos-arm64
             cc: clang
 
@@ -216,7 +219,7 @@ jobs:
 
   macos-app:
     name: Native macOS application (universal)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 120
     steps:
       - name: Check out source
@@ -302,14 +305,19 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # The macOS archive links Homebrew's Qt; on macOS the release ships
+      # only the DMG, which carries the same programs and its own Qt.
+      - name: Leave out the macOS archive
+        run: rm -f dist/lincupl-*-macos-*.tar.gz
+
       - name: Verify archives and checksums
         shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
           archives=(dist/lincupl-*.tar.gz dist/lincupl-*.zip dist/lincupl-*.dmg)
-          if [[ ${#archives[@]} -ne 4 ]]; then
-            echo "Expected Linux, macOS and Windows archives plus the native Mac DMG" >&2
+          if [[ ${#archives[@]} -ne 3 ]]; then
+            echo "Expected Linux and Windows archives plus the native Mac DMG" >&2
             exit 1
           fi
           test -s dist/Qt-source.md
