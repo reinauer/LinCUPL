@@ -14,7 +14,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release" "RelWithDebInfo" "MinSizeRel")
 endif()
 
-option(LINCUPL_BUILD_GUI "Build Qt6 GUI applications" ON)
+if(EMSCRIPTEN)
+    set(_lincupl_gui_default OFF)
+else()
+    set(_lincupl_gui_default ON)
+endif()
+option(LINCUPL_BUILD_GUI "Build Qt6 GUI applications" ${_lincupl_gui_default})
 option(LINCUPL_APP_STORE "Build the native apps for the macOS App Sandbox" OFF)
 if(LINCUPL_APP_STORE AND (NOT APPLE OR NOT LINCUPL_BUILD_GUI))
     message(FATAL_ERROR "LINCUPL_APP_STORE requires the macOS GUI build")
@@ -23,6 +28,9 @@ if(LINCUPL_APP_STORE)
     enable_language(OBJC)
 endif()
 option(LINCUPL_BUILD_WEB "Build the WebCUPL browser workspace" OFF)
+if(EMSCRIPTEN AND (LINCUPL_BUILD_GUI OR LINCUPL_BUILD_WEB))
+    message(FATAL_ERROR "The WebAssembly tools do not use the native Qt applications or service")
+endif()
 option(LINCUPL_USE_QTHELP "Show the GUI help with Qt Help (QtHelp module and qhelpgenerator) when both are found; otherwise a plain page viewer is used" ON)
 option(LINCUPL_REQUIRE_TEST_DATA "Require reference device data for comparison tests" OFF)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -47,7 +55,11 @@ set(LINCUPL_VERSION "${PROJECT_VERSION}")
 add_compile_definitions(LINCUPL_VERSION="${LINCUPL_VERSION}")
 # Installed data directory (device libraries); searched for the default
 # library and named in the "no library" message (src/shared/locate.c)
-add_compile_definitions(LINCUPL_DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/lincupl")
+if(EMSCRIPTEN)
+    add_compile_definitions(LINCUPL_DATADIR="/library")
+else()
+    add_compile_definitions(LINCUPL_DATADIR="${CMAKE_INSTALL_FULL_DATADIR}/lincupl")
+endif()
 
 # Place all CLI and GUI executables together in ${CMAKE_BINARY_DIR}/bin
 # so GUI tools immediately discover sibling CLI binaries and ../share/lincupl.
@@ -396,8 +408,10 @@ set(_device_install_depends)
 if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
     list(APPEND _device_install_depends BUILD_DEPENDS lincupl_dl)
 endif()
-install(FILES "${LINCUPL_MERGED_DL}" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl"
-        ${_device_install_depends})
+if(NOT EMSCRIPTEN)
+    install(FILES "${LINCUPL_MERGED_DL}" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl"
+            ${_device_install_depends})
+endif()
 
 # Help pages of the GUI programs (doc/help): staged into
 # ${LINCUPL_BUILD_SHARE_DIR}/help, with the Qt Help files made from them
@@ -414,6 +428,11 @@ endif()
 # ------------------------------------------------------------------------------
 # Tests
 # ------------------------------------------------------------------------------
+if(EMSCRIPTEN)
+    include(cmake/wasm.cmake)
+    return()
+endif()
+
 # Native regressions use the generated library. Additional catalog
 # comparisons use optional reference libraries staged with support data.
 enable_testing()
