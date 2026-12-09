@@ -213,7 +213,22 @@ export function createBrowserBackend(project: BrowserToolProject): WorkspaceBack
     }
   }
   return {
-    files: project,
+    files: {
+      async describe() {
+        const workspace = await project.describe();
+        try {
+          const { catalog } = await loadAssets();
+          return { ...workspace, deviceCount: Object.keys(catalog).length };
+        } catch {
+          // Project files remain available if the compiler assets cannot load.
+          return workspace;
+        }
+      },
+      read: (path) => project.read(path),
+      write: (path, text, revision) => project.write(path, text, revision),
+      create: (path, text) => project.create(path, text),
+      rename: (path, newPath, revision) => project.rename(path, newPath, revision),
+    },
     tools: {
       async status() {
         return { ...job, diagnostics: [...job.diagnostics] };

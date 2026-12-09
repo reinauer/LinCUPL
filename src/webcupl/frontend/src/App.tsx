@@ -46,6 +46,7 @@ import Pinout from './Pinout';
 import ProjectDialog from './ProjectDialogs';
 import ToolDialog from './ToolDialog';
 import VectorEditor from './VectorEditor';
+import AboutDialog from './AboutDialog';
 import {
   defaultCompiler,
   type CompilerOptions,
@@ -166,6 +167,7 @@ export default function App({
   const [fileError, setFileError] = useState('');
   const [managing, setManaging] = useState(false);
   const [showTools, setShowTools] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [compiler, setCompiler] = useSaved<CompilerOptions>('webcupl-compiler', defaultCompiler);
   const [vectorView, setVectorView] = useSaved('webcupl-vector-view', false);
   const [vectorSource, setVectorSource] = useState('');
@@ -517,7 +519,7 @@ export default function App({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (projectActions?.locked) return;
-      if (fileDialog || showTools) return;
+      if (fileDialog || showTools || showAbout) return;
       if (e.key === 'Escape') {
         setModal(null);
         return;
@@ -541,7 +543,7 @@ export default function App({
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [busy, fileDialog, showTools, compiler]);
+  }, [busy, fileDialog, showTools, showAbout, compiler]);
   async function download() {
     if (!active) return;
     const file = buffers[active];
@@ -652,14 +654,21 @@ export default function App({
       }
     >
       <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark">
+        <button
+          type="button"
+          className="brand"
+          aria-label="About WebCUPL"
+          aria-haspopup="dialog"
+          title="About WebCUPL"
+          onClick={() => setShowAbout(true)}
+        >
+          <span className="brand-mark">
             <Cpu size={20} strokeWidth={1.6} />
-          </div>
+          </span>
           <span>
             Web<span className="brand-light">CUPL</span>
           </span>
-        </div>
+        </button>
         <div className="project-breadcrumb">
           <span className="slash">/</span>
           <FolderOpen size={14} />
@@ -1396,6 +1405,14 @@ export default function App({
           <CircleCheck size={17} />
           {notice}
         </div>
+      )}
+      {showAbout && (
+        <AboutDialog
+          version={workspace?.version || __LINCUPL_VERSION__}
+          library={workspace?.library}
+          deviceCount={workspace?.deviceCount}
+          onClose={() => setShowAbout(false)}
+        />
       )}
       {fileDialog && (
         <ProjectDialog

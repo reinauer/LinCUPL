@@ -11,6 +11,7 @@ export interface Workspace {
   files: ProjectFile[];
   version: string;
   library: string;
+  deviceCount?: number;
 }
 export interface ProjectDocument {
   text: string;

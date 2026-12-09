@@ -28,6 +28,8 @@ add_custom_command(
     DEPENDS ${_web_sources} "${_frontend}/index.html"
         "${_frontend}/tsconfig.json" "${_frontend}/vite.config.ts"
         "${CMAKE_SOURCE_DIR}/CMakeLists.txt"
+        "${CMAKE_SOURCE_DIR}/src/gui/common/about/background@2x.png"
+        "${CMAKE_SOURCE_DIR}/src/gui/common/icons/png/lincupl-256.png"
         "${_frontend}/node_modules/.webcupl-installed" resources.py
         "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.pld"
         "${CMAKE_SOURCE_DIR}/doc/help/examples/counter.si"
