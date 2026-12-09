@@ -124,7 +124,7 @@ FAMILIES = {
 
 MEGAPAL = {'p32r16', 'p32r16lcc', 'p64r32', 'p64r32pga'}
 REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'} | MEGAPAL
-REVIEWED_FITTERS = {'f1504plcc44'}
+REVIEWED_FITTERS = {'f1502plcc44', 'f1504plcc44'}
 
 
 def archival_graph(name, image):

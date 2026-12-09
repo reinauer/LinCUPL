@@ -56,20 +56,26 @@ device demo : Demo { }
 '''
 
 
-def check_f1504plcc44(generated, archival, alias):
-    """Audit the one fitter image that deliberately differs from its entry.
+def check_plcc44(generated, archival, sibling, internal, jtag, sections):
+    """Audit a fitter image that deliberately differs from its entry.
 
-    The archival f1504plcc44 image counts 64 internal nodes and 109 input
-    lines but records neither the buried register nodes 45..108 nor the two
-    pin-4 clock views. The generated image adds exactly those 66 pin
-    records, as the f1504a alias of the same package has them.
+    The archival f1502plcc44 and f1504plcc44 images count 109 input lines
+    but record neither the buried register nodes 45..108 nor the two pin-4
+    clock views. The generated images add exactly those 66 pin records.
+    The f1504a alias of the same package has them. So has f1502ispplcc44,
+    whose four JTAG pins are unconnected; like it, f1502plcc44 counts 32
+    internal nodes.
     """
-    new, old, peer = (catalog.records(image) for image in (generated, archival, alias))
+    new, old, peer = (catalog.records(image) for image in (generated, archival, sibling))
     assert [n for n, (a, b) in enumerate(zip(new, old)) if a != b] == [6]
     attr = new[3][0]
-    # 44 pins, 64 internal nodes and 109 input lines, as in the archival header.
+    # 44 pins, the internal nodes and 109 input lines, as in the archival header.
     assert (attr[8], *struct.unpack_from('<H', attr, 12),
-            *struct.unpack_from('<H', attr, 41)) == (44, 64, 109)
+            *struct.unpack_from('<H', attr, 41)) == (44, internal, 109)
+    # The sibling differs in its pin records and one argument text; f1504a
+    # also has another inactive-address marker in its node record.
+    assert [n for n, (a, b) in enumerate(zip(new, peer)) if a != b] == sections
+    assert sum(a != b for a, b in zip(new[11], peer[11])) == 1
 
     def views(rows):
         return [(*struct.unpack_from('<HH', row), row[4], row[5]) for row in rows]
@@ -85,12 +91,19 @@ def check_f1504plcc44(generated, archival, alias):
     # Nodes repeat the register-feedback record of a pin on their own line.
     nodes = [struct.pack('<HH', n, n) + base[5][4:] for n in range(45, 109)]
     assert rows == base[:9] + [bytes(clock), bytes(plain)] + base[9:] + nodes
-    assert views(rows) == views(peer[6]) and len(rows) == 243
+    assert len(rows) == 243
+    # The sibling has one unconnected view on each JTAG pin and is equal elsewhere.
+    assert ([v for v in views(rows) if v[1] not in jtag] ==
+            [v for v in views(peer[6]) if v[1] not in jtag])
+    assert [v for v in views(peer[6]) if v[1] in jtag] == [(pin, pin, 0, 19) for pin in jtag]
     return len(rows) - len(base)
 
 
-# Fitter images that deliberately differ from their archival entries.
-DELIBERATE = {'f1504plcc44': (check_f1504plcc44, 'f1504a')}
+# Fitter images that deliberately differ from their archival entries: the
+# sibling that has the records, the internal nodes, the sibling's JTAG pins
+# and the sections in which the generated image differs from the sibling.
+DELIBERATE = {'f1502plcc44': ('f1502ispplcc44', 32, (7, 13, 32, 38), [6, 11]),
+              'f1504plcc44': ('f1504a', 64, (), [6, 7, 11])}
 
 
 def nodes_exchange(bindir, old, new, root):
@@ -98,8 +111,8 @@ def nodes_exchange(bindir, old, new, root):
 
     A fitter-family entry binds a pin or node without a record to record
     zero, so the archival image already compiles such designs. The added
-    records must leave every exchange file as it was, and equal to the
-    f1504a alias apart from the device name.
+    records must leave every exchange file as it was, and equal to that of
+    the sibling apart from the device name. No design uses a JTAG pin.
     """
     exe = bindir / ('cupl.exe' if os.name == 'nt' else 'cupl')
     env = dict(os.environ, LINCUPL_SHARE=str(bindir.parent / 'share/lincupl'))
@@ -116,10 +129,10 @@ def nodes_exchange(bindir, old, new, root):
         'q.d=x.iod&d; q.ck=clk; r=x.iod$q;',
         'pin 4=x; pin 8=d; pin 6=q; q.d=d; q.ck=x.iod;',
     ]
-    for number, body in enumerate(designs):
+    for number, (name, body) in enumerate((n, b) for n in DELIBERATE for b in designs):
         results = []
-        for label, library, device in (('old', old, 'f1504plcc44'), ('new', new, 'f1504plcc44'),
-                                       ('alias', new, 'f1504a')):
+        for label, library, device in (('old', old, name), ('new', new, name),
+                                       ('sibling', new, DELIBERATE[name][0])):
             work = root / f'nodes-{number}-{label}'
             work.mkdir()
             (work / 'test.pld').write_text(f'Name test; Device {device}; {body}')
@@ -131,8 +144,8 @@ def nodes_exchange(bindir, old, new, root):
                      for p in work.iterdir() if p.suffix in ('.pla', '.tt2')}
             assert set(files) == {'.pla', '.tt2'}, (number, label)
             results.append(files)
-        assert results[0] == results[1] == results[2], number
-    return len(designs)
+        assert results[0] == results[1] == results[2], (name, number)
+    return len(designs) * len(DELIBERATE)
 
 
 def rejected(text):
@@ -314,12 +327,16 @@ def main():
             assert catalog.records(item['image'])[3][0][17] == 9
             assert item['image'] == default[name]['image'], name
             if name in DELIBERATE:
-                check, alias = DELIBERATE[name]
-                added += check(item['image'], archive[name]['image'], default[alias]['image'])
+                sibling, *facts = DELIBERATE[name]
+                added += check_plcc44(item['image'], archive[name]['image'],
+                                      default[sibling]['image'], *facts)
             else:
                 assert item['image'] == archive[name]['image'], name
             entries[name] = item
-    assert len(entries) == 228 and added == 66
+    assert len(entries) == 228 and added == 132
+    # Both packages have the same pins; their completed pin records are equal.
+    assert (catalog.records(entries['f1502plcc44']['image'])[6] ==
+            catalog.records(entries['f1504plcc44']['image'])[6])
     assert set(entries) == {n for n, e in archive.items() if catalog.records(e['image'])[3][0][17] == 9}
     assert sources == {p.resolve() for p in (ROOT / 'devices/fitters').glob('*.dev')}
     chosen = list(entries)[::19]
@@ -350,7 +367,8 @@ def main():
             cases = exchange(bindir, old, new, list(entries.values()), root)
             node_cases = nodes_exchange(bindir, old, new, root)
     print(f'PASS: {len(entries) - len(DELIBERATE)} exact fitter images, {added} audited '
-          f'f1504plcc44 pin records, {native} native readers, {cases} fitter exchange cases, '
+          f'f1502plcc44 and f1504plcc44 pin records, {native} native readers, '
+          f'{cases} fitter exchange cases, '
           f'{node_cases} node exchange cases, {rejected_count} malformed models/registrations')
 
 
