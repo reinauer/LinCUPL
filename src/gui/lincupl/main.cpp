@@ -1,3 +1,4 @@
+#include "command_line_tools.h"
 #include "mainwindow.h"
 #include "selftest.h"
 #include "../common/app_icon.h"
@@ -117,6 +118,9 @@ int main(int argc, char *argv[]) {
             window.raise();
             window.activateWindow();
         });
+        // Offer the Terminal commands of the direct-download Mac app; not
+        // during timed headless runs.
+        if (!parser.isSet(quitAfterOpt)) CommandLineTools::offerAtStartup(&window);
     });
 
     if (parser.isSet(quitAfterOpt)) {
