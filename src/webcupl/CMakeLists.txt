@@ -9,7 +9,7 @@ set(_assets "${CMAKE_CURRENT_BINARY_DIR}/assets")
 file(GLOB_RECURSE _web_sources CONFIGURE_DEPENDS "${_frontend}/src/*")
 add_custom_command(
     OUTPUT "${_frontend}/node_modules/.webcupl-installed"
-    COMMAND "${WEB_CUPL_NPM}" ci --no-audit --no-fund
+    COMMAND "${CMAKE_COMMAND}" -E env -- "${WEB_CUPL_NPM}" ci --no-audit --no-fund
     COMMAND "${CMAKE_COMMAND}" -E touch "${_frontend}/node_modules/.webcupl-installed"
     WORKING_DIRECTORY "${_frontend}"
     DEPENDS "${_frontend}/package.json" "${_frontend}/package-lock.json"
@@ -17,7 +17,7 @@ add_custom_command(
     VERBATIM)
 add_custom_command(
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/web_assets.cpp"
-    COMMAND "${WEB_CUPL_NPM}" run build -- --outDir "${_assets}"
+    COMMAND "${CMAKE_COMMAND}" -E env -- "${WEB_CUPL_NPM}" run build -- --outDir "${_assets}"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/resources.py"
         "${_assets}" "${CMAKE_SOURCE_DIR}/doc/help/examples"
         "${CMAKE_CURRENT_BINARY_DIR}/web_assets.qrc"

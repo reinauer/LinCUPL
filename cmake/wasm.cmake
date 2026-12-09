@@ -107,13 +107,13 @@ if(LINCUPL_BUILD_WEB_STATIC)
     set(_frontend "${CMAKE_SOURCE_DIR}/src/webcupl/frontend")
     set(_site "${CMAKE_BINARY_DIR}/site")
     add_custom_command(OUTPUT "${_frontend}/node_modules/.webcupl-installed"
-        COMMAND "${WEB_CUPL_NPM}" ci --no-audit --no-fund
+        COMMAND "${CMAKE_COMMAND}" -E env -- "${WEB_CUPL_NPM}" ci --no-audit --no-fund
         COMMAND "${CMAKE_COMMAND}" -E touch "${_frontend}/node_modules/.webcupl-installed"
         WORKING_DIRECTORY "${_frontend}"
         DEPENDS "${_frontend}/package.json" "${_frontend}/package-lock.json"
         VERBATIM)
     add_custom_target(webcupl_static ALL
-        COMMAND "${WEB_CUPL_NPM}" run build -- --mode browser --outDir "${_site}"
+        COMMAND "${CMAKE_COMMAND}" -E env -- "${WEB_CUPL_NPM}" run build -- --mode browser --outDir "${_site}"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
             --tools "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${_site}/wasm"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
