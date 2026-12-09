@@ -30,6 +30,8 @@ set(LINCUPL_SOURCES
     ../common/desktop_theme.h
     tool_paths.h
     tool_paths.cpp
+    command_line_tools.h
+    command_line_tools.cpp
     device_library.h
     device_library.cpp
     error_catalog.h

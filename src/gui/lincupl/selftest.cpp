@@ -5,6 +5,7 @@
 #include "../common/cupl_highlighter.h"
 #include "../common/help_window.h"
 #include "code_editor.h"
+#include "command_line_tools.h"
 #include "compiler_options.h"
 #include "device_library.h"
 #include "dialogs.h"
@@ -516,6 +517,53 @@ bool checkCompilerOptions() {
     return ok;
 }
 
+// The startup offer of the Terminal commands: the shell's PATH is read
+// after a marker line, and the commands count as available only when an
+// executable cupl is in one of its directories.
+bool checkCommandLineTools() {
+    using CommandLineTools::State;
+    bool ok = true;
+    ok &= check(CommandLineTools::parseShellPath(QStringLiteral(
+                    "Last login: today\n__LINCUPL_PATH__\n/usr/bin:/bin::/Users/x/.local/bin\n"))
+                    == QStringList({QStringLiteral("/usr/bin"), QStringLiteral("/bin"),
+                                    QStringLiteral("/Users/x/.local/bin")}),
+                "Read the shell's PATH after the marker line");
+    ok &= check(CommandLineTools::parseShellPath(QStringLiteral("/usr/bin:/bin\n")).isEmpty(),
+                "Without the marker line the shell's PATH is unknown");
+
+#ifdef Q_OS_UNIX
+    QTemporaryDir root;
+    const QString home = root.filePath(QStringLiteral("home"));
+    const QString app = root.filePath(QStringLiteral("LinCUPL.app/Contents/MacOS"));
+    const QString other = root.filePath(QStringLiteral("other"));
+    QDir().mkpath(app);
+    QDir().mkpath(other);
+    QFile program(QDir(app).filePath(QStringLiteral("cupl")));
+    ok &= check(program.open(QIODevice::WriteOnly) && program.write("#!/bin/sh\n") > 0,
+                "Write a stand-in for the app's cupl");
+    program.close();
+    program.setPermissions(program.permissions() | QFileDevice::ExeOwner);
+    const QStringList path{QStringLiteral("/nonexistent"), other, QStringLiteral("relative")};
+    ok &= check(CommandLineTools::stateFor(path, home) == State::NotInstalled,
+                "No cupl anywhere: offer the installer");
+    const QString folder = CommandLineTools::defaultFolder(home);
+    QDir().mkpath(folder);
+    QFile::link(program.fileName(), QDir(folder).filePath(QStringLiteral("cupl")));
+    ok &= check(CommandLineTools::stateFor(path, home) == State::NotOnPath,
+                "Linked in ~/.local/bin, which is not on PATH");
+    ok &= check(CommandLineTools::stateFor(QStringList(path) << folder, home) == State::Available,
+                "Linked in a folder on PATH");
+    QFile::remove(QDir(folder).filePath(QStringLiteral("cupl")));
+    QFile::link(QDir(other).filePath(QStringLiteral("moved")), QDir(folder).filePath(QStringLiteral("cupl")));
+    ok &= check(CommandLineTools::stateFor(QStringList(path) << folder, home) == State::NotInstalled,
+                "A link to a moved app does not count");
+    QFile::copy(program.fileName(), QDir(other).filePath(QStringLiteral("cupl")));
+    ok &= check(CommandLineTools::stateFor(path, home) == State::Available,
+                "Any executable cupl on PATH counts");
+#endif
+    return ok;
+}
+
 } // namespace
 
 int run() {
@@ -690,6 +738,7 @@ int run() {
 
     // 3. Verify Compiler & Simulator option flag generation
     allOk &= checkCompilerOptions();
+    allOk &= checkCommandLineTools();
 
     // 4. Verify New Design & New .SI Wizards
     QTemporaryDir tempDir;

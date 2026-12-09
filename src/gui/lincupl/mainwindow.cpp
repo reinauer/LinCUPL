@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "command_line_tools.h"
 #include "../common/project_access.h"
 
 #include "../common/action_icons.h"
@@ -560,6 +561,12 @@ void MainWindow::buildMenusAndToolbars() {
     utilMenu->addSeparator();
     utilMenu->addAction(QStringLiteral("Device Library Table of Contents (&cbld -t)..."),
                         this, &MainWindow::actionInspectLibraryToc);
+    if (!CommandLineTools::installerPath().isEmpty()) {
+        // On macOS this moves to the application menu.
+        QAction *actCli = utilMenu->addAction(QStringLiteral("Install Command-Line Tools..."),
+                                              this, [this]() { CommandLineTools::install(this); });
+        actCli->setMenuRole(QAction::ApplicationSpecificRole);
+    }
 
     // --- Tools Menu (and the user tools toolbar) ---
     buildToolsMenu();

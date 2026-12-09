@@ -82,7 +82,15 @@ builds can be packaged with ad-hoc signatures for local use.
 ## Command-line tools
 
 The direct-download app includes an optional installer for Terminal commands.
-Move the app to its permanent location first, then run:
+At launch the app asks your login shell for its PATH, as a new Terminal
+window would have it. When no `cupl` command is found there, it offers to
+install the commands, with the choices *Install*, *Not Now* and *Don't Ask
+Again*. If the commands are already linked in `~/.local/bin` but that folder
+is not on PATH, it shows the line to add to the shell configuration instead.
+*Install Command-Line Tools...* in the LinCUPL menu runs the installer at any
+time. If the shell does not answer within ten seconds, the app does not ask.
+
+Move the app to its permanent location first. To install from Terminal, run:
 
 ```sh
 /Applications/LinCUPL.app/Contents/Resources/install-command-line-tools.sh
