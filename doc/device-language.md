@@ -150,7 +150,7 @@ program. `devices/fitters/*.dev` share capabilities, package mappings and
 exchange settings across package, speed and programming options. These
 sources compile independently and are selected by the `fitters` list in
 catalog-set formats 4 and 5. The default format-5 manifest registers all
-228 fitter contracts alongside 443 native/PROM hardware descriptions.
+228 fitter contracts alongside 444 native/PROM hardware descriptions.
 These contracts retain the input expected by fitting programs; they do not
 implement additional fitters or establish physical fuse maps.
 
@@ -889,8 +889,8 @@ duplicating the hardware topology.
 ## Catalog manifests
 
 The default `devices/manifest.json` uses `lincupl-device-catalog-set-5`.
-It lists the `Atmel`, `cupl`, `eprom` and `cpld` catalogs in precedence
-order, then registers 443 native/PROM descriptions under `hardware` and 228
+It lists the `Atmel`, `cupl`, `eprom`, `cpld` and `pld` catalogs in precedence
+order, then registers 444 native/PROM descriptions under `hardware` and 228
 external-fitter contracts under `fitters`. Every selected catalog mnemonic must have exactly
 one family registration. Missing descriptions are errors; there is no
 archival-image fallback or `interfaces` field in this format. Catalogs still
@@ -901,7 +901,7 @@ A `lincupl-device-catalog-1` manifest lists `.dev` files, mnemonics and active
 directory flags in lookup order. Files must be inside that catalog directory.
 Duplicate mnemonics remain separate entries; `cupl/p16l8__2.dev` retains the
 second `p16l8` occurrence. Provenance fields are informational, not compiler
-inputs. `eprom` and `cpld` hold only entries that the two complete
+inputs. `eprom`, `cpld` and `pld` hold only entries that the two complete
 catalogs lack.
 
 A `lincupl-device-catalog-set-1` manifest lists child catalog directories in

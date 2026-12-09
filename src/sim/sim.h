@@ -372,9 +372,9 @@ const uint8_t *dev_pin(int i);
 const uint8_t *dev_node(int i);
 
 SIM_EXTERN int g_dev_is_isp1016;    /* device name starts with p1016 / p1020 */
-SIM_EXTERN char g_dev_is_7c33x;     /* p7c330, p7c331 or mach* */
+SIM_EXTERN char g_dev_is_7c33x;     /* p7c330, p7c331, p7c335 or mach* */
 SIM_EXTERN char g_dev_is_78c800;    /* xl78c800 */
-SIM_EXTERN int g_dev_is_7c330;      /* library entry name is p7c330 */
+SIM_EXTERN int g_dev_is_7c330;      /* library entry name is p7c330 or p7c335 */
 
 /* -------------------------------------------------------------------------
  * Phase arguments and options
