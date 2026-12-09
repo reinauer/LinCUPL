@@ -102,9 +102,10 @@ The frontend adapter test also uses real project files and native tools,
 checking reconnects, version mismatches, save conflicts and result data.
 Browser validation should additionally exercise editing and undo across
 tabs, save and recovery, error navigation, panel resizing, both themes,
-waveform scrolling and zoom, and keyboard access. macOS/Chromium is the
-initial development platform; other browsers and operating systems need
-separate validation.
+waveform scrolling and zoom, and keyboard access. The static workspace has
+been exercised on macOS in Chromium, Firefox and Playwright's WebKit engine.
+WebKit testing does not replace testing the shipping Safari application;
+other operating systems also need separate validation.
 
 `tests/webcupl_browser.js` exercises the editor, tab undo, real diagnostics,
 waveform controls, themes and quick-open through Playwright CLI. Run it
@@ -164,6 +165,9 @@ thread stays available while the C code runs synchronously in the worker.
 This uses ordinary workers and does not require shared memory or
 cross-origin isolation headers. The HTTP host only serves static files;
 it must serve `.mjs` as JavaScript and `.wasm` as `application/wasm`.
+The `webcupl_static` website target stages these modules as `.js` and
+updates their imports, avoiding the extra `.mjs` MIME mapping on hosts.
+Its browser entry point is `wasm/worker.js`.
 
 The native/WebAssembly regression compares `.abs`, `.doc`, `.jed`, `.lst`,
 `.sim`, `.so` and `.wo` bytes with a fixed output timestamp. It covers the
@@ -201,8 +205,13 @@ argument selects its device. Virtual files are copied into the fitter and
 its results back into the compiler. Native process launching is unchanged.
 Other external fitter programs are not provided by this browser bundle.
 The parity cases do not establish coverage of every supported device or
-compiler option. Browser execution has been checked in Chromium on macOS;
-Safari and Firefox still need validation.
+compiler option. Chromium, Firefox and Playwright WebKit on macOS pass the
+native artifact comparisons, editor and waveform interactions, ZIP round
+trips, IndexedDB restoration, offline reload and simulation, and the ATF1502
+fitting workflow. Firefox and WebKit also exercise the folder-import
+explanation and cancellation. Actual Safari validation remains outstanding;
+its WebDriver requires the user to enable Allow remote automation in
+Safari's Developer settings.
 
 ## Static browser workspace
 
@@ -224,19 +233,38 @@ launcher remains available and continues to use native tool processes.
 
 The first visit opens the counter example. Header buttons open a folder,
 selected files or a ZIP, and download the complete project as a ZIP.
-Picking files reads local bytes; nothing is uploaded. Opening another
-project replaces the current browser copy after confirmation. Download
-it first to keep a separate copy.
+Picking files reads local bytes; nothing is uploaded. Some browsers label
+the folder-import confirmation “Upload”; that gives the page local access,
+not permission to send files to a server. WebCUPL explains this before
+opening the picker. Importing another project replaces the saved browser
+copy after confirmation. Download it first to keep a separate copy.
 
-Save writes to IndexedDB on the current browser origin. It does not write
-back to the original folder or ZIP. Browser storage can be cleared or
-restricted, so download project ZIPs for durable copies. Encoding and line
-endings are preserved. Each import gets a new project identity so earlier
-drafts cannot attach to unrelated files with the same names. Saved input
-changes in another tab prevent stale job results from being published.
-A failed build removes its previous generated artifacts. Jobs run in
-workers, stream their output and can be stopped; a three-minute deadline
-also terminates a running job.
+With File System Access support, **Open project folder** connects a folder
+directly. Save and build results write to that folder after browser
+permission. The sidebar says **Saved to local folder**. A remembered folder
+reopens without prompting if permission is still granted; otherwise use
+**Reconnect folder**. Opening a folder preserves the separate browser copy.
+
+Other browsers, including the tested Firefox and WebKit, import a browser
+copy. Save writes to IndexedDB on the current origin, not the original
+folder or ZIP. The sidebar says **Saved in this browser**. Download project
+ZIPs for durable copies; browser storage can be cleared or restricted.
+Encoding and line endings are preserved in both modes.
+
+Each import gets a new identity so earlier drafts cannot attach to
+unrelated files with the same names. Changed inputs prevent stale job
+results from being published. Folder saves compare fresh content hashes;
+build publication stages writes and rechecks the folder before each file
+commit. The browser API cannot make a multi-file filesystem transaction
+or an atomic compare-and-swap against an external editor. If a later file
+commit fails, the error lists files already updated. A narrow external
+edit race remains between the final check and each filesystem operation.
+
+Failed builds remove this session's unchanged generated artifacts.
+Preexisting folder artifacts are only replaced if unchanged since the
+build snapshot; they are not deleted automatically. Files edited outside
+WebCUPL are preserved when cleaning stale artifacts. Jobs run in workers,
+stream output and can be stopped; a three-minute deadline terminates a job.
 
 Device metadata is generated from the same compiled device library and
 field definitions as the tools. The browser reads existing `.sim` and
@@ -246,7 +274,35 @@ and diagnostic locations against the native WebCUPL service.
 For a dedicated counter workspace, run `tests/webcupl_browser.js` through
 Playwright CLI to exercise the interface and `tests/webcupl_static_browser.js`
 to check ZIP round trips, persisted files and static-only network traffic.
-The latter replaces its browser project. Offline reload caching, direct
-folder write-back and deployment/cache-versioning configuration remain
-follow-up work. The static bundle currently requires its HTTP host to be
-available when opening or reloading the page.
+The latter replaces its browser project. `tests/webcupl_offline_browser.js`
+disconnects the test browser, reloads the workspace, verifies the cached
+assets and simulates the counter. Storage tests cover save conflicts,
+encoding, permission handling and partially completed folder writes.
+`tests/webcupl_directory_browser.js` exercises actual writable streams and
+persisted handles through a dedicated browser-private directory, with only
+the picker selection substituted; it does not automate the OS folder picker.
+`tests/webcupl_reload_browser.js` checks that saving flushes recovery drafts
+before a reload, even when the usual draft debounce cannot run.
+`tests/webcupl_update_browser.js` keeps an older page open while a new build
+is deployed, then checks that **Update and reload** saves its pending edits
+and runs simulation successfully after activation.
+
+## Offline use and updates
+
+The first visit downloads and verifies a complete application cache,
+including the compiler, simulator, ATF150x fitter and device library.
+Wait for **Offline ready** before disconnecting. The next reload can then
+open the saved workspace and build or simulate without contacting the host.
+HTTPS is required outside localhost. Browser eviction can remove a cache,
+so offline readiness is checked rather than assumed.
+
+An update downloads into a separate cache identified by its content hash.
+It does not interrupt the current workspace. **Update and reload** saves
+buffers first and activates only when other WebCUPL tabs are closed. Failed
+or incomplete downloads leave the current build in place. The product
+version remains the overall LinCUPL version; the cache hash is only an
+internal build identifier.
+
+To combine the project website and WebCUPL at `cupl.dev/playground/`, see
+[the static hosting setup](webcupl-hosting.md). The same application can be
+served at another directory without rebuilding it.

@@ -90,6 +90,7 @@ async function staticBrowserCheck(page) {
         request.method !== "GET" ||
         request.body !== null ||
         new URL(request.url).origin !== origin ||
+        new URL(request.url).pathname.endsWith(".mjs") ||
         new URL(request.url).pathname.includes("/api/")
       )
         throw new Error(

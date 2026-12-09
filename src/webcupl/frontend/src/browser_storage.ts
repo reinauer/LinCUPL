@@ -9,6 +9,11 @@ export interface BrowserSnapshot {
   generation: string;
   files: BrowserFile[];
 }
+export interface BrowserToolProject extends ProjectStorage {
+  snapshot(): Promise<BrowserSnapshot>;
+  publish(files: BrowserFile[], generation: string, removePaths?: string[]): Promise<string>;
+  exportFiles(): Promise<BrowserFile[]>;
+}
 export interface StoredBrowserProject {
   schema: 1;
   id: string;
@@ -143,6 +148,22 @@ function encode(text: string, original: Uint8Array): Uint8Array {
   const bom = original[0] === 0xef && original[1] === 0xbb && original[2] === 0xbf;
   return new TextEncoder().encode((bom ? '\ufeff' : '') + replacement);
 }
+
+// Browser copies and authorized folders use the same file formats and limits.
+export const projectFileIO = {
+  sourceTypes: sourceTypes as ReadonlySet<string>,
+  textTypes: textTypes as ReadonlySet<string>,
+  generatedTypes: generatedTypes as ReadonlySet<string>,
+  maxFile,
+  maxProject,
+  suffix,
+  checkedPath,
+  checkedFiles,
+  sameBytes,
+  revision,
+  decode,
+  encode,
+};
 
 // The one read/write transaction makes the generation check effective across tabs.
 export function indexedDBPersistence(factory: IDBFactory = indexedDB): BrowserPersistence {

@@ -1,0 +1,78 @@
+name: WebCUPL website
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/webcupl.yml'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'devices/**'
+      - 'doc/help/**'
+      - 'doc/images/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'tools/**'
+      - 'site/**'
+      - 'third_party/**'
+      - 'LICENSE'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/webcupl/frontend/package-lock.json
+      - name: Check out Emscripten SDK
+        uses: actions/checkout@v7
+        with:
+          repository: emscripten-core/emsdk
+          ref: 7.0.4
+          path: build/emsdk
+      - name: Install Emscripten
+        working-directory: build/emsdk
+        run: |
+          ./emsdk install 7.0.4
+          ./emsdk activate 7.0.4
+      - name: Build native reference tools
+        run: |
+          cmake -S . -B build/native -DLINCUPL_BUILD_GUI=OFF
+          cmake --build build/native --target cupl csim fit1502 fit1504 fit1508 --parallel 3
+      - name: Build WebAssembly tools and application
+        shell: bash
+        run: |
+          source build/emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build/wasm -DLINCUPL_BUILD_WEB_STATIC=ON \
+            -DLINCUPL_NATIVE_BIN_DIR="$PWD/build/native/bin"
+          cmake --build build/wasm --target webcupl_static --parallel 3
+      - name: Check tool parity and project storage
+        run: |
+          ctest --test-dir build/wasm --output-on-failure
+          node --experimental-strip-types tests/webcupl_browser_storage.ts
+          node --experimental-strip-types tests/webcupl_browser_backend.ts
+      - name: Assemble website
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAC_APP_STORE_URL: ${{ vars.MAC_APP_STORE_URL }}
+        run: |
+          gh api repos/reinauer/LinCUPL/releases/latest > build/latest-release.json
+          python3 tools/webcupl_site.py build/wasm/site build/website \
+            --release-json build/latest-release.json \
+            --mac-app-store-url "$MAC_APP_STORE_URL"
+      - name: Save downloadable website artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lincupl-website
+          path: build/website/
+          include-hidden-files: true
+          if-no-files-found: error

@@ -19,8 +19,11 @@ device inspector:
 
 ![LinSIM showing the counter waveforms in dark mode](doc/images/linsim.png)
 
-`webcupl` brings source editing, compilation, simulation and waveform
-inspection into a local browser workspace, using the native LinCUPL tools:
+WebCUPL brings source editing, compilation, simulation and waveform
+inspection into a browser workspace. Run the native `webcupl` launcher
+locally, or build the static WebAssembly application to keep compilation
+and project files entirely in the browser. See the [WebCUPL guide](doc/webcupl.md)
+and [static hosting setup](doc/webcupl-hosting.md).
 
 ![WebCUPL simulating a GAL22V10 counter](doc/images/webcupl.png)
 

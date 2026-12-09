@@ -1712,3 +1712,48 @@ svg.jed-icon {
   cursor: pointer;
   text-decoration: underline;
 }
+.browser-text-action {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+.browser-folder-dialog {
+  width: min(520px, 100%);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.browser-folder-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
+}
+.browser-folder-dialog p {
+  color: var(--muted);
+  margin: 12px 0;
+}
+.browser-folder-dialog > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+.browser-folder-dialog button {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.browser-folder-dialog button:first-child {
+  background: var(--accent);
+  color: var(--bg);
+}
