@@ -29,7 +29,19 @@ export interface BrowserPersistence {
 }
 
 const sourceTypes = new Set(['pld', 'si', 'inc', 'dev']);
-const textTypes = new Set([...sourceTypes, 'jed', 'doc', 'lst', 'so', 'wo', 'sim', 'fit', 'txt']);
+const textTypes = new Set([
+  ...sourceTypes,
+  'jed',
+  'doc',
+  'lst',
+  'so',
+  'wo',
+  'sim',
+  'fit',
+  'txt',
+  'edf',
+  'pla',
+]);
 const generatedTypes = new Set([
   'abs',
   'jed',
@@ -44,6 +56,7 @@ const generatedTypes = new Set([
   'io',
   'pin',
   'pla',
+  'edf',
   'pdf',
 ]);
 const maxFile = 4 * 1024 * 1024;
@@ -64,7 +77,23 @@ function checkedPath(path: string): string {
   return path;
 }
 
-function checkedFiles(files: Iterable<BrowserFile>): BrowserFile[] {
+function checkedSourcePath(path: string): string {
+  checkedPath(path);
+  if (!sourceTypes.has(suffix(path)))
+    throw new Error('Choose a source file ending in .pld, .si, .inc or .dev');
+  const directories = path.split('/').slice(0, -1);
+  if (
+    directories.length > 8 ||
+    directories.some((part) => part === 'build' || part === 'node_modules')
+  )
+    throw new Error('Choose a visible project folder with no more than eight nested directories');
+  return path;
+}
+
+function checkedFiles(
+  files: Iterable<BrowserFile>,
+  limits = { maxBytes: maxProject, maxFiles: 3000 },
+): BrowserFile[] {
   const paths = new Set<string>();
   let size = 0;
   const result = [];
@@ -74,9 +103,9 @@ function checkedFiles(files: Iterable<BrowserFile>): BrowserFile[] {
     if (!(file.data instanceof Uint8Array)) throw new Error(`Invalid file data: ${path}`);
     if (file.data.byteLength > maxFile) throw new Error(`File exceeds 4 MiB: ${path}`);
     size += file.data.byteLength;
-    if (size > maxProject) throw new Error('The project exceeds 32 MiB');
+    if (size > limits.maxBytes) throw new Error('The project exceeds 32 MiB');
     paths.add(path);
-    if (paths.size > 3000) throw new Error('The project exceeds 3000 files');
+    if (paths.size > limits.maxFiles) throw new Error('The project exceeds 3000 files');
     result.push({ path, data: Uint8Array.from(file.data) });
   }
   for (const path of paths) {
@@ -158,6 +187,7 @@ export const projectFileIO = {
   maxProject,
   suffix,
   checkedPath,
+  checkedSourcePath,
   checkedFiles,
   sameBytes,
   revision,
@@ -326,6 +356,70 @@ export class BrowserProject implements ProjectStorage {
     });
     await this.persistence.save(next, project.generation);
     return { revision: await revision(bytes) };
+  }
+
+  async create(path: string, text: string): Promise<ProjectDocument> {
+    checkedSourcePath(path);
+    const project = await this.current();
+    if (project.files.some((file) => file.path === path))
+      throw new Error(`A file already exists: ${path}`);
+    const data = new TextEncoder().encode(text);
+    const next = checkedRecord({
+      ...project,
+      generation: crypto.randomUUID(),
+      files: [...project.files, { path, data }],
+    });
+    await this.persistence.save(next, project.generation);
+    return { ...decode(data), revision: await revision(data), editable: true };
+  }
+
+  async rename(
+    path: string,
+    newPath: string,
+    expectedRevision: string,
+  ): Promise<{ revision: string }> {
+    checkedSourcePath(path);
+    checkedSourcePath(newPath);
+    const project = await this.current();
+    const file = project.files.find((candidate) => candidate.path === path);
+    if (!file) throw new Error(`File is unavailable: ${path}`);
+    const currentRevision = await revision(file.data);
+    if (currentRevision !== expectedRevision) throw conflict();
+    if (path === newPath) return { revision: currentRevision };
+    if (project.files.some((candidate) => candidate.path === newPath))
+      throw new Error(`A file already exists: ${newPath}`);
+    const next = checkedRecord({
+      ...project,
+      generation: crypto.randomUUID(),
+      files: project.files.map((candidate) =>
+        candidate.path === path ? { path: newPath, data: candidate.data } : candidate,
+      ),
+    });
+    await this.persistence.save(next, project.generation);
+    return { revision: currentRevision };
+  }
+
+  async createProject(name: string, files: BrowserFile[] = []): Promise<void> {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.trim().length > 120 ||
+      /[\0-\x1f\x7f]/.test(name)
+    )
+      throw new Error('Choose a project name between 1 and 120 characters');
+    const project = await this.current();
+    const next = checkedRecord({
+      schema: 1,
+      id: crypto.randomUUID(),
+      generation: crypto.randomUUID(),
+      name: name.trim(),
+      files,
+      generated: files
+        .filter((file) => generatedTypes.has(suffix(file.path)))
+        .map((file) => file.path),
+    });
+    await this.persistence.save(next, project.generation);
+    this.id = next.id;
   }
 
   async snapshot(): Promise<BrowserSnapshot> {

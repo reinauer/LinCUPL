@@ -4,6 +4,7 @@ import test from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { createBrowserBackend } from "../src/webcupl/frontend/src/browser_backend.ts";
 import { BrowserProject } from "../src/webcupl/frontend/src/browser_storage.ts";
+import { defaultCompiler } from "../src/webcupl/frontend/src/tool_options.ts";
 import type {
   BrowserFile,
   BrowserPersistence,
@@ -56,11 +57,11 @@ async function until(
   }
 }
 
-async function fixture() {
+async function fixture(extraFiles: BrowserFile[] = []) {
   const store = new MemoryStore();
   const project = await BrowserProject.open({
     version: "test-version",
-    seed,
+    seed: { ...seed, files: [...seed.files, ...extraFiles] },
     persistence: store,
   });
   const workers: ControlledWorker[] = [];
@@ -292,6 +293,212 @@ test("browser backend protects project changes across asynchronous jobs", async 
           "Stale simulation results must not be published",
         );
         assert.ok(f.workers.every((worker) => worker.terminated));
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+});
+
+test("browser tool controls preserve inputs and report proof outcomes", async (t) => {
+  await t.test("compiler options reach the existing entry point", async () => {
+    const f = await fixture();
+    try {
+      await f.backend.tools.run(sourcePath, "build", {
+        compiler: {
+          ...defaultCompiler,
+          minimization: 2,
+          edif: true,
+          keepXor: true,
+        },
+      });
+      await until(() => f.workers.length === 1, "The compiler did not start");
+      const worker = f.workers[0];
+      assert.deepEqual(worker.request.args, [
+        "-jalxn",
+        "-m2",
+        "-kx",
+        "-t",
+        "part.pld",
+      ]);
+      worker.complete(worker.request.files);
+      await until(
+        async () => !(await f.backend.tools.status()).running,
+        "The build did not finish",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test(
+    "JEDEC simulation skips compilation and preserves the fuse map",
+    async () => {
+      const f = await fixture([
+        { path: "other.jed", data: encode("other fuse map") },
+      ]);
+      try {
+        await f.backend.tools.run("nested/part.jed", "jedec");
+        await until(
+          () => f.workers.length === 1,
+          "The simulator did not start",
+        );
+        const worker = f.workers[0];
+        assert.equal(worker.request.tool, "csim");
+        assert.equal(worker.request.cwd, "nested");
+        assert.deepEqual(worker.request.args, ["-flnw", "part.jed"]);
+        assert.ok(
+          worker.request.files.some((file) => file.path === "nested/part.jed"),
+        );
+        assert.ok(
+          !worker.request.files.some((file) => file.path === "nested/part.wo"),
+        );
+        worker.complete([
+          ...worker.request.files.filter((file) => !file.path.endsWith(".jed")),
+          { path: "nested/part.jed", data: encode("changed fuse map") },
+          { path: "other.jed", data: encode("unrelated changed fuse map") },
+          { path: "nested/part.wo", data: encode("current waveform") },
+          { path: "nested/part.so", data: encode("current report") },
+        ]);
+        await until(
+          async () => !(await f.backend.tools.status()).running,
+          "The simulation did not finish",
+        );
+        assert.equal(
+          (await f.backend.tools.status()).waveform,
+          "nested/part.wo",
+        );
+        assert.equal(
+          (await f.project.read("nested/part.jed")).text,
+          "old fuse map",
+        );
+        assert.equal(
+          (await f.project.read("other.jed")).text,
+          "other fuse map",
+        );
+        assert.equal(
+          (await f.project.read("nested/part.wo")).text,
+          "current waveform",
+        );
+        assert.equal(f.workers.length, 1);
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+
+  await t.test(
+    "equivalence keeps all three outcomes and never publishes",
+    async () => {
+      const f = await fixture([
+        { path: "reference/part.jed", data: encode("reference fuse map") },
+      ]);
+      try {
+        const original = await f.project.snapshot();
+        for (const status of [0, 1, 2]) {
+          await f.backend.tools.run("nested/part.jed", "compare", {
+            reference: "reference/part.jed",
+            device: "g22v10",
+            sequential: true,
+            maxInputs: 12,
+            maxStates: 100,
+            maxTransitions: 5000,
+          });
+          await until(
+            () => f.workers.length === status + 1,
+            "The comparer did not start",
+          );
+          const worker = f.workers[status];
+          assert.equal(worker.request.tool, "jedcompare");
+          assert.equal(worker.request.cwd, "");
+          assert.deepEqual(worker.request.args, [
+            "-d",
+            "g22v10",
+            "--sequential",
+            "--max-inputs",
+            "12",
+            "--max-states",
+            "100",
+            "--max-transitions",
+            "5000",
+            "--",
+            "nested/part.jed",
+            "reference/part.jed",
+          ]);
+          worker.complete(
+            [{ path: "new.jed", data: encode("must not be published") }],
+            status,
+          );
+          await until(
+            async () => !(await f.backend.tools.status()).running,
+            "The comparison did not finish",
+          );
+          assert.equal((await f.backend.tools.status()).exitCode, status);
+          assert.equal((await f.backend.tools.status()).waveform, "");
+          assert.deepEqual(await f.project.snapshot(), original);
+        }
+      } finally {
+        await f.cleanup();
+      }
+    },
+  );
+
+  await t.test("a save during comparison invalidates its result", async () => {
+    const f = await fixture();
+    try {
+      await f.backend.tools.run("nested/part.jed", "compare", {
+        reference: "nested/part.jed",
+      });
+      await until(() => f.workers.length === 1, "The comparer did not start");
+      const document = await f.project.read(sourcePath);
+      await f.project.write(
+        sourcePath,
+        source + "/* changed */",
+        document.revision,
+      );
+      f.workers[0].complete(f.workers[0].request.files);
+      await until(
+        async () => !(await f.backend.tools.status()).running,
+        "The comparison did not finish",
+      );
+      const job = await f.backend.tools.status();
+      assert.equal(job.exitCode, -1);
+      assert.match(job.output, /project changed during comparison/);
+      assert.equal(
+        (await f.project.read(sourcePath)).text,
+        source + "/* changed */",
+      );
+    } finally {
+      await f.cleanup();
+    }
+  });
+
+  await t.test(
+    "invalid reference paths and options never start a worker",
+    async () => {
+      const f = await fixture();
+      try {
+        for (const reference of [
+          "missing.jed",
+          "../outside.jed",
+          sourcePath,
+          "",
+        ])
+          await assert.rejects(
+            f.backend.tools.run("nested/part.jed", "compare", { reference }),
+            /existing reference JEDEC/,
+          );
+        await assert.rejects(
+          f.backend.tools.run(sourcePath, "build", {
+            compiler: { ...defaultCompiler, minimization: 5 },
+          }),
+          /minimization/,
+        );
+        await assert.rejects(
+          f.backend.tools.run(sourcePath, "jedec"),
+          /Select a JEDEC/,
+        );
+        assert.equal(f.workers.length, 0);
       } finally {
         await f.cleanup();
       }

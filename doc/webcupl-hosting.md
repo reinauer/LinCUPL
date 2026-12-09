@@ -9,9 +9,15 @@ The website is a single static document root:
 ```
 
 No server-side compiler, project upload endpoint, database or account
-service is required. The compiler, simulator and ATF150x fitter run in
+service is required. The compiler, simulator, equivalence checker, and
+ATF150x and MACH fitters run in
 browser workers. All fonts, editor files and tool assets are bundled.
 The native `webcupl /path/to/project` launcher remains available separately.
+
+The browser bundle includes all fitter engines built from this repository
+and its submodule. Catalog entries that require other vendor executables
+remain unavailable in the static application; their catalog descriptions
+alone do not provide those fitters.
 
 ## Build and inspect
 

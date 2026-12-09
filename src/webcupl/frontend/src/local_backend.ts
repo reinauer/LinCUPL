@@ -48,10 +48,12 @@ export function createLocalBackend(version: string, connection: LocalConnection)
       },
       read: (path) => request(`file?${query(path)}`),
       write: (path, text, revision) => request(`file?${query(path)}`, 'PUT', { text, revision }),
+      create: (path, text) => request('file', 'POST', { path, text }),
+      rename: (path, newPath, revision) => request('rename', 'POST', { path, newPath, revision }),
     },
     tools: {
       status: () => request('job'),
-      run: (source, action) => request('run', 'POST', { source, action }),
+      run: (source, action, options) => request('run', 'POST', { source, action, options }),
       stop: () => request('stop', 'POST', {}),
       design: (path) => request(`design?${query(path)}`),
       waveform: (path) => request(`waveform?${query(path)}`),

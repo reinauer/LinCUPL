@@ -1,0 +1,164 @@
+.tool-dialog {
+  width: min(640px, calc(100vw - 40px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 28px 90px #0006;
+}
+.tool-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26px 28px 20px;
+}
+.tool-dialog h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  margin: 9px 0 0;
+}
+.tool-dialog nav {
+  display: flex;
+  gap: 5px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 22px 12px;
+}
+.tool-dialog nav button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.tool-dialog nav button.selected {
+  color: var(--text);
+  background: var(--hover);
+}
+.tool-content {
+  padding: 20px 28px 26px;
+}
+.tool-content > p {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 13px;
+  margin: 0 0 22px;
+}
+.tool-field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 17px;
+  font-size: 12px;
+}
+.tool-field > span {
+  font-weight: 600;
+}
+.tool-field small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 5px;
+}
+.tool-field select,
+.tool-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  font: inherit;
+}
+.tool-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin: 22px 0;
+}
+.tool-checks label,
+.tool-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+.tool-checks input,
+.tool-toggle input {
+  accent-color: var(--accent);
+}
+.tool-toggle small {
+  display: block;
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+.tool-limits {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+.tool-limits > label {
+  flex: 1;
+  min-width: 0;
+}
+.tool-command {
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.tool-content footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 11px;
+}
+.editor-view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.editor-view-switch button {
+  border: 0;
+  padding: 4px 8px;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.editor-view-switch button[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+@media (max-width: 520px) {
+  .tool-dialog header,
+  .tool-content {
+    padding: 20px;
+  }
+  .tool-checks {
+    grid-template-columns: 1fr;
+  }
+  .tool-dialog nav {
+    padding-inline: 12px;
+  }
+  .tool-dialog nav button {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .tool-limits {
+    flex-wrap: wrap;
+  }
+}

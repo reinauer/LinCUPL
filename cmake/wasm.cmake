@@ -1,7 +1,17 @@
 # Browser tools reuse the CLI entry points, phases and generated device data.
 # Each invocation owns its own module and virtual filesystem.
 set_target_properties(fit1502 PROPERTIES OUTPUT_NAME "fit150x")
-foreach(_tool IN ITEMS cupl csim fit1502)
+set(_wasm_tools cupl csim jedcompare fit1502 ${LINCUPL_MACHFITR_PROGRAMS})
+set(_wasm_fitters "\"fit150x\"")
+if(TARGET machfitr)
+    # The fitter reports invalid designs with C++ exceptions. Keep those
+    # catches active in WebAssembly, just as in the native executable.
+    target_compile_options(machxl_frontend PRIVATE -fexceptions)
+    target_compile_options(machfitr PRIVATE -fexceptions)
+    target_link_options(machfitr PRIVATE -fexceptions)
+    string(APPEND _wasm_fitters ", \"machfitr\"")
+endif()
+foreach(_tool IN LISTS _wasm_tools)
     set_target_properties(${_tool} PROPERTIES SUFFIX ".mjs")
     target_link_options(${_tool} PRIVATE
         "-sMODULARIZE=1"
@@ -18,25 +28,39 @@ foreach(_tool IN ITEMS cupl csim fit1502)
 endforeach()
 
 # One fitter module serves all three devices through the existing -dev option.
-foreach(_tool IN ITEMS cbld jedinspect jededit jedcompare jedsim backpin cfitr
+foreach(_tool IN ITEMS cbld jedinspect jededit jedsim backpin cfitr
         fit1504 fit1508)
     set_target_properties(${_tool} PROPERTIES EXCLUDE_FROM_ALL TRUE)
 endforeach()
 
 set(_wasm_runtime "${CMAKE_CURRENT_SOURCE_DIR}/src/webcupl/wasm")
+configure_file("${_wasm_runtime}/fitters.mjs.in"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fitters.mjs" @ONLY)
 configure_file("${EMSCRIPTEN_ROOT_PATH}/LICENSE"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Emscripten-LICENSE.txt" COPYONLY)
 configure_file("${CMAKE_SOURCE_DIR}/LICENSE"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/LICENSE" COPYONLY)
 configure_file("${CMAKE_SOURCE_DIR}/third_party/espresso/COPYRIGHT"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Espresso-COPYRIGHT.txt" COPYONLY)
+set(_wasm_fitter_files)
+if(TARGET machfitr)
+    configure_file("${CMAKE_SOURCE_DIR}/third_party/openmachxl/LICENSE"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/OpenMACHXL-LICENSE.txt" COPYONLY)
+    configure_file("${CMAKE_SOURCE_DIR}/third_party/openmachxl/third_party/espresso/COPYRIGHT"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/OpenMACHXL-Espresso-COPYRIGHT.txt" COPYONLY)
+    list(APPEND _wasm_fitter_files
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/machfitr.mjs"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/machfitr.wasm"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/OpenMACHXL-LICENSE.txt"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/OpenMACHXL-Espresso-COPYRIGHT.txt")
+endif()
 add_custom_target(webcupl_wasm ALL
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LINCUPL_MERGED_DL}" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/lincupl.dl"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${_wasm_runtime}/run.mjs" "${_wasm_runtime}/worker.mjs"
         "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
-    DEPENDS cupl csim fit1502 lincupl_dl
+    DEPENDS ${_wasm_tools} lincupl_dl
     COMMENT "Staging the WebAssembly tools and device library"
     VERBATIM
 )
@@ -64,11 +88,15 @@ install(FILES
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/cupl.wasm"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/csim.mjs"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/csim.wasm"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/jedcompare.mjs"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/jedcompare.wasm"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fit150x.mjs"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fit150x.wasm"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Emscripten-LICENSE.txt"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Espresso-COPYRIGHT.txt"
     "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/LICENSE"
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fitters.mjs"
+    ${_wasm_fitter_files}
     "${_wasm_runtime}/run.mjs" "${_wasm_runtime}/worker.mjs"
     "${LINCUPL_MERGED_DL}"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl/wasm")

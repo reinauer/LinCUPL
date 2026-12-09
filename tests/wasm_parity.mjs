@@ -28,6 +28,9 @@ assert.ok(
   "Native and WebAssembly builds must use the same device library",
 );
 const { runTool } = await import(pathToFileURL(join(wasmBin, "run.mjs")));
+const { availableFitters } = await import(
+  pathToFileURL(join(wasmBin, "fitters.mjs"))
+);
 const epoch = 1767225600;
 const temporary = await mkdtemp(join(tmpdir(), "lincupl-wasm-parity-"));
 const artifacts = ["abs", "doc", "jed", "lst", "sim", "so", "wo"];
@@ -319,11 +322,201 @@ async function atfParity() {
   );
 }
 
+async function machParity() {
+  const devices = {
+    mach110: 13,
+    mach210: 13,
+    mach435: 20,
+    mach446: 13,
+    mach465: 187,
+  };
+  let direct;
+  for (const [device, clock] of Object.entries(devices)) {
+    for (const registered of [false, true]) {
+      const cwd = device === "mach465" ? "nested/mach" : "";
+      const prefix = cwd ? `${cwd}/` : "";
+      const files = [
+        {
+          path: `${prefix}part.pld`,
+          data: Buffer.from(
+            `Name part; Device ${device};\n` +
+              `Pin ${clock}=clk; Pin=a; Pin=b; Pin=c; Pin=d; Pin=y; Pin=z;\n` +
+              (registered ? "y.d=a & b # c; y.ck=clk;\n" : "y=a & b # c;\n") +
+              "z=a $ d;\n",
+          ),
+        },
+      ];
+      const pair = await runPair("cupl", ["-jalxnm4", "part.pld"], files, 0, {
+        cwd,
+      });
+      compareArtifacts(pair.native, pair.wasm, `${prefix}part`, [
+        "abs",
+        "doc",
+        "jed",
+        "lst",
+        "sim",
+        "pla",
+      ]);
+      for (const result of Object.values(pair))
+        assert.match(output(result), /machfitr/);
+      fixtures.get(pair.native).expected.diagnostics = ["machfitr"];
+      direct ??= pair;
+    }
+  }
+  // Exercise the fitter entry point too, without cupl driving the handoff.
+  const directFiles = Object.fromEntries(
+    Object.entries(inputs(direct)).map(([kind, files]) => [
+      kind,
+      files.filter((entry) => entry.path !== "part.jed"),
+    ]),
+  );
+  const fitted = await runPair("machfitr", ["part.pla"], directFiles);
+  compareArtifacts(fitted.native, fitted.wasm, "part", ["jed"]);
+
+  // The C++ error must be caught inside machfitr and returned to cupl.
+  const failed = await runPair(
+    "cupl",
+    ["-jalxnm4", "bad.pld"],
+    [
+      {
+        path: "bad.pld",
+        data: Buffer.from(
+          "Name bad; Device mach210;\n" +
+            "Pin 2=a; Pin 3=b; Pin 4=clk; Pin=q; q.d=a & !b; q.ck=clk;\n",
+        ),
+      },
+    ],
+    1,
+  );
+  for (const result of Object.values(failed)) {
+    assert.match(output(result), /clock must use a dedicated clock pin/);
+    assert.match(output(result), /Fitter could not fit design/);
+    assert.ok(!result.files.some((entry) => entry.path.endsWith(".jed")));
+  }
+  fixtures.get(failed.native).expected.diagnostics = [
+    "clock must use a dedicated clock pin",
+    "Fitter could not fit design",
+  ];
+  console.log(
+    "MACH devices: combinational/registered fits, nested paths and errors match",
+  );
+}
+
+async function compareParity() {
+  async function compile(name, body) {
+    const pair = await runPair(
+      "cupl",
+      ["-jm0", `${name}.pld`],
+      [
+        {
+          path: `${name}.pld`,
+          data: Buffer.from(
+            `Name ${name}; Device g22v10;\n` +
+              `Pin 1=clk; Pin 2=a; Pin 3=b; Pin 23=y;\n${body}\n`,
+          ),
+        },
+      ],
+    );
+    compareArtifacts(pair.native, pair.wasm, name, ["jed"]);
+    return pair;
+  }
+  const base = await compile("base", "y=a;");
+  const standalone = Object.fromEntries(
+    ["native", "wasm"].map((kind) => [
+      kind,
+      [
+        ...base[kind].files.filter((entry) => entry.path === "base.jed"),
+        {
+          path: "base.si",
+          data: Buffer.from("ORDER: P2,P23;\nVECTORS:\n0L\n1H\n"),
+        },
+      ],
+    ]),
+  );
+  const simulated = await runPair("csim", ["-flnw", "base.jed"], standalone);
+  compareArtifacts(simulated.native, simulated.wasm, "base", ["so", "wo"]);
+  const redundant = await compile("redundant", "y=(a & b) # (a & !b);");
+  const changed = await compile("changed", "y=a # b;");
+  const register = await compile("register", "y.d=a;");
+  const otherRegister = await compile("otherreg", "y.d=!a;");
+  const maps = Object.fromEntries(
+    ["native", "wasm"].map((kind) => [
+      kind,
+      [base, redundant, changed, register, otherRegister].flatMap((pair) =>
+        pair[kind].files.filter((entry) => entry.path.endsWith(".jed")),
+      ),
+    ]),
+  );
+  const checks = [
+    { args: ["base.jed", "redundant.jed"], status: 0, message: "Equivalent:" },
+    {
+      args: ["base.jed", "changed.jed"],
+      status: 1,
+      message: "Not equivalent:",
+    },
+    {
+      args: ["--max-inputs", "1", "base.jed", "redundant.jed"],
+      status: 2,
+      message: "inconclusive:",
+    },
+    {
+      args: ["register.jed", "register.jed"],
+      status: 2,
+      message: "use --sequential",
+    },
+    {
+      args: ["--sequential", "register.jed", "register.jed"],
+      status: 0,
+      message: "Equivalent:",
+    },
+    {
+      args: ["--sequential", "register.jed", "otherreg.jed"],
+      status: 1,
+      message: "Not equivalent:",
+    },
+    {
+      args: [
+        "--sequential",
+        "--max-states",
+        "1",
+        "register.jed",
+        "register.jed",
+      ],
+      status: 2,
+      message: "inconclusive:",
+    },
+  ];
+  for (const check of checks) {
+    const pair = await runPair("jedcompare", check.args, maps, check.status);
+    // Path names and diagnostic traces are deterministic for these proofs.
+    for (const stream of ["stdout", "stderr"])
+      assert.equal(
+        pair.wasm[stream].join("\n").trim(),
+        pair.native[stream].join("\n").trim(),
+      );
+    assert.ok(output(pair.wasm).includes(check.message));
+    fixtures.get(pair.native).expected.diagnostics = [check.message];
+    for (const [kind, result] of Object.entries(pair))
+      assert.deepEqual(
+        result.files
+          .map((entry) => [entry.path, Buffer.from(entry.data)])
+          .sort(([a], [b]) => a.localeCompare(b)),
+        maps[kind]
+          .map((entry) => [entry.path, Buffer.from(entry.data)])
+          .sort(([a], [b]) => a.localeCompare(b)),
+        "Equivalence must not alter project files",
+      );
+  }
+  console.log(
+    "Equivalence: equal, different and inconclusive results and sequential traces match",
+  );
+}
+
 try {
   const cmake = await readFile(join(root, "CMakeLists.txt"), "utf8");
   const version = cmake.match(/project\(lincupl\s+VERSION\s+([0-9.]+)/)?.[1];
   assert.ok(version, "Overall LinCUPL version is missing");
-  for (const tool of ["cupl", "csim"]) {
+  for (const tool of ["cupl", "csim", "jedcompare"]) {
     const pair = await runPair(tool, ["--version"], []);
     fixtures.get(pair.native).expected.diagnostics = [
       `LinCUPL ${version} ${tool}`,
@@ -381,10 +574,10 @@ try {
       const jedFiles = Object.fromEntries(
         Object.entries(inputs(compiled)).map(([kind, files]) => [
           kind,
-          files.filter((entry) => !entry.path.endsWith(".abs")),
+          files.filter((entry) => !/\.(abs|sim)$/.test(entry.path)),
         ]),
       );
-      const jed = await runPair("csim", ["-flnw", "counter.pld"], jedFiles);
+      const jed = await runPair("csim", ["-flnw", "counter.jed"], jedFiles);
       compareArtifacts(jed.native, jed.wasm, name, ["so", "wo"]);
       compareArtifacts(simulated.wasm, jed.wasm, name, ["so", "wo"]);
     }
@@ -470,6 +663,8 @@ try {
     "Compiler/simulator errors, return codes and subsequent jobs match",
   );
   await atfParity();
+  if (availableFitters.includes("machfitr")) await machParity();
+  await compareParity();
   if (process.argv[4]) {
     const destination = resolve(process.argv[4]);
     await mkdir(dirname(destination), { recursive: true });

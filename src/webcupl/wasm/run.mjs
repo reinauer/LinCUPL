@@ -1,5 +1,7 @@
 import createCompiler from "./cupl.mjs";
 import createSimulator from "./csim.mjs";
+import createComparer from "./jedcompare.mjs";
+import { availableFitters } from "./fitters.mjs";
 
 function projectPath(path) {
   if (
@@ -62,7 +64,17 @@ export async function runTool({
   fitterMode = "legacy",
   onOutput,
 }) {
-  if (!["cupl", "csim", "fit1502", "fit1504", "fit1508"].includes(tool))
+  if (
+    ![
+      "cupl",
+      "csim",
+      "jedcompare",
+      "machfitr",
+      "fit1502",
+      "fit1504",
+      "fit1508",
+    ].includes(tool)
+  )
     throw new Error(`Unknown tool: ${tool}`);
   if (epoch !== undefined && (!Number.isSafeInteger(epoch) || epoch < 0))
     throw new Error("The output timestamp must be a nonnegative integer");
@@ -95,44 +107,72 @@ export async function runTool({
       },
     ],
   };
-  // A ready fitter lets the compiler's synchronous phase handoff stay intact.
-  // The generated request includes -dev, which selects the device in the
-  // shared fitter when its program name is fit150x.
-  let fitter;
-  if (tool !== "csim") {
-    const { default: createFitter } = await import("./fit150x.mjs");
-    fitter = await createFitter({
-      ...common,
-      thisProgram: tool === "cupl" ? "fit150x" : tool,
-    });
-  }
-  if (tool.startsWith("fit")) {
+  // Prepare the fitters before entering the compiler so its synchronous
+  // phase handoff remains unchanged. Each fitter owns its virtual files.
+  const engines = new Map();
+  const requested =
+    tool === "cupl"
+      ? availableFitters
+      : tool === "machfitr"
+        ? ["machfitr"]
+        : tool.startsWith("fit150")
+          ? ["fit150x"]
+          : [];
+  await Promise.all(
+    requested.map(async (name) => {
+      if (!availableFitters.includes(name))
+        throw new Error(`This build does not include the ${name} fitter`);
+      const { default: createFitter } =
+        name === "machfitr"
+          ? await import("./machfitr.mjs")
+          : await import("./fit150x.mjs");
+      engines.set(
+        name,
+        await createFitter({
+          ...common,
+          thisProgram: tool === "cupl" ? name : tool,
+        }),
+      );
+    }),
+  );
+  if (tool === "machfitr" || tool.startsWith("fit150")) {
+    const fitter = engines.get(tool === "machfitr" ? tool : "fit150x");
     writeFiles(fitter.FS, files);
     const status = invoke(fitter, args);
     return { status, stdout, stderr, files: readFiles(fitter.FS) };
   }
-  const module = await (tool === "cupl" ? createCompiler : createSimulator)({
+  const factory =
+    tool === "cupl"
+      ? createCompiler
+      : tool === "csim"
+        ? createSimulator
+        : createComparer;
+  const module = await factory({
     ...common,
     thisProgram: tool,
   });
   writeFiles(module.FS, files);
-  if (fitter) {
+  if (tool === "cupl") {
     module.FS.mkdir("/bin");
-    for (const name of ["fit1502", "fit1504", "fit1508"]) {
+    const names = availableFitters.flatMap((name) =>
+      name === "fit150x" ? ["fit1502", "fit1504", "fit1508"] : [name],
+    );
+    for (const name of names) {
       module.FS.writeFile(`/bin/${name}`, new Uint8Array());
       module.FS.chmod(`/bin/${name}`, 0o755);
     }
     let used = false;
     module.runFitter = (argv) => {
-      const name = argv[0].split("/").pop();
+      const name = argv[0].replaceAll("\\", "/").split("/").pop().toLowerCase();
       const deviceOption = argv.findIndex((arg) => /^-dev(?:ice)?$/i.test(arg));
+      const atf = /^fit150[248]$/.test(name);
+      if (!names.includes(name) || used) return -1;
       if (
-        !/^fit150[248]$/.test(name) ||
-        deviceOption < 0 ||
-        !argv[deviceOption + 1]?.includes(name.slice(3)) ||
-        used
+        atf &&
+        (deviceOption < 0 || !argv[deviceOption + 1]?.includes(name.slice(3)))
       )
         return -1;
+      const fitter = engines.get(atf ? "fit150x" : name);
       used = true;
       writeFiles(fitter.FS, readFiles(module.FS));
       const status = invoke(fitter, argv.slice(1));

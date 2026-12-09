@@ -38,9 +38,29 @@ external fitter required by a selected device.
 
 - Open `.pld`, `.si`, `.inc` and `.dev` source files in Monaco. Generated
   text artifacts are read-only. Each open file keeps its own undo history.
-- Build saves edited buffers and invokes `cupl -jalxnm4`. Simulate builds
+- Create source files and rename them from the explorer and editor tabs.
+  New files never overwrite an existing path; renaming checks the saved
+  revision and preserves the original bytes. Update includes and companion
+  file names when renaming a design.
+- Build saves edited buffers and defaults to `cupl -jalxn -m4`. Simulate builds
   first, then invokes `csim -lnw` on success. The active `.pld` tab selects
   the build target; opening its vectors or artifacts keeps that target.
+- **Compiler and JEDEC tools** controls minimization, state encoding,
+  polarity, product-term sharing, security fuses and optional EDIF, PLA
+  and fuse-plot output. Compiler settings are remembered in this browser.
+- **JEDEC simulation** runs `csim -flnw` on the selected fuse map and its
+  matching `.si` file, without compiling the source or requiring `.abs`.
+  **Equivalence** runs `jedcompare` on two maps, with combinational or
+  sequential checking and explicit input/state/transition limits. The
+  output distinguishes equivalent, different and inconclusive results.
+- The `.si` tab offers **Source** and **Vector grid** views. The grid edits
+  pin states and bus values, adds, removes and reorders rows,
+  and preserves untouched text. Named fields use companion `.pld` metadata.
+  Unsupported syntax stays available in the source editor with an explanation.
+  The grid supports ORDER lists/ranges, fields, binary/octal/decimal/hex
+  values, `$MSG` and `$REPEAT`. Macro/control-flow constructs, multiple
+  ORDER sections, mixed quoted state masks and numeric literals wider than
+  32 bits remain source edits; opening them never rewrites the file.
 - Diagnostics use the desktop application's parser. Clicking a diagnostic
   opens its source location. Compiler output remains available separately.
 - Waveforms use LinSIM's `SimDocument`, including bus values and mismatch
@@ -62,14 +82,14 @@ launch token and a matching Host/Origin. Open the full printed URL in each
 new browser tab. Source files are limited to 4 MiB; hidden files, symlinks
 and paths outside the project are not offered. The selected project is
 trusted compiler input, not an execution sandbox. Jobs have a three-minute
-limit. Stop terminates the immediate compiler or simulator process; a
-separately launched external fitter may require manual termination.
+limit. Stop terminates the tool process and its fitter descendants.
+On POSIX systems, terminal interruption and shutdown also stop that process
+group. The Windows launcher uses the system process-tree termination tool.
 
-WebCUPL does not implement project creation, file creation or
-renaming, graphical vector editing, JEDEC simulation mode, equivalence
-controls or all desktop compiler options. Edit vectors in the `.si` tab.
-The desktop applications and command-line tools remain available for the
-other operations.
+The command-line tools expose additional options beyond the browser controls.
+Device decoder support for JEDEC simulation and comparison is the same as
+the corresponding native tools; fitting a device does not imply that its
+fuse map can be decoded for simulation.
 
 ## Development and validation
 
@@ -119,10 +139,10 @@ playwright-cli -s=webcupl run-code --filename tests/webcupl_browser.js
 
 ## WebAssembly tools
 
-The `webcupl_wasm` target builds the existing `cupl`, `csim` and ATF150x
-fitter C sources with Emscripten. It uses the same version, compiler phases, simulator and
-generated device library as the native build. Qt and the local HTTP
-service are not needed for these modules.
+The `webcupl_wasm` target builds the existing `cupl`, `csim`, `jedcompare`,
+OpenMACHXL and ATF150x fitter sources with Emscripten. It compiles the same
+C and C++ code, compiler phases and generated device library as the native
+build. Qt and the local HTTP service are not needed for these modules.
 
 Install and activate Emscripten **7.0.4** using
 [emsdk](https://emscripten.org/docs/getting_started/downloads.html), then
@@ -131,7 +151,7 @@ Node.js runs the parity test. From the repository root:
 
 ```sh
 cmake -S . -B build/native -DLINCUPL_BUILD_GUI=OFF
-cmake --build build/native --target cupl csim fit1502 fit1504 fit1508 -j
+cmake --build build/native --target cupl csim jedcompare machfitr fit1502 fit1504 fit1508 -j
 
 emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release \
   -DLINCUPL_NATIVE_BIN_DIR="$PWD/build/native/bin"
@@ -141,7 +161,9 @@ ctest --test-dir build/wasm --output-on-failure
 
 `build/wasm/bin` contains `cupl.mjs`, `cupl.wasm`, `csim.mjs`, `csim.wasm`,
 `fit150x.mjs`, `fit150x.wasm`, `lincupl.dl`, `run.mjs`, `worker.mjs`
-and license notices. Keep these files together. The
+plus `jedcompare` and `machfitr` module/wasm pairs, `fitters.mjs` and license
+notices. Initialize submodules with `git submodule update --init --recursive`
+before configuring. Keep these files together. The
 Emscripten modules are factories; importing them does not run the tools.
 `cmake --install build/wasm --prefix /path/to/install` installs the bundle
 under `share/lincupl/wasm`.
@@ -198,20 +220,21 @@ The browser test compares the same native artifacts and checks that the
 page remains responsive and requests only static files from its own host.
 Generated fixtures stay in the build directory and are not distributed.
 
-The compiler finds virtual `fit1502`, `fit1504` and `fit1508` executables.
+The compiler finds virtual `fit1502`, `fit1504`, `fit1508` and `machfitr`
+executables when their engines are included in the build.
 A small Emscripten-specific `runfit_spawn` hook passes the original fitter
 arguments to a separate, initialized fitter module. The existing `-dev`
 argument selects its device. Virtual files are copied into the fitter and
 its results back into the compiler. Native process launching is unchanged.
-Other external fitter programs are not provided by this browser bundle.
+Catalog targets that require other vendor fitter programs remain unavailable.
 The parity cases do not establish coverage of every supported device or
 compiler option. Chromium, Firefox and Playwright WebKit on macOS pass the
 native artifact comparisons, editor and waveform interactions, ZIP round
 trips, IndexedDB restoration, offline reload and simulation, and the ATF1502
 fitting workflow. Firefox and WebKit also exercise the folder-import
-explanation and cancellation. Actual Safari validation remains outstanding;
-its WebDriver requires the user to enable Allow remote automation in
-Safari's Developer settings.
+explanation and cancellation. The expanded MACH and equivalence cases have
+also been checked in Chromium. Actual Safari remains untested and is
+outside the required validation checklist.
 
 ## Static browser workspace
 
@@ -231,7 +254,9 @@ The frontend needs Node.js/npm only at build time. Its version still comes
 from the root LinCUPL project. The native `webcupl /path/to/project`
 launcher remains available and continues to use native tool processes.
 
-The first visit opens the counter example. Header buttons open a folder,
+The first visit opens the counter example. **New project** creates a
+starter design and matching vectors in browser storage; download the
+current browser project before replacing it. Header buttons open a folder,
 selected files or a ZIP, and download the complete project as a ZIP.
 Picking files reads local bytes; nothing is uploaded. Some browsers label
 the folder-import confirmation “Upload”; that gives the page local access,
@@ -290,7 +315,8 @@ and runs simulation successfully after activation.
 ## Offline use and updates
 
 The first visit downloads and verifies a complete application cache,
-including the compiler, simulator, ATF150x fitter and device library.
+including the compiler, simulator, comparison tool, ATF150x and MACH
+fitters, and device library.
 Wait for **Offline ready** before disconnecting. The next reload can then
 open the saved workspace and build or simulate without contacting the host.
 HTTPS is required outside localhost. Browser eviction can remove a cache,

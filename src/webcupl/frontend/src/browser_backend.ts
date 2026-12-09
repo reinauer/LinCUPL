@@ -2,6 +2,12 @@
 import { parseDesign, parseDiagnostics, parseWaveform, type DeviceCatalog } from './artifacts.ts';
 import type { BrowserToolProject, BrowserFile } from './browser_storage.ts';
 import type { Job, WorkspaceBackend } from './workspace';
+import {
+  compilerArgs,
+  compareArgs,
+  normalizeToolOptions,
+  type ToolOptions,
+} from './tool_options.ts';
 
 type Result = { status: number; stdout: string[]; stderr: string[]; files: BrowserFile[] };
 const decode = (files: BrowserFile[], path: string) => {
@@ -26,7 +32,8 @@ const emptyJob = (): Job => ({
   diagnostics: [],
   waveform: '',
 });
-const generated = /\.(abs|doc|jed|lst|sim|so|wo|fit|tt2|tt3|io|pin|pla)$/i;
+const generated = /\.(abs|doc|jed|lst|sim|so|wo|fit|tt2|tt3|io|pin|pla|edf)$/i;
+const simulationOutputs = /\.(sim|so|wo)$/i;
 
 export function createBrowserBackend(project: BrowserToolProject): WorkspaceBackend {
   let job = emptyJob();
@@ -102,6 +109,7 @@ export function createBrowserBackend(project: BrowserToolProject): WorkspaceBack
   async function execute(
     active: Job,
     snapshot: Awaited<ReturnType<BrowserToolProject['snapshot']>>,
+    options: ToolOptions,
   ) {
     const started = performance.now();
     const deadline = setTimeout(() => {
@@ -116,26 +124,51 @@ export function createBrowserBackend(project: BrowserToolProject): WorkspaceBack
       const { library } = await loadAssets();
       if (job !== active || active.cancelled) return;
       const slash = active.source.lastIndexOf('/');
-      const cwd = slash < 0 ? '' : active.source.slice(0, slash);
-      const name = active.source.slice(slash + 1);
-      const stem = active.source.replace(/\.pld$/i, '');
-      let files = snapshot.files.filter(
-        (file) => !(generated.test(file.path) && file.path.replace(/\.[^.]+$/, '') === stem),
-      );
+      const cwd = active.action === 'compare' || slash < 0 ? '' : active.source.slice(0, slash);
+      const basename = active.source.slice(slash + 1);
+      const name = basename.startsWith('-') ? `./${basename}` : basename;
+      const stem = active.source.replace(/\.(pld|jed)$/i, '');
+      const sameStem = (path: string) => path.replace(/\.[^.]+$/, '') === stem;
+      const stale = active.action === 'jedec' ? simulationOutputs : generated;
+      let files =
+        active.action === 'compare'
+          ? snapshot.files
+          : snapshot.files.filter((file) => !(stale.test(file.path) && sameStem(file.path)));
       const removePaths = snapshot.files
         .filter((file) => !files.includes(file))
         .map((file) => file.path);
       let generation = snapshot.generation;
-      compiled.delete(active.source);
-      for (const phase of active.action === 'simulate' ? ['compile', 'simulate'] : ['compile']) {
+      if (active.action === 'build' || active.action === 'simulate') compiled.delete(active.source);
+      const phases =
+        active.action === 'compare'
+          ? ['compare']
+          : active.action === 'jedec'
+            ? ['simulate']
+            : active.action === 'simulate'
+              ? ['compile', 'simulate']
+              : ['compile'];
+      for (const phase of phases) {
         if (job !== active || active.cancelled) return;
         active.phase = phase;
-        const tool = phase === 'compile' ? 'cupl' : 'csim';
-        const args = [phase === 'compile' ? '-jalxnm4' : '-lnw', name];
+        const tool = phase === 'compile' ? 'cupl' : phase === 'compare' ? 'jedcompare' : 'csim';
+        const args =
+          phase === 'compile'
+            ? [...compilerArgs(options.compiler), name]
+            : phase === 'compare'
+              ? [...compareArgs(options), '--', active.source, options.reference!]
+              : [active.action === 'jedec' ? '-flnw' : '-lnw', name];
         active.output += `\n› ${tool} ${args.join(' ')}\n\n`;
         const result = await invoke(tool, args, files, library, cwd, active);
         if (job !== active || active.cancelled) return;
         active.exitCode = result.status;
+        if (phase === 'compare') {
+          if ((await project.snapshot()).generation !== snapshot.generation)
+            throw new Error(
+              'The project changed during comparison. Run it again on the saved files.',
+            );
+          // Equivalence is read-only, including when a limit stops the proof.
+          break;
+        }
         const primary = phase === 'compile' ? active.source : `${stem}.si`;
         active.diagnostics.push(
           ...parseDiagnostics(
@@ -144,16 +177,27 @@ export function createBrowserBackend(project: BrowserToolProject): WorkspaceBack
             decode(files, primary),
           ),
         );
+        const published =
+          active.action === 'jedec'
+            ? [
+                ...files.filter(
+                  (file) => !(simulationOutputs.test(file.path) && sameStem(file.path)),
+                ),
+                ...result.files.filter(
+                  (file) => simulationOutputs.test(file.path) && sameStem(file.path),
+                ),
+              ]
+            : result.files;
         generation = await project.publish(
-          result.files,
+          published,
           generation,
-          phase === 'compile' ? removePaths : [],
+          phase === 'compile' || active.action === 'jedec' ? removePaths : [],
         );
         if (job !== active || active.cancelled) return;
-        files = result.files;
+        files = published;
         if (phase === 'compile' && !result.status)
           compiled.set(active.source, decode(files, active.source));
-        if (phase === 'simulate' && result.files.some((file) => file.path === `${stem}.wo`))
+        if (phase === 'simulate' && published.some((file) => file.path === `${stem}.wo`))
           active.waveform = `${stem}.wo`;
         if (result.status) break;
       }
@@ -174,22 +218,41 @@ export function createBrowserBackend(project: BrowserToolProject): WorkspaceBack
       async status() {
         return { ...job, diagnostics: [...job.diagnostics] };
       },
-      async run(source, action) {
+      async run(source, action, options = {}) {
         if (job.running) throw new Error('A job is already running');
+        if (!['build', 'simulate', 'jedec', 'compare'].includes(action))
+          throw new Error('Unknown tool action');
+        const checked = normalizeToolOptions(options);
         const snapshot = await project.snapshot();
         if (job.running) throw new Error('A job is already running');
-        if (!/\.pld$/i.test(source) || !snapshot.files.some((file) => file.path === source))
-          throw new Error('Select a CUPL source file to build');
+        const fuseInput = action === 'jedec' || action === 'compare';
+        if (
+          !(fuseInput ? /\.jed$/i : /\.pld$/i).test(source) ||
+          !snapshot.files.some((file) => file.path === source)
+        )
+          throw new Error(fuseInput ? 'Select a JEDEC file' : 'Select a CUPL source file to build');
+        if (
+          action === 'compare' &&
+          (!checked.reference ||
+            !/\.jed$/i.test(checked.reference) ||
+            !snapshot.files.some((file) => file.path === checked.reference))
+        )
+          throw new Error('Select an existing reference JEDEC file');
+        if (
+          (action === 'simulate' || action === 'jedec') &&
+          !snapshot.files.some((file) => file.path === source.replace(/\.(pld|jed)$/i, '.si'))
+        )
+          throw new Error('Add a companion .si file with simulation vectors');
         const active = {
           ...emptyJob(),
           id: crypto.randomUUID(),
           source,
           action,
-          phase: 'compile',
+          phase: action === 'compare' ? 'compare' : action === 'jedec' ? 'simulate' : 'compile',
           running: true,
         };
         job = active;
-        void execute(active, snapshot);
+        void execute(active, snapshot, checked);
         return { ...active };
       },
       async stop() {

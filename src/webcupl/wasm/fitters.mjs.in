@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Generated from the fitter targets included in this build.
+export const availableFitters = [@_wasm_fitters@];

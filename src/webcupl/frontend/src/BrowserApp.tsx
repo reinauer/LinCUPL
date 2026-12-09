@@ -143,7 +143,11 @@ export default function BrowserApp() {
       await beforeOpen.current();
       const copy = browserProject.current!;
       await copy.importFiles(files, name);
-      await forgetDirectory();
+      try {
+        await forgetDirectory();
+      } catch {
+        setError('The project opened, but the previous folder could not be forgotten.');
+      }
       setReconnect(null);
       await mount(copy);
     } finally {
@@ -215,6 +219,38 @@ export default function BrowserApp() {
     anchor.download = `${(await project.describe()).name.replace(/[^\w.-]/g, '_')}.zip`;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function createProject(name: string, save: () => Promise<void>) {
+    if (
+      !confirm(
+        'Create a new project? This replaces the saved browser copy. Download the current project first if you want to keep it.',
+      )
+    )
+      return;
+    setSwitching(true);
+    try {
+      await save();
+      const encoder = new TextEncoder();
+      const copy = browserProject.current!;
+      await copy.createProject(name, [
+        {
+          path: 'design.pld',
+          data: encoder.encode(
+            'Name Design;\nDevice g22v10;\n\nPin 2 = a;\nPin 23 = q;\n\nq = a;\n',
+          ),
+        },
+        { path: 'design.si', data: encoder.encode('ORDER: a,q;\nVECTORS:\n0L\n1H\n') },
+      ]);
+      try {
+        await forgetDirectory();
+      } catch {
+        setError('The project was created, but the previous folder could not be forgotten.');
+      }
+      setReconnect(null);
+      await mount(copy);
+    } finally {
+      setSwitching(false);
+    }
   }
   async function applyUpdate(save: () => Promise<void>) {
     setUpdating(true);
@@ -322,6 +358,7 @@ export default function BrowserApp() {
           key={session.id}
           backend={session.backend}
           projectActions={{
+            createProject,
             openFiles: (save) => select(false, save),
             openFolder: (save) => select(true, save),
             download: downloadProject,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+import type { ToolAction, ToolOptions } from './tool_options';
 export interface ProjectFile {
   path: string;
   size: number;
@@ -70,10 +71,12 @@ export interface ProjectStorage {
   describe(): Promise<Workspace>;
   read(path: string): Promise<ProjectDocument>;
   write(path: string, text: string, revision: string): Promise<{ revision: string }>;
+  create(path: string, text: string): Promise<ProjectDocument>;
+  rename(path: string, newPath: string, revision: string): Promise<{ revision: string }>;
 }
 export interface ToolRunner {
   status(): Promise<Job>;
-  run(source: string, action: 'build' | 'simulate'): Promise<Job>;
+  run(source: string, action: ToolAction, options?: ToolOptions): Promise<Job>;
   stop(): Promise<Job>;
   design(path: string): Promise<Design>;
   waveform(path: string): Promise<WaveData>;

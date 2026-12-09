@@ -28,13 +28,25 @@
 #include <QTimer>
 #include <QUrlQuery>
 #include <memory>
+#include <cmath>
+#include <csignal>
+
+#ifdef Q_OS_UNIX
+#include <cerrno>
+#include <unistd.h>
+#endif
 
 namespace {
+volatile std::sig_atomic_t quitRequested = 0;
+void requestQuit(int) {
+    quitRequested = 1;
+}
+
 constexpr qint64 maxFile = 4 * 1024 * 1024;
 constexpr qint64 maxBody = 8 * maxFile;
 const QStringList sourceTypes{"pld", "si", "inc", "dev"};
 const QStringList textTypes{"pld", "si", "inc", "dev", "jed", "doc",
-                            "lst", "so", "wo",  "sim", "fit", "txt"};
+                            "lst", "so", "wo",  "sim", "fit", "txt", "edf", "pla"};
 
 QByteArray digest(const QByteArray &data) {
     return QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
@@ -90,6 +102,8 @@ class Workspace : public QObject {
     int exitCode = 0;
     qint64 duration = 0, started = 0;
     QString waveform;
+    QString reference;
+    QStringList compilerArguments, comparisonArguments;
     qsizetype phaseOffset = 0;
 
     Workspace(const QString &directory, const QString &bin, const QString &dl)
@@ -99,6 +113,20 @@ class Workspace : public QObject {
                 QString::number(QRandomGenerator::system()->generate(), 16).rightJustified(8, '0');
         devices.loadLibrary(library);
         process.setProcessChannelMode(QProcess::MergedChannels);
+#ifdef Q_OS_UNIX
+        process.setChildProcessModifier([this] {
+            // Fitters inherit this session, so cancellation stops the whole job.
+            if (::setsid() < 0) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+                process.failChildProcessModifier("setsid", errno);
+#else
+                constexpr char message[] = "Cannot isolate tool process\n";
+                (void)::write(STDERR_FILENO, message, sizeof(message) - 1);
+                ::_exit(127);
+#endif
+            }
+        });
+#endif
         connect(&process, &QProcess::readyReadStandardOutput, this, [this] { consume(); });
         connect(&process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
             if (e == QProcess::FailedToStart) {
@@ -122,7 +150,7 @@ class Workspace : public QObject {
         connect(&deadline, &QTimer::timeout, this, [this] {
             output += "\nJob exceeded the three-minute time limit.\n";
             cancelled = true;
-            process.kill();
+            stopProcess();
         });
         connect(&server, &QTcpServer::newConnection, this, [this] {
             while (auto *socket = server.nextPendingConnection())
@@ -130,10 +158,39 @@ class Workspace : public QObject {
         });
     }
     ~Workspace() override {
+        cancelled = true;
         if (process.state() != QProcess::NotRunning) {
-            process.kill();
+            stopProcess();
             process.waitForFinished(3000);
         }
+    }
+    void stopProcess() {
+        if (process.state() == QProcess::NotRunning)
+            return;
+        // Wait until the child has established its session before killing it.
+        if (process.state() == QProcess::Starting && !process.waitForStarted(3000)) {
+            process.kill();
+            return;
+        }
+        const qint64 pid = process.processId();
+        if (pid > 0) {
+#ifdef Q_OS_UNIX
+            ::kill(-static_cast<pid_t>(pid), SIGKILL);
+#elif defined(Q_OS_WIN)
+            QProcess tree;
+            tree.start(qEnvironmentVariable("SystemRoot", "C:/Windows") +
+                           "/System32/taskkill.exe",
+                       {"/PID", QString::number(pid), "/T", "/F"});
+            if (!tree.waitForFinished(3000)) {
+                tree.kill();
+                tree.waitForFinished(1000);
+            }
+            if (tree.exitStatus() != QProcess::NormalExit || tree.exitCode() != 0)
+                output += "Could not terminate the tool process tree: " +
+                          QString::fromLocal8Bit(tree.readAllStandardError()) + '\n';
+#endif
+        }
+        process.kill();
     }
     QString path(const QString &relative) const {
         if (relative.isEmpty() || QDir::isAbsolutePath(relative) || relative.contains('\\'))
@@ -148,6 +205,32 @@ class Workspace : public QObject {
         if (!textTypes.contains(info.suffix().toLower()) || info.size() > maxFile)
             return {};
         return canonical;
+    }
+    QString destination(const QString &relative) const {
+        if (relative.isEmpty() || QDir::isAbsolutePath(relative) || relative.contains('\\') ||
+            relative.contains(QRegularExpression("[\\x00-\\x1f\\x7f]")))
+            return {};
+        const QStringList parts = relative.split('/');
+        for (const auto &part : parts)
+            if (part.isEmpty() || part.startsWith('.'))
+                return {};
+        for (int i = 0; i + 1 < parts.size(); ++i)
+            if (parts[i] == "build" || parts[i] == "node_modules")
+                return {};
+        if (!sourceTypes.contains(QFileInfo(relative).suffix().toLower()) || parts.size() > 9)
+            return {};
+        QString parent = root;
+        for (int i = 0; i + 1 < parts.size(); ++i) {
+            parent += '/' + parts[i];
+            QFileInfo info(parent);
+            if (!info.exists()) {
+                if (!QDir().mkdir(parent)) return {};
+                info.refresh();
+            }
+            if (!info.isDir() || info.isSymLink() ||
+                !info.canonicalFilePath().startsWith(root + '/')) return {};
+        }
+        return parent + '/' + parts.last();
     }
     QJsonArray files() const {
         QJsonArray result;
@@ -182,7 +265,7 @@ class Workspace : public QObject {
     }
     void collectDiagnostics() {
         const QFileInfo info(path(source));
-        const QString primary = phase == "simulate"
+        const QString primary = phase == "simulate" || phase == "jedec"
                                     ? info.path() + '/' + info.completeBaseName() + ".si"
                                     : info.filePath();
         const auto list =
@@ -198,18 +281,23 @@ class Workspace : public QObject {
     }
     void launch() {
         const QFileInfo info(path(source));
-        const QString tool = phase == "compile" ? "cupl" : "csim";
+        const QString tool = phase == "compile" ? "cupl" : phase == "compare" ? "jedcompare" : "csim";
 #ifdef Q_OS_WIN
         const QString executable = tools + '/' + tool + ".exe";
 #else
         const QString executable = tools + '/' + tool;
 #endif
-        process.setWorkingDirectory(info.path());
+        process.setWorkingDirectory(phase == "compare" ? root : info.path());
         auto env = QProcessEnvironment::systemEnvironment();
         env.remove("LIBCUPL");
         process.setProcessEnvironment(env);
-        const QStringList args{phase == "compile" ? "-jalxnm4" : "-lnw", "-u", library,
-                               info.fileName()};
+        QStringList args;
+        if (phase == "compile") args = compilerArguments;
+        else if (phase == "compare") args = comparisonArguments;
+        else args = {phase == "jedec" ? "-flnw" : "-lnw"};
+        args << "-u" << library;
+        if (phase == "compare") args << "--" << source << reference;
+        else args << "./" + info.fileName();
         phaseOffset = output.size();
         output += "\n› " + tool + ' ' + args.join(' ') + "\n\n";
         process.start(executable, args);
@@ -221,7 +309,7 @@ class Workspace : public QObject {
         running = false;
         exitCode = cancelled ? -1 : code;
         duration = clock.elapsed();
-        if (phase == "simulate" && !cancelled) {
+        if ((phase == "simulate" || phase == "jedec") && !cancelled) {
             QFileInfo p(path(source));
             const QString wo = p.path() + '/' + p.completeBaseName() + ".wo";
             if (QFileInfo(wo).lastModified().toMSecsSinceEpoch() >= started)
@@ -328,6 +416,45 @@ class Workspace : public QObject {
                                  {"library", devices.libraryName()}});
         if (endpoint == "/api/job" && method == "GET")
             return json(socket, job());
+        if (endpoint == "/api/file" && method == "POST") {
+            if (running) return error(socket, 409, "Wait for the current job to finish");
+            if (!data["text"].isString()) return error(socket, 400, "Missing file text");
+            const QByteArray bytes = data["text"].toString().toUtf8();
+            if (bytes.size() > maxFile) return error(socket, 413, "File exceeds 4 MiB");
+            if (files().size() >= 3000) return error(socket, 413, "The project exceeds 3000 files");
+            const QString file = destination(data["path"].toString());
+            if (file.isEmpty()) return error(socket, 400, "Choose a source path inside this workspace");
+            QFile out(file);
+            if (!out.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+                return error(socket, 409, "The file already exists or cannot be created");
+            if (out.write(bytes) != bytes.size() || !out.flush()) {
+                out.remove();
+                return error(socket, 500, "Could not finish writing the new file");
+            }
+            return json(socket, {{"text", QString::fromUtf8(bytes)},
+                                 {"revision", QString::fromLatin1(digest(bytes))},
+                                 {"editable", true}, {"encoding", "UTF-8"},
+                                 {"newline", bytes.contains("\r\n") ? "CRLF" : "LF"}});
+        }
+        if (endpoint == "/api/rename" && method == "POST") {
+            if (running) return error(socket, 409, "Wait for the current job to finish");
+            const QString old = path(data["path"].toString());
+            if (old.isEmpty() || !sourceTypes.contains(QFileInfo(old).suffix().toLower()))
+                return error(socket, 400, "Choose an editable source file to rename");
+            QFile input(old);
+            if (!input.open(QIODevice::ReadOnly)) return error(socket, 403, "Could not read the source file");
+            const QByteArray bytes = input.read(maxFile + 1);
+            if (input.error() != QFileDevice::NoError || bytes.size() > maxFile)
+                return error(socket, 413, "Could not read the source within the file size limit");
+            input.close();
+            if (data["revision"].toString().toLatin1() != digest(bytes))
+                return error(socket, 409, "The file changed on disk. Reload it before renaming.");
+            const QString next = destination(data["newPath"].toString());
+            if (next.isEmpty()) return error(socket, 400, "Choose a source path inside this workspace");
+            if (old != next && !input.rename(next))
+                return error(socket, 409, "The destination exists or the source could not be renamed");
+            return json(socket, {{"revision", QString::fromLatin1(digest(bytes))}});
+        }
         if (endpoint == "/api/file" && (method == "GET" || method == "PUT")) {
             const QString file = path(query.queryItemValue("path"));
             if (file.isEmpty())
@@ -380,18 +507,76 @@ class Workspace : public QObject {
             if (running)
                 return error(socket, 409, "A job is already running");
             const QString selected = path(data["source"].toString());
-            if (selected.isEmpty() || QFileInfo(selected).suffix().toLower() != "pld")
-                return error(socket, 400, "Select a CUPL source file to build");
             const QString next = data["action"].toString();
-            if (next != "build" && next != "simulate")
+            if (next != "build" && next != "simulate" && next != "jedec" && next != "compare")
                 return error(socket, 400, "Unknown job action");
-            if (next == "simulate" &&
+            const bool jed = next == "jedec" || next == "compare";
+            if (selected.isEmpty() || QFileInfo(selected).suffix().toLower() != (jed ? "jed" : "pld"))
+                return error(socket, 400, jed ? "Select a JEDEC file" : "Select a CUPL source file to build");
+            if ((next == "simulate" || next == "jedec") &&
                 !QFileInfo::exists(QFileInfo(selected).path() + '/' +
                                    QFileInfo(selected).completeBaseName() + ".si"))
                 return error(socket, 400, "This design needs a matching .si vector file");
+            if (data.contains("options") && !data["options"].isObject())
+                return error(socket, 400, "Invalid tool options");
+            const QJsonObject options = data["options"].toObject();
+            if (options.contains("compiler") && !options["compiler"].isObject())
+                return error(socket, 400, "Invalid compiler options");
+            const QJsonObject compiler = options["compiler"].toObject();
+            const QJsonValue minimization = compiler.value("minimization");
+            if (!minimization.isUndefined() && (!minimization.isDouble() ||
+                minimization.toDouble() != std::floor(minimization.toDouble()) ||
+                minimization.toDouble() < 0 || minimization.toDouble() > 4))
+                return error(socket, 400, "Select a minimization method from 0 to 4");
+            QStringList compileArgs{"-jalxn", "-m" + QString::number(minimization.toInt(4))};
+            const QList<QPair<QString, QString>> flags{
+                {"secureDevice", "-g"}, {"oneHot", "-o"}, {"bestPolarity", "-kb"},
+                {"keepXor", "-kx"}, {"shareTerms", "-ks"}, {"noSharing", "-r"},
+                {"edif", "-t"}, {"pla", "-b"}, {"fusePlot", "-f"}};
+            for (const auto &flag : flags) {
+                if (compiler.contains(flag.first) && !compiler[flag.first].isBool())
+                    return error(socket, 400, "Invalid compiler option: " + flag.first);
+                if (compiler[flag.first].toBool()) compileArgs << flag.second;
+            }
+            if (compiler["shareTerms"].toBool() && compiler["noSharing"].toBool())
+                return error(socket, 400, "Term sharing cannot be both enabled and disabled");
+            QStringList compareArgs;
+            QString nextReference;
+            if (next == "compare") {
+                const QString file = path(options["reference"].toString());
+                if (file.isEmpty() || QFileInfo(file).suffix().toLower() != "jed")
+                    return error(socket, 400, "Select a reference JEDEC file");
+                nextReference = QDir(root).relativeFilePath(file);
+                const QString device = options["device"].toString();
+                if (!device.isEmpty()) {
+                    if (!QRegularExpression("^[A-Za-z0-9_]+$").match(device).hasMatch())
+                        return error(socket, 400, "Invalid device name");
+                    compareArgs << "-d" << device;
+                }
+                if (options.contains("sequential") && !options["sequential"].isBool())
+                    return error(socket, 400, "Invalid equivalence mode");
+                const bool sequential = options["sequential"].toBool();
+                if (sequential) compareArgs << "--sequential";
+                struct Limit { const char *key; const char *flag; double min, max; };
+                const Limit limits[] = {{"maxInputs", "--max-inputs", 0, 20},
+                    {"maxStates", "--max-states", 1, 1000000},
+                    {"maxTransitions", "--max-transitions", 1, 1000000000}};
+                for (const auto &limit : limits) {
+                    if (!options.contains(limit.key)) continue;
+                    const QJsonValue value = options[limit.key];
+                    const double number = value.toDouble(-1);
+                    if (!value.isDouble() || number != std::floor(number) || number < limit.min || number > limit.max)
+                        return error(socket, 400, "Invalid comparison limit: " + QString::fromLatin1(limit.key));
+                    if (sequential || QString::fromLatin1(limit.key) == "maxInputs")
+                        compareArgs << limit.flag << QString::number(qint64(number));
+                }
+            }
+            compilerArguments = compileArgs;
+            comparisonArguments = compareArgs;
+            reference = nextReference;
             source = QDir(root).relativeFilePath(selected);
             action = next;
-            phase = "compile";
+            phase = jed ? next : "compile";
             output.clear();
             diagnostics = {};
             waveform.clear();
@@ -408,7 +593,7 @@ class Workspace : public QObject {
         if (endpoint == "/api/stop" && method == "POST") {
             if (running) {
                 cancelled = true;
-                process.kill();
+                stopProcess();
             }
             return json(socket, job());
         }
@@ -483,6 +668,17 @@ class Workspace : public QObject {
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    std::signal(SIGINT, requestQuit);
+    std::signal(SIGTERM, requestQuit);
+#ifdef Q_OS_UNIX
+    std::signal(SIGHUP, requestQuit);
+#endif
+    QTimer shutdown;
+    QObject::connect(&shutdown, &QTimer::timeout, &app, [&app] {
+        if (quitRequested)
+            app.quit();
+    });
+    shutdown.start(100);
     QCoreApplication::setApplicationName("webcupl");
     QCoreApplication::setApplicationVersion(LINCUPL_VERSION);
     QCommandLineParser parser;
