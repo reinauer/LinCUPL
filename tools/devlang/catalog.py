@@ -262,6 +262,10 @@ def preserve_compatibility(generated, reference, name=None):
             require(pal16rp8_guard_identity(source, target),
                     'unreviewed PAL16RP8 metadata guard')
             key = (8, 13, binary.NONE)
+        # The reviewed .iockmux view (function 67) of p7c335 pin 16 has no
+        # archival record; it uses the metadata of the cell's .ckmux view.
+        if name == 'p7c335' and key == (43, 16, 67) and key not in widths:
+            key = (43, 16, binary.CKMUX)
         require(key in widths, f'no catalog legacy width for node {key}')
         classes = widths[key]
         values = set(classes.values())

@@ -298,18 +298,28 @@ image matches the archival entry byte for byte. `machfitr` fits the PLA that
 has the array and configuration layout of `p7c330`: 28 pins, a 258 × 66
 product array and 54 configuration fuses, 17082 fuses in all. A design that
 both names accept compiles to the same fuse file. The generated image
-matches the archival image byte for byte.
+matches the archival image apart from one added record, the `.iockmux`
+view of pin 16.
 
-The two images differ in these records only. `p7c335` carries compiler
-revision 1 instead of 5 and a table of 32 fitter extension aliases. The
-clock select of an I/O macrocell's input register is named `.iockmux`
+The images of the two names differ in these records only. `p7c335` carries
+compiler revision 1 instead of 5 and a table of 32 fitter extension aliases.
+The clock select of an I/O macrocell's input register is named `.iockmux`
 instead of `.iock`. As a select extension it programs the macrocell's
-clock fuse, like `.ckmux`. Pin 16 has no `.iockmux` view: the compiler
-refuses `.iockmux` on pin 16 as an invalid usage, and `.ckmux` reaches the
-same fuse. The cell of pin 27 has no combinational views, which changes
+clock fuse, like `.ckmux`: naming pin 3 programs the fuse, and pin 2 is the
+default. The cell of pin 27 has no combinational views, which changes
 the diagnostic for a combinational equation on that pin; both names refuse
-it. The signal and cell tables each begin with an empty view. The archival
-description is retained unchanged and keeps these omissions.
+it. The signal and cell tables each begin with an empty view.
+
+The archival image has no `.iockmux` view on pin 16, alone among the
+twelve I/O macrocells. Through it the compiler refuses `.iockmux` on pin 16
+as an invalid usage, as WinCUPL does, while `.ckmux` reaches the cell's
+fuse 17065. The generated image adds the missing record before the cell's
+`.ckmux` view. It equals that view apart from the function, and it equals
+the `.iock` record of the same cell in `p7c330` apart from the function,
+as the other eleven `.iockmux` records do. `.iockmux` on pin 16 is then
+accepted and gives the fuse file that `.ckmux` gives there under either
+name. This is a deliberate difference from the archival image. The archival
+description is retained unchanged and keeps this and the other omissions.
 
 The CY7C335 data sheet lists more configuration than this layout holds: a
 twelfth registered input, register bypasses, and state and input clock
@@ -325,9 +335,13 @@ clock pulse. Listings and JEDEC test vectors differ only for designs with
 `.ckmux` on an I/O macrocell; fuses are the same.
 
 `devp7c335` states the image as `p7c330` with exactly these record
-differences. It freezes 17 fuse maps, six refusals with their diagnostics
-and ten simulations, and requires the same map and simulation from
-`p7c330` wherever that name accepts the design.
+differences, and as the archival image with exactly the one added record.
+It freezes 19 fuse maps, five refusals with their diagnostics and twelve
+simulations, and requires the same map and simulation from `p7c330`
+wherever that name accepts the design. For the two designs with `.iockmux`
+on pin 16 it requires the map of the same design with `.ckmux` there.
+`devdefault` removes the added record again and requires the archival
+image byte for byte.
 
 ## PLS161 and PLS173 shared arrays
 
@@ -1336,6 +1350,7 @@ bytes to check strict mismatch reports and the existing reference lookup.
 | ATV2500B, both packages | Omit the same 24 unsupported buried combinational-assignment records as the C model, matching the native reader. |
 | `v2500lcc` | Emit the native buried-D polarity repair directly. Use revision 7, the four-sided drawing style and 96 compiler helper slots derived from 24 macrocells, instead of revision 8, style 2 and 30 slots. Retain all four extra package positions and 93 line slots. |
 | `v2500blcc` | Sort the four extra power-pin records by physical pin and use the four-sided drawing style. |
+| `p7c335` | Add the `.iockmux` view of pin 16, which the archival entry lacks for this one I/O macrocell. It programs fuse 17065, as `.ckmux` on that pin does. |
 
 ATF750C power-down and keeper options do not alter register feedback paths.
 The variant tests check that only their option bits differ for equivalent
@@ -3717,13 +3732,16 @@ checks independently constructed maps, simulation and sequential behavior.
 The eleven `native_pal_*.dev` sources cover 32 PAL interfaces with shared
 literal arrays, product slices, complete cell and control-net templates, and
 package views. Apart from the reviewed TIEPAL10H16ET6 polarity correction
-(see "TIEPAL10H16ET6 ECL latches"), all emitted images match their archival
+(see "TIEPAL10H16ET6 ECL latches") and the `.iockmux` view added to pin 16
+of `p7c335` (see "CY7C335"), all emitted images match their archival
 images byte for byte, including ordered function choices, workspace capacities and plot
 programs. P7C330, P7C331, P7C332 and P7C335 allocate their global output-enable
 cell at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
 
-`devpal_graph` checks the other 30 images, 438 frozen complete JEDEC maps and 12 expected
+`devpal_graph` checks the other 29 images, 438 frozen complete JEDEC maps and 12 expected
 term-capacity rejections across archival, standalone and default libraries.
+The maps include those of `p7c335`, which are the same through its archival
+and its generated image.
 The source migration preserves native compiler behavior. Of these
 interfaces only the TIEPAL10H16ET6 views have a JEDEC decoder.
 

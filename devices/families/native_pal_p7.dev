@@ -4613,9 +4613,9 @@ device p7c332 : FAMILY_PAL_P7 {
 }
 
 # p7c335 has the array and configuration layout of p7c330. Its input-register
-# clock extension is named iockmux, pin 16 has no such view, the cell of
-# pin 27 has no combinational views, and its signal and cell tables each
-# begin with an empty view.
+# clock extension is named iockmux, the cell of pin 27 has no combinational
+# views, and its signal and cell tables each begin with an empty view. The
+# iockmux view of pin 16 is an addition to the archival entry.
 device p7c335 : FAMILY_PAL_P7 {
     mnemonic = p7c335
     package { pins = 28 internal_nodes = 24 }
@@ -5266,7 +5266,7 @@ device p7c335 : FAMILY_PAL_P7 {
         arg_combinational_pin2 = 43
         arg_products_count = 20
     }
-    instance use1200 : cell6 { arg_resource = iockmux11 arg_control_pin = 16 arg_control_first_fuse = 17065 }
+    instance use1200 : cell23 { arg_resource = iockmux11 arg_control_pin = 16 arg_control_first_fuse = 17065 }
     instance use1201 : cell4 { arg_resource = oemux11 arg_control_pin = 16 arg_control_first_fuse = 17063 }
     instance use1202 : cell1 {
         arg_products_first_row = 246
