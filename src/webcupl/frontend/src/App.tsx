@@ -108,9 +108,14 @@ function resize(e: PointerEvent<HTMLElement>, update: (dx: number, dy: number) =
   };
 }
 export interface ProjectActions {
-  openFiles(): Promise<void>;
-  openFolder(): Promise<void>;
+  openFiles(save: () => Promise<void>): Promise<void>;
+  openFolder(save: () => Promise<void>): Promise<void>;
   download(): Promise<void>;
+  reconnect?(save: () => Promise<void>): Promise<void>;
+  update?(save: () => Promise<void>): Promise<void>;
+  storage: 'browser' | 'folder';
+  offline: string;
+  locked: boolean;
 }
 export default function App({
   backend,
@@ -149,7 +154,7 @@ export default function App({
   state.current = { active, target, buffers, tabs, workspace };
   const loadedWave = useRef(''),
     draftsLoaded = useRef(false);
-  const busy = job.running || launching;
+  const busy = job.running || launching || Boolean(projectActions?.locked);
   const dirty = Object.keys(buffers).filter((p) => buffers[p].text !== buffers[p].saved);
   const errors = job.diagnostics.filter((d) => d.severity !== 'Warning'),
     warnings = job.diagnostics.filter((d) => d.severity === 'Warning');
@@ -270,17 +275,21 @@ export default function App({
       clearInterval(timer);
     };
   }, []);
-  useEffect(() => {
+  function persistWorkspace() {
+    const { workspace, tabs, active, target } = state.current;
     if (!workspace || !draftsLoaded.current) return;
+    const drafts = Object.fromEntries(
+      Object.entries(buffersRef.current).filter(([, b]) => b.text !== b.saved),
+    );
+    localStorage.setItem(
+      `webcupl-workspace:${workspace.root}`,
+      JSON.stringify({ tabs, active, target, drafts }),
+    );
+  }
+  useEffect(() => {
     const timer = setTimeout(() => {
-      const drafts = Object.fromEntries(
-        Object.entries(buffers).filter(([, b]) => b.text !== b.saved),
-      );
       try {
-        localStorage.setItem(
-          `webcupl-workspace:${workspace.root}`,
-          JSON.stringify({ tabs, active, target, drafts }),
-        );
+        persistWorkspace();
       } catch {
         setError('Browser storage is full. Save your files to keep your current edits.');
       }
@@ -364,6 +373,9 @@ export default function App({
         [path]: { ...buffersRef.current[path], saved: buffer.text, revision: result.revision },
       };
     }
+    // A project switch or application update can unmount before the debounce.
+    // Persist the new revisions now so saved files cannot revive stale drafts.
+    persistWorkspace();
   }
   async function run(action: 'build' | 'simulate') {
     if (busy) return;
@@ -415,6 +427,7 @@ export default function App({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (projectActions?.locked) return;
       if (e.key === 'Escape') {
         setModal(null);
         return;
@@ -452,9 +465,22 @@ export default function App({
   }
   async function projectAction(action: () => Promise<void>) {
     if (busy) return;
+    setLaunching(true);
     try {
       await saveAll();
       await action();
+    } catch (error) {
+      showError(error);
+    } finally {
+      setLaunching(false);
+    }
+  }
+  async function openProject(action: (save: () => Promise<void>) => Promise<void>) {
+    if (busy) return;
+    try {
+      // Pickers need the original click gesture. Save before switching projects,
+      // after the picker returns, rather than before opening the picker.
+      await action(saveAll);
     } catch (error) {
       showError(error);
     }
@@ -545,7 +571,7 @@ export default function App({
               aria-label="Open project files or ZIP"
               title="Open project files or ZIP"
               disabled={busy}
-              onClick={() => void projectAction(projectActions.openFiles)}
+              onClick={() => void openProject(projectActions.openFiles)}
             >
               <Files size={17} />
             </button>
@@ -554,7 +580,7 @@ export default function App({
               aria-label="Open project folder"
               title="Open project folder"
               disabled={busy}
-              onClick={() => void projectAction(projectActions.openFolder)}
+              onClick={() => void openProject(projectActions.openFolder)}
             >
               <FolderOpen size={17} />
             </button>
@@ -567,6 +593,24 @@ export default function App({
             >
               <ArrowDownToLine size={17} />
             </button>
+            {projectActions.reconnect && (
+              <button
+                className="browser-text-action"
+                disabled={busy}
+                onClick={() => void openProject(projectActions.reconnect!)}
+              >
+                Reconnect folder
+              </button>
+            )}
+            {projectActions.update && (
+              <button
+                className="browser-text-action"
+                disabled={busy}
+                onClick={() => void openProject(projectActions.update!)}
+              >
+                Update and reload
+              </button>
+            )}
           </div>
         )}
         <button
@@ -729,7 +773,13 @@ export default function App({
               </div>
               <div className="explorer-bottom">
                 <span className="tiny-dot" />
-                <span>{projectActions ? 'Saved in this browser' : 'Local workspace'}</span>
+                <span>
+                  {projectActions
+                    ? projectActions.storage === 'folder'
+                      ? 'Saved to local folder'
+                      : 'Saved in this browser'
+                    : 'Local workspace'}
+                </span>
                 <span className="offline-pill">
                   {projectActions ? 'FILES STAY LOCAL' : 'OFFLINE READY'}
                 </span>
@@ -1123,7 +1173,7 @@ export default function App({
       <footer className="statusbar">
         <div className={`connection ${online ? '' : 'disconnected'}`}>
           <span className="tiny-dot" />
-          {online ? (projectActions ? 'Runs on your device' : 'Local connection') : 'Disconnected'}
+          {online ? (projectActions ? projectActions.offline : 'Local connection') : 'Disconnected'}
         </div>
         <span className="status-divider" />
         <button
@@ -1264,7 +1314,11 @@ export default function App({
                   WebCUPL brings logic design, compilation and simulation into one workspace. Files
                   and builds stay on this machine.
                   {projectActions &&
-                    ' Save keeps a copy in this browser. Download a project ZIP to keep a separate backup.'}
+                    (projectActions.storage === 'folder'
+                      ? ' Save writes directly to your connected folder. Build results are saved there too.'
+                      : ' Save keeps a copy in this browser. Download a project ZIP to keep a separate backup.')}
+                  {projectActions &&
+                    ' File pickers may say “Upload”; files are only read locally and are never sent to the website.'}
                 </p>
                 <div className="shortcut-list">
                   {[

@@ -49,6 +49,14 @@ if(LINCUPL_NATIVE_BIN_DIR)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/wasm_parity.mjs"
         "${LINCUPL_NATIVE_BIN_DIR}" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
     set_tests_properties(wasm_parity PROPERTIES TIMEOUT 120)
+    add_test(NAME webcupl_offline COMMAND "${LINCUPL_NODE_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/webcupl_offline.mjs")
+    add_test(NAME webcupl_site COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/webcupl_site.py")
+    add_test(NAME webcupl_directory_storage COMMAND "${LINCUPL_NODE_EXECUTABLE}"
+        --experimental-strip-types "${CMAKE_CURRENT_SOURCE_DIR}/tests/webcupl_directory_storage.ts")
+    set_tests_properties(webcupl_offline webcupl_site webcupl_directory_storage
+        PROPERTIES TIMEOUT 60)
 endif()
 
 install(FILES
@@ -78,12 +86,14 @@ if(LINCUPL_BUILD_WEB_STATIC)
         VERBATIM)
     add_custom_target(webcupl_static ALL
         COMMAND "${WEB_CUPL_NPM}" run build -- --mode browser --outDir "${_site}"
-        COMMAND "${CMAKE_COMMAND}" -E copy_directory
-            "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${_site}/wasm"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
+            --tools "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}" "${_site}/wasm"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
             "${LINCUPL_MERGED_DL}" "${_site}"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/webcupl/resources.py"
             "${_site}" "${CMAKE_SOURCE_DIR}/doc/help/examples" -
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/webcupl_assets.py"
+            --offline "${_site}"
         DEPENDS webcupl_wasm "${_frontend}/node_modules/.webcupl-installed"
         WORKING_DIRECTORY "${_frontend}"
         COMMENT "Building the static WebCUPL application"

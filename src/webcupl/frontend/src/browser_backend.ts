@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import { parseDesign, parseDiagnostics, parseWaveform, type DeviceCatalog } from './artifacts.ts';
-import { BrowserProject, type BrowserFile } from './browser_storage.ts';
+import type { BrowserToolProject, BrowserFile } from './browser_storage.ts';
 import type { Job, WorkspaceBackend } from './workspace';
 
 type Result = { status: number; stdout: string[]; stderr: string[]; files: BrowserFile[] };
@@ -28,7 +28,7 @@ const emptyJob = (): Job => ({
 });
 const generated = /\.(abs|doc|jed|lst|sim|so|wo|fit|tt2|tt3|io|pin|pla)$/i;
 
-export function createBrowserBackend(project: BrowserProject): WorkspaceBackend {
+export function createBrowserBackend(project: BrowserToolProject): WorkspaceBackend {
   let job = emptyJob();
   let stopWorker: (() => void) | undefined;
   const compiled = new Map<string, string>();
@@ -62,7 +62,7 @@ export function createBrowserBackend(project: BrowserProject): WorkspaceBackend 
     active: Job,
   ): Promise<Result> {
     return new Promise((resolve, reject) => {
-      const worker = new Worker(assetUrl('wasm/worker.mjs'), { type: 'module' });
+      const worker = new Worker(assetUrl('wasm/worker.js'), { type: 'module' });
       const cleanup = () => {
         worker.terminate();
         if (stopWorker === cancel) stopWorker = undefined;
@@ -74,7 +74,12 @@ export function createBrowserBackend(project: BrowserProject): WorkspaceBackend 
       stopWorker = cancel;
       worker.onerror = (event) => {
         cleanup();
-        reject(new Error(event.message || 'The tool worker failed'));
+        reject(
+          new Error(
+            event.message ||
+              'The tool worker could not start. Check that the server serves JavaScript files with a JavaScript content type, then reload.',
+          ),
+        );
       };
       worker.onmessageerror = () => {
         cleanup();
@@ -94,7 +99,10 @@ export function createBrowserBackend(project: BrowserProject): WorkspaceBackend 
       worker.postMessage({ id: active.id, tool, args, files, library, cwd });
     });
   }
-  async function execute(active: Job, snapshot: Awaited<ReturnType<BrowserProject['snapshot']>>) {
+  async function execute(
+    active: Job,
+    snapshot: Awaited<ReturnType<BrowserToolProject['snapshot']>>,
+  ) {
     const started = performance.now();
     const deadline = setTimeout(() => {
       if (job !== active || !active.running) return;

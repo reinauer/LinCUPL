@@ -58,3 +58,11 @@ set_tests_properties(webcupl_browser_storage PROPERTIES TIMEOUT 60)
 add_test(NAME webcupl_browser_backend COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
     "${CMAKE_SOURCE_DIR}/tests/webcupl_browser_backend.ts")
 set_tests_properties(webcupl_browser_backend PROPERTIES TIMEOUT 60)
+add_test(NAME webcupl_directory_storage COMMAND "${WEB_CUPL_NODE}" --experimental-strip-types
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_directory_storage.ts")
+set_tests_properties(webcupl_directory_storage PROPERTIES TIMEOUT 60)
+add_test(NAME webcupl_offline COMMAND "${WEB_CUPL_NODE}"
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_offline.mjs")
+set_tests_properties(webcupl_offline PROPERTIES TIMEOUT 60)
+add_test(NAME webcupl_site COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/tests/webcupl_site.py")

@@ -2,20 +2,68 @@
 import { useEffect, useRef, useState } from 'react';
 import { zipSync, unzipSync } from 'fflate';
 import App from './App';
-import { BrowserProject } from './browser_storage';
+import { BrowserProject, type BrowserToolProject } from './browser_storage';
 import { createBrowserBackend } from './browser_backend';
 import type { WorkspaceBackend } from './workspace';
+import {
+  DirectoryProject,
+  directoryPermission,
+  requestDirectoryAccess,
+  rememberedDirectory,
+  rememberDirectory,
+  forgetDirectory,
+  type DirectoryHandle,
+} from './directory_storage';
+import { startOffline, type OfflineController, type OfflineState } from './offline';
 
-type Session = { project: BrowserProject; backend: WorkspaceBackend; id: string };
+type Session = {
+  project: BrowserToolProject;
+  backend: WorkspaceBackend;
+  id: string;
+  storage: 'folder' | 'browser';
+};
 export default function BrowserApp() {
   const [session, setSession] = useState<Session>();
   const [error, setError] = useState('');
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
-  async function mount(project: BrowserProject) {
+  const browserProject = useRef<BrowserProject | null>(null);
+  const beforeOpen = useRef<() => Promise<void>>(async () => {});
+  const offlineController = useRef<OfflineController | null>(null);
+  const [offline, setOffline] = useState<OfflineState>();
+  const [reconnect, setReconnect] = useState<{ id: string; handle: DirectoryHandle } | null>(null);
+  const [folderDialog, setFolderDialog] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const directFolders =
+    typeof (window as Window & { showDirectoryPicker?: unknown }).showDirectoryPicker ===
+    'function';
+  async function mount(project: BrowserToolProject) {
     const workspace = await project.describe();
-    setSession({ project, backend: createBrowserBackend(project), id: workspace.root });
+    setSession({
+      project,
+      backend: createBrowserBackend(project),
+      id: workspace.root,
+      storage: project instanceof DirectoryProject ? 'folder' : 'browser',
+    });
   }
+  useEffect(() => {
+    let disposed = false;
+    void startOffline((state) => {
+      if (!disposed) setOffline(state);
+    })
+      .then((controller) => {
+        if (disposed) controller.dispose();
+        else offlineController.current = controller;
+      })
+      .catch((error) => {
+        if (!disposed) setError(String(error));
+      });
+    return () => {
+      disposed = true;
+      offlineController.current?.dispose();
+    };
+  }, []);
   useEffect(() => {
     let disposed = false;
     void (async () => {
@@ -30,6 +78,19 @@ export default function BrowserApp() {
         version: __LINCUPL_VERSION__,
         seed: { name: 'Counter', files },
       });
+      browserProject.current = project;
+      try {
+        const saved = await rememberedDirectory();
+        if (saved && !disposed) {
+          if ((await directoryPermission(saved.handle)) === 'granted') {
+            await mount(await DirectoryProject.open({ ...saved, version: __LINCUPL_VERSION__ }));
+            return;
+          }
+          setReconnect(saved);
+        }
+      } catch (error) {
+        if (!disposed) setError(`The previous folder could not be reopened. ${String(error)}`);
+      }
       if (!disposed) await mount(project);
     })().catch((error) => {
       if (!disposed) setError(String(error));
@@ -55,33 +116,88 @@ export default function BrowserApp() {
       )
     )
       return;
-    let files = selection;
-    let name: string | undefined;
-    if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
-      const archive = selection[0];
-      if (archive.size > 32 * 1024 * 1024) throw new Error('The archive exceeds 32 MiB');
-      let size = 0,
-        count = 0;
-      const unpacked = unzipSync(new Uint8Array(await archive.arrayBuffer()), {
-        filter: (entry) => {
-          if (entry.name.endsWith('/')) return false;
-          size += entry.originalSize;
-          count++;
-          if (entry.originalSize > 4 * 1024 * 1024 || size > 32 * 1024 * 1024 || count > 3000)
-            throw new Error('The archive exceeds the project size limit');
-          return true;
-        },
-      });
-      files = Object.entries(unpacked).map(
-        ([path, data]) => new File([Uint8Array.from(data)], path),
-      );
-      name = archive.name.replace(/\.zip$/i, '');
+    setSwitching(true);
+    try {
+      let files = selection;
+      let name: string | undefined;
+      if (selection.length === 1 && /\.zip$/i.test(selection[0].name)) {
+        const archive = selection[0];
+        if (archive.size > 32 * 1024 * 1024) throw new Error('The archive exceeds 32 MiB');
+        let size = 0,
+          count = 0;
+        const unpacked = unzipSync(new Uint8Array(await archive.arrayBuffer()), {
+          filter: (entry) => {
+            if (entry.name.endsWith('/')) return false;
+            size += entry.originalSize;
+            count++;
+            if (entry.originalSize > 4 * 1024 * 1024 || size > 32 * 1024 * 1024 || count > 3000)
+              throw new Error('The archive exceeds the project size limit');
+            return true;
+          },
+        });
+        files = Object.entries(unpacked).map(
+          ([path, data]) => new File([Uint8Array.from(data)], path),
+        );
+        name = archive.name.replace(/\.zip$/i, '');
+      }
+      await beforeOpen.current();
+      const copy = browserProject.current!;
+      await copy.importFiles(files, name);
+      await forgetDirectory();
+      setReconnect(null);
+      await mount(copy);
+    } finally {
+      setSwitching(false);
     }
-    await project.importFiles(files, name);
-    await mount(project);
   }
-  async function select(folder: boolean) {
-    (folder ? folderInput : filesInput).current?.click();
+  async function select(folder: boolean, save: () => Promise<void>) {
+    beforeOpen.current = save;
+    if (folder) setFolderDialog(true);
+    else filesInput.current?.click();
+  }
+  async function chooseFolder() {
+    if (!directFolders) {
+      folderInput.current?.click();
+      setFolderDialog(false);
+      return;
+    }
+    try {
+      const picker = (
+        window as unknown as {
+          showDirectoryPicker(options: { mode: string }): Promise<DirectoryHandle>;
+        }
+      ).showDirectoryPicker;
+      const handle = await picker.call(window, { mode: 'readwrite' });
+      setSwitching(true);
+      await beforeOpen.current();
+      const folder = await DirectoryProject.open({ handle, version: __LINCUPL_VERSION__ });
+      await mount(folder);
+      setFolderDialog(false);
+      setReconnect(null);
+      try {
+        await rememberDirectory({ id: folder.id, handle });
+      } catch {
+        setError('The folder is open, but this browser could not remember it for next time.');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setError(String(error));
+    } finally {
+      setSwitching(false);
+    }
+  }
+  async function reconnectFolder(save: () => Promise<void>) {
+    if (!reconnect) return;
+    const permission = requestDirectoryAccess(reconnect.handle);
+    setSwitching(true);
+    try {
+      if (!(await permission))
+        throw new Error('Folder permission was not granted. Your files have not been changed.');
+      await save();
+      await mount(await DirectoryProject.open({ ...reconnect, version: __LINCUPL_VERSION__ }));
+      setReconnect(null);
+    } finally {
+      setSwitching(false);
+    }
   }
   function selected(input: HTMLInputElement) {
     const selection = Array.from(input.files || []);
@@ -99,6 +215,15 @@ export default function BrowserApp() {
     anchor.download = `${(await project.describe()).name.replace(/[^\w.-]/g, '_')}.zip`;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function applyUpdate(save: () => Promise<void>) {
+    setUpdating(true);
+    try {
+      await save();
+      await offlineController.current!.applyUpdate();
+    } finally {
+      setUpdating(false);
+    }
   }
   return (
     <>
@@ -127,15 +252,91 @@ export default function BrowserApp() {
           <button onClick={() => setError('')}>Dismiss</button>
         </div>
       )}
-      <App
-        key={session.id}
-        backend={session.backend}
-        projectActions={{
-          openFiles: () => select(false),
-          openFolder: () => select(true),
-          download: downloadProject,
-        }}
-      />
+      {offline?.error && !error && (
+        <div className="browser-error" role="status">
+          Offline copy unavailable: {offline.error}
+          <button
+            onClick={() =>
+              void offlineController.current
+                ?.checkForUpdate()
+                .catch((error) => setError(String(error)))
+            }
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {folderDialog && (
+        <div
+          className="modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setFolderDialog(false);
+          }}
+        >
+          <section
+            className="browser-folder-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="folder-title"
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === 'Escape') setFolderDialog(false);
+            }}
+          >
+            <h2 id="folder-title">Open a local folder</h2>
+            <p>
+              {directFolders
+                ? 'Edit files and save build results directly to a folder on your device. Your browser will ask for permission to read and write that folder.'
+                : 'This browser imports a local copy. Save keeps it in browser storage; download a ZIP to keep your changes outside the browser.'}
+            </p>
+            <p>
+              {directFolders
+                ? 'Your files stay on your device. Nothing is uploaded.'
+                : 'The file picker may call this “Upload”. Nothing is sent to the website; WebCUPL reads the files on your device.'}
+            </p>
+            <div>
+              <button autoFocus onClick={() => void chooseFolder()}>
+                Choose folder
+              </button>
+              <button onClick={() => setFolderDialog(false)}>Cancel</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {updating && (
+        <div className="modal-backdrop">
+          <section className="browser-folder-dialog" role="status">
+            Saving changes and updating WebCUPL…
+          </section>
+        </div>
+      )}
+      {switching && (
+        <div className="modal-backdrop">
+          <section className="browser-folder-dialog" role="status">
+            Opening your project…
+          </section>
+        </div>
+      )}
+      <div inert={updating || switching || folderDialog}>
+        <App
+          key={session.id}
+          backend={session.backend}
+          projectActions={{
+            openFiles: (save) => select(false, save),
+            openFolder: (save) => select(true, save),
+            download: downloadProject,
+            reconnect: reconnect ? reconnectFolder : undefined,
+            update: offline?.updateAvailable ? applyUpdate : undefined,
+            storage: session.storage,
+            locked: updating || switching || folderDialog,
+            offline: offline?.ready
+              ? 'Offline ready'
+              : offline?.supported && !offline.error
+                ? 'Preparing offline copy…'
+                : 'Runs on your device',
+          }}
+        />
+      </div>
     </>
   );
 }
