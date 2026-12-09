@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+
+// The CMake project version is authoritative for every LinCUPL application.
+const project = readFileSync(new URL('../../../CMakeLists.txt', import.meta.url), 'utf8');
+const version = project.match(/project\(lincupl\s+VERSION\s+([0-9.]+)/)?.[1];
+if (!version) throw new Error('Missing LinCUPL project version in CMakeLists.txt');
+
 export default defineConfig({
   base: './',
+  define: { __LINCUPL_VERSION__: JSON.stringify(version) },
   build: { emptyOutDir: true, chunkSizeWarningLimit: 4500 },
 });

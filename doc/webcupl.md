@@ -72,6 +72,19 @@ other operations.
 
 ## Development and validation
 
+The interface uses separate `ProjectStorage` and `ToolRunner` contracts.
+The local adapter implements them with the existing loopback service;
+HTTP requests and launch-token handling are confined to that adapter.
+Browser storage and WebAssembly workers can supply the same contracts
+without changing the editor or waveform viewer. The browser engine is
+not implemented yet. A mounted workspace keeps the same backend; switching
+backends must recreate the workspace so its buffers and jobs stay together.
+
+WebCUPL uses the overall LinCUPL version from the top-level CMake project.
+The frontend build reads that same value and reports a mismatch if it
+connects to a local service from a different LinCUPL version. There is no
+separate frontend product version.
+
 The native service is in `src/webcupl/server.cpp`; the React/TypeScript
 frontend is in `src/webcupl/frontend`. CMake runs `npm ci`, type-checks and
 bundles the frontend, and embeds it with Qt's resource compiler. React,
@@ -79,12 +92,14 @@ Monaco, icons and fonts are bundled locally, with third-party notices at
 `/licenses.txt`. Our source files use the repository's BSD-2-Clause license.
 
 ```sh
-ctest --test-dir build -R '^webcupl_api$' --output-on-failure
+ctest --test-dir build -R '^webcupl_(api|backend)$' --output-on-failure
 ```
 
 The integration test uses a temporary workspace and real compiler and
 simulator processes. It checks API access boundaries, save conflicts,
 encoding, generated files, waveform bus values and diagnostic locations.
+The frontend adapter test also uses real project files and native tools,
+checking reconnects, version mismatches, save conflicts and result data.
 Browser validation should additionally exercise editing and undo across
 tabs, save and recovery, error navigation, panel resizing, both themes,
 waveform scrolling and zoom, and keyboard access. macOS/Chromium is the

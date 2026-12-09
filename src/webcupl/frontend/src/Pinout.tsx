@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import { Cpu } from 'lucide-react';
-import type { Design } from './api';
+import type { Design } from './workspace';
 
 export default function Pinout({
   design,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import { useEffect, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut, Scan, Activity, ChevronRight, CornerDownRight } from 'lucide-react';
-import type { WaveData } from './api';
+import type { WaveData } from './workspace';
 const colors = ['#81CBB9', '#D5B0EC', '#8CB6E4', '#E3BF7E', '#ACBE8C', '#7ED7CF', '#C8A7EE'];
 export default function Waveform({
   data,

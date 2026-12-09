@@ -41,10 +41,8 @@ import Editor from './Editor';
 import Waveform from './Waveform';
 import Pinout from './Pinout';
 import {
-  api,
   basename,
   extension,
-  fileQuery,
   remembered,
   type Buffer,
   type Design,
@@ -52,7 +50,8 @@ import {
   type Job,
   type WaveData,
   type Workspace,
-} from './api';
+  type WorkspaceBackend,
+} from './workspace';
 
 type Pane = 'waveforms' | 'problems' | 'output';
 type Modal = 'commands' | 'help' | null;
@@ -108,7 +107,7 @@ function resize(e: PointerEvent<HTMLElement>, update: (dx: number, dy: number) =
     document.body.classList.remove('resizing');
   };
 }
-export default function App() {
+export default function App({ backend }: { backend: WorkspaceBackend }) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [buffers, setBuffers] = useState<Record<string, Buffer>>({});
   const buffersRef = useRef(buffers);
@@ -184,7 +183,7 @@ export default function App() {
   async function openFile(path: string, line = 0) {
     try {
       if (!buffersRef.current[path]) {
-        const data = await api<Omit<Buffer, 'saved'>>(`file?${fileQuery(path)}`);
+        const data = await backend.files.read(path);
         const buffer = { ...data, saved: data.text };
         setBuffers((b) => ({ ...b, [path]: buffer }));
         buffersRef.current = { ...buffersRef.current, [path]: buffer };
@@ -203,7 +202,7 @@ export default function App() {
     }
   }
   async function refresh() {
-    const next = await api<Workspace>('workspace');
+    const next = await backend.files.describe();
     setWorkspace(next);
     setOnline(true);
     return next;
@@ -292,7 +291,7 @@ export default function App() {
       timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const next = await api<Job>('job');
+        const next = await backend.tools.status();
         if (cancelled) return;
         setJob((current) =>
           current.id === next.id &&
@@ -304,7 +303,7 @@ export default function App() {
             : next,
         );
         if (!next.running && next.waveform && loadedWave.current !== next.id) {
-          const result = await api<WaveData>(`waveform?${fileQuery(next.waveform)}`);
+          const result = await backend.tools.waveform(next.waveform);
           if (!cancelled) {
             loadedWave.current = next.id;
             setWave(result);
@@ -324,7 +323,8 @@ export default function App() {
   useEffect(() => {
     if (!target) return;
     let cancelled = false;
-    void api<Design>(`design?${fileQuery(target)}`)
+    void backend.tools
+      .design(target)
       .then((d) => {
         if (!cancelled) setDesign(d);
       })
@@ -338,10 +338,7 @@ export default function App() {
   async function saveAll() {
     for (const [path, buffer] of Object.entries(buffersRef.current)) {
       if (buffer.text === buffer.saved || !buffer.editable) continue;
-      const result = await api<{ revision: string }>(`file?${fileQuery(path)}`, 'PUT', {
-        text: buffer.text,
-        revision: buffer.revision,
-      });
+      const result = await backend.files.write(path, buffer.text, buffer.revision);
       setBuffers((current) => ({
         ...current,
         [path]: { ...current[path], saved: buffer.text, revision: result.revision },
@@ -359,7 +356,7 @@ export default function App() {
     setPanelOpen(true);
     try {
       await saveAll();
-      const result = await api<Job>('run', 'POST', { source: state.current.target, action });
+      const result = await backend.tools.run(state.current.target, action);
       setJob(result);
       if (action === 'simulate') setWave(null);
       setPane(action === 'simulate' ? 'waveforms' : 'output');
@@ -378,7 +375,7 @@ export default function App() {
     )
       return;
     try {
-      const data = await api<Omit<Buffer, 'saved'>>(`file?${fileQuery(active)}`);
+      const data = await backend.files.read(active);
       setBuffers((b) => ({
         ...b,
         [active]: { ...data, saved: data.text, loadVersion: Date.now() },
@@ -720,7 +717,7 @@ export default function App() {
             {busy ? (
               <button
                 className="button subtle"
-                onClick={() => void api('stop', 'POST', {}).catch(showError)}
+                onClick={() => void backend.tools.stop().catch(showError)}
               >
                 <Square size={13} />
                 Stop
@@ -918,9 +915,7 @@ export default function App() {
                   <div className="small-heading">
                     <Box size={12} /> TOOLCHAIN
                   </div>
-                  <div>
-                    LinCUPL {workspace?.version && <span>v{workspace.version}</span>}
-                  </div>
+                  <div>LinCUPL {workspace?.version && <span>v{workspace.version}</span>}</div>
                   <p>Runs on your machine.</p>
                 </div>
               </aside>
@@ -1226,8 +1221,8 @@ export default function App() {
                   ))}
                 </div>
                 <p className="help-footnote">
-                  WebCUPL supports CUPL editing, native builds, diagnostics and waveform
-                  inspection. Vector editing is available in the .si source.{' '}
+                  WebCUPL supports CUPL editing, native builds, diagnostics and waveform inspection.
+                  Vector editing is available in the .si source.{' '}
                   <a href="/licenses.txt" target="_blank" rel="noreferrer">
                     Third-party notices
                   </a>
