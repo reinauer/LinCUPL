@@ -52,6 +52,9 @@ def check(bin_dir, library, case, variant, directory):
     env = dict(os.environ, LINCUPL_SHARE=str(library.parent))
     env.pop("LIBCUPL", None)
     timeout = variant.get("timeout", 10)
+    # Give Windows CI the normal startup allowance, even for hang regressions.
+    if os.name == "nt":
+        timeout = max(timeout, 10)
     flags = variant.get("flags", "-jaxm1")
     source = variant["source"]
 
