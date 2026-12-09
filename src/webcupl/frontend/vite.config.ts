@@ -7,8 +7,11 @@ const project = readFileSync(new URL('../../../CMakeLists.txt', import.meta.url)
 const version = project.match(/project\(lincupl\s+VERSION\s+([0-9.]+)/)?.[1];
 if (!version) throw new Error('Missing LinCUPL project version in CMakeLists.txt');
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
-  define: { __LINCUPL_VERSION__: JSON.stringify(version) },
+  define: {
+    __LINCUPL_VERSION__: JSON.stringify(version),
+    __LINCUPL_BROWSER__: mode === 'browser',
+  },
   build: { emptyOutDir: true, chunkSizeWarningLimit: 4500 },
-});
+}));

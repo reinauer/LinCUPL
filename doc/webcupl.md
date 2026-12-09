@@ -1,11 +1,12 @@
 # WebCUPL
 
-WebCUPL is an optional browser workspace for the native LinCUPL tools. It
-runs on the local machine and serves its bundled interface over loopback.
-The browser does not need an Internet connection. Edit existing projects,
-build designs and inspect simulated waveforms in one workspace.
+WebCUPL is a browser workspace for LinCUPL. Edit projects, build designs
+and inspect simulated waveforms in one interface. The native launcher
+serves the interface over loopback and works on project files on disk.
+The static build runs the compiler, fitter and simulator inside browser
+workers and keeps project data in the browser.
 
-## Build and run
+## Native launcher
 
 Building requires Qt 6 Core, Network and Gui, Node.js 22.12 or newer, npm,
 and the normal LinCUPL build dependencies. Qt Gui supplies the color type
@@ -73,14 +74,11 @@ other operations.
 ## Development and validation
 
 The interface uses separate `ProjectStorage` and `ToolRunner` contracts.
-The local adapter implements them with the existing loopback service;
-HTTP requests and launch-token handling are confined to that adapter.
-Browser storage and WebAssembly workers can supply the same contracts
-without changing the editor or waveform viewer. The WebAssembly compiler
-and simulator can be built and tested independently as described below;
-the workspace still uses the native adapter. A mounted workspace keeps the
-same backend; switching backends must recreate the workspace so its buffers
-and jobs stay together.
+The native adapter uses the loopback service; HTTP requests and launch
+tokens are confined to that adapter. The static build uses IndexedDB
+project storage and WebAssembly workers through the same contracts. A
+mounted workspace keeps the same backend; switching backends must recreate
+the workspace so its buffers and jobs stay together.
 
 WebCUPL uses the overall LinCUPL version from the top-level CMake project.
 The frontend build reads that same value and reports a mismatch if it
@@ -94,7 +92,7 @@ Monaco, icons and fonts are bundled locally, with third-party notices at
 `/licenses.txt`. Our source files use the repository's BSD-2-Clause license.
 
 ```sh
-ctest --test-dir build -R '^webcupl_(api|backend)$' --output-on-failure
+ctest --test-dir build -R '^webcupl_' --output-on-failure
 ```
 
 The integration test uses a temporary workspace and real compiler and
@@ -118,10 +116,10 @@ named Playwright session, create `output/playwright`, and run:
 playwright-cli -s=webcupl run-code --filename tests/webcupl_browser.js
 ```
 
-## WebAssembly compiler and simulator
+## WebAssembly tools
 
-The `webcupl_wasm` target builds the existing `cupl` and `csim` C sources
-with Emscripten. It uses the same version, compiler phases, simulator and
+The `webcupl_wasm` target builds the existing `cupl`, `csim` and ATF150x
+fitter C sources with Emscripten. It uses the same version, compiler phases, simulator and
 generated device library as the native build. Qt and the local HTTP
 service are not needed for these modules.
 
@@ -132,7 +130,7 @@ Node.js runs the parity test. From the repository root:
 
 ```sh
 cmake -S . -B build/native -DLINCUPL_BUILD_GUI=OFF
-cmake --build build/native --target cupl csim -j
+cmake --build build/native --target cupl csim fit1502 fit1504 fit1508 -j
 
 emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release \
   -DLINCUPL_NATIVE_BIN_DIR="$PWD/build/native/bin"
@@ -141,7 +139,8 @@ ctest --test-dir build/wasm --output-on-failure
 ```
 
 `build/wasm/bin` contains `cupl.mjs`, `cupl.wasm`, `csim.mjs`, `csim.wasm`,
-`lincupl.dl`, `run.mjs` and `worker.mjs`. Keep these files together. The
+`fit150x.mjs`, `fit150x.wasm`, `lincupl.dl`, `run.mjs`, `worker.mjs`
+and license notices. Keep these files together. The
 Emscripten modules are factories; importing them does not run the tools.
 `cmake --install build/wasm --prefix /path/to/install` installs the bundle
 under `share/lincupl/wasm`.
@@ -150,14 +149,16 @@ under `share/lincupl/wasm`.
 as `{path, data}` pairs, and the library bytes. Paths are relative to the
 project and data is a `Uint8Array`. An optional `epoch` sets
 `SOURCE_DATE_EPOCH` for reproducible output. It returns the exit status,
-stdout/stderr lines and the resulting project files. Each call creates a
+stdout/stderr lines and the resulting project files. `cwd` selects a
+relative project subdirectory; `fitterMode` selects `legacy` (default)
+or `extended`. Each call creates a
 fresh module with its own globals and memory. Files live only in its
 virtual filesystem: `/project` for the project and `/library/lincupl.dl`
 for device data. No host filesystem is mounted, including under Node.js.
 
 In a browser, start `worker.mjs` as a module worker and post the same
-request with an `id`. It replies with `{id, result}` or `{id, error}` and
-closes. Use a new worker for each invocation; cancel with `terminate()`.
+request with an `id`. It streams `{id, stream, line}` output messages, then replies with
+`{id, result}` or `{id, error}` and closes. Use a new worker for each invocation; cancel with `terminate()`.
 Pass compilation outputs into the subsequent simulation request. The UI
 thread stays available while the C code runs synchronously in the worker.
 This uses ordinary workers and does not require shared memory or
@@ -168,7 +169,10 @@ The native/WebAssembly regression compares `.abs`, `.doc`, `.jed`, `.lst`,
 `.sim`, `.so` and `.wo` bytes with a fixed output timestamp. It covers the
 GAL22V10 counter and GAL16V8 gates examples, JEDEC simulation without an
 ABS file, compiler errors, simulation mismatches and successful runs after
-errors. It also checks the shared product version and library bytes.
+errors. ATF1502/1504/1508 tests cover combinational and registered designs,
+both fitter modes, JEDEC simulation, nested project paths and fitter
+failure propagation. Fitter artifacts are compared as well; only the
+explicit elapsed-seconds footer in `.fit` reports is normalized. It also checks the shared product version and library bytes.
 
 To repeat the comparisons in a real browser worker, generate the native
 reference fixture and serve the build directory:
@@ -190,10 +194,59 @@ The browser test compares the same native artifacts and checks that the
 page remains responsive and requests only static files from its own host.
 Generated fixtures stay in the build directory and are not distributed.
 
-This is the engine build, not the complete static WebCUPL application.
-External fitters, including the ATF150x fitter, are not connected to the
-browser compiler yet. Browser project storage, output parsing and the
-workspace adapter are still needed. The initial parity cases do not
-establish coverage of every supported device or compiler option. Browser
-execution has been checked in Chromium on macOS; Safari and Firefox still
-need validation.
+The compiler finds virtual `fit1502`, `fit1504` and `fit1508` executables.
+A small Emscripten-specific `runfit_spawn` hook passes the original fitter
+arguments to a separate, initialized fitter module. The existing `-dev`
+argument selects its device. Virtual files are copied into the fitter and
+its results back into the compiler. Native process launching is unchanged.
+Other external fitter programs are not provided by this browser bundle.
+The parity cases do not establish coverage of every supported device or
+compiler option. Browser execution has been checked in Chromium on macOS;
+Safari and Firefox still need validation.
+
+## Static browser workspace
+
+After configuring the Emscripten build above, enable the frontend:
+
+```sh
+cmake -S . -B build/wasm -DLINCUPL_BUILD_WEB_STATIC=ON
+cmake --build build/wasm --target webcupl_static -j
+python3 -m http.server 8766 --bind 127.0.0.1 --directory build/wasm/site
+```
+
+Open `http://127.0.0.1:8766/`. The complete site is in `build/wasm/site`;
+any ordinary static HTTP host can serve it. No compiler service, account,
+project upload or server-side execution is used. Serve the directory as a
+unit, including `assets`, `wasm`, `devices.json`, `examples` and notices.
+The frontend needs Node.js/npm only at build time. Its version still comes
+from the root LinCUPL project. The native `webcupl /path/to/project`
+launcher remains available and continues to use native tool processes.
+
+The first visit opens the counter example. Header buttons open a folder,
+selected files or a ZIP, and download the complete project as a ZIP.
+Picking files reads local bytes; nothing is uploaded. Opening another
+project replaces the current browser copy after confirmation. Download
+it first to keep a separate copy.
+
+Save writes to IndexedDB on the current browser origin. It does not write
+back to the original folder or ZIP. Browser storage can be cleared or
+restricted, so download project ZIPs for durable copies. Encoding and line
+endings are preserved. Each import gets a new project identity so earlier
+drafts cannot attach to unrelated files with the same names. Saved input
+changes in another tab prevent stale job results from being published.
+A failed build removes its previous generated artifacts. Jobs run in
+workers, stream their output and can be stopped; a three-minute deadline
+also terminates a running job.
+
+Device metadata is generated from the same compiled device library and
+field definitions as the tools. The browser reads existing `.sim` and
+`.wo` formats for pins and waveforms. Parser tests compare those results
+and diagnostic locations against the native WebCUPL service.
+
+For a dedicated counter workspace, run `tests/webcupl_browser.js` through
+Playwright CLI to exercise the interface and `tests/webcupl_static_browser.js`
+to check ZIP round trips, persisted files and static-only network traffic.
+The latter replaces its browser project. Offline reload caching, direct
+folder write-back and deployment/cache-versioning configuration remain
+follow-up work. The static bundle currently requires its HTTP host to be
+available when opening or reloading the page.

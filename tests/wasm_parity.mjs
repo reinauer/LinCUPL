@@ -50,9 +50,10 @@ async function collectFiles(directory, prefix = "") {
   return files;
 }
 
-async function runNative(tool, args, files) {
+async function runNative(tool, args, files, options = {}) {
   const directory = join(temporary, String(++invocation));
-  await mkdir(directory);
+  const workingDirectory = join(directory, options.cwd ?? "");
+  await mkdir(workingDirectory, { recursive: true });
   for (const file of files) {
     const target = join(directory, file.path);
     await mkdir(dirname(target), { recursive: true });
@@ -62,13 +63,16 @@ async function runNative(tool, args, files) {
     ...process.env,
     LINCUPL_SHARE: dirname(nativeLibrary),
     SOURCE_DATE_EPOCH: String(epoch),
+    LINCUPL_FIT150X_MODE: options.fitterMode ?? "legacy",
     TZ: "UTC",
   };
   delete env.LIBCUPL;
+  delete env.FITTERDIR;
+  delete env.LINCUPL_FITTERS;
   const result = spawnSync(
     join(nativeBin, tool + (process.platform === "win32" ? ".exe" : "")),
     args,
-    { cwd: directory, env, encoding: "utf8", timeout: 30000 },
+    { cwd: workingDirectory, env, encoding: "utf8", timeout: 30000 },
   );
   assert.ifError(result.error);
   assert.equal(result.signal, null, `${tool} terminated by ${result.signal}`);
@@ -90,15 +94,41 @@ function file(result, path) {
   return Buffer.from(found.data);
 }
 
+function normalizeFitterTiming(bytes) {
+  // report.c records measured wall time, independently of SOURCE_DATE_EPOCH.
+  // Latin-1 round-tripping leaves every byte outside this exact footer intact.
+  return Buffer.from(
+    bytes
+      .toString("latin1")
+      .replace(
+        /^(FIT150[248] completed in )\d+\.\d{2}( seconds)(\r?)$/gm,
+        "$1<elapsed>$2$3",
+      ),
+    "latin1",
+  );
+}
+
 function compareArtifacts(native, wasm, name, extensions = artifacts) {
   for (const extension of extensions) {
     const path = `${name}.${extension}`;
     const expected = file(native, path);
+    const actual = file(wasm, path);
+    const expectedBytes =
+      extension === "fit" ? normalizeFitterTiming(expected) : expected;
+    const actualBytes =
+      extension === "fit" ? normalizeFitterTiming(actual) : actual;
+    const difference = expectedBytes.findIndex(
+      (value, offset) => value !== actualBytes[offset],
+    );
     assert.ok(
-      expected.equals(file(wasm, path)),
-      `Native/WebAssembly output differs: ${path}`,
+      expectedBytes.equals(actualBytes),
+      `Native/WebAssembly output differs: ${path}, byte ${difference}\n` +
+        `native: ${JSON.stringify(expectedBytes.subarray(Math.max(0, difference - 60), difference + 100).toString())}\n` +
+        `wasm: ${JSON.stringify(actualBytes.subarray(Math.max(0, difference - 60), difference + 100).toString())}`,
     );
     const fixture = fixtures.get(native);
+    if (fixture && extension === "fit")
+      fixture.expected.normalizedFitTiming = true;
     if (
       fixture &&
       !fixture.expected.files.some((entry) => entry.path === path)
@@ -108,14 +138,15 @@ function compareArtifacts(native, wasm, name, extensions = artifacts) {
   }
 }
 
-async function runPair(tool, args, files, status = 0) {
-  const native = await runNative(tool, args, files.native ?? files);
+async function runPair(tool, args, files, status = 0, options = {}) {
+  const native = await runNative(tool, args, files.native ?? files, options);
   const wasm = await runTool({
     tool,
     args,
     files: files.wasm ?? files,
     library,
     epoch,
+    ...options,
   });
   for (const [label, result] of Object.entries({ native, wasm })) {
     assert.equal(result.status, status, `${label} ${tool}:\n${output(result)}`);
@@ -125,6 +156,7 @@ async function runPair(tool, args, files, status = 0) {
     tool,
     args,
     epoch,
+    ...options,
     files: (files.native ?? files).map(({ path, data }) => ({
       path,
       data: Buffer.from(data).toString("base64"),
@@ -148,6 +180,142 @@ async function example(name) {
         join(root, "doc/help/examples", `${name}.${extension}`),
       ),
     })),
+  );
+}
+
+function atfExample(part, registered, cwd = "") {
+  const prefix = cwd ? `${cwd}/` : "";
+  const packagePins = part === 1508 ? 84 : 44;
+  const vectors = registered
+    ? ["00L", "C1H", "C0L", "01L", "C1H"]
+    : ["00L", "01H", "10L", "11H"];
+  return {
+    vectors,
+    files: [
+      {
+        path: `${prefix}part.pld`,
+        data: Buffer.from(
+          `Name part; Device f${part}plcc${packagePins};\n` +
+            "Pin 2=a; Pin 1=clk; Pin 4=q;\n" +
+            (registered ? "q.d=a; q.ck=clk;\n" : "q=a;\n"),
+        ),
+      },
+      {
+        path: `${prefix}part.si`,
+        data: Buffer.from(`ORDER: clk,a,q;\nVECTORS:\n${vectors.join("\n")}\n`),
+      },
+    ],
+  };
+}
+
+async function atfParity() {
+  const fittedArtifacts = [
+    "abs",
+    "doc",
+    "jed",
+    "lst",
+    "sim",
+    "fit",
+    "io",
+    "pin",
+    "pla",
+    "tt2",
+    "tt3",
+  ];
+  let first;
+  for (const fitterMode of ["legacy", "extended"]) {
+    for (const part of [1502, 1504, 1508]) {
+      for (const registered of [false, true]) {
+        // Exercise projects opened in subdirectories without changing source names.
+        const cwd =
+          fitterMode === "extended" && part === 1508 && registered
+            ? "nested/project"
+            : "";
+        const options = { fitterMode, cwd };
+        const sample = atfExample(part, registered, cwd);
+        const name = cwd ? `${cwd}/part` : "part";
+        const compiled = await runPair(
+          "cupl",
+          ["-jalxnm4", "part.pld"],
+          sample.files,
+          0,
+          options,
+        );
+        compareArtifacts(compiled.native, compiled.wasm, name, fittedArtifacts);
+        for (const result of Object.values(compiled)) {
+          assert.match(output(result), /Design fits successfully/);
+          assert.match(output(result), new RegExp(`ATF${part} Fitter`));
+        }
+        fixtures.get(compiled.native).expected.diagnostics = [
+          `ATF${part} Fitter`,
+          "Design fits successfully",
+        ];
+        first ??= { compiled, sample, options };
+        const jedFiles = Object.fromEntries(
+          Object.entries(inputs(compiled)).map(([kind, files]) => [
+            kind,
+            files.filter((entry) => !entry.path.endsWith(".abs")),
+          ]),
+        );
+        const simulated = await runPair(
+          "csim",
+          ["-flnw", "part.pld"],
+          jedFiles,
+          0,
+          options,
+        );
+        compareArtifacts(simulated.native, simulated.wasm, name, ["so", "wo"]);
+        const rows = file(simulated.wasm, `${name}.wo`)
+          .toString()
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith("#V "));
+        assert.deepEqual(
+          rows,
+          sample.vectors.map(
+            (vector, index) =>
+              `#V ${String(index + 1).padStart(4, "0")} ${vector}`,
+          ),
+        );
+        console.log(
+          `ATF${part} ${fitterMode} ${registered ? "registered" : "combinational"}: fitter artifacts and JEDEC vectors match`,
+        );
+      }
+    }
+  }
+
+  // A present but invalid gate library must fail inside the fitter, and that
+  // exit status must return through the compiler's synchronous fitter handoff.
+  const failed = await runPair(
+    "cupl",
+    ["-jalxnm4", "part.pld"],
+    [
+      ...first.sample.files,
+      { path: "atmel.std", data: Buffer.from("not_a_gate_library\n") },
+    ],
+    1,
+    first.options,
+  );
+  for (const result of Object.values(failed)) {
+    assert.match(output(result), /\[0010ck\] Fitter could not fit design/);
+    assert.ok(!result.files.some((entry) => entry.path.endsWith(".jed")));
+  }
+  compareArtifacts(failed.native, failed.wasm, "part", ["fit", "tt2"]);
+  fixtures.get(failed.native).expected.diagnostics = [
+    "[0010ck] Fitter could not fit design",
+  ];
+  const recovered = await runPair(
+    "cupl",
+    ["-jalxnm4", "part.pld"],
+    first.sample.files,
+    0,
+    first.options,
+  );
+  compareArtifacts(recovered.native, recovered.wasm, "part", fittedArtifacts);
+  compareArtifacts(
+    first.compiled.wasm,
+    recovered.wasm,
+    "part",
+    fittedArtifacts,
   );
 }
 
@@ -301,6 +469,7 @@ try {
   console.log(
     "Compiler/simulator errors, return codes and subsequent jobs match",
   );
+  await atfParity();
   if (process.argv[4]) {
     const destination = resolve(process.argv[4]);
     await mkdir(dirname(destination), { recursive: true });

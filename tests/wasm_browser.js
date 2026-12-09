@@ -26,6 +26,16 @@ async function wasmBrowserCheck(page) {
       );
       const decode = (text) =>
         Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+      const normalizeFit = (data) => {
+        const text = Array.from(data, (c) => String.fromCharCode(c)).join("");
+        return Uint8Array.from(
+          text.replace(
+            /^(FIT150[248] completed in )\d+\.\d{2}( seconds)(\r?)$/gm,
+            "$1<elapsed>$2$3",
+          ),
+          (c) => c.charCodeAt(0),
+        );
+      };
       const results = [];
       let checkedResponsiveness = false;
       if (!fixtures.cases.length)
@@ -54,6 +64,7 @@ async function wasmBrowserCheck(page) {
                 ),
               );
             worker.onmessage = ({ data }) => {
+              if (data.line !== undefined) return;
               if (data.id !== id) {
                 reject(new Error(`${test.label}: unexpected response ID`));
               } else if (data.error) {
@@ -67,6 +78,8 @@ async function wasmBrowserCheck(page) {
               tool: test.tool,
               args: test.args,
               epoch: test.epoch,
+              cwd: test.cwd,
+              fitterMode: test.fitterMode,
               library,
               files: test.files.map((file) => ({
                 path: file.path,
@@ -89,9 +102,13 @@ async function wasmBrowserCheck(page) {
           result.files.map((file) => [file.path, file.data]),
         );
         for (const file of test.expected.files) {
-          const actual = actualFiles.get(file.path);
-          const expected = decode(file.data);
+          let actual = actualFiles.get(file.path);
+          let expected = decode(file.data);
           if (!actual) throw new Error(`${test.label}: missing ${file.path}`);
+          if (test.expected.normalizedFitTiming && file.path.endsWith(".fit")) {
+            actual = normalizeFit(actual);
+            expected = normalizeFit(expected);
+          }
           if (actual.length !== expected.length) {
             throw new Error(
               `${test.label}: ${file.path} length differs ` +
