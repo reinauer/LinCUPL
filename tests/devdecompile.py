@@ -27,7 +27,7 @@ def main():
     checked = 0
     with tempfile.TemporaryDirectory(prefix='devdecompile-') as tmp:
         root = Path(tmp)
-        for name in ('Atmel', 'cupl', 'eprom', 'cpld'):
+        for name in ('Atmel', 'cupl', 'eprom', 'cpld', 'pld'):
             source = ROOT / 'devices' / name
             library = root / f'{name}.dl'
             library.write_bytes(devcompile.compile_directory(source))

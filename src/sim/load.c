@@ -154,7 +154,9 @@ static void load_device(void)
     if (got == 0 || size < DL_SECTIONS * DL_SECTION_HEADER_SIZE) {
         fatal_error(ERR_BAD_LIBRARY, g_lib.name);
     }
-    if (strcmp(g_lib.name, "p7c330") == 0) {
+    /* p7c335 has the layout of p7c330: .ckmux of an I/O macrocell selects
+     * the clock of its input register, never that of the state register. */
+    if (strcmp(g_lib.name, "p7c330") == 0 || strcmp(g_lib.name, "p7c335") == 0) {
         g_dev_is_7c330 = 1;
     }
     /* Header byte +0x12: 1 = no JEDEC file can be produced for this device. */
@@ -483,7 +485,7 @@ void load_design(void)
         if (strncmp(g_device_name, "p1016", 5) == 0 || strncmp(g_device_name, "p1020", 5) == 0) {
             g_dev_is_isp1016 = 1;
         } else if (strcmp(g_device_name, "p7c331") == 0 || strcmp(g_device_name, "p7c330") == 0 ||
-                   strncmp(g_device_name, "mach", 4) == 0) {
+                   strcmp(g_device_name, "p7c335") == 0 || strncmp(g_device_name, "mach", 4) == 0) {
             g_dev_is_7c33x = 1;
         } else if (strcmp(g_device_name, "xl78c800") == 0) {
             g_dev_is_78c800 = 1;

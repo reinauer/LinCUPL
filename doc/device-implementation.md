@@ -8,13 +8,14 @@
 | `devices/cupl/*.dev` | 624 | Preserve the catalog's records, including both `p16l8` entries |
 | `devices/eprom/*.dev` | 6 | 27C64, 27C128 and 27C256 EPROM entries |
 | `devices/cpld/*.dev` | 5 | `f1504a`, `f1504aj`, `f1504at`, `f1504atj` and `mach211` entries |
-| `devices/manifest.json` | 671 selected | Atmel precedence; every entry has a family registration |
-| `devices/families/*.dev` | 443 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
+| `devices/pld/*.dev` | 1 | `p7c335` entry |
+| `devices/manifest.json` | 672 selected | Atmel precedence; every entry has a family registration |
+| `devices/families/*.dev` | 444 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
 | `devices/fitters/*.dev` | 228 external-fitter interfaces | Compiler exchange contracts; archival images are exact except `f1504plcc44` |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
-catalogs, the two supplementary catalogs and registered hardware and fitter
-families. The format-5 manifest requires all 671 entries to come from those
+catalogs, the three supplementary catalogs and registered hardware and fitter
+families. The format-5 manifest requires all 672 entries to come from those
 family descriptions; missing registrations fail instead of falling back to archival device images.
 Catalogs retain lookup order, directory flags and reviewed compatibility
 metadata. Hardware models include the connection, feedback, startup and
@@ -27,7 +28,7 @@ Optional supporting data cannot overwrite the generated default library.
 The catalogs describe the existing compiler interface. They do not add a
 fitter or simulator architecture where the tools lack one. External-fitter
 entries describe invocation and input formats, not their internal fuse maps.
-The 443 native/PROM interfaces include four complementary-output PALs,
+The 444 native/PROM interfaces include four complementary-output PALs,
 two PAL10H20P8 and two PAL10H20G8 packages, four ECL PAL1016P4/P8 DIP interfaces,
 one PAL1016C4, one PAL1016PE8, eight simple combinational PALs,
 48 fixed PAL6/PAL8/PAL12/PAL14/PAL16/PAL18/PAL20/PAL24 combinational and registered package interfaces,
@@ -256,6 +257,43 @@ register input of a cell with an inverted output, whereas MACH210 uses mode
 0. Pins, nodes, extensions and the `machfitr` exchange are MACH210's. The
 image matches the archival entry byte for byte. `machfitr` fits the PLA that
 `cupl` writes for it.
+
+## CY7C335
+
+`families/native_pal_p7.dev` describes `p7c335` beside `p7c330`. The entry
+has the array and configuration layout of `p7c330`: 28 pins, a 258 × 66
+product array and 54 configuration fuses, 17082 fuses in all. A design that
+both names accept compiles to the same fuse file. The generated image
+matches the archival image byte for byte.
+
+The two images differ in these records only. `p7c335` carries compiler
+revision 1 instead of 5 and a table of 32 fitter extension aliases. The
+clock select of an I/O macrocell's input register is named `.iockmux`
+instead of `.iock`. As a select extension it programs the macrocell's
+clock fuse, like `.ckmux`. Pin 16 has no `.iockmux` view: the compiler
+refuses `.iockmux` on pin 16 as an invalid usage, and `.ckmux` reaches the
+same fuse. The cell of pin 27 has no combinational views, which changes
+the diagnostic for a combinational equation on that pin; both names refuse
+it. The signal and cell tables each begin with an empty view. The archival
+description is retained unchanged and keeps these omissions.
+
+The CY7C335 data sheet lists more configuration than this layout holds: a
+twelfth registered input, register bypasses, and state and input clock
+selects beyond the 54 configuration fuses. A fuse file for `p7c335` is
+therefore not checked against a device.
+
+`csim` treats the name like `p7c330`: a state register is clocked from
+pin 1, and `.ckmux` on an I/O macrocell selects the clock of its input
+register. This is a deliberate difference from WinCUPL. There the name is
+not recognised, the simulator takes the clock of the state register from
+the `.ckmux` term, and the register keeps its power-up state through every
+clock pulse. Listings and JEDEC test vectors differ only for designs with
+`.ckmux` on an I/O macrocell; fuses are the same.
+
+`devp7c335` states the image as `p7c330` with exactly these record
+differences. It freezes 17 fuse maps, six refusals with their diagnostics
+and ten simulations, and requires the same map and simulation from
+`p7c330` wherever that name accepts the design.
 
 ## PLS161 and PLS173 shared arrays
 
@@ -1056,7 +1094,7 @@ by itself. Attribute resource limits are separate and remain intact.
 | --- | --- | --- |
 | Attributes (3) | 4 | Retained as `compatibility.attribute_4`; nonzero only in `f506`, `f506lcc` and `mapl144` |
 | Attributes (3) | 5, 7, 20 | Retained as `compatibility.attribute_5`, `attribute_7` and `attribute_20`; no circuit meaning established |
-| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 720 entries, emitted as zero and compared |
+| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 721 entries, emitted as zero and compared |
 | Pin functions (6) | 9 | Reserved zero byte; zero in every source record, emitted as zero and compared |
 | Node functions (7) | 26 | Retained as `legacy_width`; the historical field label is `width`, distinct from the next byte's `jwidth` |
 | Connections (10) | 4 | Reserved zero byte; zero in every source record, emitted as zero and compared |
@@ -1815,19 +1853,19 @@ and output polarities in ABS and JEDEC modes before any clock edge, including
 output-disable and re-enable transitions. The archival PLCC attribute remains
 unchanged.
 
-`devcatalog_sources` compiles all 720 descriptions and the combined 671-entry
+`devcatalog_sources` compiles all 721 descriptions and the combined 672-entry
 catalog without reference binaries. `devdecompile` decompiles the compiled
-catalogs and reproduces all 719 first-occurrence descriptions byte for byte.
+catalogs and reproduces all 720 first-occurrence descriptions byte for byte.
 Independent mutation checks cover all 19 formerly excluded byte offsets in
 both comparison directions, including compatibility differences and
 reserved-byte failures. `devcatalog_libraries` compares the entries of the two
 complete catalogs against optional reference libraries through every record
 byte and the native C reader, then checks clock-selection fuses and fitter input output.
 The combined archival catalog is also compared with a library built by the
-native merger. `devdefault` checks all 443 native/PROM descriptions against
+native merger. `devdefault` checks all 444 native/PROM descriptions against
 their family models and compatibility values against their catalogs. Fitter
 coverage compares all 228 contracts byte for byte. Complete registration,
-lookup order and default selection cover all 671 entries without archival
+lookup order and default selection cover all 672 entries without archival
 fallback. Tests reject missing or malformed registrations and verify that a
 family-source edit changes the default image. Native graph regressions audit
 all 99 complete images and compare compiler output through standalone,
@@ -1980,7 +2018,7 @@ Some simulator paths read a 16-bit quantity starting at attribute byte 8;
 the catalog retains both bytes 8 and 9. The profile does not reinterpret or
 repair that historical overlap.
 
-The next-state and input triples (51–53 and 54–56) agree in all 720 source
+The next-state and input triples (51–53 and 54–56) agree in all 721 source
 entries. They remain separate fields rather than treating that observation
 as a format requirement. For example, D-register entries normally specify
 `d, none, 1`, SR entries specify `s, r, 2`, and JK entries specify `j, k, 2`.
@@ -3642,15 +3680,15 @@ checks independently constructed maps, simulation and sequential behavior.
 
 ### Native PAL arrays and control cells
 
-The eleven `native_pal_*.dev` sources cover 31 PAL interfaces with shared
+The eleven `native_pal_*.dev` sources cover 32 PAL interfaces with shared
 literal arrays, product slices, complete cell and control-net templates, and
 package views. Apart from the reviewed TIEPAL10H16ET6 polarity correction
 (see "TIEPAL10H16ET6 ECL latches"), all emitted images match their archival
 images byte for byte, including ordered function choices, workspace capacities and plot
-programs. P7C330, P7C331 and P7C332 allocate their global output-enable cell
-at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
+programs. P7C330, P7C331, P7C332 and P7C335 allocate their global output-enable
+cell at compiler identifier zero using `compiler_workspace { cell_origin = 0 }`.
 
-`devpal_graph` checks the other 29 images, 423 frozen complete JEDEC maps and 12 expected
+`devpal_graph` checks the other 30 images, 438 frozen complete JEDEC maps and 12 expected
 term-capacity rejections across archival, standalone and default libraries.
 The source migration preserves native compiler behavior. Of these
 interfaces only the TIEPAL10H16ET6 views have a JEDEC decoder.

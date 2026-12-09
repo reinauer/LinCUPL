@@ -1,6 +1,6 @@
 {
   "format": "lincupl-device-catalog-set-5",
-  "catalogs": ["Atmel", "cupl", "eprom", "cpld"],
+  "catalogs": ["Atmel", "cupl", "eprom", "cpld", "pld"],
   "hardware": [
     {"file": "families/native_pal_p10.dev", "devices": ["p10p8v"]},
     {"file": "families/native_pal_p1012.dev", "devices": ["p1012c4"]},
@@ -12,7 +12,7 @@
     {"file": "families/native_pal_p22.dev", "devices": ["p22v10s", "p22v10slcc", "p22v10tlcc"]},
     {"file": "families/native_pal_p23.dev", "devices": ["p23sv8"]},
     {"file": "families/native_pal_p29.dev", "devices": ["p29m16", "p29ma16", "p29m16lcc", "p29ma16lcc"]},
-    {"file": "families/native_pal_p7.dev", "devices": ["p7c330", "p7c331", "p7c332", "p7b336", "p7b337", "p7b338", "p7b339"]},
+    {"file": "families/native_pal_p7.dev", "devices": ["p7c330", "p7c331", "p7c332", "p7c335", "p7b336", "p7b337", "p7b338", "p7b339"]},
     {"file": "families/native_ifl_f105.dev", "devices": ["f105"]},
     {"file": "families/native_ifl_f167.dev", "devices": ["f167", "f167lcc"]},
     {"file": "families/native_ifl_f168.dev", "devices": ["f168", "f168lcc"]},
