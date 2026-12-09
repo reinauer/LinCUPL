@@ -124,10 +124,19 @@ FAMILIES = {
 
 MEGAPAL = {'p32r16', 'p32r16lcc', 'p64r32', 'p64r32pga'}
 REVIEWED_GRAPHS = {'p1016et6', 'p1016et6lcc', 'pc508'} | MEGAPAL
+REVIEWED_FITTERS = {'f1504plcc44'}
 
 
 def archival_graph(name, image):
-    """Undo the reviewed corrections of a native graph image."""
+    """Undo the reviewed corrections of a native graph or fitter image."""
+    if name in REVIEWED_FITTERS:
+        # The pin-4 clock views and the buried register nodes 45..108 are
+        # additions to the archival records (devfitters audits each one).
+        records = catalog.records(image)
+        pins = [struct.unpack_from('<H', row, 2)[0] for row in records[6]]
+        assert len(pins) == 243 and pins[9:11] == [4, 4] and pins[179:] == list(range(45, 109)), name
+        del records[6][179:], records[6][9:11]
+        return binary.image(records)
     if name not in REVIEWED_GRAPHS:
         return image
     if name == 'pc508':
@@ -336,7 +345,7 @@ def main():
             check_gal16z8_feedback(entry['image'], expected[name]['image'], name)
         elif name in PLC_REPAIRED:
             check_plc_records(entry['image'], expected[name]['image'], name)
-        elif name in REVIEWED_GRAPHS:
+        elif name in REVIEWED_GRAPHS | REVIEWED_FITTERS:
             assert entry['image'] != expected[name]['image'], name
             assert archival_graph(name, entry['image']) == expected[name]['image'], name
         else:

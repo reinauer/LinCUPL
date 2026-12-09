@@ -106,27 +106,32 @@ family FITTER_F1504 {
         ports group1 : not_connected { pins = [0] }
         ports group2 : unspecified { pins = [1, 2] }
         ports group3 : supply { pins = [3] }
-        ports group4 : io { pins = [4..9] }
-        ports group5 : ground { pins = [10] }
-        ports group6 : io { pins = [11..14] }
-        ports group7 : supply { pins = [15] }
-        ports group8 : io { pins = [16..21] }
-        ports group9 : ground { pins = [22] }
-        ports group10 : supply { pins = [23] }
-        ports group11 : io { pins = [24..29] }
-        ports group12 : ground { pins = [30] }
-        ports group13 : io { pins = [31..34] }
-        ports group14 : supply { pins = [35] }
-        ports group15 : io { pins = [36..41] }
-        ports group16 : ground { pins = [42] }
-        ports group17 : clock_input { pins = [43] }
-        ports group18 : io { pins = [44] }
+        ports group4 : io2 { pins = [4] }
+        ports group5 : io { pins = [5..9] }
+        ports group6 : ground { pins = [10] }
+        ports group7 : io { pins = [11..14] }
+        ports group8 : supply { pins = [15] }
+        ports group9 : io { pins = [16..21] }
+        ports group10 : ground { pins = [22] }
+        ports group11 : supply { pins = [23] }
+        ports group12 : io { pins = [24..29] }
+        ports group13 : ground { pins = [30] }
+        ports group14 : io { pins = [31..34] }
+        ports group15 : supply { pins = [35] }
+        ports group16 : io { pins = [36..41] }
+        ports group17 : ground { pins = [42] }
+        ports group18 : clock_input { pins = [43] }
+        ports group19 : io { pins = [44] }
+        ports group20 : register_feedback { pins = [45..108] }
     }
     logic {
         reserved { address = unused16 selector = unused16 }
     }
 }
 
+# The family's port map is the PLCC44 package with the JTAG pins as ordinary
+# I/O. It adds the pin-4 clock views and the 64 buried register nodes that
+# the archival f1504plcc44 entry omits.
 device f1504plcc44 : FITTER_F1504 {
 }
 

@@ -10,7 +10,7 @@
 | `devices/cpld/*.dev` | 5 | `f1504a`, `f1504aj`, `f1504at`, `f1504atj` and `mach211` entries |
 | `devices/manifest.json` | 671 selected | Atmel precedence; every entry has a family registration |
 | `devices/families/*.dev` | 443 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
-| `devices/fitters/*.dev` | 228 external-fitter interfaces | Compiler exchange contracts with exact archival images |
+| `devices/fitters/*.dev` | 228 external-fitter interfaces | Compiler exchange contracts; archival images are exact except `f1504plcc44` |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, the two supplementary catalogs and registered hardware and fitter
@@ -98,8 +98,10 @@ its source is a signal or product resource. These graphs preserve fitting
 contracts and do not add a native fitter or establish a complete silicon
 fuse map for those devices.
 
-Every emitted image is byte-identical to its selected archival image. This
-includes inactive address markers, spare capacities, sequence descriptors,
+Every emitted image except `f1504plcc44` is byte-identical to its selected
+archival image; "ATF1504 PLCC44 nodes and pin-4 views" describes the pin
+records added to that entry. Identity includes inactive address markers,
+spare capacities, sequence descriptors,
 compatibility bytes, empty argument records and unusual terminal mappings.
 For example, F1504 PLCC68 retains compiler signal 33 at terminal 32, and
 several XC package contracts retain signal 130 at terminal 140. Repeated
@@ -107,7 +109,9 @@ terminal views are explicit exact repeats; conflicting views are rejected.
 These retained mappings are compatibility data, not corrections to package
 pinouts. Archival descriptions remain unchanged.
 
-`devfitters` compares all 228 complete images, default and selected catalogs,
+`devfitters` compares 227 complete images with their archival images,
+audits the 66 added `f1504plcc44` pin records, and checks default and
+selected catalogs,
 all native-reader results and fitter exchange output for both data polarities.
 The generic interfaces also exercise caller-assigned terminal numbers. It
 rejects malformed capabilities, selectors, resource references, repetitions,
@@ -200,10 +204,48 @@ byte for byte. The JTAG-on and TQFP44 views equal the entries
 `f1504ispplcc44`, `f1504tqfp44` and `f1504isptqfp44` apart from that marker.
 
 `f1504a` equals `f1504ispplcc44` with the four JTAG pins as ordinary I/O. It
-therefore retains the 64 buried register nodes 45–108 and the pin-4 clock
-views of the other 44-pin packages. The `f1504plcc44` entry lacks both; it
-is retained unchanged. A design using neither fits to identical fuses
-through both names.
+has that entry's 64 buried register nodes 45–108 and pin-4 clock views, and
+so does the generated `f1504plcc44` image described below. A design fits to
+identical fuses through both names.
+
+## ATF1504 PLCC44 nodes and pin-4 views
+
+`f1504plcc44` is the PLCC44 package with the four JTAG pins as ordinary
+I/O. Its archival image counts 64 internal nodes and 109 input lines in its
+header, but its 177 pin records end at pin 44. It has no register-feedback
+record for any buried node 45–108, and pin 4 lacks two further `.iod`
+views, one in the clock role and one unspecified. `f1504ispplcc44` and
+`f1504a` carry all 66 records; the two TQFP44 entries carry the 64 node
+records, and their pin 4 is ground.
+
+The generated image adds exactly these 66 records. The two pin-4 views
+follow the pin's `.iol` view and the node records follow pin 44, each
+repeating the register-feedback record of an I/O pin on its own line. The
+header, the 177 archival pin records and their order, the node record,
+extensions, aliases and fitter arguments keep their archival bytes. The
+image then equals `f1504a` apart from the inactive-address marker and the
+`-i ` argument text. The archival description remains unchanged.
+
+The added records complete the description; they do not change what a
+design compiles to. For an external-fitter entry the compiler binds a pin
+or node without a record to record zero, so the archival image already
+accepts `PINNODE 45` to `108` and unnumbered `NODE` declarations. It also
+selects the first `.iod` view of a pin, so neither added pin-4 view is ever
+chosen. PLA and TT2 files, fit reports, JEDEC files and simulation listings
+are identical with either image, for designs with and without buried nodes.
+Only the absolute file differs. Its symbols name pin records by position: a
+buried node now names its own record instead of none, and symbols on pins 5
+to 44 name records two positions later. A node number is not a placement
+either way: the fitter reports it as a bad pin assignment in its first pass
+and places the node itself in the second.
+
+`devfitters` asserts the archival header and pin records, requires every
+other record to match, constructs the 66 additions from the archival pin-4
+records and compares the result with `f1504a`. It compiles designs with
+numbered and unnumbered buried nodes, pin 4 as a clock and the pin's `.iod`
+view as data and as a clock through the archival image, the generated image
+and `f1504a` and requires identical PLA and TT2 files. `devdefault` removes
+the 66 records again and requires the archival image byte for byte.
 
 ## MACH211
 
