@@ -195,6 +195,11 @@ kbd {
   font-weight: 650;
   letter-spacing: -0.5px;
   color: var(--strong);
+  border-radius: 8px;
+  text-align: left;
+}
+.brand:hover .brand-mark {
+  border-color: var(--accent);
 }
 .brand-light {
   font-weight: 450;

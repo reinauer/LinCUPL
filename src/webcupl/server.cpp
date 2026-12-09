@@ -413,6 +413,7 @@ class Workspace : public QObject {
                                  {"root", root},
                                  {"files", files()},
                                  {"version", LINCUPL_VERSION},
+                                 {"deviceCount", devices.devices().size()},
                                  {"library", devices.libraryName()}});
         if (endpoint == "/api/job" && method == "GET")
             return json(socket, job());
