@@ -254,11 +254,19 @@ def main():
                                   ('output', f'pin 3 = a; pin {pin} = y; y = a;')):
                 work, code, diagnostics, output = compile_source(
                     f'refused-{label}-{pin}', 'p20cg10lcc', source)
-                expected = ('[0014cb] invalid input:  (null)' if label == 'input' else
+                expected = ('[0014cb] invalid input:  a' if label == 'input' else
                             f'[0010cb] pin/node {pin} invalid output:  y')
                 assert code == 1 and diagnostics == [expected], (pin, label, output)
                 assert not (work / 'test.jed').exists() and not (work / 'test.abs').exists()
                 refusals += 1
+        # The refusal names the input, also when it is complemented or its
+        # name is longer than two characters.
+        for label, source, name in (
+                ('negated', 'pin 1 = a; pin 3 = b; pin 27 = y; y = !a & b;', 'a'),
+                ('long', 'pin 8 = abcdef; pin 3 = b; pin 27 = y; y = b & abcdef;', 'abcdef')):
+            work, code, diagnostics, output = compile_source(f'refused-{label}', 'p20cg10lcc', source)
+            assert code == 1 and diagnostics == [f'[0014cb] invalid input:  {name}'], (label, output)
+            refusals += 1
         for pin in (25, 26, 27, 28):
             work, code, diagnostics, output = compile_source(
                 f'refused-archival-{pin}', 'p20cg10lcc', f'pin 3 = a; pin {pin} = y; y = a;',
