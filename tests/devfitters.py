@@ -60,11 +60,13 @@ def check_plcc44(generated, archival, sibling, internal, jtag, sections):
     """Audit a fitter image that deliberately differs from its entry.
 
     The archival f1502plcc44 and f1504plcc44 images count 109 input lines
-    but record neither the buried register nodes 45..108 nor the two pin-4
-    clock views. The generated images add exactly those 66 pin records.
-    The f1504a alias of the same package has them. So has f1502ispplcc44,
-    whose four JTAG pins are unconnected; like it, f1502plcc44 counts 32
-    internal nodes.
+    but record neither their buried register nodes nor the two pin-4 clock
+    views. The generated images add the two views and one node line from 45
+    on for each internal node, one per macrocell: 45..108 for the 64 of the
+    ATF1504, 45..76 for the 32 of the ATF1502. The f1504a alias of the same
+    package has the same records. f1502ispplcc44, whose four JTAG pins are
+    unconnected, counts 32 internal nodes like f1502plcc44 but carries 64
+    node lines; the comparison leaves out its lines above 76.
     """
     new, old, peer = (catalog.records(image) for image in (generated, archival, sibling))
     assert [n for n, (a, b) in enumerate(zip(new, old)) if a != b] == [6]
@@ -89,12 +91,14 @@ def check_plcc44(generated, archival, sibling, internal, jtag, sections):
     clock, plain = bytearray(base[7]), bytearray(base[7])
     clock[5], plain[5] = 5, 0
     # Nodes repeat the register-feedback record of a pin on their own line.
-    nodes = [struct.pack('<HH', n, n) + base[5][4:] for n in range(45, 109)]
+    last = 45 + internal
+    nodes = [struct.pack('<HH', n, n) + base[5][4:] for n in range(45, last)]
     assert rows == base[:9] + [bytes(clock), bytes(plain)] + base[9:] + nodes
-    assert len(rows) == 243
-    # The sibling has one unconnected view on each JTAG pin and is equal elsewhere.
+    assert len(rows) == 179 + internal
+    # The sibling has one unconnected view on each JTAG pin and is equal
+    # elsewhere, up to the last node line of the device.
     assert ([v for v in views(rows) if v[1] not in jtag] ==
-            [v for v in views(peer[6]) if v[1] not in jtag])
+            [v for v in views(peer[6]) if v[1] not in jtag and v[1] < last])
     assert [v for v in views(peer[6]) if v[1] in jtag] == [(pin, pin, 0, 19) for pin in jtag]
     return len(rows) - len(base)
 
@@ -333,10 +337,11 @@ def main():
             else:
                 assert item['image'] == archive[name]['image'], name
             entries[name] = item
-    assert len(entries) == 228 and added == 132
-    # Both packages have the same pins; their completed pin records are equal.
+    assert len(entries) == 228 and added == 100
+    # Both packages have the same pins; the completed pin records of the
+    # ATF1502 are those of the ATF1504 up to its last macrocell, node 76.
     assert (catalog.records(entries['f1502plcc44']['image'])[6] ==
-            catalog.records(entries['f1504plcc44']['image'])[6])
+            catalog.records(entries['f1504plcc44']['image'])[6][:-32])
     assert set(entries) == {n for n, e in archive.items() if catalog.records(e['image'])[3][0][17] == 9}
     assert sources == {p.resolve() for p in (ROOT / 'devices/fitters').glob('*.dev')}
     chosen = list(entries)[::19]

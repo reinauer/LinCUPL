@@ -112,8 +112,8 @@ These retained mappings are compatibility data, not corrections to package
 pinouts. Archival descriptions remain unchanged.
 
 `devfitters` compares 226 complete images with their archival images,
-audits the 66 pin records added to each of `f1502plcc44` and
-`f1504plcc44`, and checks default and
+audits the 66 pin records added to `f1504plcc44` and the 34 added to
+`f1502plcc44`, and checks default and
 selected catalogs,
 all native-reader results and fitter exchange output for both data polarities.
 The generic interfaces also exercise caller-assigned terminal numbers. It
@@ -254,33 +254,36 @@ the 66 records again and requires the archival image byte for byte.
 
 `f1502plcc44` has the same gap. Its 177 archival pin records are those of
 the archival `f1504plcc44` byte for byte: they end at pin 44, with no
-register-feedback record for a buried node 45–108 and without the two
-further `.iod` views of pin 4. Its header counts 109 input lines and 32
-internal nodes. `f1502ispplcc44` carries all 66 records under the same
-header; the two TQFP44 entries carry the 64 node records.
+register-feedback record for a buried node and without the two further
+`.iod` views of pin 4. Its header counts 109 input lines and 32 internal
+nodes.
 
-The generated image adds the same 66 records in the same places, so its
-pin records equal those of the generated `f1504plcc44`. Every other record
-keeps its archival bytes. The image then equals `f1502ispplcc44` apart from
-the argument text `-str JTAG OFF` and pins 7, 13, 32 and 38, which are
-ordinary I/O here and unconnected there. The archival description remains
-unchanged.
+The ATF1502 has 32 macrocells, so the generated image adds the two pin-4
+views and one node line for each of them, 45–76: 34 records, in the places
+the ATF1504 has them. Its pin records equal those of the generated
+`f1504plcc44` up to node 76. Every other record keeps its archival bytes.
+The archival description remains unchanged.
+
+The other ATF1502 entries keep their archival records, which carry 64 node
+lines, 45–108, those of the ATF1504; `f1502tqfp44` also counts 64
+internal nodes in its header. Outside its JTAG pins `f1502ispplcc44` equals
+the generated `f1502plcc44` up to node 76.
 
 As for `f1504plcc44`, a design compiles to the same PLA, TT2, fit report,
 JEDEC file and simulation listing with either image, and only the absolute
-file differs. The node lines are compiler slots, not placements. The device
-has 32 macrocells and the fitter places a numbered node itself: nodes on
-lines 45, 60 and 108 land on macrocells 2, 5 and 32. LinCUPL compiles a
-design with nodes on any of the 64 lines under both PLCC44 names. WinCUPL
-does not always: for `f1502ispplcc44` it ends in a page fault when a node is
-on line 77.
+file differs. The node lines are compiler slots, not placements: the fitter
+places a numbered node itself, and nodes on lines 45, 60 and 108 land on
+macrocells 2, 5 and 32. For a fitter entry the compiler binds a node
+without a record to record zero, so a line above 76 still compiles, as it
+did with the archival image.
 
 `devfitters` audits the additions as for `f1504plcc44`, requires the pin
-records of the two generated images to be equal and compares the result
-with `f1502ispplcc44` outside its JTAG pins. It compiles the same five
-designs through the archival image, the generated image and
-`f1502ispplcc44`. `devdefault` removes the 66 records again and requires
-the archival image byte for byte.
+records of the generated `f1502plcc44` to equal those of the generated
+`f1504plcc44` up to node 76 and compares them with `f1502ispplcc44`
+outside its JTAG pins and up to node 76. It compiles the same five designs
+through the archival image, the generated image and `f1502ispplcc44`.
+`devdefault` removes the 34 records again and requires the archival image
+byte for byte.
 
 ## MACH211
 
