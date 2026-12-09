@@ -76,9 +76,11 @@ The interface uses separate `ProjectStorage` and `ToolRunner` contracts.
 The local adapter implements them with the existing loopback service;
 HTTP requests and launch-token handling are confined to that adapter.
 Browser storage and WebAssembly workers can supply the same contracts
-without changing the editor or waveform viewer. The browser engine is
-not implemented yet. A mounted workspace keeps the same backend; switching
-backends must recreate the workspace so its buffers and jobs stay together.
+without changing the editor or waveform viewer. The WebAssembly compiler
+and simulator can be built and tested independently as described below;
+the workspace still uses the native adapter. A mounted workspace keeps the
+same backend; switching backends must recreate the workspace so its buffers
+and jobs stay together.
 
 WebCUPL uses the overall LinCUPL version from the top-level CMake project.
 The frontend build reads that same value and reports a mismatch if it
@@ -115,3 +117,83 @@ named Playwright session, create `output/playwright`, and run:
 ```sh
 playwright-cli -s=webcupl run-code --filename tests/webcupl_browser.js
 ```
+
+## WebAssembly compiler and simulator
+
+The `webcupl_wasm` target builds the existing `cupl` and `csim` C sources
+with Emscripten. It uses the same version, compiler phases, simulator and
+generated device library as the native build. Qt and the local HTTP
+service are not needed for these modules.
+
+Install and activate Emscripten **7.0.4** using
+[emsdk](https://emscripten.org/docs/getting_started/downloads.html), then
+source its `emsdk_env.sh`. Python, CMake and a build tool are also needed;
+Node.js runs the parity test. From the repository root:
+
+```sh
+cmake -S . -B build/native -DLINCUPL_BUILD_GUI=OFF
+cmake --build build/native --target cupl csim -j
+
+emcmake cmake -S . -B build/wasm -DCMAKE_BUILD_TYPE=Release \
+  -DLINCUPL_NATIVE_BIN_DIR="$PWD/build/native/bin"
+cmake --build build/wasm --target webcupl_wasm -j
+ctest --test-dir build/wasm --output-on-failure
+```
+
+`build/wasm/bin` contains `cupl.mjs`, `cupl.wasm`, `csim.mjs`, `csim.wasm`,
+`lincupl.dl`, `run.mjs` and `worker.mjs`. Keep these files together. The
+Emscripten modules are factories; importing them does not run the tools.
+`cmake --install build/wasm --prefix /path/to/install` installs the bundle
+under `share/lincupl/wasm`.
+
+`runTool()` in `run.mjs` accepts a tool name, CLI arguments, project files
+as `{path, data}` pairs, and the library bytes. Paths are relative to the
+project and data is a `Uint8Array`. An optional `epoch` sets
+`SOURCE_DATE_EPOCH` for reproducible output. It returns the exit status,
+stdout/stderr lines and the resulting project files. Each call creates a
+fresh module with its own globals and memory. Files live only in its
+virtual filesystem: `/project` for the project and `/library/lincupl.dl`
+for device data. No host filesystem is mounted, including under Node.js.
+
+In a browser, start `worker.mjs` as a module worker and post the same
+request with an `id`. It replies with `{id, result}` or `{id, error}` and
+closes. Use a new worker for each invocation; cancel with `terminate()`.
+Pass compilation outputs into the subsequent simulation request. The UI
+thread stays available while the C code runs synchronously in the worker.
+This uses ordinary workers and does not require shared memory or
+cross-origin isolation headers. The HTTP host only serves static files;
+it must serve `.mjs` as JavaScript and `.wasm` as `application/wasm`.
+
+The native/WebAssembly regression compares `.abs`, `.doc`, `.jed`, `.lst`,
+`.sim`, `.so` and `.wo` bytes with a fixed output timestamp. It covers the
+GAL22V10 counter and GAL16V8 gates examples, JEDEC simulation without an
+ABS file, compiler errors, simulation mismatches and successful runs after
+errors. It also checks the shared product version and library bytes.
+
+To repeat the comparisons in a real browser worker, generate the native
+reference fixture and serve the build directory:
+
+```sh
+node tests/wasm_parity.mjs build/native/bin build/wasm/bin build/wasm/parity.json
+python3 -m http.server 8766 --bind 127.0.0.1 --directory build/wasm
+```
+
+In another terminal, using Playwright CLI:
+
+```sh
+playwright-cli -s=lincupl-wasm open http://127.0.0.1:8766/
+playwright-cli -s=lincupl-wasm run-code --filename tests/wasm_browser.js
+playwright-cli -s=lincupl-wasm close
+```
+
+The browser test compares the same native artifacts and checks that the
+page remains responsive and requests only static files from its own host.
+Generated fixtures stay in the build directory and are not distributed.
+
+This is the engine build, not the complete static WebCUPL application.
+External fitters, including the ATF150x fitter, are not connected to the
+browser compiler yet. Browser project storage, output parsing and the
+workspace adapter are still needed. The initial parity cases do not
+establish coverage of every supported device or compiler option. Browser
+execution has been checked in Chromium on macOS; Safari and Firefox still
+need validation.
