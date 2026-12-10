@@ -111,7 +111,38 @@ export PATH="$HOME/.local/bin:$PATH"
 
 App Store and other sandboxed packages do not include this installer. Their
 helpers run inside the application sandbox and cannot be used as independent
-Terminal commands. Use the direct-download edition for command-line work.
+Terminal commands. Use the command-line package below, or the direct-download
+edition, for command-line work.
+
+## Command-line package
+
+Releases also include `lincupl-<version>-macos-cli.pkg`, an installer package
+with the command-line programs only: `cupl`, `csim`, `cbld`, `backpin`, `cfitr`,
+the fitters and the JEDEC tools, for Apple Silicon and Intel, macOS 13 or
+later. They need no Qt. The package installs them with the device library and
+the documentation under `/usr/local/lincupl`, and adds `/usr/local/lincupl/bin`
+to the PATH of new Terminal sessions through `/etc/paths.d/lincupl`.
+
+Build it from the universal build of the application:
+
+```sh
+python3 tools/macos-cli-pkg.py --build build/macos --output build/LinCUPL-command-line-tools.pkg
+```
+
+The script checks every program for both architectures, the 13.0 baseline and
+system-only libraries, and that each one starts. `--verify PACKAGE` repeats
+the checks on an existing package. Without identities the programs are
+ad-hoc signed and the package is unsigned. For distribution, set
+`LINCUPL_CODESIGN_IDENTITY` (Developer ID Application, for the programs),
+`LINCUPL_INSTALLER_IDENTITY` (Developer ID Installer, for the package) and
+`LINCUPL_NOTARY_PROFILE`; the package is then signed, notarized and stapled.
+
+To remove an installed package:
+
+```sh
+sudo rm -rf /usr/local/lincupl /etc/paths.d/lincupl
+sudo pkgutil --forget org.lincupl.cli
+```
 
 ## App Store builds
 

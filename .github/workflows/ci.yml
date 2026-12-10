@@ -272,12 +272,29 @@ jobs:
           cp build/package/LinCUPL.app/Contents/Resources/licenses/Qt/SOURCE.md dist/Qt-source.md
           ditto -c -k --keepParent build/package/LinCUPL.app/Contents/Resources/licenses/Qt/source dist/Qt-rebuild.zip
 
+      - name: Create command-line package
+        run: |
+          version="$(git describe --tags --always)"
+          python3 tools/macos-cli-pkg.py --build build/macos --output "dist/lincupl-$version-macos-cli.pkg"
+
+      # Install the package on the runner: the programs must be found through
+      # /etc/paths.d by a new login shell and must find their device library.
+      - name: Install and test command-line package
+        run: |
+          sudo installer -pkg dist/lincupl-*-macos-cli.pkg -target /
+          test "$(zsh -l -c 'command -v cupl')" = /usr/local/lincupl/bin/cupl
+          work="$(mktemp -d)"
+          cp doc/help/examples/gates.pld "$work/"
+          (cd "$work" && zsh -l -c 'cupl -j gates.pld')
+          test -s "$work/Gates.jed"
+
       - name: Upload native application disk image
         uses: actions/upload-artifact@v7
         with:
           name: lincupl-macos-app
           path: |
             dist/*.dmg
+            dist/*.pkg
             dist/Qt-source.md
             dist/Qt-rebuild.zip
           if-no-files-found: error
@@ -306,7 +323,8 @@ jobs:
           merge-multiple: true
 
       # The macOS archive links Homebrew's Qt; on macOS the release ships
-      # only the DMG, which carries the same programs and its own Qt.
+      # the DMG, which carries the same programs and its own Qt, and the
+      # command-line package.
       - name: Leave out the macOS archive
         run: rm -f dist/lincupl-*-macos-*.tar.gz
 
@@ -315,14 +333,14 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          archives=(dist/lincupl-*.tar.gz dist/lincupl-*.zip dist/lincupl-*.dmg)
-          if [[ ${#archives[@]} -ne 3 ]]; then
-            echo "Expected Linux and Windows archives plus the native Mac DMG" >&2
+          archives=(dist/lincupl-*.tar.gz dist/lincupl-*.zip dist/lincupl-*.dmg dist/lincupl-*.pkg)
+          if [[ ${#archives[@]} -ne 4 ]]; then
+            echo "Expected Linux and Windows archives, the native Mac DMG and the Mac command-line package" >&2
             exit 1
           fi
           test -s dist/Qt-source.md
           test -s dist/Qt-rebuild.zip
-          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg Qt-source.md Qt-rebuild.zip > SHA256SUMS)
+          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg lincupl-*.pkg Qt-source.md Qt-rebuild.zip > SHA256SUMS)
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
@@ -331,6 +349,7 @@ jobs:
             dist/lincupl-*.tar.gz
             dist/lincupl-*.zip
             dist/lincupl-*.dmg
+            dist/lincupl-*.pkg
             dist/Qt-source.md
             dist/Qt-rebuild.zip
             dist/SHA256SUMS
