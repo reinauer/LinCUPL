@@ -10,6 +10,7 @@ import tempfile
 import time
 
 from macos_dmg_layout import verify_layout
+import macos_notary
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,12 +33,16 @@ def main():
     parser.add_argument("app", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--identity", default=os.environ.get("LINCUPL_CODESIGN_IDENTITY", "-"))
-    parser.add_argument("--notary-profile", default=os.environ.get("LINCUPL_NOTARY_PROFILE"))
+    macos_notary.add_arguments(parser)
     args = parser.parse_args()
+    try:
+        notary = macos_notary.credentials(args)
+    except ValueError as error:
+        parser.error(str(error))
     app, output = args.app.resolve(), args.output.resolve()
     if output.exists():
         parser.error(f"output already exists: {output}")
-    if args.notary_profile and args.identity == "-":
+    if notary and args.identity == "-":
         parser.error("notarization requires a Developer ID signing identity")
     run("python3", ROOT / "tools/macos-package.py", "--verify", app)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -124,8 +129,8 @@ def main():
     if args.identity != "-":
         run("codesign", "--sign", args.identity, "--timestamp", output)
     run("hdiutil", "verify", output)
-    if args.notary_profile:
-        run("xcrun", "notarytool", "submit", output, "--keychain-profile", args.notary_profile, "--wait")
+    if notary:
+        macos_notary.submit(output, notary)
         run("xcrun", "stapler", "staple", output)
         run("xcrun", "stapler", "validate", output)
     print(output)

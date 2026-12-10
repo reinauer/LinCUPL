@@ -221,6 +221,11 @@ jobs:
     name: Native macOS application (universal)
     runs-on: macos-latest
     timeout-minutes: 120
+    env:
+      # Developer ID signing and notarization run when the signing secrets
+      # are configured, and never for pull requests (secrets are not passed
+      # to them). Otherwise everything is ad-hoc signed.
+      SIGN_MACOS: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' && github.event_name != 'pull_request' }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -249,6 +254,56 @@ jobs:
       - name: Build Qt for the release baseline
         if: steps.qt.outputs.cache-hit != 'true'
         run: python3 tools/macos-build-qt.py --jobs 3
+
+      - name: Import signing identity
+        if: env.SIGN_MACOS == 'true'
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_NOTARY_KEY_P8_BASE64: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/lincupl-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          certificate="$RUNNER_TEMP/lincupl-signing.p12"
+          printf '%s' "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -f pkcs12 \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$certificate"
+          # The export holds only the leaf certificate; add its issuer.
+          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" \
+            https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain" || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" \
+            | awk '/Developer ID Application/ { print $2; exit }')"
+          if [[ -z "$identity" ]]; then
+            echo "::error::MACOS_CERTIFICATE_P12_BASE64 holds no Developer ID Application identity"
+            exit 1
+          fi
+          {
+            echo "LINCUPL_CODESIGN_IDENTITY=$identity"
+            echo "LINCUPL_SIGNING_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+          if [[ -n "$MACOS_NOTARY_KEY_P8_BASE64" ]]; then
+            key="$RUNNER_TEMP/lincupl-notary-key.p8"
+            printf '%s' "$MACOS_NOTARY_KEY_P8_BASE64" | base64 --decode > "$key"
+            {
+              echo "LINCUPL_NOTARY_KEY=$key"
+              echo "LINCUPL_NOTARY_KEY_ID=$MACOS_NOTARY_KEY_ID"
+              echo "LINCUPL_NOTARY_ISSUER=$MACOS_NOTARY_ISSUER_ID"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::MACOS_NOTARY_KEY_P8_BASE64 is not set; the DMG is signed but not notarized"
+          fi
 
       - name: Build native application and tools
         run: |
@@ -304,8 +359,17 @@ jobs:
           cmake -S . -B build/macos -DLINCUPL_APP_STORE=ON
           cmake --build build/macos --parallel 3
           python3 tests/macos_signing.py
-          python3 tools/macos-package.py --distribution sandbox \
+          python3 tools/macos-package.py --distribution sandbox --identity - \
             --build-number 1 --output build/sandbox-package
+
+      - name: Remove signing keychain
+        if: always() && env.SIGN_MACOS == 'true'
+        shell: bash
+        run: |
+          if [[ -n "${LINCUPL_SIGNING_KEYCHAIN:-}" ]]; then
+            security delete-keychain "$LINCUPL_SIGNING_KEYCHAIN" || true
+          fi
+          rm -f "$RUNNER_TEMP/lincupl-notary-key.p8"
 
   release:
     name: Publish tagged binaries

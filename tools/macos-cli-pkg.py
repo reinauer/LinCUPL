@@ -17,6 +17,8 @@ import subprocess
 import tempfile
 from xml.sax.saxutils import escape
 
+import macos_notary
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("macos_package", ROOT / "tools/macos-package.py")
 package = importlib.util.module_from_spec(SPEC)
@@ -140,8 +142,8 @@ def build_package(args):
         run(*product, args.output.resolve())
     if args.installer_identity:
         run("pkgutil", "--check-signature", args.output)
-    if args.notary_profile:
-        run("xcrun", "notarytool", "submit", args.output, "--keychain-profile", args.notary_profile, "--wait")
+    if args.notary:
+        macos_notary.submit(args.output, args.notary)
         run("xcrun", "stapler", "staple", args.output)
     verify_package(args.output)
     print(args.output)
@@ -165,14 +167,20 @@ def main():
                         help="Developer ID Application identity for the programs (default: ad-hoc)")
     parser.add_argument("--installer-identity", default=os.environ.get("LINCUPL_INSTALLER_IDENTITY"),
                         help="Developer ID Installer identity for the package (default: unsigned)")
-    parser.add_argument("--notary-profile", default=os.environ.get("LINCUPL_NOTARY_PROFILE"))
+    macos_notary.add_arguments(parser)
     parser.add_argument("--verify", type=Path, help="Only verify an existing package")
     args = parser.parse_args()
     if args.verify:
         verify_package(args.verify)
         return
-    if args.notary_profile and (args.identity == "-" or not args.installer_identity):
-        parser.error("notarization requires Developer ID Application and Installer identities")
+    try:
+        args.notary = macos_notary.credentials(args)
+    except ValueError as error:
+        parser.error(str(error))
+    if args.notary and (args.identity == "-" or not args.installer_identity):
+        # Apple notarizes only signed packages; the programs are still signed.
+        print("Not notarizing: the package needs Developer ID Application and Installer identities")
+        args.notary = None
     build_package(args)
 
 
