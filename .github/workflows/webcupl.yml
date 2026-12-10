@@ -65,12 +65,9 @@ jobs:
           node --experimental-strip-types tests/webcupl_vectors.ts build/native/bin
       - name: Assemble website
         env:
-          GH_TOKEN: ${{ github.token }}
           MAC_APP_STORE_URL: ${{ vars.MAC_APP_STORE_URL }}
         run: |
-          gh api repos/reinauer/LinCUPL/releases/latest > build/latest-release.json
           python3 tools/webcupl_site.py build/wasm/site build/website \
-            --release-json build/latest-release.json \
             --mac-app-store-url "$MAC_APP_STORE_URL"
       - name: Save downloadable website artifact
         uses: actions/upload-artifact@v7

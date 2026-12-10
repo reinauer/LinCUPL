@@ -14,14 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASES = "https://github.com/reinauer/LinCUPL/releases/latest"
 
 
-def download_section(release=None, mac_app_store_url=""):
-    """Render published assets at build time; visitors make no API requests."""
+def download_section(mac_app_store_url=""):
+    """Render lasting fallback links and the preferred asset variants."""
     if mac_app_store_url:
         parsed = urlsplit(mac_app_store_url)
         if (parsed.scheme != "https" or parsed.netloc != "apps.apple.com"
                 or not re.search(r"/id\d+/?$", parsed.path)):
             raise ValueError("Use the public https://apps.apple.com listing URL")
-    assets = (release or {}).get("assets", [])
     platforms = [
         ("Mac", [("macos-universal.dmg", "Intel and Apple Silicon · DMG"),
                  ("macos-arm64.tar.gz", "Apple Silicon · tar.gz"),
@@ -31,33 +30,19 @@ def download_section(release=None, mac_app_store_url=""):
     ]
     options = []
     for platform, variants in platforms:
-        url, detail, label = RELEASES, "Choose an archive on GitHub.", f"Browse {platform} downloads"
-        for suffix, description in variants:
-            asset = next((asset for asset in assets
-                          if asset.get("name", "").startswith("lincupl-")
-                          and asset["name"].endswith("-" + suffix)), None)
-            if not asset:
-                continue
-            candidate = asset.get("browser_download_url", "")
-            parsed = urlsplit(candidate)
-            if (parsed.scheme != "https" or parsed.netloc != "github.com"
-                    or not parsed.path.startswith("/reinauer/LinCUPL/releases/download/")):
-                raise ValueError("Release assets must belong to the LinCUPL GitHub repository")
-            url, detail, label = candidate, description, f"Download for {platform}"
-            break
         store = (f'<a class="app-store-link" href="{escape(mac_app_store_url, quote=True)}">'
                  'Get it on the Mac App Store</a>') if platform == "Mac" and mac_app_store_url else ""
-        options.append(f'<article class="download-option"><h3>{platform}</h3>'
-                       f'<p>{detail}</p><a class="button secondary" href="{escape(url, quote=True)}">'
-                       f'{label}</a>{store}</article>')
-    tag = (release or {}).get("tag_name", "")
-    published = f'Latest release: {escape(tag)}. ' if tag else ""
+        options.append(f'<article class="download-option" data-download-platform="{platform}" '
+                       f'data-download-variants="{escape(json.dumps(variants), quote=True)}">'
+                       f'<h3>{platform}</h3><p class="download-detail">Choose an archive on GitHub.</p>'
+                       f'<a class="button secondary" href="{RELEASES}">'
+                       f'Browse {platform} downloads</a>{store}</article>')
     return ('<div class="download-options">' + ''.join(options) + '</div>'
-            f'<p class="download-release">{published}<a href="{RELEASES}">'
+            f'<p class="download-release"><span data-release-tag></span><a href="{RELEASES}">'
             'Release notes, checksums and all downloads</a></p>')
 
 
-def assemble(app: Path, destination: Path, release=None, mac_app_store_url="") -> None:
+def assemble(app: Path, destination: Path, mac_app_store_url="") -> None:
     app, destination = app.resolve(), destination.resolve()
     if app == destination or app in destination.parents or destination in app.parents:
         raise ValueError("Application and website directories must be separate")
@@ -67,7 +52,7 @@ def assemble(app: Path, destination: Path, release=None, mac_app_store_url="") -
         raise ValueError("Use an empty output directory for each website build")
     version = re.search(r"project\(lincupl\s+VERSION\s+([\d.]+)",
                         (ROOT / "CMakeLists.txt").read_text()).group(1)
-    downloads = download_section(release, mac_app_store_url)
+    downloads = download_section(mac_app_store_url)
     destination.mkdir(parents=True, exist_ok=True)
     for source in (ROOT / "site").iterdir():
         if source.is_file():
@@ -90,8 +75,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("application", type=Path)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--release-json", type=Path, help="GitHub latest-release API response")
     parser.add_argument("--mac-app-store-url", default="", help="Public Mac App Store listing URL")
     args = parser.parse_args()
-    release = json.loads(args.release_json.read_text()) if args.release_json else None
-    assemble(args.application, args.destination, release, args.mac_app_store_url)
+    assemble(args.application, args.destination, args.mac_app_store_url)

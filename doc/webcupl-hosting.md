@@ -34,17 +34,14 @@ existing deployment. Use a new directory for each build. Deploy that whole
 directory atomically, rather than replacing individual files in a live site.
 Product version comes from the top-level CMake project.
 
-The main download button opens the page's Downloads section. The workflow
-reads the latest published GitHub release during the build and creates
-direct links for Mac, Linux and Windows. It prefers a universal DMG for
-Mac when present; otherwise it uses the published archive. No GitHub API
-request is made in the visitor's browser. Without release metadata, local
-builds link to the GitHub release page instead of guessing asset names.
-
-To include current download links in a local build, save the response from
-`gh api repos/reinauer/LinCUPL/releases/latest` and pass its path through
-`--release-json`. Release creation and application signing remain separate
-from website publication.
+The main download button opens the page's Downloads section. The landing
+page requests the latest published release from GitHub and creates direct
+links for Mac, Linux and Windows. It prefers a universal DMG for Mac, then
+an Apple Silicon archive, then an Intel archive. New releases appear without
+rebuilding the website. If JavaScript is disabled or the request fails,
+the buttons open GitHub's latest-release page. WebCUPL itself makes no GitHub
+API request. Release creation and application signing remain separate from
+website publication.
 
 Once the Mac App Store listing is public, set the repository Actions
 variable `MAC_APP_STORE_URL` to its `https://apps.apple.com/.../id...` URL
