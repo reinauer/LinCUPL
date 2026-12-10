@@ -11,6 +11,7 @@ every later update.
 import argparse
 import base64
 from email.utils import formatdate
+import hashlib
 from pathlib import Path
 import plistlib
 import re
@@ -20,8 +21,77 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_KEY = ROOT / "packaging/macos/sparkle-public-key.txt"
-# SubjectPublicKeyInfo of an Ed25519 key, followed by the 32 key bytes.
-ED25519_SPKI = bytes.fromhex("302a300506032b6570032100")
+
+# Ed25519 signature verification (RFC 8032, section 5.1.7), so that the check
+# needs neither OpenSSL 3 nor extra Python packages: macOS ships LibreSSL,
+# which has no Ed25519. Speed does not matter for one signature.
+_P = 2**255 - 19
+_L = 2**252 + 27742317777372353535851937790883648493
+_D = -121665 * pow(121666, _P - 2, _P) % _P
+_SQRT_M1 = pow(2, (_P - 1) // 4, _P)
+
+
+def _recover_x(y, sign):
+    if y >= _P:
+        return None
+    x2 = (y * y - 1) * pow(_D * y * y + 1, _P - 2, _P) % _P
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (_P + 3) // 8, _P)
+    if (x * x - x2) % _P:
+        x = x * _SQRT_M1 % _P
+    if (x * x - x2) % _P:
+        return None
+    return _P - x if (x & 1) != sign else x
+
+
+def _point(x, y):
+    return (x, y, 1, x * y % _P)
+
+
+def _add(a, b):
+    p1 = (a[1] - a[0]) * (b[1] - b[0]) % _P
+    p2 = (a[1] + a[0]) * (b[1] + b[0]) % _P
+    p3 = 2 * a[3] * b[3] * _D % _P
+    p4 = 2 * a[2] * b[2] % _P
+    e, f, g, h = p2 - p1, p4 - p3, p4 + p3, p2 + p1
+    return (e * f % _P, g * h % _P, f * g % _P, e * h % _P)
+
+
+def _multiply(scalar, point):
+    result = (0, 1, 1, 0)
+    while scalar:
+        if scalar & 1:
+            result = _add(result, point)
+        point = _add(point, point)
+        scalar >>= 1
+    return result
+
+
+def _decompress(data):
+    y = int.from_bytes(data, "little")
+    sign, y = y >> 255, y & ((1 << 255) - 1)
+    x = _recover_x(y, sign)
+    return None if x is None else _point(x, y)
+
+
+def _same(a, b):
+    return (a[0] * b[2] - b[0] * a[2]) % _P == 0 and (a[1] * b[2] - b[1] * a[2]) % _P == 0
+
+
+_BASE_Y = 4 * pow(5, _P - 2, _P) % _P
+_BASE = _point(_recover_x(_BASE_Y, 0), _BASE_Y)
+
+
+def ed25519_verify(public, message, signature):
+    if len(public) != 32 or len(signature) != 64:
+        return False
+    key, r = _decompress(public), _decompress(signature[:32])
+    s = int.from_bytes(signature[32:], "little")
+    if key is None or r is None or s >= _L:
+        return False
+    h = int.from_bytes(hashlib.sha512(signature[:32] + public + message).digest(), "little") % _L
+    return _same(_multiply(s, _BASE), _add(r, _multiply(h, key)))
 
 
 def app_info(dmg):
@@ -50,16 +120,8 @@ def check_signature(dmg, signature):
     key = base64.b64decode(PUBLIC_KEY.read_text().strip())
     if len(key) != 32:
         raise RuntimeError(f"{PUBLIC_KEY} is not an Ed25519 public key")
-    with tempfile.TemporaryDirectory(prefix="lincupl-appcast-") as temporary:
-        work = Path(temporary)
-        (work / "public.der").write_bytes(ED25519_SPKI + key)
-        (work / "signature").write_bytes(base64.b64decode(signature))
-        result = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-keyform", "DER",
-                                 "-inkey", str(work / "public.der"), "-rawin", "-in", str(dmg),
-                                 "-sigfile", str(work / "signature")], text=True, capture_output=True)
-    if result.returncode != 0:
-        raise RuntimeError("The update signature does not match the app's public key "
-                           f"({PUBLIC_KEY.name}): {result.stdout.strip()} {result.stderr.strip()}")
+    if not ed25519_verify(key, dmg.read_bytes(), base64.b64decode(signature)):
+        raise RuntimeError(f"The update signature does not match the app's public key ({PUBLIC_KEY.name})")
 
 
 def appcast(info, url, notes, signature, length):
