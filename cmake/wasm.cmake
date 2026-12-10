@@ -103,7 +103,7 @@ install(FILES
 
 option(LINCUPL_BUILD_WEB_STATIC "Build the static WebCUPL application" OFF)
 if(LINCUPL_BUILD_WEB_STATIC)
-    find_program(WEB_CUPL_NPM npm REQUIRED)
+    include("${CMAKE_SOURCE_DIR}/cmake/npm.cmake")
     set(_frontend "${CMAKE_SOURCE_DIR}/src/webcupl/frontend")
     set(_site "${CMAKE_BINARY_DIR}/site")
     add_custom_command(OUTPUT "${_frontend}/node_modules/.webcupl-installed"
