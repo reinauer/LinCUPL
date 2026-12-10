@@ -516,85 +516,116 @@ static void main_append_value(char **cmd, const char *value)
         util_str_append(cmd, "\"");
 }
 
-/* "-str NAME VALUE", "-str NAME = V1 V2 ...", "-str NAME =V1 V2
- * ..." or "-str NAME=VALUE" -> " -NAME VALUE" (several values joined by
- * commas) appended to the command string.  *pi is the index of NAME on
- * entry and of the last argument consumed on return. */
-static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
+/* A strategy value is missing when there is no word, the word is empty
+ * or it is the next option. */
+static int main_strategy_value_missing(const char *value)
 {
-    /* "NAME=VALUE" is split into the name before the first '=' and the
-     * value after the last one, whatever their lengths, so that it gives
-     * the same command string and parameters as "NAME VALUE".  (The
-     * original fitter copied the two into fixed 12-byte halves of one
-     * buffer, so that a name of 12 or more characters ran into the value
-     * and the option was silently ignored.) */
-    const char *arg = argv[*pi];
-    const char *first_eq, *last_eq;
-    char *name;
+    return value == NULL || value[0] == '\0' || value[0] == '-';
+}
 
-    if (arg == NULL) {
-        /* "-str" was the last argument: stop as on a crash, with "INTERNAL
-         * ERROR" (exit status 7) */
-        main_signal_handler(SIGSEGV);
-        return 0;
-    }
-    if (strstr(arg, "=") == NULL) {
-        char *next = *pi + 1 <= argc ? argv[*pi + 1] : NULL;
+/* The error for an incomplete "-strategy": names the option, returns 0
+ * (the usage exit status). */
+static int main_strategy_error(const char *name)
+{
+    fflush(stdout);
+    if (name == NULL || name[0] == '\0')
+        fprintf(stderr, "fit150x: -strategy needs a name and a value\n");
+    else
+        fprintf(stderr, "fit150x: -strategy %s needs a value\n", name);
+    return 0;
+}
 
-        if (next == NULL) {
-            /* no value after the name: stop as on a crash, with "INTERNAL
-             * ERROR" (exit status 7) */
-            main_signal_handler(SIGSEGV);
-        }
-        if (next[0] == '=') {
-            int k;
-
-            util_str_append(cmd, " -");
-            util_str_append(cmd, argv[*pi]);
-            util_str_append(cmd, " ");
-            if (util_str_icmp(next, "=") != 0) {
-                next[0] = ' ';
-                (*pi)--;
-            }
-            if (*pi + 2 > argc || argv[*pi + 2] == NULL)
-                main_signal_handler(SIGSEGV);
-            util_str_append(cmd, argv[*pi + 2]);
-            k = *pi + 3;
-            *pi += 2;
-            while (k <= argc && argv[k] != NULL && argv[k][0] != '-') {
-                *pi = k;
-                /* the extended mode adds no comma after a value that ends with one */
-                if (!FIT_EXT || (*cmd)[strlen(*cmd) - 1] != ',')
-                    util_str_append(cmd, ",");
-                util_str_append(cmd, argv[*pi]);
-                k = *pi + 1;
-            }
-        } else {
-            if (next[0] == '-')
-                return main_usage();
-            util_str_append(cmd, " -");
-            util_str_append(cmd, argv[*pi]);
-            util_str_append(cmd, " ");
-            main_append_value(cmd, next);
-            (*pi)++;
-        }
-        return 1;
-    }
-    first_eq = strchr(arg, '=');
-    last_eq = strrchr(arg, '=');
-    name = util_strdup(arg);
-    name[first_eq - arg] = '\0';
+/* " -NAME V1,V2,..." from the value list of "NAME = V1 V2 ...": first is
+ * V1, k the index of the word after it.  The list ends before the next
+ * option; a comma is not doubled after a value that ends with one.  *pi
+ * becomes the index of the last word taken. */
+static void main_append_strategy_list(char **argv, int argc, int *pi, char **cmd,
+                                      const char *name, const char *first, int k)
+{
     util_str_append(cmd, " -");
     util_str_append(cmd, name);
     util_str_append(cmd, " ");
-    main_append_value(cmd, last_eq + 1);
+    util_str_append(cmd, first);
+    *pi = k - 1;
+    while (k < argc && argv[k] != NULL && argv[k][0] != '-') {
+        if ((*cmd)[strlen(*cmd) - 1] != ',')
+            util_str_append(cmd, ",");
+        util_str_append(cmd, argv[k]);
+        *pi = k++;
+    }
+}
+
+/* "-str NAME VALUE", "-str NAME=VALUE", "-str NAME = V1 V2 ...", "-str
+ * NAME =V1 V2 ..." or "-str NAME= V1 V2 ..." -> " -NAME VALUE" (several
+ * values joined by commas) appended to the command string.  NAME is the
+ * text before the first '=', VALUE the text after the last one, whatever
+ * their lengths.  *pi is the index of NAME on entry and of the last
+ * argument consumed on return.  Returns 0 after an error message when the
+ * name or the value is missing. */
+static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
+{
+    const char *arg = *pi < argc ? argv[*pi] : NULL;
+    const char *next, *eq, *value;
+    char *name;
+    int ok = 1;
+
+    if (arg == NULL)
+        return main_strategy_error(NULL);
+    next = *pi + 1 < argc ? argv[*pi + 1] : NULL;
+    name = util_strdup(arg);
+    eq = strchr(arg, '=');
+    if (eq != NULL)
+        name[eq - arg] = '\0';
+    if (name[0] == '\0') {
+        ok = main_strategy_error(NULL);
+    } else if (eq != NULL && strrchr(arg, '=')[1] != '\0') {
+        /* NAME=VALUE */
+        value = strrchr(arg, '=') + 1;
+        if (main_strategy_value_missing(value)) {
+            ok = main_strategy_error(name);
+        } else {
+            util_str_append(cmd, " -");
+            util_str_append(cmd, name);
+            util_str_append(cmd, " ");
+            main_append_value(cmd, value);
+        }
+    } else if (eq != NULL) {
+        /* NAME= V1 V2 ... */
+        if (main_strategy_value_missing(next))
+            ok = main_strategy_error(name);
+        else
+            main_append_strategy_list(argv, argc, pi, cmd, name, next, *pi + 2);
+    } else if (next != NULL && next[0] == '=') {
+        /* NAME = V1 V2 ... or NAME =V1 V2 ... */
+        int k = *pi + 2;
+
+        value = next + 1;
+        if (value[0] == '\0') {
+            value = k < argc ? argv[k] : NULL;
+            k++;
+        }
+        if (main_strategy_value_missing(value))
+            ok = main_strategy_error(name);
+        else
+            main_append_strategy_list(argv, argc, pi, cmd, name, value, k);
+    } else if (main_strategy_value_missing(next)) {
+        ok = main_strategy_error(name);
+    } else {
+        /* NAME VALUE */
+        util_str_append(cmd, " -");
+        util_str_append(cmd, name);
+        util_str_append(cmd, " ");
+        main_append_value(cmd, next);
+        (*pi)++;
+    }
     free(name);
-    return 1;
+    return ok;
 }
 
 /* argv -> "fit<family> word -name value ...".  Returns 0 after
  * printing the usage (no arguments, -help, -h2, a lone option, a third
- * positional word, a strategy without value). */
+ * positional word) or an error message (a strategy without name or
+ * value). */
 static int main_build_command(int argc, char **argv, char **cmd)
 {
     if (argc < 2)
