@@ -137,11 +137,62 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <tr><td><tt>xor_synthesis</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Use the macrocells' XOR gates for XOR logic.</td></tr>
 <tr><td><tt>foldback_logic</tt></td><td><tt>on</tt>, <tt>off</tt></td><td>Use foldback product terms.</td></tr>
 <tr><td><tt>cascade_logic</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Cascade product terms from neighbouring macrocells.</td></tr>
+<tr><td><tt>timing_report</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Add the <a href="#timing">path delays</a> to the <tt>.fit</tt> report.</td></tr>
+<tr><td><tt>tPD</tt></td><td>fastest grade, <tt>7</tt>, <tt>10</tt>, ...</td><td>Speed grade of the path delays (the <tt>-7</tt> of ATF1502AS-7).</td></tr>
 <tr><td><tt>soft_buffer</tt>, <tt>logic_doubling</tt>, <tt>push_gate</tt>, <tt>global_fold</tt>, <tt>global_oe</tt>, <tt>gck_itd</tt>, <tt>fast_inlatch</tt>, <tt>twoclock</tt></td><td></td><td>Further placement and synthesis controls; see <tt>fit1502 -h2</tt>.</td></tr>
 </table>
 <p>The <tt>.fit</tt> report lists the options in effect at its top.  A
 name the fitter does not know is reported there (<i>PROPERTY ... is
 invalid and ignored</i>) and has no effect.</p>
+
+<h2 id="timing">Path delays</h2>
+<p>With <tt>timing_report = on</tt> (or <tt>-str timing_report ON</tt> on
+the fitter's command line) the <tt>.fit</tt> report gets a section
+<i>Path Delays</i> after the resource usage.  The delays follow the
+internal timing model of the device's data sheet: input buffer, switch
+matrix, logic array, foldback and cascade, register, output buffer.
+They are summed along the paths of the fitted design, as it was placed
+and routed, and are worst-case estimates, not measured values.</p>
+<pre class="syntax">property atmel { timing_report = on; tPD = 10 };</pre>
+<p>The section names the speed grade it uses: the one <tt>tPD</tt>
+selects, else the fastest grade of the device.  It lists the data
+sheet's external limits for that grade beside the computed paths, and
+says when the internal parameters of the grade add up to less than those
+limits; the limits are the guaranteed values.  It then has three
+tables:</p>
+<ul>
+<li><b>Outputs</b>: for each output pin the type (combinational or the
+register type), the slew rate and the worst delay of each path class
+with the input it starts from: <tt>tPD</tt> from an input through logic
+only, <tt>tCO</tt> from a clock input through a register, <tt>tAO</tt>
+from an asynchronous reset or preset input, and <tt>tOE</tt> and
+<tt>tOD</tt> from the output enable input to the output being enabled
+and disabled.  The last column says where the output enable comes from:
+<tt>on</tt>, <tt>PT</tt> (a product term) or <tt>global</tt>.</li>
+<li><b>Registers</b>: for each register, buried ones included, its clock
+input (<tt>global</tt> clock or product term, <tt>PT</tt>) and the worst
+setup and hold times of its data and clock enable inputs against that
+clock input.  A negative hold time is shown as 0.</li>
+<li><b>Clock frequency</b>: for each clock input that clocks registers
+fed by registers of the same clock, the longest register-to-register path
+with the setup time, the minimum clock period (at least the clock high
+and low times) and the resulting maximum frequency.</li>
+</ul>
+<p>The model counts the input buffer of the pin (dedicated input or
+I/O pin), the switch matrix for every signal that enters a logic block,
+one logic array delay per product term level, the foldback term delay,
+one cascade delay per macrocell a cascaded term passes, the
+reduced-power adder for macrocells with <tt>mc_power</tt>, and the
+output buffer delay for the output's slew rate.  A feedback that the
+fitter routed through the pin of an output includes that output's
+buffer delay and the pin's input buffer.  Fast outputs are timed for a
+5.0&nbsp;V I/O supply.  Where the data sheet gives no output delay for
+slow slew, the fast-slew delay is used and the value is marked with
+<tt>+</tt>: the actual delay is longer.</p>
+<p>Timing tables are available for the ATF1502AS(L) (speed grades -7,
+-10 and -25).  For the other devices the section says that their timing
+data is not available yet.  The section is never written unless asked
+for, and it does not change the JEDEC file.</p>
 
 <h2 id="command">Running a fitter by hand</h2>
 <pre class="shell">fit1502 -i cpld.tt2 -CUPL -dev P1502C44 -JTAG ON

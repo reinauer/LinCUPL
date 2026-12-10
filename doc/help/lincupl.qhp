@@ -47,6 +47,7 @@
                     <section title="ATF150x fitters" ref="fitters.html">
                         <section title="Pin assignment" ref="fitters.html#pins"/>
                         <section title="Fitter options" ref="fitters.html#property"/>
+                        <section title="Path delays" ref="fitters.html#timing"/>
                         <section title="Running a fitter by hand" ref="fitters.html#command"/>
                         <section title="Where the fitters are found" ref="fitters.html#finding"/>
                     </section>
@@ -279,6 +280,8 @@
             <keyword name="ATF1504" ref="fitters.html"/>
             <keyword name="ATF1508" ref="fitters.html"/>
             <keyword name="fitter" ref="fitters.html"/>
+            <keyword name="path delays" ref="fitters.html#timing"/>
+            <keyword name="timing_report" ref="fitters.html#timing"/>
             <keyword name="fit1502" ref="fitters.html#command"/>
             <keyword name="JTAG" ref="fitters.html#property"/>
             <keyword name="preassign" ref="fitters.html#property"/>

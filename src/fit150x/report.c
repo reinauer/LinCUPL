@@ -19,6 +19,7 @@
 #include "min.h"
 #include "place.h"
 #include "syn.h"
+#include "timing.h"
 #include "tt.h"
 
 FILE *g_fit_report;
@@ -1318,6 +1319,8 @@ void report_write_result(FitEntity *ent, const char *out_base, FitList *slots, F
         report_write_options_legend_ext(f);
     report_write_mc_table(ent, slots, rows);
     report_write_usage(ent, f, slots, uim);
+    if (g_opt.timing_report != 0 && g_report_fits != 0)
+        timing_write_report(f, ent, slots, uim);
     fprintf(f, "\nCreating pla file %s.tt3 with %d inputs %d outputs, %d pins %d nodes and %d pterms...\n",
             g_opt.out_base, g_tt3_n_in, g_tt3_n_out, g_tt3_n_pins, g_tt3_n_nodes, g_tt3_n_pterms);
     if (g_report_fits == 0)

@@ -490,6 +490,9 @@ typedef struct FitOptions {
     int xor_synthesis;        /* xor_synthesis ON for all outputs */
     int fast_inlatch;
     int tpd;                  /* speed grade code from tPD */
+    int tpd_ns;               /* value of tPD in ns, 0 without: the speed grade of the
+                                 path delays (timing.c) */
+    int timing_report;        /* timing_report ON: path delays in the .fit report */
     int mc_power;
     int open_collector;
     int power_reset;
