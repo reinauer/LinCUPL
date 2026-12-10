@@ -191,6 +191,17 @@ later. They need no Qt. The package installs them with the device library and
 the documentation under `/usr/local/lincupl`, and adds `/usr/local/lincupl/bin`
 to the PATH of new Terminal sessions through `/etc/paths.d/lincupl`.
 
+The package also installs an empty file `/usr/local/lincupl/version/<version>`,
+and its preinstall script removes the marker of an earlier version. The App
+Store edition cannot install the commands itself, and its sandbox lets it
+neither read files there nor run the programs, but it may test whether a path
+exists. At launch it checks for `/usr/local/lincupl/bin/cupl` and the marker
+of its own version. When the package is missing, or is of another version, it
+offers **Open Download Page** (the GitHub release of its version), **Not Now**
+and **Don't Ask Again**; for another version that choice lasts until the app
+version changes. **LinCUPL > Command-Line Tools...** shows the state at any
+time.
+
 Build it from the universal build of the application:
 
 ```sh

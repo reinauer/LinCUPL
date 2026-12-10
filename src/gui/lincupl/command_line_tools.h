@@ -5,6 +5,12 @@
 // its programs into ~/.local/bin.  At launch the app reads the PATH of the
 // user's login shell and offers the installer when no cupl command is
 // found there; the offer can be declined for good.
+//
+// The sandboxed App Store app has no installer and may neither read files
+// nor run programs outside its container. It points to the command-line
+// package instead, which installs /usr/local/lincupl and an empty marker
+// file /usr/local/lincupl/version/<version>; whether a path exists is all
+// the sandbox lets the app learn, and all it needs.
 
 #include <QString>
 #include <QStringList>
@@ -39,5 +45,29 @@ void offerAtStartup(QWidget *parent);
 
 // Runs the installer and reports the outcome (menu command).
 void install(QWidget *parent);
+
+enum class PackageState {
+    Current,         // the package of this version is installed
+    OtherVersion,    // a package is installed, but not of this version
+    NotInstalled,
+};
+
+// True in the sandboxed edition, which checks the package instead of
+// offering an installer.
+bool checksPackage();
+
+// Where the package installs: /usr/local/lincupl.
+QString packageRoot();
+
+// The package's state under root compared with version, from file
+// existence alone.
+PackageState packageState(const QString &root, const QString &version);
+
+// The release page with the package of this version.
+QString packageDownloadUrl(const QString &version);
+
+// Shows the package's state with a link to the download page (menu
+// command of the sandboxed edition).
+void showPackageStatus(QWidget *parent);
 
 } // namespace CommandLineTools
