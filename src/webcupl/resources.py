@@ -16,17 +16,17 @@ for package in ('react', 'react-dom', 'scheduler', 'lucide-react',
                          if (folder / name).is_file()), None)
     if not license_file:
         raise SystemExit(f'Missing license for {package}')
-    notices.append(f'=== {package} ===\n\n{license_file.read_text()}')
+    notices.append(f'=== {package} ===\n\n{license_file.read_text(encoding="utf-8")}')
     extra = folder / 'ThirdPartyNotices.txt'
     if extra.is_file():
-        notices.append(extra.read_text())
-(assets / 'licenses.txt').write_text('\n\n'.join(notices))
+        notices.append(extra.read_text(encoding='utf-8'))
+(assets / 'licenses.txt').write_text('\n\n'.join(notices), encoding='utf-8')
 if str(output) == '-':
     source = Path(__file__).resolve().parents[2]
-    with (assets / 'licenses.txt').open('a') as stream:
-        stream.write('\n\n=== LinCUPL ===\n\n' + (source / 'LICENSE').read_text())
+    with (assets / 'licenses.txt').open('a', encoding='utf-8') as stream:
+        stream.write('\n\n=== LinCUPL ===\n\n' + (source / 'LICENSE').read_text(encoding='utf-8'))
         stream.write('\n\n=== Espresso ===\n\n' +
-                     (source / 'third_party/espresso/COPYRIGHT').read_text())
+                     (source / 'third_party/espresso/COPYRIGHT').read_text(encoding='utf-8'))
     raise SystemExit(0)
 root = ET.Element('RCC')
 web = ET.SubElement(root, 'qresource', prefix='/web')
