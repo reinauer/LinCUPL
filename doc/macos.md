@@ -92,6 +92,7 @@ repository has these Actions secrets, and never for pull requests:
 | `MACOS_NOTARY_ISSUER_ID` | the issuer ID shown with the key |
 | `MACOS_INSTALLER_P12_BASE64` | `base64 -i` of the exported Developer ID Installer certificate and key (`.p12`) |
 | `MACOS_INSTALLER_PASSWORD` | the export password of that `.p12` |
+| `SPARKLE_ED_PRIVATE_KEY` | the EdDSA private key for update signing (base64, as written by Sparkle's `generate_keys -x`) |
 
 The job imports the identity into a temporary keychain, which it deletes at
 the end. The app, the DMG and the programs of the command-line package are
@@ -106,6 +107,45 @@ patch and a build recipe under `Contents/Resources/licenses/Qt`. `SOURCE.md`
 there identifies the exact upstream source archive and its SHA-256 checksum.
 The archive stays outside the app and DMG. Qt is dynamically linked; modified
 builds can be packaged with ad-hoc signatures for local use.
+
+## Updates
+
+The direct-download app updates itself with [Sparkle](https://sparkle-project.org).
+On its second launch Sparkle asks whether to check for updates automatically;
+**Options > Check for Updates Automatically** changes that later, and
+**LinCUPL > Check for Updates...** checks once. Updates are offered with
+**Install Update**, **Remind Me Later** and **Skip This Version**.
+
+The app reads its feed from
+`https://github.com/reinauer/LinCUPL/releases/latest/download/appcast.xml`,
+so it always sees the newest published release; pre-releases are not offered.
+For each `v*` tag the DMG job signs the notarized DMG with the EdDSA key in
+`SPARKLE_ED_PRIVATE_KEY` and writes `appcast.xml`
+(`tools/macos-appcast.py`), which the release publishes next to the DMG. The
+script checks the signature against `packaging/macos/sparkle-public-key.txt`,
+the key built into the app as `SUPublicEDKey`, and the release fails if they
+do not match. Sparkle refuses an update without a valid signature, and the
+replaced app must also carry the same Developer ID signature. Keep the private
+key safe: without it, released apps cannot accept further updates.
+
+Builds link Sparkle when CMake gets
+`-DLINCUPL_SPARKLE_FRAMEWORK=/path/to/Sparkle.framework`; CI fetches the
+pinned release by checksum. `tools/macos-package.py` embeds the framework
+(`--sparkle`, or `LINCUPL_SPARKLE_FRAMEWORK`) without headers or XPC services
+and signs it with the app. The sandboxed and App Store builds never contain
+Sparkle; App Store updates come from the App Store.
+
+To try a release before publishing it, point an installed app at another feed;
+the update must still be signed:
+
+```sh
+defaults write ~/Library/Preferences/org.lincupl.LinCUPL.plist \
+    LinCUPLUpdateFeedURL https://example.org/appcast.xml
+defaults delete ~/Library/Preferences/org.lincupl.LinCUPL.plist LinCUPLUpdateFeedURL
+```
+
+Use the file path: if a sandbox container for `org.lincupl.LinCUPL` exists,
+`defaults write org.lincupl.LinCUPL` writes into the container instead.
 
 ## Command-line tools
 

@@ -32,6 +32,7 @@ set(LINCUPL_SOURCES
     tool_paths.cpp
     command_line_tools.h
     command_line_tools.cpp
+    software_update.h
     device_library.h
     device_library.cpp
     error_catalog.h
@@ -74,6 +75,27 @@ include(../common/help.cmake)
 lincupl_help_window(lincupl)
 include(../common/app_sandbox.cmake)
 lincupl_gui_project_access(lincupl)
+
+# In-app updates (Sparkle) for the direct-download Mac app. Pass the path of
+# Sparkle.framework; tools/macos-package.py embeds the same framework.
+set(LINCUPL_SPARKLE_FRAMEWORK "" CACHE PATH "Sparkle.framework for in-app updates of the Mac app")
+if(APPLE AND LINCUPL_SPARKLE_FRAMEWORK AND NOT LINCUPL_APP_STORE)
+    if(NOT EXISTS "${LINCUPL_SPARKLE_FRAMEWORK}/Headers/Sparkle.h")
+        message(FATAL_ERROR "No Sparkle.framework at ${LINCUPL_SPARKLE_FRAMEWORK}")
+    endif()
+    enable_language(OBJCXX)
+    get_filename_component(_lincupl_sparkle_dir "${LINCUPL_SPARKLE_FRAMEWORK}" DIRECTORY)
+    target_sources(lincupl PRIVATE software_update_mac.mm)
+    set_source_files_properties(software_update_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_target_properties(lincupl PROPERTIES OBJCXX_STANDARD 17 OBJCXX_STANDARD_REQUIRED ON)
+    target_compile_options(lincupl PRIVATE "-F${_lincupl_sparkle_dir}")
+    # The packaged app finds the framework in Contents/Frameworks; the build
+    # tree finds it where it was given.
+    target_link_options(lincupl PRIVATE "-F${_lincupl_sparkle_dir}"
+        "LINKER:-rpath,@executable_path/../Frameworks" "LINKER:-rpath,${_lincupl_sparkle_dir}")
+    target_link_libraries(lincupl PRIVATE "-framework Sparkle" "-framework Foundation")
+    target_compile_definitions(lincupl PRIVATE LINCUPL_HAS_SPARKLE=1)
+endif()
 
 set_target_properties(lincupl PROPERTIES
     AUTOMOC ON

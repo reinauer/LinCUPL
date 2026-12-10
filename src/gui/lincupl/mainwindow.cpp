@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "command_line_tools.h"
+#include "software_update.h"
 #include "../common/project_access.h"
 
 #include "../common/action_icons.h"
@@ -34,6 +35,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QScrollArea>
 #include <QSplitter>
 #include <QStatusBar>
@@ -517,6 +519,17 @@ void MainWindow::buildMenusAndToolbars() {
     connect(actReopen, &QAction::toggled, this, [](bool on) {
         QSettings().setValue(QStringLiteral("project/reopenLast"), on);
     });
+    if (SoftwareUpdate::available()) {
+        // Sparkle keeps this setting; its first-run question can change it,
+        // so the check mark is refreshed whenever the menu opens.
+        QAction *actAutoUpdate = optionsMenu->addAction(QStringLiteral("Check for &Updates Automatically"));
+        actAutoUpdate->setCheckable(true);
+        connect(optionsMenu, &QMenu::aboutToShow, actAutoUpdate, [actAutoUpdate]() {
+            const QSignalBlocker block(actAutoUpdate);
+            actAutoUpdate->setChecked(SoftwareUpdate::automaticChecks());
+        });
+        connect(actAutoUpdate, &QAction::toggled, this, [](bool on) { SoftwareUpdate::setAutomaticChecks(on); });
+    }
 
     // --- Run Menu ---
     QMenu *runMenu = menuBar()->addMenu(QStringLiteral("&Run"));
@@ -587,6 +600,12 @@ void MainWindow::buildMenusAndToolbars() {
         this, &MainWindow::actionErrorMessagesCatalog);
     helpMenu->addSeparator();
     helpMenu->addAction(QStringLiteral("&About LinCUPL..."), this, &MainWindow::actionAbout);
+    if (SoftwareUpdate::available()) {
+        // On macOS this moves to the application menu, below About.
+        QAction *actUpdate = helpMenu->addAction(QStringLiteral("Check for Updates..."), this,
+                                                 []() { SoftwareUpdate::checkForUpdates(); });
+        actUpdate->setMenuRole(QAction::ApplicationSpecificRole);
+    }
 
     // Keep the most frequent actions visible; every command remains in its menu.
     auto addButton = [tb](QAction *action, const QString &label, bool primary = false) {

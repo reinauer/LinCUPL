@@ -23,6 +23,10 @@ MAGIC = {bytes.fromhex(value) for value in
          ("feedface", "feedfacf", "cefaedfe", "cffaedfe", "cafebabe", "bebafeca", "cafebabf", "bfbafeca")}
 ENTITLEMENTS = ROOT / "packaging/macos"
 STORE_AUTHORITIES = ("Apple Distribution:", "3rd Party Mac Developer Application:")
+SPARKLE = "Sparkle.framework"
+SPARKLE_LIBRARY = "@rpath/Sparkle.framework/Versions/B/Sparkle"
+SPARKLE_PUBLIC_KEY = ROOT / "packaging/macos/sparkle-public-key.txt"
+UPDATE_FEED = "https://github.com/reinauer/LinCUPL/releases/latest/download/appcast.xml"
 
 
 def build_version(build, requested=None):
@@ -275,6 +279,13 @@ def verify(app):
         raise RuntimeError("The direct-download app has no command-line installer")
     if info.get("LinCUPLDistributionChannel") in ("sandbox", "app-store") and installer.exists():
         raise RuntimeError("A sandboxed app must not install standalone command-line helpers")
+    if (contents / "Frameworks" / SPARKLE).exists():
+        if info.get("LinCUPLDistributionChannel") != "direct":
+            raise RuntimeError("Only the direct-download app may carry Sparkle")
+        if not info.get("SUFeedURL", "").startswith("https://") or not info.get("SUPublicEDKey"):
+            raise RuntimeError("Sparkle needs an https SUFeedURL and SUPublicEDKey in Info.plist")
+        if (contents / "Frameworks" / SPARKLE / "Versions/B/XPCServices").exists():
+            raise RuntimeError("The direct-download app must not carry Sparkle's XPC services")
     run("codesign", "--verify", "--deep", "--strict", app)
     verify_sandbox(app, info, binaries)
     print(f"Verified {len(binaries)} Mach-O files: universal, macOS {info['LSMinimumSystemVersion']}, self-contained")
@@ -349,7 +360,19 @@ def bundle(args):
             target = plugins / category / source.name
             target.parent.mkdir(exist_ok=True)
             shutil.copy2(source, target)
-    queue = list(macho_files(contents))
+    # In-app updates: a build linked with Sparkle gets the framework, without
+    # its headers and without the XPC services, which only sandboxed apps use.
+    sparkle = SPARKLE_LIBRARY in dependencies(binaries / "lincupl")
+    if sparkle:
+        if args.distribution != "direct":
+            raise ValueError("Only the direct-download app updates itself; rebuild without Sparkle")
+        if not args.sparkle or not (args.sparkle / "Versions/B/Sparkle").is_file():
+            raise ValueError("This build links Sparkle; pass --sparkle PATH/Sparkle.framework")
+        shutil.copytree(args.sparkle, frameworks / SPARKLE, symlinks=True,
+                        ignore=shutil.ignore_patterns("Headers", "PrivateHeaders", "Modules",
+                                                      "XPCServices", "_CodeSignature"))
+    # Sparkle is used as shipped; only the app's own code and Qt are relinked.
+    queue = [path for path in macho_files(contents) if not path.is_relative_to(frameworks / SPARKLE)]
     visited = set()
     while queue:
         path = queue.pop()
@@ -396,6 +419,8 @@ def bundle(args):
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Copyright 2026 LinCUPL team",
         "LinCUPLDistributionChannel": args.distribution,
+        **({"SUFeedURL": args.update_feed,
+            "SUPublicEDKey": SPARKLE_PUBLIC_KEY.read_text().strip()} if sparkle else {}),
         "CFBundleDocumentTypes": [{"CFBundleTypeName": "CUPL source",
             "CFBundleTypeRole": "Editor", "LSHandlerRank": "Alternate",
             "CFBundleTypeExtensions": ["pld", "si", "dev", "jed", "abs", "wo"]}],
@@ -419,6 +444,9 @@ def bundle(args):
                 options = ["--identifier", f"{args.bundle_id}.{path.name}",
                            "--entitlements", ENTITLEMENTS / "helper.entitlements"]
             run("codesign", *signing, *options, path)
+        if sparkle:
+            # A nested app is sealed as a bundle before its framework.
+            run("codesign", *signing, frameworks / SPARKLE / "Versions/B/Updater.app")
         for framework in sorted(frameworks.glob("*.framework")):
             run("codesign", *signing, framework)
         options = ["--entitlements", app_entitlements] if entitlements else []
@@ -449,6 +477,9 @@ def main():
     parser.add_argument("--pkg", type=Path, help="Create a signed App Store upload package")
     parser.add_argument("--installer-identity", default=os.environ.get("LINCUPL_INSTALLER_IDENTITY"))
     parser.add_argument("--verify", type=Path)
+    parser.add_argument("--sparkle", type=Path, default=os.environ.get("LINCUPL_SPARKLE_FRAMEWORK"),
+                        help="Sparkle.framework to embed when the build links it")
+    parser.add_argument("--update-feed", default=UPDATE_FEED, help="Sparkle appcast URL (SUFeedURL)")
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.error("macOS packaging requires macOS")
