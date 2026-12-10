@@ -8,6 +8,10 @@
 #include <string.h>
 #include <unistd.h>
 
+#if !__has_feature(objc_arc)
+#error "Project access requires Objective-C automatic reference counting"
+#endif
+
 static NSArray<NSURL *> *projectURLs;
 
 CFArrayRef lincupl_project_access_urls(void) {
