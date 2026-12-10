@@ -1445,6 +1445,7 @@ static void main_device_options_ext(FitList *params)
     if (v != NULL) {
         g_opt.tpd_text = v;
         g_opt.tpd = atoi(v);
+        g_opt.tpd_ns = abs(g_opt.tpd);
         if (g_opt.asv != 0) {
             g_opt.tpd = (g_opt.tpd == 20) + 8;
         } else if (g_opt.be != 0) {
@@ -1488,6 +1489,10 @@ static void main_device_options_ext(FitList *params)
     v = param_get(params, "Verilog_Sim");
     if (v != NULL)
         g_opt.verilog_sim = 2 - (util_str_icmp(v, "Verilog") != 0);
+    free(v);
+    v = param_get(params, "timing_report");
+    if (v != NULL)
+        g_opt.timing_report = util_str_icmp(v, "OFF") != 0;
     free(v);
     v = param_get(params, "out_edif");
     if (v != NULL && util_str_icmp(v, "on") == 0)
@@ -1595,6 +1600,7 @@ static void main_device_options(FitList *params)
     if (v != NULL) {
         int tpd = atoi(v);
 
+        g_opt.tpd_ns = abs(tpd);
         if (tpd == 0x19)
             g_opt.tpd = 4;
         else if (tpd == 0x14)
@@ -1615,6 +1621,10 @@ static void main_device_options(FitList *params)
     v = param_get(params, "Verilog_Sim");
     if (v != NULL)
         g_opt.verilog_sim = 2 - (util_str_icmp(v, "Verilog") != 0);
+    free(v);
+    v = param_get(params, "timing_report");
+    if (v != NULL)
+        g_opt.timing_report = util_str_icmp(v, "OFF") != 0;
     free(v);
     v = param_get(params, "out_edif");
     if (v != NULL && util_str_icmp(v, "on") == 0)
