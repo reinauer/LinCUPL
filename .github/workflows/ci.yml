@@ -325,6 +325,21 @@ jobs:
             echo "::warning::MACOS_NOTARY_KEY_P8_BASE64 is not set; the DMG is signed but not notarized"
           fi
 
+      # Sparkle (in-app updates of the direct-download app), pinned by checksum.
+      - name: Fetch Sparkle
+        env:
+          SPARKLE_VERSION: 2.10.1
+          SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+        run: |
+          set -euo pipefail
+          mkdir -p build/sparkle
+          archive="build/Sparkle-$SPARKLE_VERSION.tar.xz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
+          echo "$SPARKLE_SHA256  $archive" | shasum -a 256 -c -
+          tar -xJf "$archive" -C build/sparkle Sparkle.framework bin/sign_update
+          echo "LINCUPL_SPARKLE_FRAMEWORK=$PWD/build/sparkle/Sparkle.framework" >> "$GITHUB_ENV"
+
       - name: Build native application and tools
         run: |
           python3 wincupl-extract-data
@@ -332,7 +347,8 @@ jobs:
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' \
             -DQt6_DIR="$PWD/build/macos-qt/install/lib/cmake/Qt6" \
-            -DLINCUPL_USE_QTHELP=OFF
+            -DLINCUPL_USE_QTHELP=OFF \
+            -DLINCUPL_SPARKLE_FRAMEWORK="$LINCUPL_SPARKLE_FRAMEWORK"
           cmake --build build/macos --parallel 3
 
       - name: Assemble and verify application
@@ -346,6 +362,27 @@ jobs:
           python3 tools/macos-dmg.py build/package/LinCUPL.app "dist/lincupl-$version-macos-universal.dmg"
           cp build/package/LinCUPL.app/Contents/Resources/licenses/Qt/SOURCE.md dist/Qt-source.md
           ditto -c -k --keepParent build/package/LinCUPL.app/Contents/Resources/licenses/Qt/source dist/Qt-rebuild.zip
+
+      # The update feed of a release: the app reads appcast.xml from the
+      # latest release and installs only DMGs signed with this key.
+      - name: Write update feed
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SPARKLE_ED_PRIVATE_KEY" ]]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY is not set; a release needs a signed update feed"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/sparkle-key.txt"
+          (umask 077; printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$key")
+          dmg="$(ls dist/lincupl-*-macos-universal.dmg)"
+          python3 tools/macos-appcast.py "$dmg" dist/appcast.xml \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(basename "$dmg")" \
+            --notes "https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME" \
+            --sign-update build/sparkle/bin/sign_update --ed-key-file "$key"
+          rm -f "$key"
 
       - name: Create command-line package
         run: |
@@ -374,6 +411,7 @@ jobs:
           path: |
             dist/*.dmg
             dist/*.pkg
+            dist/appcast.xml
             dist/Qt-source.md
             dist/Qt-rebuild.zip
           if-no-files-found: error
@@ -428,7 +466,8 @@ jobs:
           fi
           test -s dist/Qt-source.md
           test -s dist/Qt-rebuild.zip
-          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg lincupl-*.pkg Qt-source.md Qt-rebuild.zip > SHA256SUMS)
+          test -s dist/appcast.xml
+          (cd dist && sha256sum lincupl-*.tar.gz lincupl-*.zip lincupl-*.dmg lincupl-*.pkg appcast.xml Qt-source.md Qt-rebuild.zip > SHA256SUMS)
 
       - name: Publish release
         uses: softprops/action-gh-release@v3
@@ -438,6 +477,7 @@ jobs:
             dist/lincupl-*.zip
             dist/lincupl-*.dmg
             dist/lincupl-*.pkg
+            dist/appcast.xml
             dist/Qt-source.md
             dist/Qt-rebuild.zip
             dist/SHA256SUMS

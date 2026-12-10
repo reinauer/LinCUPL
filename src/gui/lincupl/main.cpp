@@ -1,4 +1,5 @@
 #include "command_line_tools.h"
+#include "software_update.h"
 #include "mainwindow.h"
 #include "selftest.h"
 #include "../common/app_icon.h"
@@ -120,7 +121,12 @@ int main(int argc, char *argv[]) {
         });
         // Offer the Terminal commands of the direct-download Mac app; not
         // during timed headless runs.
-        if (!parser.isSet(quitAfterOpt)) CommandLineTools::offerAtStartup(&window);
+        if (!parser.isSet(quitAfterOpt)) {
+            CommandLineTools::offerAtStartup(&window);
+            // Sparkle checks for a new release on its own schedule, after
+            // asking once whether to check automatically.
+            SoftwareUpdate::start();
+        }
     });
 
     if (parser.isSet(quitAfterOpt)) {
