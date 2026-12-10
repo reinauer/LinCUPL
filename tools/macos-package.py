@@ -419,6 +419,7 @@ def bundle(args):
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Copyright 2026 LinCUPL team",
         "LinCUPLDistributionChannel": args.distribution,
+        **({"ITSAppUsesNonExemptEncryption": False} if args.distribution == "app-store" else {}),
         **({"SUFeedURL": args.update_feed,
             "SUPublicEDKey": SPARKLE_PUBLIC_KEY.read_text().strip()} if sparkle else {}),
         "CFBundleDocumentTypes": [{"CFBundleTypeName": "CUPL source",
