@@ -522,18 +522,15 @@ static void main_append_value(char **cmd, const char *value)
  * entry and of the last argument consumed on return. */
 static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
 {
-    /* "NAME=VALUE" is split into one 24-byte block: the name in the
-     * first 12 bytes, the value in the last 12.  A name longer than 11
-     * characters runs into the value, which then overwrites its tail, and
-     * the command string carries that mixed text.  This is deliberate:
-     * the command string and the parameters taken from it depend on it.
-     * An argument that does not fit the block at all is split at its
-     * first and last '=' instead. */
-    char both[24 + 1];
-    char *name = both, *value = both + 12;
+    /* "NAME=VALUE" is split into the name before the first '=' and the
+     * value after the last one, whatever their lengths, so that it gives
+     * the same command string and parameters as "NAME VALUE".  (The
+     * original fitter copied the two into fixed 12-byte halves of one
+     * buffer, so that a name of 12 or more characters ran into the value
+     * and the option was silently ignored.) */
     const char *arg = argv[*pi];
-    int seen = 0, overflow = 0;
-    size_t vi = 0, len, first_eq = 0, last_eq = 0;
+    const char *first_eq, *last_eq;
+    char *name;
 
     if (arg == NULL) {
         /* "-str" was the last argument: stop as on a crash, with "INTERNAL
@@ -583,49 +580,15 @@ static int main_append_strategy(char **argv, int argc, int *pi, char **cmd)
         }
         return 1;
     }
-    memset(both, 0, sizeof(both));
-    len = strlen(arg);
-    for (size_t u = 0; u <= len; u++) {
-        char c = arg[u];
-
-        if (c == '=') {
-            if (!seen)
-                first_eq = u;
-            last_eq = u;
-            seen = 1;
-            vi = 0;
-            if (u >= 24)
-                overflow = 1;
-            else
-                name[u] = '\0';
-        } else if (seen) {
-            if (vi >= 12)
-                overflow = 1;
-            else
-                value[vi] = c;
-            vi++;
-        } else if (u >= 24) {
-            overflow = 1;
-        } else {
-            name[u] = c;
-        }
-    }
+    first_eq = strchr(arg, '=');
+    last_eq = strrchr(arg, '=');
+    name = util_strdup(arg);
+    name[first_eq - arg] = '\0';
     util_str_append(cmd, " -");
-    if (overflow) {
-        /* the argument did not fit the block: name before the first '=',
-         * value after the last one */
-        char *copy = util_strdup(arg);
-
-        copy[first_eq] = '\0';
-        util_str_append(cmd, copy);
-        util_str_append(cmd, " ");
-        main_append_value(cmd, arg + last_eq + 1);
-        free(copy);
-        return 1;
-    }
     util_str_append(cmd, name);
     util_str_append(cmd, " ");
-    main_append_value(cmd, value);
+    main_append_value(cmd, last_eq + 1);
+    free(name);
     return 1;
 }
 
