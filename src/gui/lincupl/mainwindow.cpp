@@ -579,6 +579,10 @@ void MainWindow::buildMenusAndToolbars() {
         QAction *actCli = utilMenu->addAction(QStringLiteral("Install Command-Line Tools..."),
                                               this, [this]() { CommandLineTools::install(this); });
         actCli->setMenuRole(QAction::ApplicationSpecificRole);
+    } else if (CommandLineTools::checksPackage()) {
+        QAction *actCli = utilMenu->addAction(QStringLiteral("Command-Line Tools..."),
+                                              this, [this]() { CommandLineTools::showPackageStatus(this); });
+        actCli->setMenuRole(QAction::ApplicationSpecificRole);
     }
 
     // --- Tools Menu (and the user tools toolbar) ---

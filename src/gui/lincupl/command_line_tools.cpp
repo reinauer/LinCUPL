@@ -1,7 +1,9 @@
 #include "command_line_tools.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QPointer>
@@ -9,6 +11,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QTimer>
+#include <QUrl>
 #include <QWidget>
 
 #include <functional>
@@ -16,6 +19,7 @@
 
 #ifdef Q_OS_UNIX
 #include <pwd.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -25,6 +29,18 @@ namespace {
 const char *const kMarker = "__LINCUPL_PATH__";
 const char *const kNeverAsk = "commandLineTools/neverAsk";
 const char *const kShownFolder = "~/.local/bin";
+const char *const kSkippedPackage = "commandLineTools/skippedPackageVersion";
+
+// stat() only: the App Sandbox allows it outside the container, while
+// opening, listing or running is denied there.
+bool pathExists(const QString &path) {
+#ifdef Q_OS_UNIX
+    struct stat info;
+    return ::stat(QFile::encodeName(path).constData(), &info) == 0;
+#else
+    return QFileInfo::exists(path);
+#endif
+}
 
 QString homeFolder() { return QDir::homePath(); }
 
@@ -126,7 +142,84 @@ void offerInstall(QWidget *parent) {
     box->open();
 }
 
+QString appVersion() { return QCoreApplication::applicationVersion(); }
+
+// Startup offer and menu report of the sandboxed edition.  At startup a
+// matching package says nothing, and each kind of offer can be declined:
+// a missing package for good, another version until the app changes.
+void showPackageBox(QWidget *parent, PackageState state, bool atStartup) {
+    const QString version = appVersion();
+    QString text, details;
+    switch (state) {
+    case PackageState::Current:
+        text = QStringLiteral("The LinCUPL command-line tools %1 are installed.").arg(version);
+        details = QStringLiteral("cupl, csim, the fitters and the JEDEC tools in %1/bin match this app.")
+                      .arg(packageRoot());
+        break;
+    case PackageState::OtherVersion:
+        text = QStringLiteral("The installed LinCUPL command-line tools are not version %1.").arg(version);
+        details = QStringLiteral("Install the LinCUPL Command-Line Tools package of version %1 to bring the "
+                                 "commands in Terminal in line with this app.").arg(version);
+        break;
+    case PackageState::NotInstalled:
+        text = QStringLiteral("The LinCUPL command-line tools are not installed.");
+        details = QStringLiteral("To use cupl, csim, the fitters and the JEDEC tools in Terminal, install the "
+                                 "LinCUPL Command-Line Tools package from the LinCUPL release page. It puts "
+                                 "the commands in %1.").arg(packageRoot());
+        break;
+    }
+    QMessageBox *box = newBox(parent, text, details);
+    if (state == PackageState::Current) {
+        box->addButton(QMessageBox::Ok);
+        box->open();
+        return;
+    }
+    QPushButton *download = box->addButton(QStringLiteral("Open Download Page"), QMessageBox::AcceptRole);
+    QPushButton *notNow = box->addButton(atStartup ? QStringLiteral("Not Now") : QStringLiteral("Close"),
+                                         QMessageBox::RejectRole);
+    QPushButton *never = atStartup ? box->addButton(QStringLiteral("Don't Ask Again"), QMessageBox::DestructiveRole)
+                                   : nullptr;
+    box->setDefaultButton(download);
+    box->setEscapeButton(notNow);
+    QObject::connect(box, &QMessageBox::finished, box, [box, download, never, state, version]() {
+        if (box->clickedButton() == download) {
+            QDesktopServices::openUrl(QUrl(packageDownloadUrl(version)));
+        } else if (never && box->clickedButton() == never) {
+            if (state == PackageState::NotInstalled)
+                QSettings().setValue(QLatin1String(kNeverAsk), true);
+            else
+                QSettings().setValue(QLatin1String(kSkippedPackage), version);
+        }
+    });
+    box->open();
+}
+
 } // namespace
+
+bool checksPackage() {
+#if defined(Q_OS_MACOS) && defined(LINCUPL_APP_STORE)
+    return true;
+#else
+    return false;
+#endif
+}
+
+QString packageRoot() { return QStringLiteral("/usr/local/lincupl"); }
+
+PackageState packageState(const QString &root, const QString &version) {
+    if (!pathExists(QDir(root).filePath(QStringLiteral("bin/cupl")))) return PackageState::NotInstalled;
+    if (!version.isEmpty() && pathExists(QDir(root).filePath(QStringLiteral("version/") + version)))
+        return PackageState::Current;
+    return PackageState::OtherVersion;
+}
+
+QString packageDownloadUrl(const QString &version) {
+    return QStringLiteral("https://github.com/reinauer/LinCUPL/releases/tag/v%1").arg(version);
+}
+
+void showPackageStatus(QWidget *parent) {
+    showPackageBox(parent, packageState(packageRoot(), appVersion()), false);
+}
 
 QString installerPath() {
 #if defined(Q_OS_MACOS) && !defined(LINCUPL_APP_STORE)
@@ -164,6 +257,17 @@ QStringList parseShellPath(const QString &output) {
 }
 
 void offerAtStartup(QWidget *parent) {
+    if (checksPackage()) {
+        const PackageState state = packageState(packageRoot(), appVersion());
+        const QSettings settings;
+        if (state == PackageState::Current
+            || (state == PackageState::NotInstalled && settings.value(QLatin1String(kNeverAsk), false).toBool())
+            || (state == PackageState::OtherVersion
+                && settings.value(QLatin1String(kSkippedPackage)).toString() == appVersion()))
+            return;
+        showPackageBox(parent, state, true);
+        return;
+    }
     if (installerPath().isEmpty() || QSettings().value(QLatin1String(kNeverAsk), false).toBool()) return;
     QPointer<QWidget> owner(parent);
     queryShellPath(parent, [owner](bool ok, const QStringList &path) {

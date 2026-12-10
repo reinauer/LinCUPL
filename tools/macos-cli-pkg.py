@@ -6,6 +6,12 @@ The package installs the command-line programs, the device library and the
 documentation under /usr/local/lincupl, and adds /usr/local/lincupl/bin to
 the PATH of new Terminal sessions through /etc/paths.d/lincupl. The GUI
 programs are left out: on macOS they come in the application.
+
+An empty file /usr/local/lincupl/version/<version> names the installed
+version. The sandboxed App Store app may not read files or run programs
+there, but it may test whether a path exists, so this lets it tell whether
+the tools match it. The preinstall script removes the marker of an earlier
+version, which an upgrade would otherwise leave behind.
 """
 import argparse
 import importlib.util
@@ -27,6 +33,12 @@ SPEC.loader.exec_module(package)
 IDENTIFIER = "org.lincupl.cli"
 PREFIX = "usr/local/lincupl"
 PATHS_ENTRY = "etc/paths.d/lincupl"
+VERSION_MARKERS = f"{PREFIX}/version"
+PREINSTALL = """#!/bin/sh
+# The payload brings the marker of this version; drop an earlier one.
+/bin/rm -rf "${3%/}/usr/local/lincupl/version"
+exit 0
+"""
 GUI = ("lincupl", "linsim")
 TOOLS = tuple(tool for tool in package.TOOLS if tool not in GUI)
 SYSTEM_LIBRARIES = ("/usr/lib/", "/System/Library/")
@@ -59,9 +71,14 @@ def check_binary(path):
             raise ValueError(f"{path.name}: links {dependency}, outside the system libraries")
 
 
-def check_payload(root):
+def check_payload(root, version=None):
     """The installed layout, as the package lays it out under /."""
     prefix = root / PREFIX
+    markers = sorted(path.name for path in (root / VERSION_MARKERS).iterdir())
+    if len(markers) != 1 or not re.fullmatch(r"\d+\.\d+\.\d+", markers[0]) or (version and markers != [version]):
+        raise ValueError(f"Version markers in the package: {markers}, expected [{version or 'x.y.z'}]")
+    if (root / VERSION_MARKERS / markers[0]).stat().st_size != 0:
+        raise ValueError("The version marker must be empty")
     names = sorted(path.name for path in (prefix / "bin").iterdir())
     if names != sorted(TOOLS):
         raise ValueError(f"Programs in the package: {names}, expected {sorted(TOOLS)}")
@@ -82,7 +99,7 @@ def check_payload(root):
             raise ValueError(f"{tool} does not start: signal {-result.returncode} {result.stderr.strip()}")
 
 
-def stage(build, root):
+def stage(build, root, version):
     """Install the build, then keep the command-line part of it."""
     with tempfile.TemporaryDirectory(prefix="lincupl-cli-install-") as temporary:
         installed = Path(temporary)
@@ -101,6 +118,8 @@ def stage(build, root):
     shutil.copy2(ROOT / "third_party/openmachxl/LICENSE", licenses / "openmachxl-LICENSE")
     (root / PATHS_ENTRY).parent.mkdir(parents=True)
     (root / PATHS_ENTRY).write_text(f"/{PREFIX}/bin\n")
+    (root / VERSION_MARKERS).mkdir()
+    (root / VERSION_MARKERS / version).touch()
 
 
 def distribution(version):
@@ -127,12 +146,17 @@ def build_package(args):
     with tempfile.TemporaryDirectory(prefix="lincupl-cli-pkg-") as temporary:
         work = Path(temporary)
         root = work / "root"
-        stage(args.build, root)
+        stage(args.build, root, version)
         for tool in TOOLS:
             run("codesign", *signing, "--identifier", f"{IDENTIFIER}.{tool}", root / PREFIX / "bin" / tool)
-        check_payload(root)
-        run("pkgbuild", "--root", root, "--identifier", IDENTIFIER, "--version", version,
-            "--install-location", "/", "--ownership", "recommended", work / "component.pkg")
+        check_payload(root, version)
+        scripts = work / "scripts"
+        scripts.mkdir()
+        (scripts / "preinstall").write_text(PREINSTALL)
+        (scripts / "preinstall").chmod(0o755)
+        run("pkgbuild", "--root", root, "--scripts", scripts, "--identifier", IDENTIFIER,
+            "--version", version, "--install-location", "/", "--ownership", "recommended",
+            work / "component.pkg")
         (work / "distribution.xml").write_text(distribution(version))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         product = ["productbuild", "--distribution", work / "distribution.xml",
@@ -155,6 +179,8 @@ def verify_package(path):
         run("pkgutil", "--expand-full", path, expanded)
         payload = expanded / "component.pkg/Payload"
         check_payload(payload)
+        if (expanded / "component.pkg/Scripts/preinstall").read_text() != PREINSTALL:
+            raise ValueError("The package does not remove the version markers of earlier installs")
     print(f"Verified {path}: {len(TOOLS)} universal programs, macOS {package.CONFIG['deployment_target']}")
 
 

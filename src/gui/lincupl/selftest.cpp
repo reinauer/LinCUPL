@@ -560,6 +560,26 @@ bool checkCommandLineTools() {
     QFile::copy(program.fileName(), QDir(other).filePath(QStringLiteral("cupl")));
     ok &= check(CommandLineTools::stateFor(path, home) == State::Available,
                 "Any executable cupl on PATH counts");
+
+    using CommandLineTools::PackageState;
+    const QString package = root.filePath(QStringLiteral("usr/local/lincupl"));
+    ok &= check(CommandLineTools::packageState(package, QStringLiteral("2.1.0")) == PackageState::NotInstalled,
+                "No package installed");
+    QDir().mkpath(QDir(package).filePath(QStringLiteral("bin")));
+    QFile::copy(program.fileName(), QDir(package).filePath(QStringLiteral("bin/cupl")));
+    ok &= check(CommandLineTools::packageState(package, QStringLiteral("2.1.0")) == PackageState::OtherVersion,
+                "A package without a version marker is not this version");
+    QDir().mkpath(QDir(package).filePath(QStringLiteral("version")));
+    QFile marker(QDir(package).filePath(QStringLiteral("version/2.0.0")));
+    ok &= check(marker.open(QIODevice::WriteOnly), "Write a version marker");
+    marker.close();
+    ok &= check(CommandLineTools::packageState(package, QStringLiteral("2.1.0")) == PackageState::OtherVersion,
+                "The package of another version");
+    ok &= check(CommandLineTools::packageState(package, QStringLiteral("2.0.0")) == PackageState::Current,
+                "The package of this version");
+    ok &= check(CommandLineTools::packageDownloadUrl(QStringLiteral("2.0.0"))
+                    == QStringLiteral("https://github.com/reinauer/LinCUPL/releases/tag/v2.0.0"),
+                "Download page of the matching release");
 #endif
     return ok;
 }

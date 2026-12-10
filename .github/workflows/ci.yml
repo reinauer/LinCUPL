@@ -397,7 +397,12 @@ jobs:
             # A signed and notarized package passes Gatekeeper as a download.
             spctl --assess --type install --verbose=2 dist/lincupl-*-macos-cli.pkg
           fi
+          # The marker of an earlier version goes; the current one stays.
+          sudo mkdir -p /usr/local/lincupl/version
+          sudo touch /usr/local/lincupl/version/0.0.1
           sudo installer -pkg dist/lincupl-*-macos-cli.pkg -target /
+          version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/macos/CMakeCache.txt)"
+          test "$(ls /usr/local/lincupl/version)" = "$version"
           test "$(zsh -l -c 'command -v cupl')" = /usr/local/lincupl/bin/cupl
           work="$(mktemp -d)"
           cp doc/help/examples/gates.pld "$work/"
