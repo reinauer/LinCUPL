@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 enable_language(CXX)
 find_package(Qt6 REQUIRED COMPONENTS Core Network Gui)
-find_program(WEB_CUPL_NPM npm REQUIRED)
+include("${CMAKE_SOURCE_DIR}/cmake/npm.cmake")
 find_program(WEB_CUPL_NODE node REQUIRED)
 
 set(_frontend "${CMAKE_CURRENT_SOURCE_DIR}/frontend")
