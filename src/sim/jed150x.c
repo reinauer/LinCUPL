@@ -321,7 +321,11 @@ static void macrocell(int index)
     m->enable = !c[C_CLOCK] && c[C_PT4] ? m->pt[3] : 1;
     int oe = c[C_OE0] * 4 + c[C_OE1] * 2 + c[C_OE2];
     m->oe = !oe ? 0 : oe < 7 ? chip->goe[oe - 1] : c[C_PRESET] ? 1 : m->pt[4];
-    if (oe == 7 && !c[C_PRESET] && !c[C_PT5]) m->oe = node(J_INVALID, 0, 0);
+    /* Select 7 is product term 5 only while the term is routed to the
+     * special function (S14) for the output enable (S17 clear), and always
+     * on with S17 set. With the term in the sum and S17 clear the enable is
+     * undefined; b names the macrocell for the message. */
+    if (oe == 7 && !c[C_PRESET] && !c[C_PT5]) m->oe = node(J_INVALID, 0, index + 1);
 }
 
 static void reachable(int n, int depth)
@@ -331,7 +335,20 @@ static void reachable(int n, int depth)
     if (depth > J_MAX_DEPTH) bad("ATF150x combinational routing is too deep");
     v->used = 1;
     switch (v->op) {
-    case J_INVALID: bad("ATF150x active routing selects an invalid or unbonded source"); break;
+    case J_INVALID:
+        if (v->b) {
+            char text[200];
+            int mc = v->b - 1, pin = chip->mc[mc].pin;
+            char where[24] = "";
+            if (pin) snprintf(where, sizeof(where), " (pin %d)", pin);
+            snprintf(text, sizeof(text),
+                     "ATF150x macrocell %c%d%s enables its output by product term 5 while "
+                     "that term is in the sum; this setting is undocumented",
+                     'A' + mc / 16, mc + 1, where);
+            bad(text);
+        }
+        bad("ATF150x active routing selects an invalid or unbonded source");
+        break;
     case J_PAD:
         if (chip->pd_pin[v->a])
             bad("ATF150x power-down pin is also routed as a logic input");

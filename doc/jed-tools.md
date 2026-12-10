@@ -351,7 +351,12 @@ Current proof scope:
   enables. These use the built-in wiring tables. A package name such as
   `f1504plcc44` is required when QP alone is ambiguous; the native fitters
   write that name in the JEDEC heading. ATF1502BE, ATF1504BE and ATF1508BE
-  maps use distinct built-in configuration layouts.
+  maps use distinct built-in configuration layouts. A macrocell whose
+  output-enable select picks product term 5 (S0-S2 all set, S17 clear)
+  while that term stays in the sum (S14 clear) is rejected with its name
+  and pin: the device does not define that enable. Some fitters write it
+  for macrocells that hold buried logic behind an unused pin; clearing
+  those three select bits with `jededit` disables that pin's output.
 - GAL24V10 maps in simple, complex or registered mode, including maps
   without signature fuses. Use `--sequential` for registers or feedback.
 - Matching physical pin interfaces. A different pin count or input/output

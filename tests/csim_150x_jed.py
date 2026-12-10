@@ -302,6 +302,48 @@ def main():
                 work, mapping = fit(part, one_cell('AND2', ('A', 'B')), package)
                 simulate(work, mapping, ['a', 'b', 'q'], '00L\n01L\n10L\n11H\n')
                 run('jedcompare', ['test.jed', 'test.jed'], work)
+        # Output-enable select 7 with S17 clear is product term 5 only when
+        # the term is routed away from the sum (S14 set). With the term in
+        # the sum the enable is undocumented: name the macrocell and stop.
+        groups = [[16, 12, 14, 11], [9, 6, 13, 10], [20, 18, 8, 21],
+                  [7, 19, 22, 5], [23, 4, 3, 15], [0, 1, 17, 2]]
+        where, address = {}, 0
+        for half, start in enumerate((30720, 31680)):
+            address = start
+            for group in range(6):
+                for k in range(2):
+                    block = 3 - k if half else k
+                    address += 16
+                    for pair in (0, 1):
+                        for n in range(16):
+                            local = 15 - n if pair else n
+                            swap = (not local & 1) if pair else local & 1
+                            for bit in (groups[group][pair * 2 + swap],
+                                        groups[group][pair * 2 + 1 - swap]):
+                                where[block * 16 + local, bit] = address
+                                address += 1
+        work = root / str(checks)
+        work.mkdir()
+        (work / 'buried.pld').write_text(
+            'Name buried; Device f1504isptqfp100;\n'
+            'Pin = clk; Pin [41,44,45,46,47,79,80,81,83,85] = [i0..i9];\n'
+            'Pin 17 = y; Pinnode 609 = q;\n'
+            'q.d = i0 & i1 # i2 & i3 # i4 & i5 # i6 & i7 # i8 & i9;\n'
+            'q.ck = clk;\ny = q & !i0;\n')
+        run('cupl', ['-jxm1', '-u', str(library), 'buried.pld'], work)
+        original = fuses(work / 'buried.jed')
+        assert where[0, 0] == 31536, where[0, 0]  # S0 of A1, as the NOTE lines name it
+        # q fills macrocell A9 (pin 100, unused): output disabled, S14 and
+        # S17 clear, product term 5 in the sum.
+        assert not any(original[where[8, bit]] for bit in (0, 1, 2, 14, 17))
+        bits = original.copy()
+        for bit in (0, 1, 2):
+            bits[where[8, bit]] = 1
+        write_map(work, bits, 'f1504isptqfp100', 100)
+        text = run('jedcompare', ['--sequential', 'buried.jed', 'test.jed'], work, 2)
+        assert 'macrocell A9 (pin 100) enables its output by product term 5' in text, text
+        assert 'undocumented' in text, text
+
         print(f'ATF150x JEDEC simulation ({mode}): {checks} checks passed')
 
 
