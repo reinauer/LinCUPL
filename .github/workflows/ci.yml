@@ -446,6 +446,29 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Only the tags are needed, to find the release this one follows.
+      - name: Fetch tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: tree:0
+
+      - name: Write release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          {
+            echo 'Qt source-download instructions and checksums are in `Qt-source.md`.'
+            echo '`Qt-rebuild.zip` contains the compatibility patch and build recipe.'
+            if [[ -n "$previous" ]]; then
+              echo
+              echo "**Full list of changes:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${previous}...${GITHUB_REF_NAME}"
+            fi
+          } > release-notes.md
+          cat release-notes.md
+
       - name: Download binary archives
         uses: actions/download-artifact@v8
         with:
@@ -486,9 +509,8 @@ jobs:
             dist/Qt-source.md
             dist/Qt-rebuild.zip
             dist/SHA256SUMS
-          body: |
-            Qt source-download instructions and checksums are in `Qt-source.md`.
-            `Qt-rebuild.zip` contains the compatibility patch and build recipe.
+          # Only the Qt notes and the comparison link: the summary of a
+          # release is written by hand on its page once it is published.
+          body_path: release-notes.md
           fail_on_unmatched_files: true
-          generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
