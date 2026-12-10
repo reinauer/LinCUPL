@@ -73,6 +73,31 @@ The DMG is signed, submitted to Apple's notary service and stapled only when
 the corresponding settings are supplied. Credentials stay in the keychain;
 the scripts do not store them. Verification failures stop packaging.
 
+Instead of a keychain profile, notarization can use an App Store Connect API
+key: set `LINCUPL_NOTARY_KEY` (the `.p8` file), `LINCUPL_NOTARY_KEY_ID` and
+`LINCUPL_NOTARY_ISSUER`, or pass `--notary-key`, `--notary-key-id` and
+`--notary-issuer`. A rejected submission prints Apple's log.
+
+### Signing in CI
+
+The native application job signs with Developer ID and notarizes when the
+repository has these Actions secrets, and never for pull requests:
+
+| Secret | Content |
+|---|---|
+| `MACOS_CERTIFICATE_P12_BASE64` | `base64 -i` of the exported Developer ID Application certificate and key (`.p12`) |
+| `MACOS_CERTIFICATE_PASSWORD` | the export password of that `.p12` |
+| `MACOS_NOTARY_KEY_P8_BASE64` | `base64 -i` of the App Store Connect API key (`.p8`) |
+| `MACOS_NOTARY_KEY_ID` | the key's ID |
+| `MACOS_NOTARY_ISSUER_ID` | the issuer ID shown with the key |
+
+The job imports the identity into a temporary keychain, which it deletes at
+the end. The app, the DMG and the programs of the command-line package are
+then signed with hardened runtime, and the DMG is notarized and stapled. The
+command-line package itself stays unsigned until a Developer ID Installer
+identity is added. Without the secrets everything is ad-hoc signed, as in
+pull requests.
+
 The app includes Qt license texts, third-party notices, the compatibility
 patch and a build recipe under `Contents/Resources/licenses/Qt`. `SOURCE.md`
 there identifies the exact upstream source archive and its SHA-256 checksum.
