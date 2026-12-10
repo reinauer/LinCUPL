@@ -90,13 +90,16 @@ repository has these Actions secrets, and never for pull requests:
 | `MACOS_NOTARY_KEY_P8_BASE64` | `base64 -i` of the App Store Connect API key (`.p8`) |
 | `MACOS_NOTARY_KEY_ID` | the key's ID |
 | `MACOS_NOTARY_ISSUER_ID` | the issuer ID shown with the key |
+| `MACOS_INSTALLER_P12_BASE64` | `base64 -i` of the exported Developer ID Installer certificate and key (`.p12`) |
+| `MACOS_INSTALLER_PASSWORD` | the export password of that `.p12` |
 
 The job imports the identity into a temporary keychain, which it deletes at
 the end. The app, the DMG and the programs of the command-line package are
-then signed with hardened runtime, and the DMG is notarized and stapled. The
-command-line package itself stays unsigned until a Developer ID Installer
-identity is added. Without the secrets everything is ad-hoc signed, as in
-pull requests.
+then signed with hardened runtime, and the DMG is notarized and stapled. With
+the installer secrets the command-line package is signed with the Developer ID
+Installer identity, notarized and stapled as well; without them it stays
+unsigned. Without the signing secrets everything is ad-hoc signed, as in pull
+requests.
 
 The app includes Qt license texts, third-party notices, the compatibility
 patch and a build recipe under `Contents/Resources/licenses/Qt`. `SOURCE.md`
