@@ -8,6 +8,11 @@ open_collector) must reach the fitter unchanged: the command echoed on line
 4 of the report, the option's value in the report and the JEDEC file are
 the same as with the two-word form.  Soft_Buffer (11 characters) is the
 control.
+
+The list forms (NAME = V1 V2, NAME =V1 V2, NAME= V1 V2) give the same
+command echo as each other, with single spaces and single commas in both
+modes.  A strategy without a name or a value stops with a message naming
+it and the usage exit status, and writes no report.
 """
 import os
 from pathlib import Path
@@ -24,6 +29,31 @@ for k in range(12):
     ROWS.append(''.join(bits) + ' 1')
 DESIGN = ('.i 8\n.o 1\n.type f\n.ilb a b c d e f g h\n.ob q\n'
           f'.p {len(ROWS)}\n' + '\n'.join(ROWS) + '\n.e\n')
+
+# forms that must give the same fit: (words of one form, words of the other)
+SAME = (
+    (('Cascade_Logic=', 'ON'), ('Cascade_Logic', 'ON')),
+    (('Cascade_Logic', '=q', 'a'), ('Cascade_Logic', '=', 'q', 'a')),
+    (('Cascade_Logic', '=', 'q,', 'a'), ('Cascade_Logic', '=', 'q', 'a')),
+    (('Cascade_Logic=', 'q', 'a'), ('Cascade_Logic', '=', 'q', 'a')),
+)
+
+# incomplete strategies: the arguments after -dev, the name in the message
+INCOMPLETE = (
+    (('-str',), None),
+    (('-str', 'Cascade_Logic'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic', '='), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic', '-JTAG', 'ON'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic', '=', '-JTAG', 'ON'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic', '=-x'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic='), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic=', '-JTAG', 'ON'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic=-x'), 'Cascade_Logic'),
+    (('-str', 'Cascade_Logic', ''), 'Cascade_Logic'),
+    (('-strategy', 'open_collector'), 'open_collector'),
+    (('-str', '=ON'), None),
+)
+USAGE_EXIT = 101
 
 # name, value, the report line with the option's value or None, and
 # whether the fuse map differs from the fit without the option.  Cascade
@@ -46,7 +76,7 @@ def main():
         empty = root / 'empty'
         empty.mkdir()
 
-        def fit(mode, *strategy):
+        def run(mode, args):
             nonlocal checks
             work = root / str(checks)
             checks += 1
@@ -54,13 +84,18 @@ def main():
             (work / 'design.tt2').write_text(DESIGN)
             env = dict(os.environ, FITTERDIR=str(empty), LINCUPL_FIT150X_MODE=mode,
                        SOURCE_DATE_EPOCH='1700000000', TZ='UTC')
-            command = [tool, '-i', 'design.tt2', '-dev', 'P1504C44']
-            for words in strategy:
-                command += ['-str', *words]
+            command = [tool, '-i', 'design.tt2', '-dev', 'P1504C44', *args]
             result = subprocess.run(command, cwd=work, capture_output=True, text=True,
                                     timeout=60, env=env)
             output = result.stdout + result.stderr
             assert 'runtime error:' not in output and 'Sanitizer' not in output, output
+            return work, command, result, output
+
+        def fit(mode, *strategy):
+            args = []
+            for words in strategy:
+                args += ['-str', *words]
+            work, command, result, output = run(mode, args)
             assert result.returncode == 0, (command, output)
             assert 'Design fits successfully' in output, output
             report = [line for line in (work / 'design.fit').read_text().splitlines()
@@ -95,7 +130,29 @@ def main():
             assert ' Cascade_logic =  on' in joined_report, mode
             assert ' Foldback_logic =  on' in joined_report, mode
 
-    print(f'PASS: -str NAME=VALUE matches -str NAME VALUE in {checks} fits')
+            for one, other in SAME:
+                one_report, one_jed = fit(mode, one)
+                other_report, other_jed = fit(mode, other)
+                assert one_report == other_report, (mode, one, other)
+                assert one_jed == other_jed, (mode, one, other)
+            if mode == 'legacy':
+                assert one_report[3] == (
+                    'fit1504 -i design.tt2 -dev P1504C44 -Cascade_Logic q,a'), one_report[3]
+            else:
+                assert '-Cascade_Logic q,a' in one_report, one_report[:12]
+
+            for args, name in INCOMPLETE:
+                work, command, result, output = run(mode, args)
+                assert result.returncode == USAGE_EXIT, (command, result.returncode, output)
+                expected = ('fit150x: -strategy needs a name and a value' if name is None
+                            else f'fit150x: -strategy {name} needs a value')
+                assert expected in result.stderr, (command, output)
+                assert 'INTERNAL ERROR' not in output, (command, output)
+                assert not (work / 'design.fit').exists(), command
+                assert not (work / 'design.jed').exists(), command
+
+    print(f'PASS: -str forms match and incomplete strategies are rejected '
+          f'in {checks} runs')
 
 
 if __name__ == '__main__':

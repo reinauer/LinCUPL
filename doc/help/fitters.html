@@ -199,12 +199,16 @@ for, and it does not change the JEDEC file.</p>
 fit1502 -h2                     # list of all -strategy options</pre>
 <p>Options of the form <tt>-strategy name value</tt> correspond to the
 properties above; <tt>-str</tt> is short for <tt>-strategy</tt>.  The
-forms <tt>-str name=value</tt>, <tt>-str name = value ...</tt> and
-<tt>-str name =value ...</tt> are the same as <tt>-str name value</tt>
-(several values are joined into a list), whatever the length of the name
-and value: <tt>-str Cascade_Logic=ON</tt> sets cascade logic exactly as
-<tt>-str Cascade_Logic ON</tt> does.  The <tt>.fit</tt> report repeats
-the command at its top, with every strategy option written as
+forms <tt>-str name=value</tt>, <tt>-str name = value ...</tt>,
+<tt>-str name =value ...</tt> and <tt>-str name= value ...</tt> are the
+same as <tt>-str name value</tt> (several values are joined into a list
+separated by commas), whatever the length of the name and value:
+<tt>-str Cascade_Logic=ON</tt> sets cascade logic exactly as
+<tt>-str Cascade_Logic ON</tt> does.  A strategy without a value (at the
+end of the command line, followed by the next option, or with an empty
+value such as <tt>-str Cascade_Logic=</tt>) stops the fitter with the
+message <i>-strategy name needs a value</i>.  The <tt>.fit</tt> report
+repeats the command at its top, with every strategy option written as
 <tt>-name value</tt>.  The device names are <tt>P1502C44</tt> and
 <tt>P1502T44</tt> (PLCC and TQFP) for the ATF1502, and similar names for
 the ATF1504 and ATF1508; <tt>fit1504</tt> and <tt>fit1508</tt> print theirs
