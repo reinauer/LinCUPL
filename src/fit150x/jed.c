@@ -887,6 +887,15 @@ static int jed_map_slot(FitSlot *slot)
                     return 0;
                 fct = entity_find_fct(g_jed_ent, slot->fct_id);
                 slot->fb_pol = entity_var_by_id(g_jed_ent, fct->var_id)->polarity;
+                /* Product term 2 reaches the register uninverted, and the
+                 * XOR that takes it out of the sum cannot also invert the
+                 * output: placement keeps complemented functions apart. */
+                if (slot->polarity == -1 || slot->fb_pol == -1) {
+                    fprintf(g_fit_report, "ERROR : MC%d: register %s beside output %s needs an inversion\n",
+                            slot->macrocell, slot->buried, slot->signal);
+                    g_exit_code = 0x1f6;
+                    return 0;
+                }
             }
             return jed_place_sum(slot, fct->tree[0], 1) != 0;
         }
@@ -1062,7 +1071,10 @@ static int jed_build_cfg(const FitSlot *slot)
         c[11] = '0';
     }
 
-    if (jed_uses_xor(slot))
+    /* Product term 2 feeds a buried register directly (pt_use 0x18) without
+     * leaving the sum: only the XOR select takes it out.  The XOR's other
+     * input stays constant while the output is not inverted (c[11] clear). */
+    if (jed_uses_xor(slot) || slot->pt_use[1] == 0x18)
         c[13] = '1';
     else if (slot->pt_use[1] == 1 || jed_fct_is_one(slot))
         c[13] = '0';

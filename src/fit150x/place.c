@@ -193,6 +193,10 @@ static int place_slot_fits_with_pin_owner(FitEntity *ent, FitSlot *slot, int n_p
         if (fct == NULL)
             place_trap("place_slot_fits_with_pin_owner: variable without function");
         var = entity_var_by_id(ent, fct->var_id);
+        /* the output's XOR takes the register's product term 2 out of the
+         * sum and cannot also invert the output */
+        if (var->polarity == -1)
+            return 0;
         tmp = list_create();
         n = fit_drv_count_mc_terms(ent, fct, var, tmp);
         list_destroy(&tmp);

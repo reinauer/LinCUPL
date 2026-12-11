@@ -1338,6 +1338,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_preassign_doubling.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(fit150x_preassign_doubling PROPERTIES TIMEOUT 120)
+    add_test(NAME fit150x_doubled_register
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_doubled_register.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(fit150x_doubled_register PROPERTIES TIMEOUT 120)
     add_test(NAME fit150x_complement
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_complement.py"
             "$<TARGET_FILE_DIR:cupl>")
