@@ -438,6 +438,36 @@ static int jed_control_polarity(const FitInstance *inst, int kind)
     return 1;
 }
 
+/* 1 when the constant `value` on control `kind` of `inst` takes effect
+ * and has no source of its own: a reset or preset that is always active
+ * (the register is held), or a clock enable that is always inactive
+ * (the register never loads). */
+static int jed_const_ctrl_needs_term(const FitInstance *inst, int kind, int value)
+{
+    int on = (value != 0) != (jed_control_polarity(inst, kind) == -1);
+
+    if (kind == 4 || kind == 5)
+        return on;
+    if (kind == 7)
+        return !on;
+    return 0;
+}
+
+/* gives control `kind` of the cell in `slot` a product term with the
+ * constant `one`: a term without literals is 1 when every fuse of its row
+ * is intact, which the fuse file then lists; the row of the constant 0 is
+ * the cleared one, as for an unused term. */
+static int jed_constant_pterm(FitSlot *slot, int kind, int one)
+{
+    int pt = jed_take_pterm(slot, kind);
+
+    if (pt == 0)
+        return 0;
+    if ((one != 0) != (jed_control_polarity(slot->inst, kind) == -1))
+        g_jed_map->pt_true[slot->macrocell - 1][pt - 1] = 1;
+    return 1;
+}
+
 /* gives the control signal `name` a product term of its own. */
 static int jed_control_pterm(FitSlot *slot, char *name, int kind, int negate)
 {
@@ -576,8 +606,11 @@ static int jed_control_from_fct(FitSlot *slot, char *name, int kind)
     int negated = 0;
     int pt;
 
-    if (t->sel == FIT_SEL_CONST)
+    if (t->sel == FIT_SEL_CONST) {
+        if (jed_const_ctrl_needs_term(slot->inst, kind, t->u.value))
+            return jed_constant_pterm(slot, kind, t->u.value != 0);
         return jed_set_source(slot, kind, t->u.value == 1 ? 0x11 : 0x12) != 0;
+    }
 
     if (t->sel == FIT_SEL_OR) {
         if (kind == 6) {
@@ -1577,14 +1610,16 @@ static void jed_write_header(void)
 }
 
 /* one product term: the 16 foldback fuses and the 80 input
- * fuses.  A term with all fuses intact is left out (the default is F0!). */
+ * fuses.  A term with all fuses intact is left out (the default is F0!)
+ * unless it is the constant 1 (pt_true). */
 static void jed_write_pterm(int *addr, int mc, int pt)
 {
     const char *extra = g_jed_map->pt_extra[mc - 1][pt];
     const char *row = g_jed_map->pt[mc - 1][pt];
     int i;
 
-    if (strchr(extra, '0') == NULL && strchr(row, '0') == NULL) {
+    if (strchr(extra, '0') == NULL && strchr(row, '0') == NULL
+        && g_jed_map->pt_true[mc - 1][pt] == 0) {
         *addr += 0x60;
         return;
     }

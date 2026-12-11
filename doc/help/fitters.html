@@ -26,6 +26,13 @@ the fitter's own messages in the build log or the <tt>.fit</tt> report say
 why.  (The original CUPL ends with <tt>Error Code = 0</tt> in that case.)
 The simulator works from the <tt>.abs</tt> file that cupl writes, as for
 any other device.</p>
+<p>A reset, preset, clock enable or output enable whose equation reduces
+to a constant keeps its meaning: <tt>.ar</tt> or <tt>.ap</tt> equal to 1
+holds the register at 0 or 1, <tt>.ce</tt> equal to 0 keeps it at its
+power-up level, and <tt>.oe</tt> equal to 0 leaves the pin undriven.</p>
+<p class="note">The original fitters leave these four controls out of the
+fuse map: the register loads at every clock and the pin is always
+driven.</p>
 
 <h2 id="edif">EDIF input</h2>
 <p>The fitters also accept EDIF 2 0 0 netlists directly, including Yosys

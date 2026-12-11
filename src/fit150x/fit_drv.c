@@ -347,6 +347,24 @@ count:
     return 1;
 }
 
+/* 1 when the control signal `name` (polarity `pol`) is a constant that
+ * takes a product term of the constant (jed_constant_pterm): a reset or
+ * preset that is always active (`active` 1), a clock enable that never is
+ * (`active` 0). */
+static int fit_drv_const_ctrl_term(FitEntity *ent, const char *name, int pol, int active)
+{
+    FitFct *f;
+    int id;
+
+    if (name == NULL || list_find(ent->inputs, (char *)name, var_has_name) != 0)
+        return 0;
+    id = entity_var_id_by_name(ent, (char *)name);
+    f = entity_find_fct(ent, id);
+    if (f == NULL || f->tree[0]->sel != FIT_SEL_CONST)
+        return 0;
+    return ((f->tree[0]->u.value != 0) != (pol == -1)) == (active != 0);
+}
+
 int fit_drv_count_ctrl_terms(FitEntity *ent, FitList *seen, char *name)
 {
     FitInstance *inst = netlist_find_instance(ent, name);
@@ -355,10 +373,13 @@ int fit_drv_count_ctrl_terms(FitEntity *ent, FitList *seen, char *name)
     if (inst == NULL)
         return 0;
     a = fit_drv_ctrl_needs_term(ent, seen, inst->clk, 1, 3);
-    b = fit_drv_ctrl_needs_term(ent, seen, inst->ar, 1, 4);
+    b = fit_drv_ctrl_needs_term(ent, seen, inst->ar, 1, 4)
+        + fit_drv_const_ctrl_term(ent, inst->ar, inst->ar_pol, 1);
     c = fit_drv_ctrl_needs_term(ent, seen, inst->oe, 1, 6);
-    d = fit_drv_ctrl_needs_term(ent, seen, inst->ap, 0, 5);
-    e = fit_drv_ctrl_needs_term(ent, seen, inst->ce, 0, 7);
+    d = fit_drv_ctrl_needs_term(ent, seen, inst->ap, 0, 5)
+        + fit_drv_const_ctrl_term(ent, inst->ap, inst->ap_pol, 1);
+    e = fit_drv_ctrl_needs_term(ent, seen, inst->ce, 0, 7)
+        + fit_drv_const_ctrl_term(ent, inst->ce, inst->ce_pol, 0);
     return e + a + b + c + d;
 }
 
