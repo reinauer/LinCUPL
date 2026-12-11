@@ -54,6 +54,24 @@ void fit_prep_reset(void)
 }
 
 /* ------------------------------------------------------------------ */
+/* Foldback terms                                                       */
+/* ------------------------------------------------------------------ */
+
+/* 1 when foldback_Logic OFF was given explicitly: no local function
+ * becomes a foldback term, each one gets a macrocell of its own. */
+static int fit_prep_foldbacks_off(void)
+{
+    return g_opt.foldback_off != 0;
+}
+
+/* makes the local function id a foldback term, unless foldbacks are off */
+static void fit_prep_add_foldback(int id)
+{
+    if (!fit_prep_foldbacks_off())
+        list_add(g_fit_foldback_ids, FIT_INT2PTR(id));
+}
+
+/* ------------------------------------------------------------------ */
 /* Callback adapters                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -498,7 +516,11 @@ static int fit_prep_is_foldback_form(FitEntity *ent, FitFct *fct)
 }
 
 /* rebuilds g_fit_foldback_ids from the local functions that have
- * foldback form */
+ * foldback form.  This is where the fitter chooses its foldback terms:
+ * every pass, every reduction and every collapse starts from this list,
+ * and placement puts exactly its members on foldback terms.  With
+ * foldbacks off the list stays empty and the functions keep their form
+ * (a sum of literals is not complemented into a product). */
 void fit_prep_find_foldbacks(FitEntity *ent)
 {
     FitList *xor_ids;
@@ -507,6 +529,8 @@ void fit_prep_find_foldbacks(FitEntity *ent)
     if (g_fit_foldback_ids != NULL && g_fit_foldback_ids->count != 0)
         list_destroy(&g_fit_foldback_ids);
     g_fit_foldback_ids = list_create();
+    if (fit_prep_foldbacks_off())
+        return;
     xor_ids = place_xor_local_ids(ent);
     for (i = 0; i < LN(ent->fcts); i++) {
         FitFct *fct = (FitFct *)ent->fcts->items[i];
@@ -519,7 +543,7 @@ void fit_prep_find_foldbacks(FitEntity *ent)
             && list_find(g_opt.foldback_list, FIT_INT2PTR(fct->var_id), list_ptr_eq) == 0)
             continue;
         if (fit_prep_is_foldback_form(ent, fct) != 0)
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(fct->var_id));
+            fit_prep_add_foldback(fct->var_id);
     }
 }
 
@@ -1079,7 +1103,7 @@ static int fit_prep_ctrl_sum_to_foldback(FitEntity *ent, FitFct *fct)
     nf->var_id = v->id;
     fct->tree[0] = fcttree_new_not(fcttree_new_id(v->id));
     list_add(ent->fcts, nf);
-    list_add(g_fit_foldback_ids, FIT_INT2PTR(nf->var_id));
+    fit_prep_add_foldback(nf->var_id);
     return v->id;
 }
 
@@ -1183,7 +1207,7 @@ static int fit_prep_split_into_foldbacks(FitEntity *ent, FitFct *fct, FitFctTree
             nf->var_id = id;
             nf->tree[0] = fcttree_copy(c, NULL);
             list_add(ent->fcts, nf);
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(nf->var_id));
+            fit_prep_add_foldback(nf->var_id);
             t = fcttree_new_not(fcttree_new_id(nf->var_id));
             list_del_shift((*ref)->u.children, pos);
             list_insert_at((*ref)->u.children, t, pos);
@@ -1208,14 +1232,14 @@ static int fit_prep_split_into_foldbacks(FitEntity *ent, FitFct *fct, FitFctTree
             nf->var_id = id;
             nf->tree[0] = *ref;
             list_add(ent->fcts, nf);
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(nf->var_id));
+            fit_prep_add_foldback(nf->var_id);
             *ref = fcttree_new_not(fcttree_new_id(nf->var_id));
         } else {
             entity_toggle_inv(ent, fct->var_id);
         }
     }
     if (n_literals == LN((*ref)->u.children) || keep_fct == 1)
-        list_add(g_fit_foldback_ids, FIT_INT2PTR(fct->var_id));
+        fit_prep_add_foldback(fct->var_id);
     ent->n_local = LN(ent->locals);
     return LN(g_fit_foldback_ids) - before;
 }
@@ -1319,7 +1343,7 @@ static FitFct *fit_prep_new_foldback(FitEntity *ent, FitList *operands)
     fct->var_id = v->id;
     fct->tree[0] = t;
     list_add(ent->fcts, fct);
-    list_add(g_fit_foldback_ids, FIT_INT2PTR(fct->var_id));
+    fit_prep_add_foldback(fct->var_id);
     return fct;
 }
 
@@ -1408,7 +1432,7 @@ static int fit_prep_apply_division(FitEntity *ent, FitFct *fct, FitList *quotien
         list_del_shift_free(ent->locals, LN(ent->locals) - 1, free_var_cb);
         fct_free(&nf);
     } else {
-        list_add(g_fit_foldback_ids, FIT_INT2PTR(nf->var_id));
+        fit_prep_add_foldback(nf->var_id);
         list_add(ent->fcts, nf);
     }
     qt = fcttree_from_pterms(quotient, vars);
@@ -1498,12 +1522,15 @@ static void fit_prep_divide_down(FitEntity *ent, FitFct *fct, int n_terms, int l
     } while (ok != 0);
 }
 
-/* factorises the functions that need more than one macrocell */
+/* factorises the functions that need more than one macrocell; the
+ * divisors become foldback nodes, so nothing is done with foldbacks off */
 static void fit_prep_divide_wide(FitEntity *ent)
 {
     FitList *inputs;
     int i;
 
+    if (fit_prep_foldbacks_off())
+        return;
     fit_prep_clear_fct_flags(ent);
     inputs = list_create();
     for (i = 0; i < LN(g_fit_work_fcts); i++) {
@@ -1548,7 +1575,7 @@ static int fit_prep_split_fct(FitEntity *ent, FitFct *fct, int limit)
              * the fitter stops with an internal error. */
             if (LN(g_fit_foldback_ids) != 0)
                 fit_internal_error("fit_prep_split_fct: list search without comparator");
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(fct->var_id));
+            fit_prep_add_foldback(fct->var_id);
             r = 1;
         }
         return r;
@@ -1583,7 +1610,7 @@ static int fit_prep_split_fct(FitEntity *ent, FitFct *fct, int limit)
             (*ref)->sel = FIT_SEL_AND;
             (*ref)->u.children = lits;
             entity_toggle_inv(ent, fct->var_id);
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(fct->var_id));
+            fit_prep_add_foldback(fct->var_id);
             r = LN(lits) / 5;
         }
         if (LN(lits) % 5 != 0)
@@ -1620,13 +1647,17 @@ static int fit_prep_split_fct(FitEntity *ent, FitFct *fct, int limit)
 }
 
 /* while the macrocell estimate n_mc exceeds the device, splits
- * the functions whose term count modulo 5 is 1, 2, 3, 4 and then 0 */
+ * the functions whose term count modulo 5 is 1, 2, 3, 4 and then 0.
+ * The parts become foldback nodes, so nothing is done with foldbacks
+ * off. */
 static void fit_prep_split_wide(FitEntity *ent, int n_mc)
 {
     FitList *inputs;
     int round = 1;
     int r, j;
 
+    if (fit_prep_foldbacks_off())
+        return;
     fit_prep_clear_fct_flags(ent);
     inputs = list_create();
     g_split_estimate = n_mc;
@@ -2359,7 +2390,7 @@ static void fit_prep_fix_ctrl_outputs(FitEntity *ent)
             fct->tree[0] = fcttree_new_id(nv->id);
             list_add(ent->fcts, nf);
             ent->n_local = LN(ent->locals);
-            list_add(g_fit_foldback_ids, FIT_INT2PTR(nf->var_id));
+            fit_prep_add_foldback(nf->var_id);
             flatten_replace_id(v->id, nv->id, ent);
             continue;
         }

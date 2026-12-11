@@ -1150,15 +1150,24 @@ static void main_fit_options(FitList *params)
     flatten_free_ref((void **)&v);
 
     v = param_get(params, "foldback_Logic");
-    if (FIT_EXT) {
+    if (v != NULL && util_str_icmp(v, "OFF") == 0) {
+        /* given explicitly: no foldback terms at all (the extended mode's
+         * default prints as OFF too, but does not switch them off) */
+        g_opt.foldback = 0;
+        g_opt.foldback_off = 1;
+    } else if (FIT_EXT) {
         /* the extended mode starts with foldback logic off */
-        if (v != NULL && util_str_icmp(v, "OFF") != 0) {
+        if (v != NULL) {
             g_opt.foldback = 1;
             if (util_str_icmp(v, "ON") != 0)
                 main_split_list(&g_opt.foldback_list, v);
         }
-    } else if (v != NULL && util_str_icmp(v, "OFF") != 0 && util_str_icmp(v, "ON") != 0) {
-        main_split_list(&g_opt.foldback_list, v);
+    } else if (v != NULL) {
+        /* an explicit ON or list overrides an OFF property of the design */
+        g_opt.foldback = 1;
+        g_opt.foldback_off = 0;
+        if (util_str_icmp(v, "ON") != 0)
+            main_split_list(&g_opt.foldback_list, v);
     }
     flatten_free_ref((void **)&v);
 

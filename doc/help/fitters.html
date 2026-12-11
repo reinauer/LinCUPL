@@ -135,7 +135,7 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <tr><td><tt>mc_power</tt></td><td><tt>off</tt>, <tt>on</tt>, pin names</td><td>Reduced-power mode of the macrocells.</td></tr>
 <tr><td><tt>optimize</tt></td><td><tt>on</tt>, <tt>off</tt></td><td>Logic optimization in the fitter.</td></tr>
 <tr><td><tt>xor_synthesis</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Use the macrocells' XOR gates for XOR logic.</td></tr>
-<tr><td><tt>foldback_logic</tt></td><td><tt>on</tt>, <tt>off</tt></td><td>Use foldback product terms.</td></tr>
+<tr><td><tt>foldback_logic</tt></td><td><tt>on</tt>, <tt>off</tt>, node names</td><td>Use foldback product terms (see <a href="#foldback">below</a>).</td></tr>
 <tr><td><tt>cascade_logic</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Cascade product terms from neighbouring macrocells.</td></tr>
 <tr><td><tt>timing_report</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Add the <a href="#timing">path delays</a> to the <tt>.fit</tt> report.</td></tr>
 <tr><td><tt>tPD</tt></td><td>fastest grade, <tt>7</tt>, <tt>10</tt>, ...</td><td>Speed grade of the path delays (the <tt>-7</tt> of ATF1502AS-7).</td></tr>
@@ -144,6 +144,27 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <p>The <tt>.fit</tt> report lists the options in effect at its top.  A
 name the fitter does not know is reported there (<i>PROPERTY ... is
 invalid and ignored</i>) and has no effect.</p>
+
+<h3 id="foldback">Foldback terms</h3>
+<p>Each macrocell has one product term that can be fed back into its
+logic block as a shared expander, the foldback term.  By default the
+fitter implements a node that is a single product term (or a sum of
+single literals) on such a term, and splits wide functions into foldback
+terms when the design would otherwise not fit; the <tt>.fit</tt> report
+lists them as <i>placed at foldback expander node</i>.  It does so
+whenever <tt>foldback_logic</tt> is not set to <tt>off</tt>, even where
+the report's option list shows <tt>Foldback_logic = OFF</tt> for the
+default.</p>
+<p><tt>foldback_logic = off</tt> given explicitly, as a property or as
+<tt>-str Foldback_Logic OFF</tt> on the fitter's command line, makes
+the fitter use no foldback terms at all: every node gets a macrocell of
+its own (<i>placed at feedback node</i>), and wide functions are built
+from cascaded product terms only.  The logic is the same, the design
+usually needs more macrocells, and the foldback term delay (tSEXP) is no
+longer part of any path.  A design that does not fit without foldback
+terms fails with <i>Design does not fit</i>, and no JEDEC file is
+written.  A list of node names instead of <tt>on</tt> asks the fitter
+to keep those nodes as foldback terms.</p>
 
 <h2 id="timing">Path delays</h2>
 <p>With <tt>timing_report = on</tt> (or <tt>-str timing_report ON</tt> on
