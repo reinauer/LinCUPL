@@ -1343,74 +1343,92 @@ static int absorb_into(FitEntity *e, FitInstance *reg, FitInstance *th, const ch
     return 1;
 }
 
-/* a tri-state buffer (netlist item of kind 8) that follows a
+/* the tri-state buffer at index i of the netlist (kind 8) that follows a
  * register is folded into the register: the register gets the buffer's
- * enable and pad, the buffer leaves the netlist. */
+ * enable and pad, the buffer leaves the netlist.  Returns 1 when it did. */
+static int absorb_tristate_at(FitEntity *e, int i)
+{
+    FitNetItem *item = e->net->items->items[i];
+    FitInstance *th, *reg;
+    int pos;
+
+    if (item->kind != FIT_GATE_TH)
+        return 0;
+    th = item->cell;
+    pos = list_find(e->outputs, th->q, var_has_name);
+    if (pos == 0) {
+        const char *pad;
+
+        if (latch_find_alias(th->q, e->net) == 0)
+            return 0;
+        reg = lib_instance_by_output(e, th->q);
+        if (reg == NULL || reg->oe != NULL || reg->clk == NULL)
+            return 0;
+        pad = reg->d == NULL ? th->pin : th->d;
+        if (reg->ap != NULL && list_find(e->inputs, th->oe, var_has_name) == 0)
+            return 0;
+        if (absorb_into(e, reg, th, pad) == 0)
+            return 0;
+        list_del_shift(e->net->items, i + 1);
+        free(th);
+        free(item);
+    } else {
+        FitVariable *outv = e->outputs->items[pos - 1];
+        FitFct *f = entity_find_fct(e, outv->id);
+        FitVariable *src;
+        FitAlias *alias;
+        const char *pad;
+
+        if (f == NULL || f->tree[0] == NULL)
+            return 0;
+        if (f->tree[0]->sel != FIT_SEL_ID)
+            return 0;
+        src = entity_var_by_id(e, f->tree[0]->u.id);
+        if (src == NULL)
+            return 0;
+        reg = lib_instance_by_output(e, src->name);
+        if (reg == NULL || reg->oe != NULL || reg->clk == NULL)
+            return 0;
+        pad = th->d != NULL ? th->d : th->pin;
+        if (reg->ap != NULL && list_find(e->inputs, th->oe, var_has_name) == 0)
+            return 0;
+        if (absorb_into(e, reg, th, pad) == 0)
+            return 0;
+        list_del_shift(e->net->items, i + 1);
+        pos = list_find(e->net->aliases, outv->name, alias_name_eq);
+        if (pos != 0) {
+            alias = e->net->aliases->items[pos - 1];
+            list_del_shift(e->net->aliases, pos);
+            alias_free(&alias);
+        }
+        entity_remove_fct(e, f);
+        free(th);
+        free(item);
+    }
+    return 1;
+}
+
+/* every tri-state buffer (netlist item of kind 8) that follows a
+ * register is folded into the register (absorb_tristate_at). */
 void netlist_absorb_tristates(FitEntity *e)
 {
     if (e == NULL || e->net == NULL || e->net->items == NULL)
         return;
-    for (int i = 0; i < (e->net->items == NULL ? 0 : e->net->items->count); i++) {
-        FitNetItem *item = e->net->items->items[i];
-        FitInstance *th, *reg;
-        int pos;
-
-        if (item->kind != FIT_GATE_TH)
-            continue;
-        th = item->cell;
-        pos = list_find(e->outputs, th->q, var_has_name);
-        if (pos == 0) {
-            const char *pad;
-
-            if (latch_find_alias(th->q, e->net) == 0)
-                continue;
-            reg = lib_instance_by_output(e, th->q);
-            if (reg == NULL || reg->oe != NULL || reg->clk == NULL)
-                continue;
-            pad = reg->d == NULL ? th->pin : th->d;
-            if (reg->ap != NULL && list_find(e->inputs, th->oe, var_has_name) == 0)
-                continue;
-            if (absorb_into(e, reg, th, pad) == 0)
-                continue;
-            list_del_shift(e->net->items, i + 1);
+    for (int i = 0; i < (e->net->items == NULL ? 0 : e->net->items->count); i++)
+        if (absorb_tristate_at(e, i))
             i--;
-            free(th);
-            free(item);
-        } else {
-            FitVariable *outv = e->outputs->items[pos - 1];
-            FitFct *f = entity_find_fct(e, outv->id);
-            FitVariable *src;
-            FitAlias *alias;
-            const char *pad;
+}
 
-            if (f == NULL || f->tree[0] == NULL)
-                continue;
-            if (f->tree[0]->sel != FIT_SEL_ID)
-                continue;
-            src = entity_var_by_id(e, f->tree[0]->u.id);
-            if (src == NULL)
-                continue;
-            reg = lib_instance_by_output(e, src->name);
-            if (reg == NULL || reg->oe != NULL || reg->clk == NULL)
-                continue;
-            pad = th->d != NULL ? th->d : th->pin;
-            if (reg->ap != NULL && list_find(e->inputs, th->oe, var_has_name) == 0)
-                continue;
-            if (absorb_into(e, reg, th, pad) == 0)
-                continue;
-            list_del_shift(e->net->items, i + 1);
-            i--;
-            pos = list_find(e->net->aliases, outv->name, alias_name_eq);
-            if (pos != 0) {
-                alias = e->net->aliases->items[pos - 1];
-                list_del_shift(e->net->aliases, pos);
-                alias_free(&alias);
-            }
-            entity_remove_fct(e, f);
-            free(th);
-            free(item);
-        }
-    }
+/* the tri-state buffer th is folded into the register it follows, as
+ * netlist_absorb_tristates does; 1 when it was */
+int netlist_absorb_tristate(FitEntity *e, FitInstance *th)
+{
+    if (e == NULL || e->net == NULL || e->net->items == NULL)
+        return 0;
+    for (int i = 0; i < e->net->items->count; i++)
+        if (((FitNetItem *)e->net->items->items[i])->cell == th)
+            return absorb_tristate_at(e, i);
+    return 0;
 }
 
 /* turn every leaf `id` into "!id" and every "!x" whose operand

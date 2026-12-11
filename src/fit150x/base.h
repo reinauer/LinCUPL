@@ -415,6 +415,7 @@ int   alias_name_eq(void *alias, void *name);             /* FitListEq: first ch
 int   entity_count_fct_using(FitEntity *e, int id);
 int   entity_var_is_node(FitEntity *e, FitVariable *v);   /* 1 if v is a local or aliased to one */
 void  netlist_absorb_tristates(FitEntity *e);             /* merges kind-8 items into the register they follow */
+int   netlist_absorb_tristate(FitEntity *e, FitInstance *th); /* the same for one of them; 1 when merged */
 void  entity_toggle_inv(FitEntity *e, int id);            /* id <-> !id in every function */
 
 /* ------------------------------------------------------------------ */

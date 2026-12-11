@@ -260,6 +260,91 @@ static int fit_drv_constant_data(FitEntity *ent, FitInstance *inst, int kind)
     return qf != NULL && tt2_tree_is_const(qf->tree[0]) != 0;
 }
 
+/* the netlist item kind of the instance inst, 0 if it is not in the netlist */
+static int fit_drv_item_kind(FitEntity *ent, FitInstance *inst)
+{
+    int i;
+
+    for (i = 0; i < LN(ent->net->items); i++) {
+        FitNetItem *item = (FitNetItem *)ent->net->items->items[i];
+
+        if (item->cell == inst)
+            return item->kind;
+    }
+    return 0;
+}
+
+/* 1 when the output enable `oe` is an input assigned to a pin that can
+ * drive a global output enable, which leaves product term 5 to a preset */
+static int fit_drv_oe_on_global_pin(FitEntity *ent, const char *oe)
+{
+    FitList *pins;
+    int k, ok;
+
+    if (oe == NULL || list_find(ent->inputs, (void *)oe, var_has_name) == 0
+        || g_fit_preassign_used == 0)
+        return 0;
+    k = list_find(g_preassign, (void *)oe, place_name_eq);
+    if (k == 0)
+        return 0;
+    pins = dev_oe_pin_list();
+    ok = list_find(pins, FIT_INT2PTR(((FitPreassignItem *)g_preassign->items[k - 1])->pin),
+                   list_ptr_eq) != 0;
+    list_destroy(&pins);
+    return ok;
+}
+
+/* A register or latch with an output enable on an active-low pin comes from
+ * the .tt2 reader as the register and a tri-state of its own (same name)
+ * whose data input is the register's output inverted.  One macrocell holds
+ * both: the register takes the complement (fit_drv_complement_storage) and
+ * the tri-state's enable and pad.  The reset becomes a preset, which takes
+ * product term 5; so a register with a reset is merged only when its output
+ * enable comes from a global output enable pin. */
+static void fit_drv_merge_active_low_tristates(FitEntity *ent)
+{
+    int i;
+
+    if (ent->net == NULL)
+        return;
+    for (i = 0; i < LN(ent->net->items); i++) {
+        FitNetItem *item = (FitNetItem *)ent->net->items->items[i];
+        FitInstance *th, *reg;
+        FitVariable *data, *src;
+        FitFct *f;
+        FitFctTree *c;
+        int kind;
+
+        if (item->kind != FIT_GATE_TH)
+            continue;
+        th = (FitInstance *)item->cell;
+        data = var_list_find_name(ent->outputs, th->q);
+        f = data != NULL ? entity_find_fct(ent, data->id) : NULL;
+        if (f == NULL || f->tree[0]->sel != FIT_SEL_NOT)
+            continue;
+        c = (FitFctTree *)f->tree[0]->u.children->items[0];
+        if (c->sel != FIT_SEL_ID)
+            continue;
+        src = entity_var_by_id(ent, c->u.id);
+        reg = src != NULL ? lib_instance_by_output(ent, src->name) : NULL;
+        if (reg == NULL || reg == th || reg->oe != NULL || reg->pin != NULL || reg->clk == NULL
+            || util_str_icmp(reg->inst_name, th->inst_name) != 0)
+            continue;
+        kind = fit_drv_item_kind(ent, reg);
+        if (kind != FIT_GATE_DFF && kind != FIT_GATE_TFF && kind != FIT_GATE_LATCH)
+            continue;
+        if (list_find(ent->net->aliases, reg->d, alias_name_eq) == 0)
+            continue;
+        if (reg->ar != NULL && !fit_drv_oe_on_global_pin(ent, th->oe))
+            continue;
+        if (fit_drv_constant_data(ent, reg, kind))
+            continue;
+        fit_drv_complement_storage(ent, reg, kind, src->id);
+        if (netlist_absorb_tristate(ent, th))
+            i--;
+    }
+}
+
 /* push_gate.  An output pin that is the inversion of the buried
  * signal of a register becomes that signal's pin: the inversion moves in
  * front of the register (D complemented, reset and preset exchanged). */
@@ -861,8 +946,10 @@ int fit_driver(FitEntity *ent, char *out_base, int preassign, int do_latch_synth
     fit_prep_classify_registers(ent);
     fit_prep_share_ctrl_terms(ent);
     fit_drv_inline_ctrl_products(ent);
-    if (g_opt.push_gate != 0)
+    if (g_opt.push_gate != 0) {
+        fit_drv_merge_active_low_tristates(ent);
         fit_drv_push_gates(ent);
+    }
     work = fit_prep_working_copy(ent);
     if (FIT_EXT)
         fit_drv_uninvert_node_products(work);
