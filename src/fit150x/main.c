@@ -1534,6 +1534,11 @@ static void main_device_options_ext(FitList *params)
     if (v != NULL)
         g_opt.timing_report = util_str_icmp(v, "OFF") != 0;
     free(v);
+    /* 3.3 (or 3V3) for a 3.3 V I/O supply, 5.0 for 5 V */
+    v = param_get(params, "timing_vccio");
+    if (v != NULL)
+        g_opt.timing_vccio = atof(v) < 4 ? 2 : 1;
+    free(v);
     v = param_get(params, "out_edif");
     if (v != NULL && util_str_icmp(v, "on") == 0)
         g_opt.out_edif = 1;
@@ -1665,6 +1670,11 @@ static void main_device_options(FitList *params)
     v = param_get(params, "timing_report");
     if (v != NULL)
         g_opt.timing_report = util_str_icmp(v, "OFF") != 0;
+    free(v);
+    /* 3.3 (or 3V3) for a 3.3 V I/O supply, 5.0 for 5 V */
+    v = param_get(params, "timing_vccio");
+    if (v != NULL)
+        g_opt.timing_vccio = atof(v) < 4 ? 2 : 1;
     free(v);
     v = param_get(params, "out_edif");
     if (v != NULL && util_str_icmp(v, "on") == 0)

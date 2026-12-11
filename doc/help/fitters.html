@@ -139,6 +139,7 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <tr><td><tt>cascade_logic</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Cascade product terms from neighbouring macrocells.</td></tr>
 <tr><td><tt>timing_report</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Add the <a href="#timing">path delays</a> to the <tt>.fit</tt> report.</td></tr>
 <tr><td><tt>tPD</tt></td><td>fastest grade, <tt>7</tt>, <tt>10</tt>, ...</td><td>Speed grade of the path delays (the <tt>-7</tt> of ATF1502AS-7).</td></tr>
+<tr><td><tt>timing_vccio</tt></td><td><tt>5.0</tt> (AS), <tt>3.3</tt> (ASV)</td><td>I/O supply of the output delays in the <a href="#timing">path delays</a>.</td></tr>
 <tr><td><tt>soft_buffer</tt>, <tt>logic_doubling</tt>, <tt>push_gate</tt>, <tt>global_fold</tt>, <tt>global_oe</tt>, <tt>gck_itd</tt>, <tt>fast_inlatch</tt>, <tt>twoclock</tt></td><td></td><td>Further placement and synthesis controls; see <tt>fit1502 -h2</tt>.</td></tr>
 </table>
 <p>The <tt>.fit</tt> report lists the options in effect at its top.  A
@@ -176,7 +177,15 @@ They are summed along the paths of the fitted design, as it was placed
 and routed, and are worst-case estimates, not measured values.</p>
 <pre class="syntax">property atmel { timing_report = on; tPD = 10 };</pre>
 <p>The section names the speed grade it uses: the one <tt>tPD</tt>
-selects, else the fastest grade of the device.  It lists the data
+selects, else the fastest grade of the device.  It also names the
+technology and the I/O supply the delays are for.  The AS and ASV parts
+have their own data sheets.  The extended mode times an ASV part when
+<tt>-tech</tt> (or <tt>property atmel { tech = ATF1504ASV }</tt>) names
+one.  The legacy mode has no technology option, so it always uses the AS
+data sheet, and the section says so.  The output delays are those of a
+5.0&nbsp;V I/O supply for the AS parts and of 3.3&nbsp;V for the ASV parts;
+<tt>timing_vccio = 3.3</tt> selects the 3.3&nbsp;V delays of an AS part.
+It lists the data
 sheet's external limits for that grade beside the computed paths, and
 says when the internal parameters of the grade add up to less than those
 limits; the limits are the guaranteed values.  It then has three
@@ -206,14 +215,24 @@ one cascade delay per macrocell a cascaded term passes, the
 reduced-power adder for macrocells with <tt>mc_power</tt>, and the
 output buffer delay for the output's slew rate.  A feedback that the
 fitter routed through the pin of an output includes that output's
-buffer delay and the pin's input buffer.  Fast outputs are timed for a
-5.0&nbsp;V I/O supply.  Where the data sheet gives no output delay for
-slow slew, the fast-slew delay is used and the value is marked with
-<tt>+</tt>: the actual delay is longer.</p>
-<p>Timing tables are available for the ATF1502AS(L) (speed grades -7,
--10 and -25).  For the other devices the section says that their timing
-data is not available yet.  The section is never written unless asked
-for, and it does not change the JEDEC file.</p>
+buffer delay and the pin's input buffer.  Where there is no output delay
+for slow slew (the -25 grade of the ATF1502AS(L)), the fast-slew delay is
+used and the value is marked with <tt>+</tt>: the actual delay is
+longer.</p>
+<p>Timing tables are available for these devices and speed grades.  The
+low-power (L) parts are grades of the same tables.</p>
+<table>
+<tr><th>Device</th><th>Speed grades</th></tr>
+<tr><td>ATF1502AS(L)</td><td>-7, -10, -25</td></tr>
+<tr><td>ATF1504AS(L)</td><td>-7, -10, -25</td></tr>
+<tr><td>ATF1508AS(L)</td><td>-7, -10, -15, -20, -25</td></tr>
+<tr><td>ATF1502ASV(L)</td><td>-15</td></tr>
+<tr><td>ATF1504ASV(L)</td><td>-15, -20</td></tr>
+<tr><td>ATF1508ASV(L)</td><td>-15, -20</td></tr>
+</table>
+<p>For the BE devices the section says that their timing data is not
+available yet.  The section is never written unless asked for, and it
+does not change the JEDEC file.</p>
 
 <h2 id="command">Running a fitter by hand</h2>
 <pre class="shell">fit1502 -i cpld.tt2 -CUPL -dev P1502C44 -JTAG ON

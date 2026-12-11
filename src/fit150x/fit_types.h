@@ -493,6 +493,8 @@ typedef struct FitOptions {
     int tpd_ns;               /* value of tPD in ns, 0 without: the speed grade of the
                                  path delays (timing.c) */
     int timing_report;        /* timing_report ON: path delays in the .fit report */
+    int timing_vccio;         /* timing_vccio: I/O supply of the path delays, 1 for
+                                 5.0 V, 2 for 3.3 V, 0 for the device default */
     int mc_power;
     int open_collector;
     int power_reset;

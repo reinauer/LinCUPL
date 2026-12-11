@@ -59,50 +59,145 @@
 
 #define NA FIT_T_NA
 
-/* ATF1502AS(L) data sheet, AC characteristics.  tOD2 and tOD3 are not
- * given. */
+/* Field order of the grade tables below.  Output delays: t_od1/t_zx1 are
+ * fast slew at VCCIO 5.0 V, t_od2/t_zx2 fast slew at VCCIO 3.3 V, t_od3/
+ * t_zx3 slow slew. */
+#define GRADE(ns_, in, io, fin, sexp, pexp, lad, lac, ioe,                       \
+              od1, od2, od3, zx1, zx2, zx3, xz, su, h, fsu, fh,                  \
+              rd, comb, ic, en, glob, pre, clr, uim, rpa, ch, cl, ach, acl,      \
+              pd1, xsu, xh, cop, asu, ah, acop, fmax)                            \
+    { ns_, { .t_in = in, .t_io = io, .t_fin = fin, .t_sexp = sexp,               \
+             .t_pexp = pexp, .t_lad = lad, .t_lac = lac, .t_ioe = ioe,           \
+             .t_od1 = od1, .t_od2 = od2, .t_od3 = od3,                           \
+             .t_zx1 = zx1, .t_zx2 = zx2, .t_zx3 = zx3, .t_xz = xz,               \
+             .t_su = su, .t_h = h, .t_fsu = fsu, .t_fh = fh,                     \
+             .t_rd = rd, .t_comb = comb, .t_ic = ic, .t_en = en,                 \
+             .t_glob = glob, .t_pre = pre, .t_clr = clr, .t_uim = uim,           \
+             .t_rpa = rpa, .t_ch = ch, .t_cl = cl, .t_ach = ach, .t_acl = acl,   \
+             .x_pd1 = pd1, .x_su = xsu, .x_h = xh, .x_cop = cop,                 \
+             .x_asu = asu, .x_ah = ah, .x_acop = acop, .x_fmax = fmax } }
+
+/*
+ * One table per data sheet ("AC Characteristics").  The low-power (L)
+ * parts are speed grades of the same table: the ATF1502ASL and
+ * ATF1504ASL are the -25 grade, the ATF1508ASL the -20 and -25 grades, the
+ * ATF1504ASVL and ATF1508ASVL the -20 grade.
+ *
+ *          in   io   fin  sexp pexp lad  lac  ioe
+ *          od1  od2  od3  zx1  zx2  zx3  xz   su   h    fsu  fh
+ *          rd   comb ic   en   glob pre  clr  uim  rpa  ch   cl   ach  acl
+ *          tPD1 tSU  tH   tCOP tASU tAH  tACOP fMAX
+ */
+
+/* ATF1502AS(L).  Its data sheet gives no tOD2 and tOD3.  Its -7 and -10
+ * columns are the same as those of the ATF1504AS(L) and ATF1508AS(L) in
+ * every parameter, and those two data sheets agree on tOD2 and tOD3 for
+ * -7 and -10 and on tOD2 for -25: their values are used.  For -25 they
+ * give different tOD3 (10 and 12 ns), so it stays open. */
 static const FitTimingGrade timing_1502as[] = {
-    { 7, {
-        .t_in = 0.5, .t_io = 0.5, .t_fin = 1, .t_sexp = 4, .t_pexp = 0.8,
-        .t_lad = 3, .t_lac = 3, .t_ioe = 2,
-        .t_od1 = 2, .t_od2 = NA, .t_od3 = NA,
-        .t_zx1 = 4, .t_zx2 = 4.5, .t_zx3 = 9, .t_xz = 4,
-        .t_su = 3, .t_h = 2, .t_fsu = 3, .t_fh = 0.5,
-        .t_rd = 1, .t_comb = 1, .t_ic = 3, .t_en = 3, .t_glob = 1,
-        .t_pre = 2, .t_clr = 2, .t_uim = 1, .t_rpa = 10,
-        .t_ch = 3, .t_cl = 3, .t_ach = 3, .t_acl = 3,
-        .x_pd1 = 7.5, .x_su = 6, .x_h = 0, .x_cop = 4.5,
-        .x_asu = 3, .x_ah = 2, .x_acop = 7.5, .x_fmax = 166.7 } },
-    { 10, {
-        .t_in = 0.5, .t_io = 0.5, .t_fin = 1, .t_sexp = 5, .t_pexp = 0.8,
-        .t_lad = 5, .t_lac = 5, .t_ioe = 2,
-        .t_od1 = 1.5, .t_od2 = NA, .t_od3 = NA,
-        .t_zx1 = 5, .t_zx2 = 5.5, .t_zx3 = 9, .t_xz = 5,
-        .t_su = 3, .t_h = 3, .t_fsu = 3, .t_fh = 0.5,
-        .t_rd = 2, .t_comb = 2, .t_ic = 5, .t_en = 5, .t_glob = 1,
-        .t_pre = 3, .t_clr = 3, .t_uim = 1, .t_rpa = 11,
-        .t_ch = 4, .t_cl = 4, .t_ach = 4, .t_acl = 4,
-        .x_pd1 = 10, .x_su = 7, .x_h = 0, .x_cop = 5,
-        .x_asu = 3, .x_ah = 3, .x_acop = 10, .x_fmax = 125 } },
-    { 25, {
-        .t_in = 2, .t_io = 2, .t_fin = 2, .t_sexp = 12, .t_pexp = 2,
-        .t_lad = 8, .t_lac = 8, .t_ioe = 4,
-        .t_od1 = 6, .t_od2 = NA, .t_od3 = NA,
-        .t_zx1 = 10, .t_zx2 = 10, .t_zx3 = 12, .t_xz = 8,
-        .t_su = 6, .t_h = 6, .t_fsu = 3, .t_fh = 5,
-        .t_rd = 2, .t_comb = 2, .t_ic = 8, .t_en = 8, .t_glob = 1,
-        .t_pre = 6, .t_clr = 6, .t_uim = 2, .t_rpa = 15,
-        .t_ch = 7, .t_cl = 7, .t_ach = 10, .t_acl = 10,
-        .x_pd1 = 25, .x_su = 20, .x_h = 0, .x_cop = 13,
-        .x_asu = 5, .x_ah = 6, .x_acop = 25, .x_fmax = 60 } },
+    GRADE(7,  0.5, 0.5, 1,   4,   0.8, 3,   3,   2,
+              2,   2.5, 5,   4,   4.5, 9,   4,   3,   2,   3,   0.5,
+              1,   1,   3,   3,   1,   2,   2,   1,   10,  3,   3,   3,   3,
+              7.5, 6,   0,   4.5, 3,   2,   7.5, 166.7),
+    GRADE(10, 0.5, 0.5, 1,   5,   0.8, 5,   5,   2,
+              1.5, 2.0, 5.5, 5,   5.5, 9,   5,   3,   3,   3,   0.5,
+              2,   2,   5,   5,   1,   3,   3,   1,   11,  4,   4,   4,   4,
+              10,  7,   0,   5,   3,   3,   10,  125),
+    GRADE(25, 2,   2,   2,   12,  2,   8,   8,   4,
+              6,   7,   NA,  10,  10,  12,  8,   6,   6,   3,   5,
+              2,   2,   8,   8,   1,   6,   6,   2,   15,  7,   7,   10,  10,
+              25,  20,  0,   13,  5,   6,   25,  60),
 };
+
+/* ATF1504AS(L) */
+static const FitTimingGrade timing_1504as[] = {
+    GRADE(7,  0.5, 0.5, 1,   4,   0.8, 3,   3,   2,
+              2,   2.5, 5,   4,   4.5, 9,   4,   3,   2,   3,   0.5,
+              1,   1,   3,   3,   1,   2,   2,   1,   10,  3,   3,   3,   3,
+              7.5, 6,   0,   4.5, 3,   2,   7.5, 166.7),
+    GRADE(10, 0.5, 0.5, 1,   5,   0.8, 5,   5,   2,
+              1.5, 2.0, 5.5, 5,   5.5, 9,   5,   3,   3,   3,   0.5,
+              2,   2,   5,   5,   1,   3,   3,   1,   11,  4,   4,   4,   4,
+              10,  7,   0,   5,   3,   3,   10,  125),
+    GRADE(25, 2,   2,   2,   12,  1.2, 8,   8,   4,
+              6,   7,   10,  10,  10,  12,  8,   6,   6,   3,   2.5,
+              2,   2,   8,   8,   1,   6,   6,   2,   15,  7,   7,   10,  10,
+              25,  20,  0,   13,  5,   6,   25,  60),
+};
+
+/* ATF1508AS(L) */
+static const FitTimingGrade timing_1508as[] = {
+    GRADE(7,  0.5, 0.5, 1,   4,   0.8, 3,   3,   2,
+              2,   2.5, 5,   4,   4.5, 9,   4,   3,   2,   3,   0.5,
+              1,   1,   3,   3,   1,   2,   2,   1,   10,  3,   3,   3,   3,
+              7.5, 6,   0,   4.5, 3,   2,   7.5, 166.7),
+    GRADE(10, 0.5, 0.5, 1,   5,   0.8, 5,   5,   2,
+              1.5, 2.0, 5.5, 5,   5.5, 9,   5,   2,   3,   3,   0.5,
+              2,   2,   5,   5,   1,   3,   3,   1,   11,  4,   4,   4,   4,
+              10,  7,   0,   5,   3,   3,   10,  125),
+    GRADE(15, 2,   2,   2,   8,   1,   6,   6,   3,
+              4,   5,   8,   7,   7,   10,  6,   4,   4,   2,   2,
+              1,   1,   6,   6,   1,   4,   4,   2,   13,  5,   5,   6,   6,
+              15,  11,  0,   8,   4,   4,   15,  100),
+    GRADE(20, 2,   2,   2,   10,  1,   7,   7,   3,
+              5,   6,   10,  9,   9,   11,  7,   5,   5,   2,   2,
+              2,   2,   7,   7,   1,   5,   5,   2,   14,  6,   6,   8,   8,
+              20,  16,  0,   10,  4,   5,   20,  41.7),
+    GRADE(25, 2,   2,   2,   12,  1.2, 8,   8,   4,
+              6,   7,   12,  10,  10,  12,  8,   6,   6,   3,   2.5,
+              2,   2,   8,   8,   1,   6,   6,   2,   15,  7,   7,   10,  10,
+              25,  20,  0,   13,  5,   6,   25,  33.3),
+};
+
+/* ATF1502ASV(L).  The data sheet gives the fast output delays for VCCIO
+ * 3.3 V only (it names them tOD1 and tZX1). */
+static const FitTimingGrade timing_1502asv[] = {
+    GRADE(15, 2,   2,   2,   8,   1,   6,   6,   3,
+              NA,  3,   5,   NA,  7,   10,  6,   4,   4,   2,   2,
+              1,   1,   6,   6,   1,   4,   4,   2,   13,  5,   5,   6,   6,
+              15,  11,  0,   8,   4,   4,   15,  100),
+};
+
+/* ATF1504ASV(L), output delays as for the ATF1502ASV(L) */
+static const FitTimingGrade timing_1504asv[] = {
+    GRADE(15, 2,   2,   2,   8,   1,   6,   3.5, 3,
+              NA,  3,   5,   NA,  7,   10,  6,   5,   4,   2,   2,
+              2,   2,   6,   6,   2,   4,   4,   2,   10,  5,   5,   6,   6,
+              15,  11,  0,   9,   5,   4,   15,  100),
+    GRADE(20, 2.5, 2.5, 2,   10,  1,   8,   4.5, 3,
+              NA,  4,   6,   NA,  9,   11,  7,   6,   5,   2,   2,
+              2.5, 3,   7,   7,   3,   5,   5,   2.5, 13,  6,   6,   8,   8,
+              20,  13.5, 0,  12,  7,   4,   18.5, 83.3),
+};
+
+/* ATF1508ASV(L) */
+static const FitTimingGrade timing_1508asv[] = {
+    GRADE(15, 2,   2,   2,   8,   1,   6,   3.5, 3,
+              3,   3,   5,   7,   7,   10,  6,   5,   4,   2,   2,
+              2,   2,   6,   6,   2,   4,   4,   2,   10,  5,   5,   6,   6,
+              15,  11,  0,   9,   5,   4,   15,  100),
+    GRADE(20, 2.5, 2.5, 2,   10,  1,   8,   4.5, 3,
+              4,   4,   6,   9,   9,   11,  7,   6,   5,   2,   2,
+              2.5, 3,   7,   7,   3,   5,   5,   2.5, 13,  6,   6,   8,   8,
+              20,  13.5, 0,  12,  7,   4,   18.5, 83.3),
+};
+
+#undef GRADE
+
+#define GRADES(t) t, (int)(sizeof t / sizeof t[0])
 
 /* One entry per device and technology with a data sheet table.  A new
  * device is a new grade table and a line here. */
 static const FitTimingDevice timing_devices[] = {
-    { FIT_DEV_1502, FIT_TECH_AS, "ATF1502AS(L)", FIT_VCCIO_50,
-      timing_1502as, (int)(sizeof timing_1502as / sizeof timing_1502as[0]) },
+    { FIT_DEV_1502, FIT_TECH_AS,  "ATF1502AS(L)",  FIT_VCCIO_50, 0, GRADES(timing_1502as) },
+    { FIT_DEV_1504, FIT_TECH_AS,  "ATF1504AS(L)",  FIT_VCCIO_50, 0, GRADES(timing_1504as) },
+    { FIT_DEV_1508, FIT_TECH_AS,  "ATF1508AS(L)",  FIT_VCCIO_50, 0, GRADES(timing_1508as) },
+    { FIT_DEV_1502, FIT_TECH_ASV, "ATF1502ASV(L)", FIT_VCCIO_33, 1, GRADES(timing_1502asv) },
+    { FIT_DEV_1504, FIT_TECH_ASV, "ATF1504ASV(L)", FIT_VCCIO_33, 1, GRADES(timing_1504asv) },
+    { FIT_DEV_1508, FIT_TECH_ASV, "ATF1508ASV(L)", FIT_VCCIO_33, 0, GRADES(timing_1508asv) },
 };
+
+#undef GRADES
 
 #undef NA
 
@@ -213,12 +308,13 @@ typedef struct TmCell {
 typedef struct TmCtx {
     const FitTimingParams *p;
     enum FitTimingVccio vccio;
+    int rpa_en;             /* tRPA also on tEN */
     FitList *slots;
     int n_launch;
     TmCell cells[FIT_MAX_MACROCELLS + 1];   /* by macrocell number */
     FitUimSlot *uim[FIT_MAX_BLOCKS][FIT_UIM_PER_BLOCK];
     TmVec *empty;
-    int slow_na;            /* a printed value used tOD1 for a slow-slew pad */
+    int slow_na;            /* a printed value used the fast-slew delay for a slow-slew pad */
 } TmCtx;
 
 static TmVec *tm_vec_new(TmCtx *c)
@@ -328,8 +424,8 @@ static double tm_rpa(TmCtx *c, const TmCell *cell)
     return cell->lowpower && timing_given(c->p->t_rpa) ? c->p->t_rpa : 0;
 }
 
-/* the output buffer delay of the cell's pin; tOD1 when the data sheet
- * gives none for slow slew (*substituted is then 1) */
+/* the output buffer delay of the cell's pin; the fast-slew delay when the
+ * data sheet gives none for slow slew (*substituted is then 1) */
 static double tm_od(TmCtx *c, const TmCell *cell, int *substituted)
 {
     double t = timing_output_delay(c->p, c->vccio, cell->fast);
@@ -486,7 +582,7 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
         break;
     case Q_CE:
         if (s->pt_use[3] == 7)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), p->t_en, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), p->t_en + (c->rpa_en ? rpa : 0), TM_MAP_SAME);
         break;
     case Q_D:
         if (cell->fastin)
@@ -965,11 +1061,41 @@ static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVcci
         fprintf(f, ";\nthe limits above are the guaranteed values.\n");
 }
 
+static const char *tm_vccio_text(enum FitTimingVccio vccio)
+{
+    return vccio == FIT_VCCIO_33 ? "3.3" : "5.0";
+}
+
+/* "2.0" or "n/a" */
+static const char *tm_param_text(char *buf, size_t n, double t)
+{
+    if (timing_given(t))
+        snprintf(buf, n, "%.1f", t);
+    else
+        snprintf(buf, n, "n/a");
+    return buf;
+}
+
+/* the technology line: which data sheet, and why */
+static void tm_write_tech(FILE *f, enum FitTimingTech tech)
+{
+    if (tech == FIT_TECH_ASV) {
+        fprintf(f, "Technology   : ASV (3.3 V), from -tech\n");
+    } else if (FIT_EXT) {
+        fprintf(f, "Technology   : AS (5 V); -tech ATF%sASV selects the ASV (3.3 V) part\n", g_family);
+    } else {
+        fprintf(f, "Technology   : AS (5 V) assumed; the legacy mode cannot tell an ASV part.\n"
+                   "               The extended mode times one with -tech ATF%sASV.\n", g_family);
+    }
+}
+
 void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
 {
     enum FitTimingTech tech = timing_current_tech();
     const FitTimingDevice *dev = timing_device(g_dev_desc->id, tech);
     const FitTimingGrade *grade;
+    enum FitTimingVccio vccio, asked, other;
+    char b1[16], b2[16], b3[16], b4[16], b5[16];
     TmCtx *c;
     int exact, i;
 
@@ -990,20 +1116,40 @@ void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
         fprintf(f, ")");
     }
     fprintf(f, "\n");
-    fprintf(f, "Output buffer: VCCIO %s V; fast slew tOD%d/tZX%d, slow slew tOD3/tZX3\n",
-            dev->vccio == FIT_VCCIO_33 ? "3.3" : "5.0", (int)dev->vccio, (int)dev->vccio);
-    tm_write_limits(f, grade, dev->vccio);
+    tm_write_tech(f, tech);
+
+    /* the I/O supply: timing_vccio, else the device's; one the data sheet
+     * gives no output delays for falls back to the other */
+    asked = g_opt.timing_vccio != 0 ? (enum FitTimingVccio)g_opt.timing_vccio : dev->vccio;
+    vccio = asked;
+    if (!timing_given(timing_output_delay(&grade->p, vccio, 1)))
+        vccio = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+    other = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+    fprintf(f, "Output buffer: VCCIO %s V", tm_vccio_text(vccio));
+    if (vccio != asked)
+        fprintf(f, " (the data sheet gives no output delays for VCCIO %s V)", tm_vccio_text(asked));
+    else if (g_opt.timing_vccio == 0 && timing_given(timing_output_delay(&grade->p, other, 1)))
+        fprintf(f, " assumed (-str timing_vccio %s selects %s V)", tm_vccio_text(other),
+                tm_vccio_text(other));
+    fprintf(f, "\n               fast slew tOD %s, tZX %s; slow slew tOD %s, tZX %s; tXZ %s ns\n",
+            tm_param_text(b1, sizeof b1, timing_output_delay(&grade->p, vccio, 1)),
+            tm_param_text(b2, sizeof b2, timing_enable_delay(&grade->p, vccio, 1)),
+            tm_param_text(b3, sizeof b3, timing_output_delay(&grade->p, vccio, 0)),
+            tm_param_text(b4, sizeof b4, timing_enable_delay(&grade->p, vccio, 0)),
+            tm_param_text(b5, sizeof b5, grade->p.t_xz));
+    tm_write_limits(f, grade, vccio);
     fprintf(f, "The delays follow the internal timing model of the data sheet: worst-case\n"
                "estimates in ns, summed along the paths of the fitted design.\n");
 
     c = util_calloc(1, sizeof *c);
-    tm_init(c, ent, &grade->p, dev->vccio, slots, uim);
+    tm_init(c, ent, &grade->p, vccio, slots, uim);
+    c->rpa_en = dev->rpa_en;
     tm_write_outputs(f, c);
     tm_write_registers(f, c);
     if (c->slow_na)
         fprintf(f, "\n+ : the path ends at or passes through a slow-slew pad.  The data sheet gives no\n"
-                   "slow-slew output delay (tOD3); the value uses the fast-slew delay tOD%d and the\n"
-                   "actual delay is longer.\n", (int)dev->vccio);
+                   "slow-slew output delay for this grade; the value uses the fast-slew delay and\n"
+                   "the actual delay is longer.\n");
     fprintf(f, "\ntPD: input to output through logic only.  tCO: clock input to output.\n"
                "tAO: asynchronous reset or preset input to output.  tOE, tOD: output enable\n"
                "input to output enabled, disabled.  tSU, tH: data or clock enable inputs\n"
