@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
-"""The ATF150x fitters: power-up level of registers.
+"""The ATF150x fitters: power-up level of registers, and one macrocell for
+an active-low register with an output enable.
 
 The XOR polarity fuse of an ATF150x macrocell also sets the level its
 register or latch powers up with: with the sum inverted the storage powers
@@ -12,6 +13,11 @@ The fitter used to pick the polarity with fewer product terms, so such a
 register powered up with the wrong level: an active-high register whose
 complement is smaller came up 1, an active-low output whose complement was
 pushed in front of the register came up low.
+
+A register or latch with an output enable on an active-low pin takes one
+macrocell: the register holds the complement, with the polarity fuse set,
+and drives the pin through the enable.  It used to take two in the legacy
+mode and with assigned pins (a register and a tri-state of its own).
 
 Each design is compiled through cupl and the native fitter for the ATF1502,
 ATF1504 and ATF1508, in legacy and in extended mode.  jedsim settles the fuse
@@ -55,6 +61,31 @@ q.d = 'b'1; q.ck = clk;
 pin = clk; pin = a; pin = !q;
 q.t = a; q.ck = clk;
 """, 1, [({'a': 1}, {'q': 'L'}), ({}, {'q': 'L'}), ({'a': 1}, {'q': 'H'})]),
+    # active-low counter with output enable and reset, on assigned pins; the
+    # reset becomes a preset, so the enable comes from a global OE pin
+    'counter_oe': ("""\
+pin = clk; pin 2 = c; pin 5 = r; pin 24 = !q0; pin 25 = !q1; pin %d = !q2;
+q0.d = !q0; q1.d = q1 $ q0; q2.d = q2 $ (q1 & q0);
+q0.ck = clk; q1.ck = clk; q2.ck = clk;
+q0.oe = c; q1.oe = c; q2.oe = c;
+q0.ar = r; q1.ar = r; q2.ar = r;
+""", 3, [({}, {'q0': 'L', 'q1': 'H', 'q2': 'H'}), ({}, {'q0': 'H', 'q1': 'L', 'q2': 'H'}),
+         ({}, {'q0': 'L', 'q1': 'L', 'q2': 'H'}), ({}, {'q0': 'H', 'q1': 'H', 'q2': 'L'}),
+         ({'r': 1}, {'q0': 'H', 'q1': 'H', 'q2': 'H'})]),
+    # the same, the fitter places the pins
+    'counter_oe_free': ("""\
+pin = clk; pin = c; pin = !q0; pin = !q1; pin = !q2;
+q0.d = !q0; q1.d = q1 $ q0; q2.d = q2 $ (q1 & q0);
+q0.ck = clk; q1.ck = clk; q2.ck = clk;
+q0.oe = c; q1.oe = c; q2.oe = c;
+""", 3, [({}, {'q0': 'L', 'q1': 'H', 'q2': 'H'}), ({}, {'q0': 'H', 'q1': 'L', 'q2': 'H'}),
+         ({}, {'q0': 'L', 'q1': 'L', 'q2': 'H'}), ({}, {'q0': 'H', 'q1': 'H', 'q2': 'L'})]),
+    # active-low T register with output enable and preset, assigned pin
+    't_oe': ("""\
+pin = clk; pin 4 = c; pin 5 = a; pin 6 = s; pin 24 = !q;
+q.t = a; q.ck = clk; q.oe = c; q.ap = s;
+""", 1, [({'a': 1}, {'q': 'L'}), ({}, {'q': 'L'}), ({'a': 1}, {'q': 'H'}),
+         ({'s': 1}, {'q': 'L'})]),
 }
 
 
@@ -117,7 +148,8 @@ def main():
                     check(bindir, library, Path(tmp) / f'{name}-{device}-{mode}', name, device,
                           mode)
                     checks += 1
-    print(f'PASS: {checks} fuse maps power up and step as their designs')
+    print(f'PASS: {checks} fuse maps power up and step as their designs, '
+          'in the expected number of macrocells')
 
 
 if __name__ == '__main__':
