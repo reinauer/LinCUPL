@@ -75,6 +75,14 @@ the note <i>no expression assigned</i>, which is harmless; when another
 output gives the shared term an equation, the note
 <a href="errors.html#shared"><tt>[0028cb]</tt></a> after it says that
 this equation acts on the output too.</p>
+<p>The ATF1502, ATF1504 and ATF1508 have an asynchronous reset and preset
+(<tt>.ar</tt>, <tt>.ap</tt>) but no synchronous ones: their fitters stop
+with an error for <tt>.sp</tt>, <tt>.sr</tt>, <tt>.iosp</tt> and
+<tt>.iosr</tt>.  Put a synchronous preset or reset into the <tt>.d</tt>
+equation instead, for example <tt>q.d = pre # d &amp; !clr;</tt>.</p>
+<p class="note">The original fitters accept them: a synchronous reset
+becomes an asynchronous one, and a synchronous preset becomes an output of
+its own on a free pin.</p>
 
 <h2 id="example">Flip-flop types</h2>
 <p>The <a href="virtual.html">virtual device</a> has every kind of

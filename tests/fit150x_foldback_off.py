@@ -60,7 +60,7 @@ pin 4 = a; pin 5 = b; pin 6 = c; pin 8 = d; pin 9 = e;
 pin 26 = q0; pin 27 = q1; pin 28 = q2; pin 29 = q3;
 q0.d = a & b # c & !q1; q0.ck = clk; q0.ar = d # e;
 q1.d = q0 & !a # b & c & !d; q1.ck = clk; q1.ar = d # e;
-q2.d = q1 $ q0; q2.ck = clk; q2.sp = a # c;
+q2.d = q1 $ q0; q2.ck = clk; q2.ap = a # c;
 q3.d = q2 & q1 & q0 # !e & a; q3.ck = clk; q3.oe = b # d;
 """
 
