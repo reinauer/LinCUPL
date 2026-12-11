@@ -931,6 +931,7 @@ int fit_driver(FitEntity *ent, char *out_base, int preassign, int do_latch_synth
     int pass = 1;
     int result = 0;
     int switched = 0;
+    int route_retries = 0;
     int n_xor;
 
     fit_drv_check_twoclock();
@@ -984,6 +985,8 @@ int fit_driver(FitEntity *ent, char *out_base, int preassign, int do_latch_synth
         goto finish;
 
     for (;;) {
+        if (result != 3)
+            route_retries = 0;
         fit_drv_print_failure(result);
         if ((result == 1 || result == 2) && g_fit_retry_count < 2
             && g_opt.cascade_logic == 0) {
@@ -991,8 +994,10 @@ int fit_driver(FitEntity *ent, char *out_base, int preassign, int do_latch_synth
             g_fit_retry_count++;
             g_fit_route_limit = FIT_FIRST_ROUTE_LIMIT;
             pass++;
-        } else if (result == 3 && g_fit_route_limit < FIT_LAST_ROUTE_LIMIT) {
+        } else if (result == 3 && g_fit_route_limit < FIT_LAST_ROUTE_LIMIT
+                   && route_retries < FIT_ROUTE_RETRIES) {
             g_fit_route_limit++;
+            route_retries++;
         } else if (result == -1) {
             if (g_opt.logic_doubling == 0) {
                 g_opt.logic_doubling = 1;
