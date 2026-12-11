@@ -10,6 +10,10 @@ tSU, tH, tASU, tAH, tACOP and fCNT.  The ATF1502AS(L) is checked path by
 path; every other device and technology with a table (ATF1504AS(L),
 ATF1508AS(L), ATF1502ASV(L), ATF1504ASV(L), ATF1508ASV(L)) is checked
 against the external tPD1, tCOP and tSU of its data sheet in each grade.
+The BE parts (ATF1502BE, ATF1504BE) are checked against their external
+limits as well, and for what is their own: output delays by bank voltage
+and drive strength, and the input adders of Schmitt triggers and SSTL
+inputs.  The ATF1508BE has no table.
 
 Without the property the report has no such section, and with it the
 JEDEC file and the rest of the report do not change.
@@ -128,11 +132,51 @@ y = n3 & n2;
 y.oe = oe;
 """
 
-# a gate on a TQFP44 (BE)
+# a gate on a TQFP100 (ATF1508BE)
 BASIC_BE = """\
-pin 2 = a; pin 3 = b; pin 10 = y;
+pin 12 = a; pin 13 = b; pin 14 = y;
 y = a & b;
 """
+
+# BASIC on a TQFP44 (BE parts), with a second gate y2 in bank B (y is in
+# bank A); the extended mode has fast outputs by default
+BASIC_T44 = """\
+pin 37 = clk;
+pin 42 = a; pin 43 = b; pin 44 = c; pin 2 = en;
+pin 10 = y; pin 11 = q; pin 12 = z; pin 13 = w; pin 27 = y2;
+y = a & b;
+y2 = a & b;
+q.d = a # c; q.ck = clk;
+z = a $ c; z.oe = en;
+w.d = b; w.ck = a & b;
+"""
+
+# BE data sheets, internal parameters.  tOD, tZX: high drive at the
+# reference supply (ATF1504BE 3.3 V, ATF1502BE 1.8 V); tSSO is the
+# low-drive adder at that supply, tZXL the low-drive enable delay.  Per bank
+# voltage: OD (high drive) by VCCIO.
+BE1504_5 = dict(tIN=0.7, tIO=0.7, tUIM=0.5, tLAD=1.8, tCOMB=1.2, tGLOB=1.8, tRD=0.7, tSU=1.7, tH=0.5,
+                tIC=1.8, tOD=2.8, tZX=3.0, tZXL=4.0, tSSO=5, tSCH=1.5, tIAD=1.5,
+                OD={'3.3': 2.8, '2.5': 3.5, '1.8': 4.0, '1.5': 4.5})
+BE1504_7 = dict(tIN=0.9, tIO=0.9, tUIM=0.8, tLAD=1.8, tCOMB=1.2, tGLOB=2, tRD=1.2, tSU=2.2, tH=0.6,
+                tIC=1.8, tOD=2.8, tZX=4.0, tZXL=5.0, tSSO=7, tSCH=2, tIAD=1.5, OD=BE1504_5['OD'])
+BE1502_5 = dict(tIN=0.5, tIO=0.5, tUIM=0.75, tLAD=1.2, tCOMB=0.8, tGLOB=0.75, tRD=0.8, tSU=1.0, tH=0.5,
+                tIC=2.5, tOD=2, tZX=3, tZXL=5, tSSO=5, tSCH=1.5, tOD3=2.5, tOD3_33=1.5)
+BE1502_7 = dict(tIN=0.7, tIO=0.5, tUIM=1, tLAD=1.5, tCOMB=1.2, tGLOB=1, tRD=1.2, tSU=1.5, tH=0.5,
+                tIC=3, tOD=2.5, tZX=4, tZXL=6, tSSO=7, tSCH=2.0, tOD3=3.5, tOD3_33=2.5)
+# (cupl device, tech, name, grade, parameters, bank voltage, external
+# (tPD1, tCOP, tSU, tASU, tACOP), the external limits the model stays
+# below).  The ATF1504BE model adds up to its external limits at VCCIO
+# 3.3 V; the ATF1502BE data sheet gives a full set of output delays for
+# 1.8 V only, and its internal parameters stay below most limits.
+BE_DEVICES = [
+    ('f1504isptqfp44', 'ATF1504BE', 'ATF1504BE', 5, BE1504_5, '3.3', (7, 6, 2.2, 1.7, 6.5), []),
+    ('f1504isptqfp44', 'ATF1504BE', 'ATF1504BE', 7, BE1504_7, '3.3', (7.5, 6.9, 2.8, 2.2, 7.5), []),
+    ('f1502isptqfp44', 'ATF1502BE', 'ATF1502BE', 5, BE1502_5, '1.8', (7, 6, 2.5, 1.5, 6),
+     ['tPD1', 'tSU', 'tCOP', 'tASU']),
+    ('f1502isptqfp44', 'ATF1502BE', 'ATF1502BE', 7, BE1502_7, '1.8', (7.5, 7, 3.0, 2.0, 7.5),
+     ['tPD1', 'tCOP', 'tASU']),
+]
 
 # reduced-power macrocells
 LOWPOWER = """\
@@ -210,6 +254,11 @@ def tables(report):
 
 def num(v):
     return round(float(v), 2)
+
+
+def near(v, m):
+    """a printed delay (one decimal) is the sum m"""
+    return abs(float(v.rstrip('+~')) - m) < 0.0501
 
 
 def check(cond, what):
@@ -374,14 +423,127 @@ def main():
         check('Technology   : AS (5 V) assumed' in t['text'], t['text'])
         checks += 1
 
-        # no table for the BE devices yet
-        report, _ = fitter.fit(BASIC_BE, device='f1504isptqfp44', mode='extended',
-                               extra='property atmel {tech = ATF1504BE};\n')
+        checks += check_be(fitter)
+
+        # no table for the ATF1508BE
+        report, _ = fitter.fit(BASIC_BE, device='f1508isptqfp100', mode='extended',
+                               extra='property atmel {tech = ATF1508BE};\n')
         text, _ = section(report)
-        check('Timing data for ATF1504BE is not available yet.' in text, text)
+        check('Timing data for ATF1508BE is not available yet.' in text, text)
         checks += 1
 
     print(f'PASS: {checks} path delay checks')
+
+
+def be_fit(fitter, device, tech, grade=None, banks=('1.8', '1.8'), more='', timing=True):
+    extra = f'property atmel {{tech = {tech}}};\n'
+    extra += f'property atmel {{voltage_level_A = {banks[0]}}};\nproperty atmel {{voltage_level_B = {banks[1]}}};\n'
+    if grade is not None:
+        extra += f'property atmel {{tPD = {grade}}};\n'
+    return fitter.fit(BASIC_T44, timing=timing, device=device, mode='extended', extra=extra + more)
+
+
+def check_be(fitter):
+    checks = 0
+    # the external limits of each grade: tPD1 (y), tCOP (q), tSU (q),
+    # tASU and tACOP (w, product-term clock)
+    for device, tech, name, grade, p, vccio, (x_pd1, x_cop, x_su, x_asu, x_acop), below in BE_DEVICES:
+        what = f'{name} -{grade}'
+        t = tables(be_fit(fitter, device, tech, grade, (vccio, vccio))[0])
+        text, out, reg = t['text'], t['outputs'], t['registers']
+        check(f'Timing model : {name}, speed grade -{grade}\n' in text, (what, text))
+        check('Technology   : BE (1.8 V core), from -tech\n' in text, (what, text))
+        tpd = s(p, 'tIO', 'tUIM', 'tLAD', 'tCOMB', 'tOD')
+        tco = s(p, 'tIN', 'tGLOB', 'tRD', 'tOD')
+        tsu = s(p, 'tIO', 'tUIM', 'tLAD', 'tSU') - s(p, 'tIN', 'tGLOB')
+        tasu = s(p, 'tIO', 'tUIM', 'tLAD', 'tSU') - s(p, 'tIO', 'tUIM', 'tIC')
+        tacop = s(p, 'tIO', 'tUIM', 'tIC', 'tRD', 'tOD')
+        check(near(out['y']['tPD'], tpd) and near(out['y2']['tPD'], tpd), (what, out))
+        check(near(out['q']['tCO'], tco), (what, out['q']))
+        check(near(reg['q']['tSU'], tsu), (what, reg['q']))
+        check(near(reg['w']['tSU'], tasu) and reg['w']['kind'] == 'PT', (what, reg['w']))
+        check(near(out['w']['tCO'], tacop), (what, out['w']))
+        limits = (f'Data sheet limits (-{grade}): tPD1 {x_pd1:.1f}, tSU {x_su:.1f}, tH 0.0, '
+                  f'tCOP {x_cop:.1f}, tASU {x_asu:.1f}, ')
+        check(limits in text and 'fMAX' not in text.split(limits)[1].split('\n')[0], (what, text))
+        # the model of the ATF1504BE reaches its limits exactly.  The
+        # data sheets' sums start at a dedicated input (tIN).
+        q = dict(p, tIO=p['tIN'])
+        paths = (('tPD1', s(q, 'tIO', 'tUIM', 'tLAD', 'tCOMB', 'tOD'), x_pd1), ('tSU', s(q, 'tIO', 'tUIM', 'tLAD', 'tSU') - s(q, 'tIN', 'tGLOB'), x_su),
+                 ('tCOP', tco, x_cop),
+                 ('tASU', s(q, 'tIO', 'tUIM', 'tLAD', 'tSU') - s(q, 'tIO', 'tUIM', 'tIC'), x_asu),
+                 ('tACOP', s(q, 'tIO', 'tUIM', 'tIC', 'tRD', 'tOD'), x_acop))
+        check([n for n, m, x in paths if m < x - 0.05] == below, (what, paths))
+        if below:
+            line = text.split(f'internal parameters at VCCIO {vccio} V add up to less: ')[1].split(';')[0]
+            check([w.split()[0] for w in line.split(', ')] == below, (what, line))
+        else:
+            check('add up to less' not in text, (what, text))
+        checks += 9
+
+    # each bank has its own I/O supply: y is in bank A, y2 in bank B
+    p = BE1504_5
+    for banks in (('3.3', '1.8'), ('1.5', '2.5')):
+        t = tables(be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', banks=banks)[0])
+        out = t['outputs']
+        check(f'bank A VCCIO {banks[0]} V, bank B VCCIO {banks[1]} V' in t['text'], t['text'])
+        for o, v in (('y', banks[0]), ('y2', banks[1])):
+            check(near(out[o]['tPD'], s(p, 'tIO', 'tUIM', 'tLAD', 'tCOMB') + p['OD'][v]), (banks, out[o]))
+        checks += 3
+
+    # low drive (slow slew): tOD1 + tSSO and the low-drive tZX
+    t = tables(be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', banks=('3.3', '3.3'),
+                      more='property atmel {output_fast = off};\n')[0])
+    z = t['outputs']['z']
+    check(z['slew'] == 'slow' and near(z['tPD'], s(p, 'tIO', 'tUIM', 'tLAD', 'tCOMB', 'tOD', 'tSSO')), z)
+    check(z['oe'] == 'global en' and near(z['tOE'], s(p, 'tIO', 'tUIM', 'tGLOB', 'tZXL')), z)
+    checks += 2
+
+    # Schmitt trigger: tSCH on the input buffer; SSTL input: the SSTL adder
+    t = tables(be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', banks=('3.3', '3.3'),
+                      more='property atmel {schmitt_trigger = a};\n')[0])
+    y = t['outputs']['y']
+    check(y['pd_from'] == 'a' and near(y['tPD'], s(p, 'tIO', 'tSCH', 'tUIM', 'tLAD', 'tCOMB', 'tOD')), y)
+    t = tables(be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', banks=('3.3', '3.3'),
+                      more='property atmel {SSTL_input = b};\n')[0])
+    y = t['outputs']['y']
+    check(y['pd_from'] == 'b' and near(y['tPD'], s(p, 'tIO', 'tIAD', 'tUIM', 'tLAD', 'tCOMB', 'tOD')), y)
+    checks += 2
+
+    # ATF1502BE: high drive at 3.3 V is not in the data sheet; the 1.8 V
+    # delay stands in, marked "~".  Low drive at 1.8 V: tOD3 + tSSO, at
+    # 3.3 V tOD3.
+    p = BE1502_5
+    t = tables(be_fit(fitter, 'f1502isptqfp44', 'ATF1502BE', banks=('1.8', '3.3'),
+                      more='property atmel {output_fast = y, y2};\n')[0])
+    out = t['outputs']
+    check(near(out['y']['tPD'], s(p, 'tIO', 'tUIM', 'tLAD', 'tCOMB', 'tOD')) and not out['y']['tPD'].endswith('~'),
+          out['y'])
+    check(out['y2']['tPD'].endswith('~') and near(out['y2']['tPD'], s(p, 'tIO', 'tUIM', 'tLAD', 'tCOMB', 'tOD')),
+          out['y2'])
+    check('~ : the path ends at or passes through a pad in a bank' in t['text']
+          and 'n/a: not in the data sheet; the VCCIO 1.8 V delay is used (marked ~)' in t['text'], t['text'])
+    check(out['q']['slew'] == 'slow' and near(out['q']['tCO'], s(p, 'tIN', 'tGLOB', 'tRD', 'tOD3', 'tSSO')),
+          out['q'])
+    t = tables(be_fit(fitter, 'f1502isptqfp44', 'ATF1502BE', banks=('3.3', '3.3'),
+                      more='property atmel {output_fast = off};\n')[0])
+    check(near(t['outputs']['q']['tCO'], s(p, 'tIN', 'tGLOB', 'tRD', 'tOD3_33')) and '~ :' not in t['text'],
+          t['outputs']['q'])
+    checks += 5
+
+    # timing_vccio does not apply to the BE parts
+    t = tables(be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', more='property atmel {timing_vccio = 3.3};\n')[0])
+    check('timing_vccio does not apply: the bank voltages are the I/O supplies' in t['text'], t['text'])
+    checks += 1
+
+    # the JEDEC file and the rest of the report do not change
+    plain, plain_jed = be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE', timing=False)
+    timed, timed_jed = be_fit(fitter, 'f1504isptqfp44', 'ATF1504BE')
+    _, rest = section(timed)
+    strip = lambda r: [l for l in r.splitlines() if 'completed in' not in l]
+    check(plain_jed == timed_jed and strip(rest) == strip(plain), 'BE: the JEDEC file or the report changed')
+    checks += 1
+    return checks
 
 
 if __name__ == '__main__':

@@ -1288,7 +1288,7 @@ static int jed_be_termination(int pin)
     return 0;
 }
 
-static int jed_be_hysteresis(int pin)
+int jed_be_schmitt_pin(int pin)
 {
     const FitSlot *slot = jed_pin_slot(pin);
     return slot != NULL && !slot->reserved_pad &&
@@ -1311,7 +1311,7 @@ static void jed_build_be_cfg_area(void)
         const FitSlot *slot = pin > 0 ? jed_pin_slot(pin) : NULL;
         c[0] = term & 1 ? '1' : '0';
         c[1] = term & 2 ? '1' : '0';
-        c[4] = pin > 0 && jed_be_hysteresis(pin) ? '1' : '0';
+        c[4] = pin > 0 && jed_be_schmitt_pin(pin) ? '1' : '0';
         c[10] = slot != NULL && slot->sstl_input ? '1' : '0';
         /* A true T register replaces the AS XOR-with-feedback circuit. */
         if (g_dev_desc->id != FIT_DEV_1502 && g_opt.tff_ok) {
@@ -1838,7 +1838,7 @@ static void jed_write_device_bits(void)
         for (i = 0; i < 4; i++) {
             int term = jed_be_termination(pins[i]);
             int encoded = term == 1 ? 2 : term == 2 ? 1 : term;
-            config[19 + i] = jed_be_hysteresis(pins[i]) ? '0' : '1';
+            config[19 + i] = jed_be_schmitt_pin(pins[i]) ? '0' : '1';
             config[23 + 2 * i] = encoded & 1 ? '1' : '0';
             config[24 + 2 * i] = encoded & 2 ? '1' : '0';
         }

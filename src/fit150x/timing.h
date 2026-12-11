@@ -19,6 +19,13 @@
 
 #define FIT_T_NA (-1.0)
 
+/* The I/O supply of an output buffer: 5.0 V and 3.3 V for the AS and ASV
+ * parts, the bank voltages 3.3, 2.5, 1.8 and 1.5 V for the BE parts. */
+enum FitTimingVccio {
+    FIT_VCCIO_50 = 1, FIT_VCCIO_33 = 2, FIT_VCCIO_25 = 3, FIT_VCCIO_18 = 4, FIT_VCCIO_15 = 5,
+    FIT_VCCIO_N = 6
+};
+
 /* Internal parameters of one speed grade, in ns (maximum values; t_h and
  * t_fh are minimum values). */
 typedef struct FitTimingParams {
@@ -30,12 +37,14 @@ typedef struct FitTimingParams {
     double t_lad;       /* logic array delay */
     double t_lac;       /* logic control delay (product-term reset, preset) */
     double t_ioe;       /* internal output enable delay (product-term OE) */
-    double t_od1;       /* output buffer and pad delay: fast slew, VCCIO 5.0 V */
-    double t_od2;       /* fast slew, VCCIO 3.3 V */
-    double t_od3;       /* slow slew */
-    double t_zx1;       /* output buffer enable delay: fast slew, VCCIO 5.0 V */
-    double t_zx2;       /* fast slew, VCCIO 3.3 V */
-    double t_zx3;       /* slow slew */
+    /* output buffer and pad delay (tOD) and output buffer enable delay
+     * (tZX) by VCCIO (FIT_VCCIO_*), fast slew (high drive) and slow slew
+     * (low drive); t_sso is added to the slow-slew tOD where it is given */
+    double t_od[FIT_VCCIO_N];
+    double t_od_slow[FIT_VCCIO_N];
+    double t_sso[FIT_VCCIO_N];
+    double t_zx[FIT_VCCIO_N];
+    double t_zx_slow[FIT_VCCIO_N];
     double t_xz;        /* output buffer disable delay */
     double t_su;        /* register setup time */
     double t_h;         /* register hold time */
@@ -51,6 +60,8 @@ typedef struct FitTimingParams {
     double t_uim;       /* switch matrix delay */
     double t_rpa;       /* reduced-power adder (t_lad, t_lac, t_ic, t_sexp;
                            t_en where the device says so) */
+    double t_sch;       /* Schmitt trigger added delay (input buffers, BE) */
+    double t_sstl_iad;  /* SSTL input delay adder (BE) */
     double t_ch, t_cl;  /* global clock high and low time (minimum) */
     double t_ach, t_acl; /* array clock high and low time (minimum) */
     /* external parameters, for the report and the checks of the tables */
@@ -71,15 +82,15 @@ typedef struct FitTimingGrade {
 
 enum FitTimingTech { FIT_TECH_AS = 0, FIT_TECH_ASV = 1, FIT_TECH_BE = 2 };
 
-/* The output buffer variant: tOD1/tZX1 or tOD2/tZX2 for fast slew. */
-enum FitTimingVccio { FIT_VCCIO_50 = 1, FIT_VCCIO_33 = 2 };
-
 typedef struct FitTimingDevice {
     enum FitDevice device;
     enum FitTimingTech tech;
     const char *name;               /* "ATF1502AS(L)" */
-    enum FitTimingVccio vccio;      /* the I/O supply the delays are taken for
-                                       unless timing_vccio names one */
+    enum FitTimingVccio vccio;      /* AS, ASV: the I/O supply the delays are
+                                       taken for unless timing_vccio names one.
+                                       BE: the supply the external limits are
+                                       compared at, and whose delays stand in
+                                       for those a bank voltage lacks */
     int rpa_en;                     /* tRPA also adds to tEN */
     const FitTimingGrade *grades;   /* fastest first */
     int n_grades;
@@ -93,7 +104,8 @@ const FitTimingDevice *timing_device(enum FitDevice device, enum FitTimingTech t
 const FitTimingGrade *timing_grade(const FitTimingDevice *dev, int ns, int *exact);
 
 /* Output buffer delays of one output: `fast` is the slew rate.  The
- * returned value is FIT_T_NA when the data sheet gives none. */
+ * returned value is FIT_T_NA when the data sheet gives none.  The slow-slew
+ * output delay includes tSSO where the data sheet gives one. */
 double timing_output_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast);
 double timing_enable_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast);
 

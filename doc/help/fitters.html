@@ -146,7 +146,7 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <tr><td><tt>cascade_logic</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Cascade product terms from neighbouring macrocells.</td></tr>
 <tr><td><tt>timing_report</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Add the <a href="#timing">path delays</a> to the <tt>.fit</tt> report.</td></tr>
 <tr><td><tt>tPD</tt></td><td>fastest grade, <tt>7</tt>, <tt>10</tt>, ...</td><td>Speed grade of the path delays (the <tt>-7</tt> of ATF1502AS-7).</td></tr>
-<tr><td><tt>timing_vccio</tt></td><td><tt>5.0</tt> (AS), <tt>3.3</tt> (ASV)</td><td>I/O supply of the output delays in the <a href="#timing">path delays</a>.</td></tr>
+<tr><td><tt>timing_vccio</tt></td><td><tt>5.0</tt> (AS), <tt>3.3</tt> (ASV)</td><td>I/O supply of the output delays in the <a href="#timing">path delays</a> (AS and ASV parts; the BE parts take their bank voltages).</td></tr>
 <tr><td><tt>soft_buffer</tt>, <tt>logic_doubling</tt>, <tt>push_gate</tt>, <tt>global_fold</tt>, <tt>global_oe</tt>, <tt>gck_itd</tt>, <tt>fast_inlatch</tt>, <tt>twoclock</tt></td><td></td><td>Further placement and synthesis controls; see <tt>fit1502 -h2</tt>.</td></tr>
 </table>
 <p>The <tt>.fit</tt> report lists the options in effect at its top.  A
@@ -192,6 +192,8 @@ one.  The legacy mode has no technology option, so it always uses the AS
 data sheet, and the section says so.  The output delays are those of a
 5.0&nbsp;V I/O supply for the AS parts and of 3.3&nbsp;V for the ASV parts;
 <tt>timing_vccio = 3.3</tt> selects the 3.3&nbsp;V delays of an AS part.
+The BE parts are timed when <tt>-tech</tt> names one (see
+<a href="#be-timing">below</a>).
 It lists the data
 sheet's external limits for that grade beside the computed paths, and
 says when the internal parameters of the grade add up to less than those
@@ -238,10 +240,39 @@ low-power (L) parts are grades of the same tables.</p>
 <tr><td>ATF1502ASV(L)</td><td>-15</td></tr>
 <tr><td>ATF1504ASV(L)</td><td>-15, -20</td></tr>
 <tr><td>ATF1508ASV(L)</td><td>-15, -20</td></tr>
+<tr><td>ATF1502BE</td><td>-5, -7</td></tr>
+<tr><td>ATF1504BE</td><td>-5, -7</td></tr>
 </table>
-<p>For the BE devices the section says that their timing data is not
+<p>For the ATF1508BE the section says that its timing data is not
 available yet.  The section is never written unless asked for, and it
 does not change the JEDEC file.</p>
+
+<h3 id="be-timing">BE parts</h3>
+<p>The BE parts have a 1.8&nbsp;V core and two I/O banks, each with its
+own supply: bank A has the I/O pins of the first half of the macrocells,
+bank B those of the second half.  The output delays of a pin are those of
+its bank's supply, which the fitter options <tt>voltage_level_A</tt> and
+<tt>voltage_level_B</tt> set (<tt>1.5</tt>, <tt>1.8</tt>, <tt>2.5</tt>
+or <tt>3.3</tt>; 1.8&nbsp;V when not given, and no 1.5&nbsp;V on the
+ATF1502BE):</p>
+<pre class="syntax">property atmel { tech = ATF1504BE; voltage_level_A = 3.3; voltage_level_B = 1.8 };</pre>
+<p><tt>timing_vccio</tt> does not apply to them.  The slew rate option
+selects the drive strength of an output: fast slew is high drive, slow
+slew is low drive, whose output delay includes the data sheet's added
+delay for low drive (tSSO).  An input with <tt>schmitt_trigger</tt> adds
+the Schmitt trigger delay (tSCH) to its input buffer, and an
+<tt>SSTL_input</tt> the SSTL input adder.  The section lists these
+adders and the output delays of each bank.</p>
+<p>The ATF1504BE data sheet gives the output delays for all four
+supplies, and its internal parameters add up to its external limits at
+3.3&nbsp;V.  The ATF1502BE data sheet gives the high-drive output delay for
+1.8&nbsp;V only and the other output delays for 1.8 and 3.3&nbsp;V.  Where a
+bank's supply has no value, the 1.8&nbsp;V delay is used; it is the larger
+one wherever the data sheet gives both, and such values are marked with
+<tt>~</tt>.  The low-drive output delay of the ATF1502BE is its slow-slew
+delay (tOD3), plus tSSO at 1.8&nbsp;V.  Its internal parameters add up to
+less than most of its external limits; the section compares them at
+1.8&nbsp;V.</p>
 
 <h2 id="command">Running a fitter by hand</h2>
 <pre class="shell">fit1502 -i cpld.tt2 -CUPL -dev P1502C44 -JTAG ON
