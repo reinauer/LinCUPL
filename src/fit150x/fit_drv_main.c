@@ -920,6 +920,22 @@ static void fit_drv_check_sstl_inputs(void)
     }
 }
 
+/* the registers that power up at 1 because they have the polarity with
+ * fewer product terms (fit_prep_register_polarities) */
+static void fit_drv_warn_fewer_terms(void)
+{
+    int i;
+
+    for (i = 0; i < LN(g_fit_fewer_terms_regs); i++) {
+        const char *name = g_fit_fewer_terms_regs->items[i];
+        static const char text[] = "Warning: Register %s powers up at 1, not 0, to fit with"
+                                   " fewer product terms; add a reset (.AR) to start it at 0\n";
+
+        fprintf(g_msg, text, name);
+        fprintf(g_fit_report, text, name);
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* The driver                                                           */
 /* ------------------------------------------------------------------ */
@@ -951,6 +967,7 @@ int fit_driver(FitEntity *ent, char *out_base, int preassign, int do_latch_synth
         fit_drv_merge_active_low_tristates(ent);
         fit_drv_push_gates(ent);
     }
+    g_fit_fewer_terms_regs = list_create();
     work = fit_prep_working_copy(ent);
     if (FIT_EXT)
         fit_drv_uninvert_node_products(work);
@@ -1078,6 +1095,9 @@ finish:
             fprintf(g_msg, " Design does not fit \n");
             return 0;
         }
+        if (g_fit_probe != 0)
+            return 1;
+        fit_drv_warn_fewer_terms();
     } else {
         g_report_fits = 0;
     }

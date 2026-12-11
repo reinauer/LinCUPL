@@ -47,6 +47,10 @@ int lincupl_resolve_ci_path(const char *raw_path, char *resolved, size_t resolve
  */
 FILE *lincupl_fopen_ci(const char *raw_path, const char *raw_mode);
 
+/* Path of the running executable (symbolic links resolved where the system
+ * allows); 0 if it cannot be determined. */
+int lincupl_get_exe_path(char *path_out, size_t path_sz);
+
 /* Directory containing the running executable; 0 if it
  * cannot be determined. */
 int lincupl_get_exe_dir(char *dir_out, size_t dir_sz);
