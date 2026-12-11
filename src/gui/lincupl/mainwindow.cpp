@@ -2212,7 +2212,8 @@ void MainWindow::actionAbout() {
                  QString::number(m_deviceLib.devices().size()),
                  m_errorCatalog.catalogPath().toHtmlEscaped(),
                  QString::number(m_errorCatalog.entries().size())), this);
-    dialog.exec();
+    // Closing an informational dialog has no accepted/rejected action.
+    (void)dialog.exec();
 }
 
 void MainWindow::onCurrentTabChanged(int /*index*/) {

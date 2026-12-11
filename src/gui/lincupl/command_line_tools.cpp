@@ -16,6 +16,7 @@
 
 #include <functional>
 #include <memory>
+#include <utility>
 
 #ifdef Q_OS_UNIX
 #include <pwd.h>
@@ -63,7 +64,8 @@ QString loginShell() {
 void queryShellPath(QObject *context, std::function<void(bool, QStringList)> done) {
     auto *process = new QProcess(context);
     auto finished = std::make_shared<bool>(false);
-    auto finish = [process, finished, done](bool ok, const QStringList &path) {
+    auto finish = [process, finished = std::move(finished), done = std::move(done)](
+                      bool ok, const QStringList &path) {
         if (*finished) return;
         *finished = true;
         process->deleteLater();
@@ -81,7 +83,7 @@ void queryShellPath(QObject *context, std::function<void(bool, QStringList)> don
     QObject::connect(process, &QProcess::errorOccurred, process, [finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) finish(false, {});
     });
-    QTimer::singleShot(10000, process, [process, finish]() {
+    QTimer::singleShot(10000, process, [process, finish = std::move(finish)]() {
         process->kill();
         finish(false, {});
     });
@@ -131,8 +133,8 @@ void offerInstall(QWidget *parent) {
     QPushButton *never = box->addButton(QStringLiteral("Don't Ask Again"), QMessageBox::DestructiveRole);
     box->setDefaultButton(installButton);
     box->setEscapeButton(notNow);
-    QPointer<QWidget> owner(parent);
-    QObject::connect(box, &QMessageBox::finished, box, [box, installButton, never, owner]() {
+    QObject::connect(box, &QMessageBox::finished, box,
+                     [box, installButton, never, owner = QPointer<QWidget>(parent)]() {
         if (box->clickedButton() == never) {
             QSettings().setValue(QLatin1String(kNeverAsk), true);
         } else if (box->clickedButton() == installButton && owner) {
@@ -269,8 +271,7 @@ void offerAtStartup(QWidget *parent) {
         return;
     }
     if (installerPath().isEmpty() || QSettings().value(QLatin1String(kNeverAsk), false).toBool()) return;
-    QPointer<QWidget> owner(parent);
-    queryShellPath(parent, [owner](bool ok, const QStringList &path) {
+    queryShellPath(parent, [owner = QPointer<QWidget>(parent)](bool ok, const QStringList &path) {
         // Without the shell's PATH there is no telling; do not ask.
         if (!ok || !owner) return;
         switch (stateFor(path, homeFolder())) {
@@ -296,8 +297,7 @@ void install(QWidget *parent) {
         box->open();
         return;
     }
-    QPointer<QWidget> owner(parent);
-    queryShellPath(parent, [owner](bool ok, const QStringList &path) {
+    queryShellPath(parent, [owner = QPointer<QWidget>(parent)](bool ok, const QStringList &path) {
         if (!owner) return;
         if (ok && stateFor(path, homeFolder()) == State::NotOnPath) {
             showPathAdvice(owner, false);
