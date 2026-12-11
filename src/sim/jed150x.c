@@ -415,6 +415,14 @@ static const FitPackageDesc *package_for_name(const FitDeviceDesc *d, const char
         if (!strcasecmp(name, canonical) || !strcasecmp(name, p->dev_name)) return p;
         snprintf(canonical, sizeof(canonical), "f%.4sisp%s", d->jedec->part + 3, p->name);
         if (!strcasecmp(name, canonical)) return p;
+        /* The device library calls the 100-pin PQFP f1504qfp100 and
+         * f1504ispqfp100 (likewise for the ATF1508). */
+        if (p->id == FIT_PKG_PQFP100) {
+            snprintf(canonical, sizeof(canonical), "f%.4sqfp100", d->jedec->part + 3);
+            if (!strcasecmp(name, canonical)) return p;
+            snprintf(canonical, sizeof(canonical), "f%.4sispqfp100", d->jedec->part + 3);
+            if (!strcasecmp(name, canonical)) return p;
+        }
     }
     return NULL;
 }

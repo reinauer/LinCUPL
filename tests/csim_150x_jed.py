@@ -302,6 +302,10 @@ def main():
                 work, mapping = fit(part, one_cell('AND2', ('A', 'B')), package)
                 simulate(work, mapping, ['a', 'b', 'q'], '00L\n01L\n10L\n11H\n')
                 run('jedcompare', ['test.jed', 'test.jed'], work)
+                if package == 'PQFP100':
+                    # the device library's names for this package
+                    for name in ('f%dqfp100' % part, 'f%dispqfp100' % part):
+                        run('jedcompare', ['-d', name, 'test.jed', 'test.jed'], work)
         # Output-enable select 7 with S17 clear is product term 5 only when
         # the term is routed away from the sum (S14 set). With the term in
         # the sum the enable is undocumented: name the macrocell and stop.
