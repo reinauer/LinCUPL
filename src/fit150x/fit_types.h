@@ -45,6 +45,10 @@
 #define FIT_MAX_MACROCELLS     128
 #define FIT_FIRST_ROUTE_LIMIT  0x19   /* initial value of the pass limit g_fit_route_limit */
 #define FIT_LAST_ROUTE_LIMIT   0x28   /* largest value tried */
+/* most routing retries in a row: the partition of a pass may lower the route
+ * limit again, so raising it after each failed routing need not reach
+ * FIT_LAST_ROUTE_LIMIT */
+#define FIT_ROUTE_RETRIES      (2 * (FIT_LAST_ROUTE_LIMIT - FIT_FIRST_ROUTE_LIMIT + 1))
 
 /* ------------------------------------------------------------------ */
 /* base_list.c: growable array of pointers                             */
