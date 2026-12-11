@@ -1333,6 +1333,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_timing.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(fit150x_timing PROPERTIES TIMEOUT 120)
+    add_test(NAME fit150x_foldback_off
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_foldback_off.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(fit150x_foldback_off PROPERTIES TIMEOUT 300)
     add_test(NAME fit150x_builtin
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_builtin.py"
             "$<TARGET_FILE_DIR:cupl>")

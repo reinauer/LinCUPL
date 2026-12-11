@@ -140,8 +140,13 @@ void tt2_property(void)
     } else if (util_str_icmp(name, "foldback_Logic") == 0 || util_str_icmp(name, "FOLD") == 0) {
         if (!value_is("off")) {
             g_opt.foldback = 1;
+            g_opt.foldback_off = 0;
             if (!value_is("on"))
                 collect_names_into(&g_opt.foldback_list);
+        } else {
+            /* given explicitly: no foldback terms at all */
+            g_opt.foldback = 0;
+            g_opt.foldback_off = 1;
         }
     } else if (util_str_icmp(name, "xor_synthesis") == 0) {
         if (!value_is("off")) {

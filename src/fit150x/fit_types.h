@@ -505,7 +505,9 @@ typedef struct FitOptions {
     int logic_doubling;       /* also switched on by the driver */
     int preassign;            /* enum FitPreassign, set to its default at start-up */
     int optimize;             /* 1 unless optimize off */
-    int foldback;
+    int foldback;             /* the value the report prints */
+    int foldback_off;         /* 1 when foldback_Logic OFF is given explicitly:
+                                 no function becomes a foldback term */
     int push_gate;            /* 1 unless push_gate off */
     int jtag;                 /* 1 unless JTAG OFF */
     int gck_itd[3];           /* GCK0..GCK2 */

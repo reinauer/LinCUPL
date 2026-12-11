@@ -955,8 +955,12 @@ finish:
         g_report_fits = 0;
     }
     report_write_result(work, out_base, slots, uim);
-    if (g_report_fits == 0)
+    if (g_report_fits == 0) {
+        if (g_opt.foldback_off != 0)
+            fprintf(g_msg, " No foldback terms were used (foldback_logic : OFF);"
+                    " please try without it ...\n");
         fprintf(g_msg, " Design does not fit \n");
+    }
     if (result != 0)
         return 0;
     if (jed_write_file(out_base) == 0) {
