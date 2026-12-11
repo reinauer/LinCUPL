@@ -575,6 +575,37 @@ static double tm_in(TmCtx *c, const FitSlot *s)
     return t;
 }
 
+/* the delays of the elements of a macrocell: the one place the roles of
+ * the data sheet parameters are assigned, for the report and the SDF file */
+static void tm_cell_delays(TmCtx *c, const TmCell *cell, FitTimingCell *d)
+{
+    const FitTimingParams *p = c->p;
+    double rpa = tm_rpa(c, cell);
+    double t;
+
+    memset(d, 0, sizeof *d);
+    d->pt_sum = p->t_lad + rpa;
+    d->pt_clock = p->t_ic + rpa;
+    d->pt_reset = p->t_lac + rpa;
+    d->pt_ce = p->t_en + (c->rpa_en ? rpa : 0);
+    d->pt_oe = p->t_ioe;
+    d->foldback = p->t_sexp + rpa;
+    d->cascade = p->t_pexp;
+    d->comb = p->t_comb;
+    d->fin = p->t_fin;
+    d->clk_q = p->t_rd;
+    d->clr_q = p->t_clr;
+    d->pre_q = p->t_pre;
+    d->setup = cell->fastin ? p->t_fsu : p->t_su;
+    d->hold = cell->fastin ? p->t_fh : p->t_h;
+    d->ce_setup = p->t_su;
+    d->ce_hold = p->t_h;
+    d->od = tm_od(c, cell, &d->od_sub);
+    t = tm_buffer(c, cell, 1, &d->zx_sub);
+    d->zx = timing_given(t) ? t : 0;
+    d->xz = timing_given(p->t_xz) ? p->t_xz : 0;
+}
+
 static TmVec *tm_get(TmCtx *c, int mc, int q);
 
 /* the signal a block input or global OE multiplexer selects, plus `add` */
@@ -658,9 +689,10 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
     TmCell *cell = &c->cells[mc];
     FitSlot *s = cell->slot;
     const FitTimingParams *p = c->p;
-    double rpa = tm_rpa(c, cell);
+    FitTimingCell d;
     int k;
 
+    tm_cell_delays(c, cell, &d);
     if (q >= Q_PT0) {
         tm_pt_inputs(c, v, mc, q - Q_PT0);
         return;
@@ -668,62 +700,62 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
     switch (q) {
     case Q_FOLD:
         if (s->pt_use[0] == 2)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0), p->t_sexp + rpa, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0), d.foldback, TM_MAP_SAME);
         break;
     case Q_SUM: {
         FitList *lenders;
         int j;
         for (k = 0; k < FIT_PT_PER_MC; k++)
             if (s->pt_use[k] == 1 || s->pt_use[k] == 0x13)
-                tm_merge(c, v, tm_get(c, mc, Q_PT0 + k), p->t_lad + rpa, TM_MAP_SAME);
+                tm_merge(c, v, tm_get(c, mc, Q_PT0 + k), d.pt_sum, TM_MAP_SAME);
         lenders = jed_cascade_slots(s);
         for (j = 0; j < LN(lenders); j++) {
             FitSlot *l = lenders->items[j];
-            TmCell *lc;
+            FitTimingCell ld;
             int steps = abs(l->macrocell - mc);
             if (l->macrocell < 1 || l->macrocell > g_dev->n_macrocells)
                 continue;
-            lc = &c->cells[l->macrocell];
+            tm_cell_delays(c, &c->cells[l->macrocell], &ld);
             for (k = 0; k < FIT_PT_PER_MC; k++)
                 if (l->pt_use[k] == 1)
                     tm_merge(c, v, tm_get(c, l->macrocell, Q_PT0 + k),
-                             p->t_lad + tm_rpa(c, lc) + steps * p->t_pexp, TM_MAP_SAME);
+                             ld.pt_sum + steps * d.cascade, TM_MAP_SAME);
         }
         list_destroy(&lenders);
         break;
     }
     case Q_D18:
         if (s->pt_use[1] == 0x18)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 1), p->t_lad + rpa, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 1), d.pt_sum, TM_MAP_SAME);
         break;
     case Q_COMB:
-        tm_merge(c, v, tm_get(c, mc, Q_SUM), p->t_comb, TM_MAP_SAME);
+        tm_merge(c, v, tm_get(c, mc, Q_SUM), d.comb, TM_MAP_SAME);
         if (!cell->has_reg)
-            tm_merge(c, v, tm_get(c, mc, Q_D18), p->t_comb, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_D18), d.comb, TM_MAP_SAME);
         break;
     case Q_CLK:
         if (s->clk_src >= 8 && s->clk_src <= 10)
             tm_global_pin(c, v, tm_global_pin_slot(0, s->clk_src - 8));
         else if (s->pt_use[3] == 3)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), p->t_ic + rpa, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), d.pt_clock, TM_MAP_SAME);
         break;
     case Q_RST:
         if (s->ar_src == 4)
             tm_global_pin(c, v, tm_global_pin_slot(1, 0));
         if (s->pt_use[2] == 4)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 2), p->t_lac + rpa, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 2), d.pt_reset, TM_MAP_SAME);
         break;
     case Q_PRE:
         if (s->pt_use[4] == 5)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 4), p->t_lac + rpa, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 4), d.pt_reset, TM_MAP_SAME);
         break;
     case Q_CE:
         if (s->pt_use[3] == 7)
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), p->t_en + (c->rpa_en ? rpa : 0), TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 3), d.pt_ce, TM_MAP_SAME);
         break;
     case Q_D:
         if (cell->fastin)
-            tm_launch(c, v, cell->launch, tm_in(c, s) + p->t_fin);
+            tm_launch(c, v, cell->launch, tm_in(c, s) + d.fin);
         else if (s->pt_use[1] == 0x18)
             tm_merge(c, v, tm_get(c, mc, Q_D18), 0, TM_MAP_SAME);
         else
@@ -732,11 +764,11 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
     case Q_Q:
         if (!cell->has_reg)
             break;
-        tm_merge(c, v, tm_get(c, mc, Q_CLK), p->t_rd, TM_MAP_CLOCK);
-        tm_merge(c, v, tm_get(c, mc, Q_RST), p->t_clr, TM_MAP_ASYNC);
-        tm_merge(c, v, tm_get(c, mc, Q_PRE), p->t_pre, TM_MAP_ASYNC);
+        tm_merge(c, v, tm_get(c, mc, Q_CLK), d.clk_q, TM_MAP_CLOCK);
+        tm_merge(c, v, tm_get(c, mc, Q_RST), d.clr_q, TM_MAP_ASYNC);
+        tm_merge(c, v, tm_get(c, mc, Q_PRE), d.pre_q, TM_MAP_ASYNC);
         if (cell->latch)        /* transparent while the gate is open */
-            tm_merge(c, v, tm_get(c, mc, Q_D), p->t_rd, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_D), d.clk_q, TM_MAP_SAME);
         break;
     case Q_DRV:
         tm_merge(c, v, tm_get(c, mc, cell->pin_reg ? Q_Q : Q_COMB), 0, TM_MAP_SAME);
@@ -744,17 +776,13 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
     case Q_FB:
         tm_merge(c, v, tm_get(c, mc, cell->has_reg ? Q_Q : Q_COMB), 0, TM_MAP_SAME);
         break;
-    case Q_PAD: {
-        int substituted;
-        double od = tm_od(c, cell, &substituted);
-        TmVec *drv = tm_get(c, mc, Q_DRV);
-        tm_merge(c, v, drv, od, TM_MAP_SAME);
-        v->sub |= substituted;
+    case Q_PAD:
+        tm_merge(c, v, tm_get(c, mc, Q_DRV), d.od, TM_MAP_SAME);
+        v->sub |= d.od_sub;
         break;
-    }
     case Q_OE:
         if (s->pt_use[4] == 6) {
-            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 4), p->t_ioe, TM_MAP_SAME);
+            tm_merge(c, v, tm_get(c, mc, Q_PT0 + 4), d.pt_oe, TM_MAP_SAME);
         } else if (s->oe_src >= 0xb && s->oe_src <= 0x10 && g_jed_global_slots != NULL
                    && s->oe_src - 0xb < LN(g_jed_global_slots)) {
             FitUimSlot *g = g_jed_global_slots->items[s->oe_src - 0xb];
@@ -829,6 +857,14 @@ static void tm_init(TmCtx *c, FitEntity *ent, const FitTimingDevice *dev, const 
                 c->uim[u->block - 1][u->index] = u;
         }
     }
+    /* the output buffer and power of every macrocell, placed or not */
+    for (i = 1; i <= g_dev->n_macrocells; i++) {
+        TmCell *cell = &c->cells[i];
+        cell->cfg = g_jed_map->mc_cfg[i - 1];
+        cell->fast = cell->cfg[22] == '0';
+        cell->vccio = c->bank[i - 1 >= g_dev->n_macrocells / 2];
+        cell->lowpower = cell->cfg[8] == '1';
+    }
     for (i = 0; i < LN(slots); i++) {
         FitSlot *s = slots->items[i];
         TmCell *cell;
@@ -838,10 +874,6 @@ static void tm_init(TmCtx *c, FitEntity *ent, const FitTimingDevice *dev, const 
         cell = &c->cells[s->macrocell];
         cell->slot = s;
         cell->launch = i;
-        cell->cfg = g_jed_map->mc_cfg[s->macrocell - 1];
-        cell->fast = cell->cfg[22] == '0';
-        cell->vccio = c->bank[s->macrocell - 1 >= g_dev->n_macrocells / 2];
-        cell->lowpower = cell->cfg[8] == '1';
         fastin = !tm_is_free(s->signal) && s->fct_id == 0 && util_str_icmp(s->fn_kind, "reg") == 0
                  && fit_drv_fast_inlatch_node(entity_var_id_by_name(ent, s->signal)) != 0;
         cell->has_reg = util_str_icmp(s->fn_kind, "reg") == 0 && s->inst != NULL
@@ -1304,27 +1336,122 @@ static void tm_write_tech(FILE *f, enum FitTimingTech tech)
     }
 }
 
-void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
+/* ------------------------------------------------------------------ */
+/* The model of the fitted design                                      */
+/* ------------------------------------------------------------------ */
+
+struct FitTiming {
+    enum FitTimingTech tech;
+    const FitTimingDevice *dev;
+    const FitTimingGrade *grade;
+    int exact;                  /* the grade is the one tPD asked for */
+    enum FitTimingVccio vccio;  /* AS, ASV: the I/O supply; BE: the reference */
+    enum FitTimingVccio asked;  /* AS, ASV: timing_vccio, else the device's */
+    TmCtx *c;
+    char text[96];
+};
+
+FitTiming *timing_open(FitEntity *ent, FitList *slots, FitList *uim)
 {
     enum FitTimingTech tech = timing_current_tech();
     const FitTimingDevice *dev = timing_device(g_dev_desc->id, tech);
+    FitTiming *t;
+    int n;
+
+    if (dev == NULL)
+        return NULL;
+    t = util_calloc(1, sizeof *t);
+    t->tech = tech;
+    t->dev = dev;
+    t->grade = timing_grade(dev, g_opt.tpd_ns, &t->exact);
+    if (tech == FIT_TECH_BE) {
+        t->vccio = t->asked = dev->vccio;
+    } else {
+        /* the I/O supply: timing_vccio, else the device's; one the data sheet
+         * gives no output delays for falls back to the other */
+        t->asked = g_opt.timing_vccio != 0 ? (enum FitTimingVccio)g_opt.timing_vccio : dev->vccio;
+        t->vccio = t->asked;
+        if (!timing_given(timing_output_delay(&t->grade->p, t->vccio, 1)))
+            t->vccio = t->vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+    }
+    t->c = util_calloc(1, sizeof *t->c);
+    tm_init(t->c, ent, dev, &t->grade->p, t->vccio, slots, uim);
+    n = snprintf(t->text, sizeof t->text, "%s-%d, ", dev->name, t->grade->ns);
+    if (tech == FIT_TECH_BE)
+        snprintf(t->text + n, sizeof t->text - (size_t)n, "VCCIO %s V (bank A), %s V (bank B)",
+                 tm_vccio_text(t->c->bank[0]), tm_vccio_text(t->c->bank[1]));
+    else
+        snprintf(t->text + n, sizeof t->text - (size_t)n, "VCCIO %s V", tm_vccio_text(t->vccio));
+    return t;
+}
+
+void timing_close(FitTiming **ref)
+{
+    if (*ref == NULL)
+        return;
+    tm_free((*ref)->c);
+    free((*ref)->c);
+    free(*ref);
+    *ref = NULL;
+}
+
+const FitTimingParams *timing_params(const FitTiming *t)
+{
+    return &t->grade->p;
+}
+
+const char *timing_model_text(const FitTiming *t)
+{
+    return t->text;
+}
+
+void timing_cell_delays(FitTiming *t, int mc, FitTimingCell *d)
+{
+    if (mc < 1 || mc > g_dev->n_macrocells) {
+        memset(d, 0, sizeof *d);
+        return;
+    }
+    tm_cell_delays(t->c, &t->c->cells[mc], d);
+}
+
+double timing_input_delay(FitTiming *t, const FitSlot *s)
+{
+    return tm_in(t->c, s);
+}
+
+double timing_uim_delay(const FitTiming *t)
+{
+    return t->c->p->t_uim;
+}
+
+double timing_global_delay(const FitTiming *t)
+{
+    return t->c->p->t_glob;
+}
+
+void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
+{
+    enum FitTimingTech tech = timing_current_tech();
+    FitTiming *t = timing_open(ent, slots, uim);
+    const FitTimingDevice *dev;
     const FitTimingGrade *grade;
     enum FitTimingVccio vccio, asked, other;
     char b1[16], b2[16], b3[16], b4[16], b5[16];
     TmCtx *c;
-    int exact, i;
+    int i;
 
     fprintf(f, "\n\n** Path Delays **\n\n");
-    if (dev == NULL) {
+    if (t == NULL) {
         static const char *const techs[] = { "AS", "ASV", "BE" };
         fprintf(f, "Timing data for ATF%s%s is not available yet.\n", g_family, techs[tech]);
         return;
     }
-    grade = timing_grade(dev, g_opt.tpd_ns, &exact);
+    dev = t->dev;
+    grade = t->grade;
     fprintf(f, "Timing model : %s, speed grade -%d", dev->name, grade->ns);
     if (g_opt.tpd_ns == 0) {
         fprintf(f, " (the fastest; -str tPD N selects grade -N)");
-    } else if (!exact) {
+    } else if (!t->exact) {
         fprintf(f, " (the fastest; tPD %d is not a grade of the device, grades:", g_opt.tpd_ns);
         for (i = 0; i < dev->n_grades; i++)
             fprintf(f, " -%d", dev->grades[i].ns);
@@ -1333,16 +1460,11 @@ void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
     fprintf(f, "\n");
     tm_write_tech(f, tech);
 
+    vccio = t->vccio;
     if (tech == FIT_TECH_BE) {
-        vccio = dev->vccio;
         tm_write_be_buffers(f, dev, &grade->p);
     } else {
-        /* the I/O supply: timing_vccio, else the device's; one the data sheet
-         * gives no output delays for falls back to the other */
-        asked = g_opt.timing_vccio != 0 ? (enum FitTimingVccio)g_opt.timing_vccio : dev->vccio;
-        vccio = asked;
-        if (!timing_given(timing_output_delay(&grade->p, vccio, 1)))
-            vccio = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+        asked = t->asked;
         other = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
         fprintf(f, "Output buffer: VCCIO %s V", tm_vccio_text(vccio));
         if (vccio != asked)
@@ -1361,8 +1483,7 @@ void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
     fprintf(f, "The delays follow the internal timing model of the data sheet: worst-case\n"
                "estimates in ns, summed along the paths of the fitted design.\n");
 
-    c = util_calloc(1, sizeof *c);
-    tm_init(c, ent, dev, &grade->p, vccio, slots, uim);
+    c = t->c;
     tm_write_outputs(f, c);
     tm_write_registers(f, c);
     if (c->slow_na & TM_SUB_SLOW)
@@ -1377,6 +1498,5 @@ void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
                "tAO: asynchronous reset or preset input to output.  tOE, tOD: output enable\n"
                "input to output enabled, disabled.  tSU, tH: data or clock enable inputs\n"
                "against the clock input of the register.  - : no such path.\n");
-    tm_free(c);
-    free(c);
+    timing_close(&t);
 }

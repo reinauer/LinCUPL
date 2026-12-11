@@ -413,6 +413,15 @@ if(NOT EMSCRIPTEN)
             ${_device_install_depends})
 endif()
 
+# Cell library of the Verilog netlists the ATF150x fitters write
+# (-str Verilog_sim): staged beside the device library, where the tests
+# and the macOS bundle take it from, and installed to share/lincupl/verilog.
+set(LINCUPL_FIT150X_CELLS "${CMAKE_CURRENT_SOURCE_DIR}/src/fit150x/atf150x_cells.v")
+configure_file("${LINCUPL_FIT150X_CELLS}" "${LINCUPL_BUILD_SHARE_DIR}/verilog/atf150x_cells.v" COPYONLY)
+if(NOT EMSCRIPTEN)
+    install(FILES "${LINCUPL_FIT150X_CELLS}" DESTINATION "${CMAKE_INSTALL_DATADIR}/lincupl/verilog")
+endif()
+
 # Help pages of the GUI programs (doc/help): staged into
 # ${LINCUPL_BUILD_SHARE_DIR}/help, with the Qt Help files made from them
 # when Qt Help is used, and installed to share/lincupl/help.
@@ -1345,6 +1354,10 @@ if(Python3_EXECUTABLE)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_register_feedback.py"
             "$<TARGET_FILE_DIR:cupl>")
     set_tests_properties(fit150x_register_feedback PROPERTIES TIMEOUT 120)
+    add_test(NAME fit150x_verilog
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_verilog.py"
+            "$<TARGET_FILE_DIR:cupl>")
+    set_tests_properties(fit150x_verilog PROPERTIES TIMEOUT 300)
     add_test(NAME fit150x_foldback_off
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fit150x_foldback_off.py"
             "$<TARGET_FILE_DIR:cupl>")

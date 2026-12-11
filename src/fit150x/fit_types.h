@@ -484,7 +484,7 @@ typedef struct FitOptions {
     int ifmt_edif;            /* -str ifmt edif */
     int debug;                /* -str DEBUG ON */
     int latch_synthesis;      /* -str Latch_Synthesis ON (default 0) */
-    int verilog_sim;          /* 0 off, 1 Verilog, 2 other value (sdf) */
+    int verilog_sim;          /* 0 off, 1 Verilog (the netlist alone), 2 other value (sdf: netlist and SDF file) */
     int vhdl_sim;             /* 0 off, 1 VHDL, 2 other value (sdf) */
     int out_edif;
     int cascade_logic;        /* 1 when cascade_logic is given with a value other than OFF

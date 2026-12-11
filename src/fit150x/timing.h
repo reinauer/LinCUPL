@@ -114,6 +114,57 @@ double timing_enable_delay(const FitTimingParams *p, enum FitTimingVccio vccio, 
  * mode has no technology option and is always AS. */
 enum FitTimingTech timing_current_tech(void);
 
+/* The timing model of the fitted design: the table, speed grade and I/O
+ * supplies of the current run, and the delays of the elements of each
+ * macrocell.  The path delay report adds these up along the paths of the
+ * design; the SDF writer (simout.c) gives them to the elements of the
+ * netlist, so that the two agree. */
+typedef struct FitTiming FitTiming;
+
+/* The delays of the elements of one macrocell, in ns.  A product term
+ * takes the delay of what it drives. */
+typedef struct FitTimingCell {
+    double pt_sum;      /* into the sum, the XOR gate or the register: tLAD (+ tRPA) */
+    double pt_clock;    /* clock term: tIC (+ tRPA) */
+    double pt_reset;    /* reset or preset term: tLAC (+ tRPA) */
+    double pt_ce;       /* clock enable term: tEN (+ tRPA where the device says so) */
+    double pt_oe;       /* output enable term: tIOE */
+    double foldback;    /* foldback term on the foldback bus: tSEXP (+ tRPA) */
+    double cascade;     /* each step of a cascade: tPEXP */
+    double comb;        /* combinational output: tCOMB */
+    double fin;         /* fast input path to the register: tFIN */
+    double clk_q;       /* clock to register output, latch data to output: tRD */
+    double clr_q;       /* reset to register output: tCLR */
+    double pre_q;       /* preset to register output: tPRE */
+    double setup, hold; /* register data against the clock: tSU, tH (fast input tFSU, tFH) */
+    double ce_setup, ce_hold;   /* clock enable against the clock: tSU, tH */
+    double od;          /* output buffer: tOD of the pad's slew and supply */
+    double zx, xz;      /* output enable, disable: tZX, tXZ */
+    int od_sub, zx_sub; /* the stand-ins od and zx use (the marks of the report) */
+} FitTimingCell;
+
+/* The timing model of the fitted design (see timing_write_report for the
+ * arguments); NULL when there is no table for the device and technology. */
+FitTiming *timing_open(FitEntity *ent, FitList *slots, FitList *uim);
+void timing_close(FitTiming **ref);
+
+/* The parameters of the speed grade in use. */
+const FitTimingParams *timing_params(const FitTiming *t);
+
+/* "ATF1502AS(L)-7, VCCIO 3.3 V": the table, grade and supplies in use. */
+const char *timing_model_text(const FitTiming *t);
+
+/* The delays of the elements of macrocell `mc` (1-based). */
+void timing_cell_delays(FitTiming *t, int mc, FitTimingCell *d);
+
+/* The input buffer of the pin of slot `s`: tIN or tIO, and the Schmitt
+ * trigger and SSTL adders of a BE part. */
+double timing_input_delay(FitTiming *t, const FitSlot *s);
+
+/* The switch matrix (tUIM) and global clock, clear and OE drivers (tGLOB). */
+double timing_uim_delay(const FitTiming *t);
+double timing_global_delay(const FitTiming *t);
+
 /* "Path Delays" section of the .fit report for the fitted design: the
  * fuse image g_jed_map, the placement `slots` (g_fit_slots) and the
  * routing `uim` (g_fit_uim_slots).  Starts with two line ends and ends
