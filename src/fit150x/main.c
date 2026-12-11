@@ -22,6 +22,7 @@
 #include "banner.h"
 #include "cli.h"
 #include "locate.h"
+#include "runfit.h"
 
 #include <signal.h>
 #include <ctype.h>
@@ -54,6 +55,7 @@ char *g_in_name;
 
 static int   g_signal_count;
 static int   g_job_entered;
+static char **g_main_argv;      /* the command line, for main_retry_fewer_terms */
 static FILE *g_log_in;          /* never opened */
 static FILE *g_log_out;         /* never opened */
 static char *g_dir_copy_3;      /* third copy of the FITTERDIR prefix, never read */
@@ -164,6 +166,8 @@ static void main_print_banner(void)
 {
     g_family = dev_family_string();
     g_version = util_strdup(PROGRAM_VERSION);
+    if (g_fit_fewer_terms != 0)     /* the run that tried first has printed it */
+        return;
     fprintf(g_msg, "%s %s fit%s: ATF%s Fitter\n", PROGRAM_NAME, g_version, g_family, g_family);
     fprintf(g_msg, "%s\n", PROGRAM_COPYRIGHT);
 }
@@ -1849,6 +1853,82 @@ static int main_fit_job(FitList *params)
     return fit_driver(ent, base, g_opt.preassign, g_opt.latch_synthesis) != 0;
 }
 
+/* Environment of the runs started by main_retry_fewer_terms: how many
+ * registers take the polarity with fewer product terms, and whether the run
+ * is a probe (no messages, no output files). */
+#define MAIN_FEWER_TERMS_ENV "LINCUPL_FIT150X_FEWER_TERMS"
+#define MAIN_PROBE_ENV       "LINCUPL_FIT150X_PROBE"
+
+static void main_set_env(const char *name, const char *value)
+{
+#ifdef _WIN32
+    _putenv_s(name, value != NULL ? value : "");
+#else
+    if (value != NULL)
+        setenv(name, value, 1);
+    else
+        unsetenv(name);
+#endif
+}
+
+/* exit codes of a design that does not fit: the macrocells, the partition,
+ * the placement, the routing or the fuse map failed */
+static int main_is_no_fit(int code)
+{
+    return code == FIT_EXIT_NO_FIT || code == 0x192 || (code >= 0x1f5 && code <= 0x1fa);
+}
+
+/* this program on the same command line, with k registers in the polarity
+ * with fewer product terms; a probe only finds out whether the design fits.
+ * Returns the exit status of the run (RUNFIT_* when it did not end normally). */
+static int main_run_with_fewer_terms(const char *exe, int k, int probe)
+{
+    const char *progs[2] = { exe, NULL };
+    char count[16];
+
+    snprintf(count, sizeof(count), "%d", k);
+    main_set_env(MAIN_FEWER_TERMS_ENV, count);
+    main_set_env(MAIN_PROBE_ENV, probe != 0 ? "1" : NULL);
+    fflush(NULL);
+    return runfit_spawn(progs, g_main_argv, NULL);
+}
+
+/* The design does not fit with every register in the polarity of its
+ * power-up level.  When some registers have a complement with fewer product
+ * terms (g_fit_fewer_terms_candidates, fit_prep_register_polarities), the run
+ * is repeated in processes of its own with the first k of them in that
+ * polarity: probes find the smallest k that fits, then the run with that k
+ * writes the results and warns about each register that powers up at 1.
+ * Returns the exit status of that run, or -1 when the design does not fit
+ * that way either; the messages and the report of this run then stand. */
+static int main_retry_fewer_terms(void)
+{
+    char exe[PATH_MAX];
+    int n = g_fit_fewer_terms_candidates;
+    int lo = 0, hi = n;
+    int r;
+
+    if (n == 0 || g_fit_fewer_terms != 0 || g_fit_probe != 0 || g_main_argv == NULL
+        || lincupl_get_exe_path(exe, sizeof(exe)) == 0)
+        return -1;
+    fprintf(g_msg, " Trying the polarity with fewer product terms for up to %d register%s"
+            " ... \n", n, n == 1 ? "" : "s");
+    if (main_run_with_fewer_terms(exe, n, 1) != 0) {
+        fprintf(g_msg, " Design does not fit with that polarity either \n");
+        return -1;
+    }
+    while (hi - lo > 1) {
+        int mid = lo + (hi - lo) / 2;
+
+        if (main_run_with_fewer_terms(exe, mid, 1) == 0)
+            hi = mid;
+        else
+            lo = mid;
+    }
+    r = main_run_with_fewer_terms(exe, hi, 0);
+    return r < 0 ? FIT_EXIT_NO_FIT : r;
+}
+
 /* run the job once.  Fatal errors and signals longjmp back to
  * the setjmp here; the second return ends the function at once. */
 static void main_run_job(const char *command)
@@ -1880,6 +1960,20 @@ static void main_run_job(const char *command)
     if (main_fit_job(params) == 0) {
         if (g_exit_code == 0)
             g_exit_code = FIT_EXIT_NO_FIT;
+        if (main_is_no_fit(g_exit_code)) {
+            r = main_retry_fewer_terms();
+            if (r >= 0) {
+                /* that run has written the results and its messages */
+                g_exit_code = r;
+                silent = param_get(params, "silent");
+                if (silent != NULL) {
+                    free(silent);
+                    msg_restore();
+                }
+                list_free_all(&params, util_free_ptr);
+                return;
+            }
+        }
     } else {
         g_exit_code = 0;
     }
@@ -1962,6 +2056,21 @@ static void main_reset_state(void)
     g_log_out = NULL;
 }
 
+/* a run started by main_retry_fewer_terms; a probe writes no messages */
+static void main_read_fewer_terms_env(void)
+{
+    const char *v = getenv(MAIN_FEWER_TERMS_ENV);
+
+    g_fit_fewer_terms = v != NULL ? atoi(v) : 0;
+    v = getenv(MAIN_PROBE_ENV);
+    g_fit_probe = v != NULL && strcmp(v, "1") == 0;
+    if (g_fit_probe != 0) {
+        if (freopen(FIT_NULL_DEVICE, "w", stdout) == NULL
+            || freopen(FIT_NULL_DEVICE, "w", stderr) == NULL)
+            exit(FIT_EXIT_NO_FIT);
+    }
+}
+
 /* the device this run is for: from the program name, else from -dev */
 static void main_select_device(int argc, char **argv)
 {
@@ -1983,6 +2092,8 @@ int fit150x_main(int argc, char **argv)
 
     main_select_mode();
     main_reset_state();
+    main_read_fewer_terms_env();
+    g_main_argv = argv;
     main_select_device(argc, argv);
     if (cli_has_option(argc, argv, "--version") || cli_has_option(argc, argv, "-V")) {
         char tool[16];

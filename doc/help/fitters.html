@@ -124,6 +124,24 @@ fitter does with given numbers.  The pins it chose are in the
 design (see <a href="utilities.html#backpin">backpin</a>), so the next fit
 keeps them and the board layout stays valid.</p>
 
+<h2 id="powerup">Power-up level of registers</h2>
+<p>The registers and latches of a design power up at 0.  In an ATF150x
+macrocell the polarity fuse, which inverts the sum of products, also sets
+the level the register powers up with.  The fitter therefore gives each
+register the polarity that makes it power up at 0, even where the
+complement of its function has fewer product terms.</p>
+<p>When the design does not fit that way, the fitter tries again with
+some registers in the polarity with fewer product terms: as few as it
+needs, those that save the most terms first.  If the design then fits,
+each of these registers powers up at 1, and the fitter names it in the
+build log and the <tt>.fit</tt> report:</p>
+<pre class="output">Warning: Register n32 powers up at 1, not 0, to fit with fewer product terms; add a reset (.AR) to start it at 0</pre>
+<p>The logic of these registers is the same; only their level after power-up
+differs.  Where that level matters, give them a reset (<tt>.ar</tt>) that is
+active at start-up, for example from a power-on reset input.  If the
+design does not fit either way, the fitter reports the failure of its
+first attempt and keeps the <tt>.fit</tt> report of that attempt.</p>
+
 <h2 id="property">Fitter options</h2>
 <p>Fitter options are set in the design with a
 <a href="lang-property.html">PROPERTY</a> statement; cupl passes them to

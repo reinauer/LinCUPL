@@ -217,15 +217,14 @@ FILE *lincupl_fopen_ci(const char *raw_path, const char *raw_mode) {
     return fp;
 }
 
-/* Determine directory containing the running executable on the host system. */
-int lincupl_get_exe_dir(char *dir_out, size_t dir_sz) {
+/* Determine the path of the running executable on the host system. */
+int lincupl_get_exe_path(char *path_out, size_t path_sz) {
     char raw_exe[PATH_MAX];
     char real_exe[PATH_MAX];
     const char *use_path = NULL;
-    const char *slash;
 
-    if (!dir_out || dir_sz == 0) return 0;
-    dir_out[0] = '\0';
+    if (!path_out || path_sz == 0) return 0;
+    path_out[0] = '\0';
 
 #if defined(_WIN32)
     {
@@ -260,15 +259,27 @@ int lincupl_get_exe_dir(char *dir_out, size_t dir_sz) {
     }
 #endif
 
-    if (!use_path || !use_path[0]) return 0;
-    slash = strrchr(use_path, '/');
+    if (!use_path || !use_path[0] || strlen(use_path) >= path_sz) return 0;
+    memcpy(path_out, use_path, strlen(use_path) + 1);
+    return 1;
+}
+
+/* Determine directory containing the running executable on the host system. */
+int lincupl_get_exe_dir(char *dir_out, size_t dir_sz) {
+    char exe[PATH_MAX];
+    const char *slash;
+
+    if (!dir_out || dir_sz == 0) return 0;
+    dir_out[0] = '\0';
+    if (!lincupl_get_exe_path(exe, sizeof(exe))) return 0;
+    slash = strrchr(exe, '/');
     if (!slash) return 0;
-    if (slash == use_path) {
+    if (slash == exe) {
         snprintf(dir_out, dir_sz, "/");
     } else {
-        size_t dlen = (size_t)(slash - use_path);
+        size_t dlen = (size_t)(slash - exe);
         if (dlen >= dir_sz) dlen = dir_sz - 1;
-        memcpy(dir_out, use_path, dlen);
+        memcpy(dir_out, exe, dlen);
         dir_out[dlen] = '\0';
     }
     return 1;

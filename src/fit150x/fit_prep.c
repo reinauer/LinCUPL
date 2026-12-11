@@ -817,37 +817,102 @@ static FitInstance *fit_prep_storage_of(FitEntity *ent, int id)
     return NULL;
 }
 
+/* number of product terms of a sum of products */
+static int fit_prep_term_count(FitFctTree *t)
+{
+    if (t->sel == FIT_SEL_OR)
+        return LN(t->u.children);
+    return t->sel == FIT_SEL_CONST ? 0 : 1;
+}
+
+/* A register whose complement has fewer product terms than the polarity of
+ * its power-up level: its function, the complement and the terms saved. */
+typedef struct FitPolarityCandidate {
+    FitFct     *fct;
+    FitInstance *inst;
+    FitFctTree *other;      /* the complement of fct->tree[0] (not owned) */
+    int         saved;
+    int         order;
+} FitPolarityCandidate;
+
+/* more terms saved first, then in the order of the functions */
+static int fit_prep_candidate_cmp(const void *a, const void *b)
+{
+    const FitPolarityCandidate *x = a, *y = b;
+
+    if (x->saved != y->saved)
+        return y->saved - x->saved;
+    return x->order - y->order;
+}
+
 /* The polarity of a macrocell (its XOR set to invert the sum) also sets
  * the level its register or latch powers up with: 1 when inverting, else 0.
  * A design's registers power up 0, so the data function of a register is
  * implemented inverted exactly when the register holds the complement of
  * its state (FitInstance.inv_state), whichever polarity has fewer product
- * terms.  comp holds the complements of the functions of ent, or is NULL. */
+ * terms.  comp holds the complements of the functions of ent, or is NULL.
+ *
+ * The registers whose complement has fewer product terms are counted in
+ * g_fit_fewer_terms_candidates, ranked by the terms they save.  With
+ * g_fit_fewer_terms set to k, the first k of them take the complement
+ * instead, and so power up at 1; their names go to g_fit_fewer_terms_regs.
+ * Without comp no register is counted. */
 static void fit_prep_register_polarities(FitEntity *ent, FitEntity *comp)
 {
+    FitPolarityCandidate *cand;
+    int n_cand = 0;
     int i;
 
+    cand = util_calloc((size_t)LN(ent->fcts) + 1, sizeof(*cand));
     for (i = 0; i < LN(ent->fcts); i++) {
         FitFct *fct = (FitFct *)ent->fcts->items[i];
         FitInstance *inst = fit_prep_storage_of(ent, fct->var_id);
         FitVariable *v = entity_var_by_id(ent, fct->var_id);
+        FitFctTree *other;
         int want;
         FitFct *cf;
 
-        if (inst == NULL)
+        if (inst == NULL || tt2_tree_is_const(fct->tree[0]) != 0)
             continue;
         want = inst->inv_state ? -1 : 1;
-        if (v->polarity == want || tt2_tree_is_const(fct->tree[0]) != 0)
-            continue;
         cf = comp != NULL ? entity_find_fct(comp, fct->var_id) : NULL;
-        if (cf != NULL) {
-            fct->tree[0] = fcttree_copy(cf->tree[0], NULL);
+        if (v->polarity == want) {
+            other = cf != NULL ? cf->tree[0] : NULL;
         } else {
-            fct->tree[0] = fcttree_propagate_inv(fcttree_new_not(fct->tree[0]), 0);
-            fit_prep_tree_to_sop(&fct->tree[0], ent);
+            other = fct->tree[0];
+            if (cf != NULL) {
+                fct->tree[0] = fcttree_copy(cf->tree[0], NULL);
+            } else {
+                fct->tree[0] = fcttree_propagate_inv(fcttree_new_not(fct->tree[0]), 0);
+                fit_prep_tree_to_sop(&fct->tree[0], ent);
+                other = NULL;
+            }
+            v->polarity = want;
         }
-        v->polarity = want;
+        if (other == NULL || fit_prep_term_count(other) >= fit_prep_term_count(fct->tree[0]))
+            continue;
+        if (other->sel == FIT_SEL_AND && esp_signal_is_control(v->name, ent) != 0)
+            continue;
+        cand[n_cand].fct = fct;
+        cand[n_cand].inst = inst;
+        cand[n_cand].other = other;
+        cand[n_cand].saved = fit_prep_term_count(fct->tree[0]) - fit_prep_term_count(other);
+        cand[n_cand].order = i;
+        n_cand++;
     }
+    g_fit_fewer_terms_candidates = n_cand;
+    if (g_fit_fewer_terms > 0 && n_cand > 0) {
+        qsort(cand, (size_t)n_cand, sizeof(*cand), fit_prep_candidate_cmp);
+        for (i = 0; i < n_cand && i < g_fit_fewer_terms; i++) {
+            FitVariable *v = entity_var_by_id(ent, cand[i].fct->var_id);
+
+            cand[i].fct->tree[0] = fcttree_copy(cand[i].other, NULL);
+            v->polarity = -v->polarity;
+            list_add(g_fit_fewer_terms_regs,
+                     util_strdup(latch_signal_source(ent, cand[i].inst->q)));
+        }
+    }
+    free(cand);
 }
 
 /* the working entity: minimised copy in which each sum is

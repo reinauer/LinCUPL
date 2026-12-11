@@ -1206,7 +1206,8 @@ void report_open(const char *out_base)
     time_t now;
 
     util_str_append(&name, ".fit");
-    g_fit_report = file_open_write(name);
+    /* a probe (main_retry_fewer_terms) leaves the report of the run alone */
+    g_fit_report = file_open_write(g_fit_probe != 0 ? FIT_NULL_DEVICE : name);
     if (g_fit_report == NULL) {
         fprintf(g_msg, "Cannot open  file %s\n", name);
         return;         /* the name is not freed on this path */

@@ -55,6 +55,10 @@ FitList *g_fit_work_fcts;       /* FitFct to place (alloc_build_fct_list) */
 
 int      g_fit_hoist_mode;
 FitList *g_fit_hoisted_ids;
+int      g_fit_fewer_terms;
+int      g_fit_fewer_terms_candidates;
+FitList *g_fit_fewer_terms_regs;
+int      g_fit_probe;
 
 /* The fast-inlatch list: names (char *) as given by the property until a
  * pass converts it, then FitFastInlatch items. */
@@ -108,6 +112,10 @@ void fit_drv_reset(void)
     g_fit_route_limit = 0;
     g_fit_hoist_mode = 0;
     g_fit_hoisted_ids = NULL;
+    g_fit_fewer_terms = 0;
+    g_fit_fewer_terms_candidates = 0;
+    g_fit_fewer_terms_regs = NULL;
+    g_fit_probe = 0;
     g_fast_inlatch_pairs = 0;
     fit_prep_reset();
 }

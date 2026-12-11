@@ -118,4 +118,18 @@ extern FitList *g_fit_hoisted_ids;    /* var ids of the functions flatten handed
                                          fit_prep_hoist_children; read by
                                          fit_prep_complement_hoisted */
 
+/* Registers given the polarity with fewer product terms when the design
+ * does not fit with the polarity of their power-up level (main.c,
+ * fit_prep_register_polarities). */
+extern int      g_fit_fewer_terms;    /* how many registers take it ($LINCUPL_FIT150X_FEWER_TERMS) */
+extern int      g_fit_fewer_terms_candidates; /* registers whose complement has fewer terms */
+extern FitList *g_fit_fewer_terms_regs; /* names (char *) of the registers that took it */
+#ifdef _WIN32
+#define FIT_NULL_DEVICE "NUL"
+#else
+#define FIT_NULL_DEVICE "/dev/null"
+#endif
+extern int      g_fit_probe;          /* $LINCUPL_FIT150X_PROBE: only find out whether the
+                                         design fits; no output files */
+
 #endif /* FIT150X_FIT_H */
