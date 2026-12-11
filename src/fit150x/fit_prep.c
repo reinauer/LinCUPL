@@ -597,13 +597,27 @@ static int fit_prep_subst_foldback(FitFctTree **ref, FitFct *fb)
                     list_add((*ref)->u.children, child->u.children->items[k]);
                 return 0;
             }
-            if (sel == FIT_SEL_ID || sel == FIT_SEL_NOT) {
+            /* a constant (a foldback candidate whose sum was a tautology)
+             * goes into the product too; the minimisation that follows the
+             * substitution removes it or the whole product */
+            if (sel == FIT_SEL_ID || sel == FIT_SEL_NOT || sel == FIT_SEL_CONST) {
                 list_del_shift((*ref)->u.children, i + 1);
                 list_add((*ref)->u.children, child);
                 return 0;
             }
         }
     }
+}
+
+/* substitutes the foldback function fb into fct (see
+ * fit_prep_subst_foldback) and minimises fct if that changed it */
+static void fit_prep_subst_foldback_into(FitEntity *ent, FitFct *fct, FitFct *fb)
+{
+    fit_prep_subst_foldback(&fct->tree[0], fb);
+    if (g_fb_substituted == 0)
+        return;
+    fct->tree[0] = domlist_minimise_tree(ent, fct->tree[0]);
+    g_fb_substituted = 0;
 }
 
 /* gives the XOR function `user` a private copy of
@@ -635,6 +649,28 @@ static int fit_prep_count_uses(FitEntity *ent, int id)
     return n;
 }
 
+/* A function that minimises to a constant keeps the polarity of its
+ * signal.  The fuse map, the .tt3 and the users of the signal take a
+ * constant as it is, so for a signal implemented complemented (polarity -1)
+ * the complement goes into the constant. */
+static void fit_prep_fold_const_polarities(FitEntity *ent)
+{
+    int i;
+
+    for (i = 0; i < LN(ent->fcts); i++) {
+        FitFct *fct = (FitFct *)ent->fcts->items[i];
+        FitVariable *v;
+
+        if (fct->tree[0]->sel != FIT_SEL_CONST)
+            continue;
+        v = entity_var_by_id(ent, fct->var_id);
+        if (v == NULL || v->polarity != -1)
+            continue;
+        fct->tree[0] = fcttree_new_const(fct->tree[0]->u.value == 0);
+        v->polarity = 1;
+    }
+}
+
 /* substitutes the foldback candidates into their users where
  * that is free, and drops the ones nobody uses any more */
 void fit_prep_collapse_foldbacks(FitEntity *ent)
@@ -659,11 +695,7 @@ void fit_prep_collapse_foldbacks(FitEntity *ent)
             if (fct->var_id == fb->var_id)
                 continue;
             if (list_find(g_opt.xor_list, FIT_INT2PTR(fct->var_id), list_ptr_eq) == 0) {
-                fit_prep_subst_foldback(&fct->tree[0], fb);
-                if (g_fb_substituted != 0) {
-                    fct->tree[0] = domlist_minimise_tree(ent, fct->tree[0]);
-                    g_fb_substituted = 0;
-                }
+                fit_prep_subst_foldback_into(ent, fct, fb);
             } else {
                 FitList *ids = list_create();
 
@@ -692,6 +724,7 @@ void fit_prep_collapse_foldbacks(FitEntity *ent)
         i++;
         pos++;
     }
+    fit_prep_fold_const_polarities(ent);
 }
 
 /* inlines and removes the local functions that are direct
@@ -1123,6 +1156,23 @@ static void fit_prep_renormalise_users(FitEntity *ent, int id)
     }
 }
 
+/* The foldback expander gives the complement of its product term, so a
+ * foldback node can only be used complemented.  A user of the control
+ * signal that took it complemented has the new node uncomplemented: it
+ * gets the node's product in its place. */
+static void fit_prep_subst_true_uses(FitEntity *ent, int id)
+{
+    FitFct *fb = entity_find_fct(ent, id);
+    int i;
+
+    for (i = 0; i < LN(ent->fcts); i++) {
+        FitFct *fct = (FitFct *)ent->fcts->items[i];
+
+        if (fct != fb && list_find(g_opt.xor_list, FIT_INT2PTR(fct->var_id), list_ptr_eq) == 0)
+            fit_prep_subst_foldback_into(ent, fct, fb);
+    }
+}
+
 /* the five control inputs of one register */
 static void fit_prep_ctrl_sums_of_instance(FitEntity *ent, FitInstance *inst)
 {
@@ -1143,6 +1193,7 @@ static void fit_prep_ctrl_sums_of_instance(FitEntity *ent, FitInstance *inst)
             if (id != 0) {
                 tt2_substitute_fct(ent, fct);
                 fit_prep_renormalise_users(ent, id);
+                fit_prep_subst_true_uses(ent, id);
             }
         }
     }
@@ -2480,7 +2531,7 @@ static void fit_prep_fix_user_foldbacks(FitEntity *ent)
  * (once per run: g_fit_plan_done), then wide functions are divided and
  * split into foldback nodes; if that is not enough the same is tried from
  * the state before, with the other factorisation criterion. */
-void fit_prep_plan(FitEntity *ent, FitList **used, int *n_mc)
+static void fit_prep_plan_fcts(FitEntity *ent, FitList **used, int *n_mc)
 {
     FitEntity *saved, *best;
     int n, n1;
@@ -2550,4 +2601,12 @@ void fit_prep_plan(FitEntity *ent, FitList **used, int *n_mc)
         return;
     }
     *n_mc = n;
+}
+
+/* the macrocell plan (fit_prep_plan_fcts); a constant that came up on
+ * the way gets the polarity of its signal */
+void fit_prep_plan(FitEntity *ent, FitList **used, int *n_mc)
+{
+    fit_prep_plan_fcts(ent, used, n_mc);
+    fit_prep_fold_const_polarities(ent);
 }
