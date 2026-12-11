@@ -275,6 +275,10 @@ typedef struct FitInstance {
     char *d;            /* data input signal (entity_var_is_node tries pin, d, d2) */
     char *d2;           /* alternative data input */
     char *pin;          /* pad signal -> <name>.PIN */
+    int   inv_state;    /* 1 while the register or latch holds the complement of
+                           the state the design names, which powers up 0: the
+                           macrocell then needs the inverting polarity, with
+                           which its storage powers up 1 */
 } FitInstance;
 
 /* Pad buffer.  cell13_copy, cell13_free */

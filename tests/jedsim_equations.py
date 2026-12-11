@@ -120,6 +120,9 @@ ATF = [
     ('f1502plcc44', 'pin 2=clk; pin 5=a; pin 6=b; pin 1=en; pin 4=q;\n'
                     'pinnode 605=m; m.d=a; m.ck=clk; q=m # b; q.oe=en;\n'),
     ('f1502plcc44', "pin 2=clk; pin 4=q;\nq.d='b'0; q.ck=clk;\n"),
+    # Registers that power up 1 (active low), whose clear is the preset.
+    ('f1504plcc44', 'pin 43=clk; pin 5=r; pin = ![q0..2];\nq0.d = !q0; q1.d = q1 $ q0; '
+                    'q2.d = q2 $ (q1 & q0);\n[q0..2].ck = clk; [q0..2].ar = r;\n'),
 ]
 
 
