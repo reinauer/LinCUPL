@@ -1945,5 +1945,6 @@ void MainWindow::onAbout() {
         tr("Simulate programmable logic and inspect digital waveforms."),
         tr("Create and edit test vectors, run simulations and compare "
            "expected outputs for SPLD and CPLD designs."), {}, this);
-    dialog.exec();
+    // Closing an informational dialog has no accepted/rejected action.
+    (void)dialog.exec();
 }
