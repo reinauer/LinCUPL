@@ -441,6 +441,10 @@ int fit_drv_is_single_term_reg(FitEntity *ent, FitFct *fct, FitVariable *var, in
         return 0;
     if (item->cell == NULL)
         return 0;
+    /* beside a combinational output, product term 2 feeds the register
+     * without passing the XOR: a term kept complemented cannot go there */
+    if (entity_var_by_id(ent, fct->var_id)->polarity == -1)
+        return 0;
     return ((FitInstance *)item->cell)->oe == NULL;
 }
 
@@ -969,6 +973,10 @@ static int fit_drv_double_up(FitEntity *ent, FitFct *fct)
     if (list_find(g_opt.xor_list, FIT_INT2PTR(fct->var_id), list_ptr_eq) != 0)
         return 0;
     v = entity_var_by_id(ent, fct->var_id);
+    /* product term 2 of the register leaves the sum only through the XOR,
+     * which then cannot invert the output */
+    if (v->polarity == -1)
+        return 0;
     src = latch_signal_source(ent, v->name);
     for (i = 0; i < g_dev->n_macrocells; i++) {
         FitSlot *slot;
@@ -1001,7 +1009,8 @@ static int fit_drv_double_up(FitEntity *ent, FitFct *fct)
             continue;
         rv = entity_find_var(ent, slot->buried);
         rf = place_fct_of_var(ent, rv);
-        if (place_count_terms(ent, rf) != 1)
+        if (place_count_terms(ent, rf) != 1
+            || entity_var_by_id(ent, rf->var_id)->polarity == -1)
             continue;
         ids = list_copy(block_list(g_fit_block_fanin, slot->block - 1));
         n_reg = fit_drv_count_mc_terms(ent, rf, entity_var_by_id(ent, rf->var_id), ids);

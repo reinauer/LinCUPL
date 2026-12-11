@@ -1471,6 +1471,10 @@ static int alloc_doubled_terms_ok(FitEntity *ent, FitSlot *to, FitSlot *from, in
         place_trap("alloc_doubled_terms_ok: variable without function");
     n = route_fct_terms(ent, fct);
     if (util_str_icmp(from->buried, FIT_FREE_NAME) != 0) {
+        /* the XOR that would invert the pin takes the register's term out
+         * of the sum (jed.c) */
+        if (var->polarity == -1)
+            return 0;
         buried = alloc_fct_of_signal(ent, from->buried);
         if (fit_drv_is_single_term_reg(ent, buried, alloc_var_of(ent, buried), 5) == 0)
             return 0;
