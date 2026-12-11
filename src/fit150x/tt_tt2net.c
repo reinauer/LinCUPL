@@ -351,6 +351,49 @@ static int tt2_finish_instance(int kind, FitInstance *inst, FitEntity *entity)
     return kind;
 }
 
+/* 1 when the pin or node `name` is declared active low ("name-") */
+static int tt2_node_is_active_low(const char *name)
+{
+    int pos = tt2_find_node_decl(name);
+
+    return pos != 0 && ((TtNodeDecl *)g_tt2_node_decls->items[pos - 1])->active == 2;
+}
+
+/* a register or latch with an output enable on a pin declared active low.
+ * The pin shows the complement of the register.  As for such a register
+ * without output enable (its output, the feedback inverted, becomes a
+ * function of its own), the register keeps its feedback (.Q) and the pin
+ * gets a tri-state of its own: its data input is the feedback, which
+ * tt2_apply_active_low inverts, and it takes the output enable and the pad
+ * (.PIN).  Users of .Q read the register, users of .PIN the pin.  Returns 0
+ * after an error. */
+static int tt2_make_active_low_tristate(FitNetItem *item, FitEntity *entity)
+{
+    FitInstance *reg = item->cell;
+    FitInstance *ts = instance_new();
+    FitNetItem *ts_item;
+    int kind;
+
+    ts->inst_name = util_strdup(reg->inst_name);
+    ts->oe = reg->oe;
+    ts->pin = reg->pin;
+    reg->oe = NULL;
+    reg->pin = NULL;
+    kind = tt2_finish_instance(item->kind, reg, entity);
+    if (kind == -1)
+        return 0;
+    item->kind = kind;
+    list_add(entity->net->items, item);
+    kind = tt2_finish_instance(0, ts, entity);
+    if (kind == -1)
+        return 0;
+    ts_item = netitem_new();
+    ts_item->cell = ts;
+    ts_item->kind = kind;
+    list_add(entity->net->items, ts_item);
+    return 1;
+}
+
 /* an "instance" that turned out to be a wire: q drives d */
 static void tt2_instance_to_buffer(FitInstance *inst, FitEntity *entity)
 {
@@ -573,6 +616,8 @@ static int tt2_make_instance(FitList *signals, char *base, FitEntity *entity, Fi
         break;
     }
 
+    if (item->kind != 0 && inst->oe != NULL && tt2_node_is_active_low(base))
+        return tt2_make_active_low_tristate(item, entity);
     kind = tt2_finish_instance(item->kind, inst, entity);
     item->kind = kind;
     if (kind != 0) {
@@ -821,12 +866,34 @@ FitList *tt2_collect_dotted(FitEntity *entity)
     return dotted;
 }
 
+/* the tri-state instance without register (kind FIT_GATE_TH) that
+ * tt2_check_instance_pins made for the output `name`, NULL if there is
+ * none */
+static FitInstance *tt2_tristate_of_output(FitEntity *entity, const char *name)
+{
+    int i;
+
+    if (entity->net == NULL)
+        return NULL;
+    for (i = 0; i < tt_count(entity->net->items); i++) {
+        FitNetItem *item = entity->net->items->items[i];
+        FitInstance *inst = item->cell;
+
+        if (item->kind == FIT_GATE_TH && inst->q != NULL && util_str_ieq(inst->inst_name, name))
+            return inst;
+    }
+    return NULL;
+}
+
 /* a signal declared active low ("name-").  An input keeps its
  * pin but every use reads a new variable that is its complement; an
- * output's function is inverted. */
+ * output's function is inverted.  For an output with an output enable the
+ * function is the data input of its tri-state: the output itself is the
+ * level at the pin, which the users of the signal read. */
 static void tt2_apply_active_low(FitEntity *entity, char *name)
 {
     FitVariable *in, *out;
+    FitInstance *ts;
 
     tt2_dots_to_underscores(name);
     in = var_list_find_name(entity->inputs, name);
@@ -845,6 +912,15 @@ static void tt2_apply_active_low(FitEntity *entity, char *name)
         tt2_rename_net_signal(entity, name, inv->name, 0);
         if (!net_has_alias(entity, inv->name))
             lib_alias_add(entity->net, inv->name, NULL);
+    }
+    ts = tt2_tristate_of_output(entity, name);
+    if (ts != NULL) {
+        FitVariable *data = var_list_find_name(entity->outputs, ts->q);
+
+        if (data == NULL)
+            tt_unreachable("tt2_apply_active_low: tri-state without data function");
+        tt2_invert_fct(entity, data->id);
+        return;
     }
     out = var_list_find_name(entity->outputs, name);
     if (out != NULL)
