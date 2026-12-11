@@ -49,7 +49,8 @@ typedef struct FitTimingParams {
     double t_pre;       /* register preset time */
     double t_clr;       /* register clear time */
     double t_uim;       /* switch matrix delay */
-    double t_rpa;       /* reduced-power adder (t_lad, t_lac, t_ic, t_sexp) */
+    double t_rpa;       /* reduced-power adder (t_lad, t_lac, t_ic, t_sexp;
+                           t_en where the device says so) */
     double t_ch, t_cl;  /* global clock high and low time (minimum) */
     double t_ach, t_acl; /* array clock high and low time (minimum) */
     /* external parameters, for the report and the checks of the tables */
@@ -77,7 +78,9 @@ typedef struct FitTimingDevice {
     enum FitDevice device;
     enum FitTimingTech tech;
     const char *name;               /* "ATF1502AS(L)" */
-    enum FitTimingVccio vccio;      /* the I/O supply the delays are taken for */
+    enum FitTimingVccio vccio;      /* the I/O supply the delays are taken for
+                                       unless timing_vccio names one */
+    int rpa_en;                     /* tRPA also adds to tEN */
     const FitTimingGrade *grades;   /* fastest first */
     int n_grades;
 } FitTimingDevice;
@@ -94,8 +97,9 @@ const FitTimingGrade *timing_grade(const FitTimingDevice *dev, int ns, int *exac
 double timing_output_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast);
 double timing_enable_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast);
 
-/* The technology of the current run (-tech in the extended mode, AS
- * otherwise). */
+/* The technology of the current run: ASV or BE when -tech (or PROPERTY
+ * ATMEL tech) of the extended mode names it, AS otherwise.  The legacy
+ * mode has no technology option and is always AS. */
 enum FitTimingTech timing_current_tech(void);
 
 /* "Path Delays" section of the .fit report for the fitted design: the
