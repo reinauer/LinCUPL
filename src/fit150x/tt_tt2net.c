@@ -6,11 +6,14 @@
  * plain signals; then the "+"/"-" and PINS/NODES declarations are applied.
  *
  * Extensions (case-insensitive, tt2_extension_code):
- *   .AP .PR .SP  preset        .AR .RE .SR  reset       .CE  clock enable
+ *   .AP .PR      preset        .AR .RE      reset       .CE  clock enable
  *   .CLK .C .CP  clock         .D .REG  D input         .T   T input
  *   .J .K        JK inputs     .R .S    RS inputs       .L .G  latch input
  *   .LE .LH      latch enable  .OE  output enable       .PIN pad
  *   .Q .FB       feedback      .FC .LD  unknown (warning)
+ *   .SP .SR      synchronous preset and reset: an error, the macrocell has
+ *                neither; so are .P, .PR and .RE from CUPL (its .sp, .iosp
+ *                and .iosr)
  */
 #include "tt_priv.h"
 
@@ -81,7 +84,9 @@ static int tt2_extension_code(const char *name)
             break;
         }
     }
-    if (i == sizeof table / sizeof table[0])
+    if (i == sizeof table / sizeof table[0] && g_opt.cupl != 0 && strcmp(ext, ".P") == 0)
+        code = 0x1a;    /* CUPL's name for .sp (aliases of the device library) */
+    else if (i == sizeof table / sizeof table[0])
         fprintf(g_msg, "Warning - %s extension unknown\n", ext);
     free(ext);
     return code;
@@ -380,6 +385,17 @@ static void ensure_netlist(FitEntity *entity)
     }
 }
 
+/* "Error - ..." for a synchronous preset or reset of node `base`,
+ * given in CUPL as the extension `cupl_ext`; returns 0 */
+static int tt2_reject_sync_control(const char *base, const char *cupl_ext, int preset)
+{
+    fprintf(g_msg, "Error - Node %s uses a synchronous %s (%s), which the macrocell does not have;"
+                   " use %s or put the %s into the .d equation\n",
+            base, preset ? "preset" : "reset", cupl_ext, preset ? ".ap" : ".ar",
+            preset ? "preset" : "reset");
+    return 0;
+}
+
 /* build the instance of node `base` from its signals `signals`
  * (all the dotted names with that base).  Each signal loses its dot
  * (a.b -> a_b, made unique) and is removed from `dotted`. */
@@ -460,10 +476,14 @@ static int tt2_make_instance(FitList *signals, char *base, FitEntity *entity, Fi
             tt2_set_pin(name, &inst->pin, entity);
             break;
         case 0x10:              /* .PR */
-        case 0x16:              /* .SP */
+            if (g_opt.cupl != 0)
+                return tt2_reject_sync_control(base, ".iosp", 1);
             fprintf(g_msg, "Warning -  PRESET %s will be used as asynchronous PRESET\n", name);
             tt2_set_pin_out(name, &inst->ap, entity);
             break;
+        case 0x16:              /* .SP */
+        case 0x1a:              /* .P from CUPL */
+            return tt2_reject_sync_control(base, ".sp", 1);
         case 0x11:              /* .Q */
             tt2_set_pin(name, &inst->d, entity);
             item->kind = FIT_GATE_DFF;
@@ -473,10 +493,13 @@ static int tt2_make_instance(FitList *signals, char *base, FitEntity *entity, Fi
             item->kind = FIT_GATE_RS;
             break;
         case 0x13:              /* .RE */
-        case 0x17:              /* .SR */
+            if (g_opt.cupl != 0)
+                return tt2_reject_sync_control(base, ".iosr", 0);
             fprintf(g_msg, "Warning -  RESET %s will be used as asynchronous RESET\n", name);
             tt2_set_pin_out(name, &inst->ar, entity);
             break;
+        case 0x17:              /* .SR */
+            return tt2_reject_sync_control(base, ".sr", 0);
         case 0x15:              /* .S */
             tt2_set_pin_out(name, &inst->q3, entity);
             item->kind = FIT_GATE_RS;
