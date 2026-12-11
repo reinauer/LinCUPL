@@ -561,10 +561,18 @@ static FitList *place_node_names_for_ids(FitEntity *ent, FitList *ids)
             inst = tt3_find_instance_by_alias(ent, slot->signal, &kind);
             if (inst == NULL)
                 place_trap("place_node_names_for_ids: no instance for the alias");
+            /* a register or latch reaches its users through the macrocell
+             * feedback where the pin can differ from it: when the pad is
+             * read too (.PIN) or the output has an output enable.  (The
+             * output of a tri-state without register is the pin.) */
+            const char *reg_node = inst->pin != NULL
+                                   || (inst->oe != NULL && kind != FIT_GATE_TH
+                                       && kind != FIT_GATE_ITH) ? "fb" : "p";
+
             if (inst->d2 != NULL && place_ids_have_name(ent, ids, inst->d2))
-                list_add(names, place_node_name(slot, inst->pin != NULL ? "fb" : "p"));
+                list_add(names, place_node_name(slot, reg_node));
             if (inst->d != NULL && place_ids_have_name(ent, ids, inst->d))
-                list_add(names, place_node_name(slot, inst->pin != NULL ? "fb" : "p"));
+                list_add(names, place_node_name(slot, reg_node));
             if (inst->pin != NULL && place_ids_have_name(ent, ids, inst->pin))
                 list_add(names, place_node_name(slot, "p"));
         }
