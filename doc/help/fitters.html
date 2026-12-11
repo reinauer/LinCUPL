@@ -147,6 +147,7 @@ the fitter in the <tt>.tt2</tt> file:</p>
 <tr><td><tt>timing_report</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Add the <a href="#timing">path delays</a> to the <tt>.fit</tt> report.</td></tr>
 <tr><td><tt>tPD</tt></td><td>fastest grade, <tt>7</tt>, <tt>10</tt>, ...</td><td>Speed grade of the path delays (the <tt>-7</tt> of ATF1502AS-7).</td></tr>
 <tr><td><tt>timing_vccio</tt></td><td><tt>5.0</tt> (AS), <tt>3.3</tt> (ASV)</td><td>I/O supply of the output delays in the <a href="#timing">path delays</a> (AS and ASV parts; the BE parts take their bank voltages).</td></tr>
+<tr><td><tt>timing_netlist</tt></td><td><tt>off</tt>, <tt>on</tt></td><td>Write a Verilog netlist of the fitted device and an SDF file with its delays for <a href="#verilog">timing simulation</a>.</td></tr>
 <tr><td><tt>soft_buffer</tt>, <tt>logic_doubling</tt>, <tt>push_gate</tt>, <tt>global_fold</tt>, <tt>global_oe</tt>, <tt>gck_itd</tt>, <tt>fast_inlatch</tt>, <tt>twoclock</tt></td><td></td><td>Further placement and synthesis controls; see <tt>fit1502 -h2</tt>.</td></tr>
 </table>
 <p>The <tt>.fit</tt> report lists the options in effect at its top.  A
@@ -273,6 +274,71 @@ one wherever the data sheet gives both, and such values are marked with
 delay (tOD3), plus tSSO at 1.8&nbsp;V.  Its internal parameters add up to
 less than most of its external limits; the section compares them at
 1.8&nbsp;V.</p>
+
+<h2 id="verilog">Timing simulation netlist</h2>
+<p>With <tt>timing_netlist = on</tt> (or <tt>-str Verilog_sim sdf</tt>
+on the fitter's command line, or <tt>-str timing_netlist ON</tt>) the
+fitter also writes two files for simulating the fitted device with its
+delays in a Verilog simulator:</p>
+<ul>
+<li><tt><i>design</i>.vo</tt>: a structural Verilog netlist of the
+device as programmed, built from the same fuse map as the JEDEC file.
+Every element of the macrocell architecture that the outputs depend on
+is an instance of a cell: the input buffer of each pin, each block input
+of the switch matrix, the global clock, clear and output enable drivers
+with their polarity, each product term, the foldback terms, the sum with
+its cascade input, the XOR gate with the output polarity, the
+combinational output, the fast input path, the D or T register or latch
+with its clock, clock enable, reset and preset, and the output buffer
+with its output enable.  The instance names give where the element sits:
+<tt>MC5$pt2</tt> is product term 2 of macrocell 5, <tt>B$uim7</tt> block
+input 7 of block B, <tt>P43$ibuf</tt> the input buffer of pin 43.  The
+module has the design's name and one port per pin used, named after the
+signal on it; a buried node appears as a wire of its name.  A name that
+is no simple Verilog identifier or is a Verilog keyword is written as an
+escaped identifier (<tt>\reg&nbsp;</tt>).  The ports carry pin levels:
+an active-low output is the level of the pin, and a disabled output is
+<tt>z</tt>.</li>
+<li><tt><i>design</i>.sdo</tt>: an SDF&nbsp;3.0 file with the delay of
+every cell instance, from the timing model of the
+<a href="#timing">path delays</a> for the speed grade, technology and
+I/O supplies in effect (the <tt>PROCESS</tt> entry names them).  The
+delays along a path add up to the delay the path delay section reports
+for it: input buffer, switch matrix, the product term with the delay of
+what it drives (tLAD into the sum, tIC as a clock, tLAC as a reset or
+preset, tEN as a clock enable, tIOE as an output enable), foldback,
+cascade, tCOMB, the register delays, and the output buffer (tOD; tZX and
+tXZ for enabling and disabling).  The registers and latches also get
+SETUP and HOLD timing checks.  Minimum, typical and maximum are the same
+value: the data sheets give maximum values.</li>
+</ul>
+<p>The cells are in <tt>atf150x_cells.v</tt>, in the
+<tt>verilog</tt> directory of LinCUPL's data files
+(<tt>share/lincupl/verilog</tt>); compile it with the netlist.  Its
+cells have zero delays of their own, so without the SDF file the netlist
+simulates the logic only.  Annotate the instance of the design from the
+testbench:</p>
+<pre class="syntax">counter dut (.clk(clk), .q0(q0), .q1(q1));
+initial $sdf_annotate("counter.sdo", dut);</pre>
+<p>With Icarus Verilog, and <tt>atf150x_cells.v</tt> copied next to the
+design (or named with its path in the installation, such as
+<tt>/usr/local/share/lincupl/verilog/atf150x_cells.v</tt>):</p>
+<pre class="shell">iverilog -gspecify -o sim counter_tb.v counter.vo atf150x_cells.v
+vvp sim</pre>
+<p>The netlist itself does not annotate unless asked: compiled with
+<tt>LINCUPL_SDF_ANNOTATE</tt> defined (<tt>-DLINCUPL_SDF_ANNOTATE</tt>) it
+reads <tt><i>design</i>.sdo</tt> from the current directory.  A netlist
+that always annotated would fail where the SDF file is not at hand and
+would annotate twice in a testbench that does it already.  Icarus
+Verilog needs <tt>-gspecify</tt> for the delays; it does not implement
+timing checks and warns that it ignores them.</p>
+<p><tt>-str Verilog_sim Verilog</tt> writes the netlist alone, for a
+functional simulation; <tt>-str Verilog_sim OFF</tt> and
+<tt>timing_netlist = off</tt> write neither file.  For the ATF1508BE,
+which has no timing table yet, the fitter writes the netlist and says
+that there is no SDF file.  The option changes no other output file.
+<tt>-str Vhdl_sim</tt> and <tt>-str Out_Edif</tt> are not supported: the
+fitter stops with <i>Vhdl_sim / Out_Edif is not supported</i>.</p>
 
 <h2 id="command">Running a fitter by hand</h2>
 <pre class="shell">fit1502 -i cpld.tt2 -CUPL -dev P1502C44 -JTAG ON

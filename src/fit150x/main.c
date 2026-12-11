@@ -1313,6 +1313,27 @@ static void main_be_only(FitList *params, const char *name, int *flag, int other
 }
 
 /* Bank supply levels are timing and electrical constraints, not fuses. */
+/* -str Verilog_sim: sdf (or any other value) the Verilog netlist and the
+ * SDF file, Verilog the netlist alone, OFF neither.  -str timing_netlist
+ * ON / OFF (PROPERTY ATMEL timing_netlist) is the same as sdf / OFF;
+ * Verilog_sim wins when both are given. */
+static void main_verilog_sim(FitList *params)
+{
+    char *v = param_get(params, "Verilog_Sim");
+
+    if (v != NULL) {
+        if (util_str_icmp(v, "OFF") == 0)
+            g_opt.verilog_sim = 0;
+        else
+            g_opt.verilog_sim = util_str_icmp(v, "Verilog") == 0 ? 1 : 2;
+    } else {
+        v = param_get(params, "timing_netlist");
+        if (v != NULL)
+            g_opt.verilog_sim = util_str_icmp(v, "OFF") != 0 ? 2 : 0;
+    }
+    free(v);
+}
+
 static void main_voltage_level(FitList *params, const char *name, int *level)
 {
     char *v = param_get(params, name);
@@ -1526,10 +1547,7 @@ static void main_device_options_ext(FitList *params)
     if (v != NULL)
         g_opt.vhdl_sim = 2 - (util_str_icmp(v, "VHDL") != 0);
     free(v);
-    v = param_get(params, "Verilog_Sim");
-    if (v != NULL)
-        g_opt.verilog_sim = 2 - (util_str_icmp(v, "Verilog") != 0);
-    free(v);
+    main_verilog_sim(params);
     v = param_get(params, "timing_report");
     if (v != NULL)
         g_opt.timing_report = util_str_icmp(v, "OFF") != 0;
@@ -1663,10 +1681,7 @@ static void main_device_options(FitList *params)
     if (v != NULL)
         g_opt.vhdl_sim = 2 - (util_str_icmp(v, "VHDL") != 0);
     free(v);
-    v = param_get(params, "Verilog_Sim");
-    if (v != NULL)
-        g_opt.verilog_sim = 2 - (util_str_icmp(v, "Verilog") != 0);
-    free(v);
+    main_verilog_sim(params);
     v = param_get(params, "timing_report");
     if (v != NULL)
         g_opt.timing_report = util_str_icmp(v, "OFF") != 0;

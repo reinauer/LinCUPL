@@ -191,6 +191,8 @@ void tt2_property(void)
             g_opt.optimize = 0;
     } else if (util_str_icmp(name, "timing_report") == 0) {
         g_opt.timing_report = !value_is("off");
+    } else if (util_str_icmp(name, "timing_netlist") == 0) {
+        g_opt.verilog_sim = value_is("off") ? 0 : 2;
     } else if (util_str_icmp(name, "tPD") == 0) {
         g_opt.tpd_ns = abs(atoi(g_lex_text));
     } else if (util_str_icmp(name, "timing_vccio") == 0) {

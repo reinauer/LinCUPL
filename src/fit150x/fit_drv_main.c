@@ -20,6 +20,7 @@
 #include "dev.h"
 #include "fit.h"
 #include "fit_priv.h"
+#include "simout.h"
 
 static int is_reg_kind(int kind)        /* D-FF, T-FF, tri-state, latch */
 {
@@ -740,13 +741,15 @@ static void fit_drv_write_io_file(void)
     flatten_free_ref(&p);
 }
 
-/* .vho / .vo / .sdo / .edn writers behind -str Vhdl_sim, Verilog_sim,
- * Out_Edif: not supported */
-static void fit_drv_write_sim_outputs(const char *out_base, FitEntity *ent)
+/* The simulation outputs: the Verilog netlist (.vo) and SDF file (.sdo)
+ * of -str Verilog_sim or timing_netlist (simout.c).  The VHDL netlist and
+ * the EDIF netlist of -str Vhdl_sim and Out_Edif are not supported. */
+static void fit_drv_write_sim_outputs(const char *out_base, FitEntity *ent, FitList *slots, FitList *uim)
 {
-    (void)out_base;
-    (void)ent;
-    fit_unsupported("Vhdl_sim / Verilog_sim / Out_Edif");
+    if (g_opt.vhdl_sim != 0 || g_opt.out_edif != 0)
+        fit_unsupported("Vhdl_sim / Out_Edif");
+    if (g_opt.verilog_sim != 0)
+        simout_write(out_base, ent, slots, uim);
 }
 
 /* Extended mode: a register node whose data function is an inverted product
@@ -972,7 +975,7 @@ finish:
     fit_drv_write_pin_file();
     fit_drv_write_io_file();
     if (g_opt.vhdl_sim != 0 || g_opt.verilog_sim != 0 || g_opt.out_edif != 0)
-        fit_drv_write_sim_outputs(out_base, work);
+        fit_drv_write_sim_outputs(out_base, work, slots, uim);
     fprintf(g_msg, " Design fits successfully\n");
     return 1;
 }

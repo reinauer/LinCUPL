@@ -286,7 +286,7 @@ static FitUimSlot *jed_global_oe_of(const char *name)
 /* Column of the literal of block input `index` in a product term row:
  * 2 * index + (negated); the ATF1502 swaps the two columns of the odd
  * inputs. */
-static int jed_literal_column(int index, int negated)
+int jed_literal_column(int index, int negated)
 {
     if (g_dev_desc->id == FIT_DEV_1502 && (index % 2) != 0)
         return index * 2 + (negated ? 0 : 1);
@@ -1324,6 +1324,29 @@ static void jed_build_be_cfg_area(void)
                     break;
                 }
             }
+        }
+    }
+}
+
+void jed_cell_config(int mc, char cfg[FIT_MC_CFG_BITS], int *toggle)
+{
+    const char *logical = g_jed_map->mc_cfg[mc - 1];
+    int i;
+
+    *toggle = 0;
+    if (!g_opt.be) {
+        memcpy(cfg, logical, FIT_MC_CFG_BITS);
+        return;
+    }
+    /* the BE fuses as written: no power bits, and a true T register */
+    {
+        int start = fit_be_macrocell_base(g_dev_desc->id, mc - 1) - jed_layout()->mc_cfg_addr;
+        const char *c = g_jed_cfg_area + start;
+        for (i = 0; i < FIT_MC_CFG_BITS; i++)
+            cfg[i] = fit_be_cfg_offsets[i] < 0 ? '0' : c[fit_be_cfg_offsets[i]];
+        if (g_dev_desc->id != FIT_DEV_1502 && c[8] == '1' && c[9] == '0') {
+            *toggle = 1;
+            cfg[23] = '1';
         }
     }
 }

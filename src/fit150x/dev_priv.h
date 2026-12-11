@@ -31,4 +31,13 @@ FitList *jed_cascade_slots(FitSlot *slot);
 /* BE: the input buffer of the pin has its Schmitt trigger on */
 int jed_be_schmitt_pin(int pin);
 
+/* Column of the literal of block input `index` (0..39), true or negated,
+ * in a product term row of g_jed_map. */
+int jed_literal_column(int index, int negated);
+
+/* The configuration bits of macrocell `mc` (1-based) as the JEDEC file
+ * has them, in the order of g_jed_map->mc_cfg; *toggle 1 for a true T
+ * register of a BE part.  Valid after jed_write_file. */
+void jed_cell_config(int mc, char cfg[FIT_MC_CFG_BITS], int *toggle);
+
 #endif /* FIT150X_DEV_PRIV_H */

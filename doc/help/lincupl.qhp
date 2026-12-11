@@ -50,6 +50,7 @@
                         <section title="Path delays" ref="fitters.html#timing">
                             <section title="BE parts" ref="fitters.html#be-timing"/>
                         </section>
+                        <section title="Timing simulation netlist" ref="fitters.html#verilog"/>
                         <section title="Running a fitter by hand" ref="fitters.html#command"/>
                         <section title="Where the fitters are found" ref="fitters.html#finding"/>
                     </section>
@@ -287,6 +288,14 @@
             <keyword name="timing_vccio" ref="fitters.html#timing"/>
             <keyword name="voltage_level_A" ref="fitters.html#be-timing"/>
             <keyword name="voltage_level_B" ref="fitters.html#be-timing"/>
+            <keyword name="timing_netlist" ref="fitters.html#verilog"/>
+            <keyword name="Verilog_sim" ref="fitters.html#verilog"/>
+            <keyword name="Verilog netlist" ref="fitters.html#verilog"/>
+            <keyword name="SDF" ref="fitters.html#verilog"/>
+            <keyword name="timing simulation" ref="fitters.html#verilog"/>
+            <keyword name="atf150x_cells.v" ref="fitters.html#verilog"/>
+            <keyword name=".vo file" ref="output-files.html#vo"/>
+            <keyword name=".sdo file" ref="output-files.html#sdo"/>
             <keyword name="fit1502" ref="fitters.html#command"/>
             <keyword name="JTAG" ref="fitters.html#property"/>
             <keyword name="preassign" ref="fitters.html#property"/>

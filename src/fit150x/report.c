@@ -285,10 +285,12 @@ static void report_write_strategy_ext(const char *out_base, FILE *f)
         name = NULL;
     }
     if (g_opt.verilog_sim != 0) {
-        util_str_append(&name, ".VO");
+        /* the files simout_write writes */
+        util_str_append(&name, ".vo");
         fprintf(f, " Time_file = %s\n", name);
         free(name);
-        report_file_line(f, " Time_file = %s\n", out_base, ".SDO");
+        if (g_opt.verilog_sim == 2)
+            report_file_line(f, " Time_file = %s\n", out_base, ".sdo");
         name = NULL;
     }
     free(name);
