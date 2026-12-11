@@ -189,76 +189,6 @@ static char *techmap_input_to_inverted(FitEntity *ent, char *name)
     return nv->name;
 }
 
-/* removes the tri-state cell at index idx and wires its output
- * to its input (inverted for an inverting cell). */
-static void techmap_remove_tristate(FitEntity *ent, FitNetItem *it, int idx)
-{
-    LIB_TRACE_F("@rm_tristate %s\n", LIB_TRACE_S(INS_NAME((FitInstance *)it->cell)));
-    FitInstance *ins = it->cell;
-
-    list_del_shift(ent->net->items, idx + 1);
-    if (it->kind == FIT_GATE_ITH)
-        INS_Q(ins) = techmap_input_to_inverted(ent, INS_Q(ins));   /* not a copy; the old string is lost */
-    techmap_connect(ent, INS_D(ins), INS_Q(ins));
-    lib_output_to_local(ent, INS_D(ins));
-    lib_output_to_local(ent, INS_OE(ins));
-    netitem_free(&it);
-}
-
-/* removes the tri-state pad buffer at index idx: pad = in. */
-static void techmap_remove_ts_buffer(FitEntity *ent, FitNetItem *it, int idx)
-{
-    LIB_TRACE_F("@rm_tsbuf %s\n", LIB_TRACE_S(BUF_NAME((FitCell13 *)it->cell)));
-    FitCell13 *c = it->cell;
-
-    list_del_shift(ent->net->items, idx + 1);
-    if (BUF_IN(c) != NULL)
-        techmap_connect(ent, BUF_IN(c), BUF_PAD(c));
-    lib_output_to_local(ent, BUF_IN(c));
-    lib_output_to_local(ent, BUF_OE(c));
-    netitem_free(&it);
-}
-
-/* drops tri-state cells and tri-state buffers whose enable is a
- * constant (techmap_ctrl_is_tied_off).  Returns how many. */
-static int techmap_remove_inactive_tristates(FitEntity *ent)
-{
-    FitList *items;
-    int removed = 0;
-    int i = 0;
-
-    if (ent->net == NULL)
-        return 0;
-    items = ent->net->items;
-    while (i < LCOUNT(items)) {
-        FitNetItem *it = items->items[i];
-
-        if (it->kind == FIT_GATE_TH || it->kind == FIT_GATE_ITH) {
-            FitInstance *ins = it->cell;
-
-            if (techmap_ctrl_is_tied_off(ent, INS_OE(ins), INS_OE_POL(ins))) {
-                techmap_message("Warning -  Removing tri-state of instance %s: tri-state pin is never active\n",
-                                INS_NAME(ins), NULL, 1);
-                techmap_remove_tristate(ent, it, i);
-                removed++;
-                continue;
-            }
-        } else if (it->kind == FIT_GATE_BUF && BUF_TYPE((FitCell13 *)it->cell) == FIT_BUF_TS) {
-            FitCell13 *c = it->cell;
-
-            if (techmap_ctrl_is_tied_off(ent, BUF_OE(c), BUF_OE_POL(c))) {
-                techmap_message("Warning -  Removing buffer of instance %s: tri-state pin is never active\n",
-                                BUF_NAME(c), NULL, 1);
-                techmap_remove_ts_buffer(ent, it, i);
-                removed++;
-                continue;
-            }
-        }
-        i++;
-    }
-    return removed;
-}
-
 /* FitListFree */
 static void techmap_inv_pair_free(void **ref)
 {
@@ -463,9 +393,10 @@ static void techmap_absorb_inverter(FitEntity *ent, char **sig, int *pol, int is
 }
 
 /* simplifications of a sequential cell before it is matched:
- * inverters in front of the control pins are absorbed, control pins tied
- * to their inactive level are disconnected, and a tri-state output whose
- * enable is tied becomes a plain Q output. */
+ * inverters in front of the control pins are absorbed and reset, preset
+ * and clock enable pins tied to their inactive level are disconnected.  An
+ * output enable tied to its inactive level stays: the pin is never
+ * driven. */
 static void techmap_prepare_instance(FitEntity *ent, FitNetItem *it)
 {
     FitInstance *ins = it->cell;
@@ -480,14 +411,6 @@ static void techmap_prepare_instance(FitEntity *ent, FitNetItem *it)
     if (techmap_ctrl_is_tied_off(ent, INS_CE(ins), -INS_CE_POL(ins)))
         techmap_release_signal(ent, &INS_CE(ins));
     techmap_absorb_inverter(ent, &INS_CE(ins), &INS_CE_POL(ins), 0);
-    if (techmap_ctrl_is_tied_off(ent, INS_OE(ins), INS_OE_POL(ins))
-        && it->kind != FIT_GATE_TH && it->kind != FIT_GATE_ITH
-        && INS_Z(ins) != NULL && INS_Q(ins) == NULL) {
-        techmap_release_signal(ent, &INS_OE(ins));
-        INS_Q(ins) = util_strdup(INS_Z(ins));
-        free(INS_Z(ins));
-        INS_Z(ins) = NULL;
-    }
     techmap_absorb_inverter(ent, &INS_OE(ins), &INS_OE_POL(ins), 0);
 }
 
@@ -1593,7 +1516,6 @@ int techmap_adapt_netlist(FitEntity *ent, FitLibHandle *lib, FitList *unmapped)
     g_tie_for_0 = NULL;
     groups = lib_group_by_kind(lib->gates);
     items = ent->net->items;
-    techmap_remove_inactive_tristates(ent);
     (void)techmap_buffer_flags(groups);
     i = 0;
     while (i < LCOUNT(items)) {

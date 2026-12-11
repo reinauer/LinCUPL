@@ -457,6 +457,8 @@ enum FitPassResult {
 typedef struct FitJedecMap {
     char *pt[FIT_MAX_MACROCELLS][FIT_PT_PER_MC];        /* 80 fuses each, all '1' at start */
     char *pt_extra[FIT_MAX_MACROCELLS][FIT_PT_PER_MC];  /* 16 fuses each, all '1' at start */
+    unsigned char pt_true[FIT_MAX_MACROCELLS][FIT_PT_PER_MC]; /* 1: the term is constant 1, a row
+                                                           with every fuse intact (written out) */
     char *mc_cfg[FIT_MAX_MACROCELLS];                   /* FIT_MC_CFG_DEFAULT; [8], [20], [22] are
                                                            preset by mc_power, open_collector,
                                                            output_fast when given without a list */
