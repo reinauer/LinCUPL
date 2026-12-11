@@ -26,7 +26,7 @@ P7 = dict(tIN=0.5, tIO=0.5, tFIN=1, tSEXP=4, tPEXP=0.8, tLAD=3, tLAC=3, tIOE=2,
           tOD1=2, tOD3=5, tZX1=4, tZX3=9, tXZ=4, tSU=3, tH=2, tFSU=3, tFH=0.5, tRD=1,
           tCOMB=1, tIC=3, tEN=3, tGLOB=1, tPRE=2, tCLR=2, tUIM=1, tRPA=10)
 P10 = dict(P7, tLAD=5, tIC=5, tOD1=1.5, tRD=2, tCOMB=2)
-P25 = dict(tIN=2, tIO=2, tUIM=2, tLAD=8, tCOMB=2, tOD1=6, tGLOB=1, tRD=2, tCLR=6, tSU=6)
+P25 = dict(tIN=2, tIO=2, tUIM=2, tLAD=8, tCOMB=2, tOD1=6, tOD3=12, tGLOB=1, tRD=2, tCLR=6, tSU=6)
 
 # The parameters of the paths checked for the other devices, from their
 # data sheets: (cupl device, technology property or None, grade,
@@ -304,13 +304,13 @@ def main():
         check('+ :' not in t['text'], t['text'])
         checks += 7
 
-        # -25 has no slow-slew output delay: the fast-slew one and a '+'
+        # -25: the slow-slew output delay is the larger of the two values
+        # the ATF1504AS and ATF1508AS give for that grade, 12 ns
         t = tables(fitter.fit(COUNTER, extra='property atmel {tPD = 25};\n')[0])
         y = t['outputs']['y']
-        check(y['tCO'] == '%.1f+' % s(P25, 'tIN', 'tGLOB', 'tRD', 'tUIM', 'tLAD', 'tCOMB', 'tOD1'), y)
-        check(y['tAO'] == '%.1f+' % s(P25, 'tIN', 'tGLOB', 'tCLR', 'tUIM', 'tLAD', 'tCOMB', 'tOD1'), y)
-        check('slow slew tOD n/a' in t['text'] and 'the value uses the fast-slew delay' in t['text'],
-              t['text'])
+        check(y['tCO'] == '%.1f' % s(P25, 'tIN', 'tGLOB', 'tRD', 'tUIM', 'tLAD', 'tCOMB', 'tOD3'), y)
+        check(y['tAO'] == '%.1f' % s(P25, 'tIN', 'tGLOB', 'tCLR', 'tUIM', 'tLAD', 'tCOMB', 'tOD3'), y)
+        check('slow slew tOD n/a' not in t['text'] and '+ :' not in t['text'], t['text'])
         checks += 3
 
         # reduced power: tRPA on tLAD
