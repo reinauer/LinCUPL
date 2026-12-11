@@ -28,5 +28,7 @@ void dev_params_set_clock_mode(int word, int value);
 /* New list of the slots whose terms are lent to `slot`: the
  * slots of its block whose cascade name is the slot's signal. */
 FitList *jed_cascade_slots(FitSlot *slot);
+/* BE: the input buffer of the pin has its Schmitt trigger on */
+int jed_be_schmitt_pin(int pin);
 
 #endif /* FIT150X_DEV_PRIV_H */

@@ -23,6 +23,11 @@
  *                                                --tXZ-- (disable)
  *   reduced-power macrocells: + tRPA on tLAD, tLAC, tIC and tSEXP
  *
+ * BE parts: an input buffer with the Schmitt trigger on adds tSCH, an SSTL
+ * input the SSTL input adder.  The output buffer delays are those of the
+ * VCCIO of the pin's bank (voltage_level_A, voltage_level_B) and of its
+ * drive strength (slew rate).
+ *
  * The figure feeds tGLOB from the dedicated inputs only.  A global OE that
  * the fitter takes from an I/O pin or a macrocell feedback passes the
  * multiplexer of the global OE first; it is timed as tUIM + tGLOB.  A
@@ -59,21 +64,25 @@
 
 #define NA FIT_T_NA
 
-/* Field order of the grade tables below.  Output delays: t_od1/t_zx1 are
- * fast slew at VCCIO 5.0 V, t_od2/t_zx2 fast slew at VCCIO 3.3 V, t_od3/
- * t_zx3 slow slew. */
+/* Field order of the AS and ASV grade tables below.  Output delays: od1/
+ * zx1 are fast slew at VCCIO 5.0 V, od2/zx2 fast slew at VCCIO 3.3 V, od3/
+ * zx3 slow slew at either supply. */
 #define GRADE(ns_, in, io, fin, sexp, pexp, lad, lac, ioe,                       \
               od1, od2, od3, zx1, zx2, zx3, xz, su, h, fsu, fh,                  \
               rd, comb, ic, en, glob, pre, clr, uim, rpa, ch, cl, ach, acl,      \
               pd1, xsu, xh, cop, asu, ah, acop, fmax)                            \
     { ns_, { .t_in = in, .t_io = io, .t_fin = fin, .t_sexp = sexp,               \
              .t_pexp = pexp, .t_lad = lad, .t_lac = lac, .t_ioe = ioe,           \
-             .t_od1 = od1, .t_od2 = od2, .t_od3 = od3,                           \
-             .t_zx1 = zx1, .t_zx2 = zx2, .t_zx3 = zx3, .t_xz = xz,               \
+             .t_od = { NA, od1, od2, NA, NA, NA },                               \
+             .t_od_slow = { NA, od3, od3, NA, NA, NA },                          \
+             .t_sso = { NA, NA, NA, NA, NA, NA },                                \
+             .t_zx = { NA, zx1, zx2, NA, NA, NA },                               \
+             .t_zx_slow = { NA, zx3, zx3, NA, NA, NA }, .t_xz = xz,              \
              .t_su = su, .t_h = h, .t_fsu = fsu, .t_fh = fh,                     \
              .t_rd = rd, .t_comb = comb, .t_ic = ic, .t_en = en,                 \
              .t_glob = glob, .t_pre = pre, .t_clr = clr, .t_uim = uim,           \
-             .t_rpa = rpa, .t_ch = ch, .t_cl = cl, .t_ach = ach, .t_acl = acl,   \
+             .t_rpa = rpa, .t_sch = NA, .t_sstl_iad = NA,                        \
+             .t_ch = ch, .t_cl = cl, .t_ach = ach, .t_acl = acl,                 \
              .x_pd1 = pd1, .x_su = xsu, .x_h = xh, .x_cop = cop,                 \
              .x_asu = asu, .x_ah = ah, .x_acop = acop, .x_fmax = fmax } }
 
@@ -183,6 +192,84 @@ static const FitTimingGrade timing_1508asv[] = {
               20,  13.5, 0,  12,  7,   4,   18.5, 83.3),
 };
 
+/* Field order of the BE grade tables.  The output buffer delays are given
+ * per bank voltage, V(3.3 V, 2.5 V, 1.8 V, 1.5 V): od and zx for high
+ * drive (fast slew), ods, sso and zxs for low drive (slow slew). */
+#define V(v33, v25, v18, v15) { NA, NA, v33, v25, v18, v15 }
+#define BE_GRADE(ns_, in, io, fin, sexp, pexp, lad, lac, ioe,                    \
+                 od, ods, sso, zx, zxs, xz, su, h, fsu, fh,                      \
+                 rd, comb, ic, en, glob, pre, clr, uim, sch, iad,                \
+                 ch, cl, ach, acl, pd1, xsu, xh, cop, asu, ah, acop)             \
+    { ns_, { .t_in = in, .t_io = io, .t_fin = fin, .t_sexp = sexp,               \
+             .t_pexp = pexp, .t_lad = lad, .t_lac = lac, .t_ioe = ioe,           \
+             .t_od = od, .t_od_slow = ods, .t_sso = sso,                         \
+             .t_zx = zx, .t_zx_slow = zxs, .t_xz = xz,                           \
+             .t_su = su, .t_h = h, .t_fsu = fsu, .t_fh = fh,                     \
+             .t_rd = rd, .t_comb = comb, .t_ic = ic, .t_en = en,                 \
+             .t_glob = glob, .t_pre = pre, .t_clr = clr, .t_uim = uim,           \
+             .t_rpa = NA, .t_sch = sch, .t_sstl_iad = iad,                       \
+             .t_ch = ch, .t_cl = cl, .t_ach = ach, .t_acl = acl,                 \
+             .x_pd1 = pd1, .x_su = xsu, .x_h = xh, .x_cop = cop,                 \
+             .x_asu = asu, .x_ah = ah, .x_acop = acop, .x_fmax = NA } }
+
+/*
+ * The BE parts have a 1.8 V core and two I/O banks; the output delays
+ * depend on the bank's VCCIO (voltage_level_A, voltage_level_B) and on the
+ * drive strength, which the slew rate option selects.  They have no
+ * reduced-power macrocells (tRPA) and no fMAX of the AS kind.  The
+ * register setup and hold times are the data sheets' tSUI, tHI, tFSUI and
+ * tFHI.  Where a data sheet prints tIN or tIO in the Min column of a grade,
+ * that value is the delay.
+ *
+ *             in   io   fin  sexp pexp lad  lac  ioe
+ *             od  ods  sso  zx  zxs (each V(3.3, 2.5, 1.8, 1.5))
+ *             xz   su   h    fsu  fh
+ *             rd   comb ic   en   glob pre  clr  uim  sch  iad
+ *             ch   cl   ach  acl
+ *             tPD1 tSU  tH   tCOP tASU tAH  tACOP
+ */
+
+/* ATF1502BE.  The data sheet gives the high-drive tOD1 for VCCIO 1.8 V
+ * only, and nothing for 2.5 V.  Low drive is its slow-slew tOD3, plus tSSO,
+ * which it gives for VCCIO 1.8 V. */
+static const FitTimingGrade timing_1502be[] = {
+    BE_GRADE(5, 0.5, 0.5, 1,   2,   0.5, 1.2, 1.5, 2,
+                V(NA, NA, 2, NA), V(1.5, NA, 2.5, NA), V(NA, NA, 5, NA),
+                V(2, NA, 3, NA), V(4, NA, 5, NA),
+                4,   1.0, 0.5, 0.5, 0.5,
+                0.8, 0.8, 2.5, 2.5, 0.75, 1.75, 1.75, 0.75, 1.5, NA,
+                1.25, 1.25, 1.75, 1.75,
+                7,   2.5, 0,   6,   1.5, 0.5, 6),
+    BE_GRADE(7, 0.7, 0.5, 1,   3,   1.0, 1.5, 2,   2,
+                V(NA, NA, 2.5, NA), V(2.5, NA, 3.5, NA), V(NA, NA, 7, NA),
+                V(3, NA, 4, NA), V(5, NA, 6, NA),
+                4,   1.5, 0.5, 1,   0.5,
+                1.2, 1.2, 3,   3,   1,    2,    2,    1,    2.0, NA,
+                2.15, 2.15, 2.5, 2.5,
+                7.5, 3.0, 0,   7,   2.0, 0.5, 7.5),
+};
+
+/* ATF1504BE.  Low drive is the high-drive tOD1 plus tSSO; tZX2 is the
+ * low-drive enable delay.  The SSTL-2 and SSTL-3 input adders are equal. */
+static const FitTimingGrade timing_1504be[] = {
+    BE_GRADE(5, 0.7, 0.7, 1,   2,   0.5, 1.8, 1.5, 2,
+                V(2.8, 3.5, 4.0, 4.5), V(2.8, 3.5, 4.0, 4.5), V(5, 5.25, 5.5, 6.5),
+                V(3.0, 3.5, 4.5, 5.0), V(4.0, 4.5, 5.5, 6.0),
+                4,   1.7, 0.5, 0.5, 0.5,
+                0.7, 1.2, 1.8, 2.5, 1.8,  1.75, 1.75, 0.5,  1.5, 1.5,
+                1.25, 1.25, 1.75, 1.75,
+                7,   2.2, 0,   6,   1.7, 0.5, 6.5),
+    BE_GRADE(7, 0.9, 0.9, 1,   3,   1.0, 1.8, 2,   2,
+                V(2.8, 3.5, 4.0, 4.5), V(2.8, 3.5, 4.0, 4.5), V(7, 7.25, 7.5, 8.5),
+                V(4.0, 4.5, 5.5, 6.0), V(5.0, 5.5, 6.5, 7.0),
+                4,   2.2, 0.6, 0.6, 0.6,
+                1.2, 1.2, 1.8, 3,   2,    2,    2,    0.8,  2,   1.5,
+                2,   2,   2.5, 2.5,
+                7.5, 2.8, 0,   6.9, 2.2, 0.6, 7.5),
+};
+
+#undef BE_GRADE
+#undef V
 #undef GRADE
 
 #define GRADES(t) t, (int)(sizeof t / sizeof t[0])
@@ -196,6 +283,8 @@ static const FitTimingDevice timing_devices[] = {
     { FIT_DEV_1502, FIT_TECH_ASV, "ATF1502ASV(L)", FIT_VCCIO_33, 1, GRADES(timing_1502asv) },
     { FIT_DEV_1504, FIT_TECH_ASV, "ATF1504ASV(L)", FIT_VCCIO_33, 1, GRADES(timing_1504asv) },
     { FIT_DEV_1508, FIT_TECH_ASV, "ATF1508ASV(L)", FIT_VCCIO_33, 0, GRADES(timing_1508asv) },
+    { FIT_DEV_1502, FIT_TECH_BE,  "ATF1502BE",     FIT_VCCIO_18, 0, GRADES(timing_1502be) },
+    { FIT_DEV_1504, FIT_TECH_BE,  "ATF1504BE",     FIT_VCCIO_33, 0, GRADES(timing_1504be) },
 };
 
 #undef GRADES
@@ -233,16 +322,23 @@ static int timing_given(double v)
 
 double timing_output_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast)
 {
-    if (!fast)
-        return p->t_od3;
-    return vccio == FIT_VCCIO_33 ? p->t_od2 : p->t_od1;
+    double t;
+
+    if (vccio < FIT_VCCIO_50 || vccio >= FIT_VCCIO_N)
+        return FIT_T_NA;
+    if (fast)
+        return p->t_od[vccio];
+    t = p->t_od_slow[vccio];
+    if (timing_given(t) && timing_given(p->t_sso[vccio]))
+        t += p->t_sso[vccio];
+    return t;
 }
 
 double timing_enable_delay(const FitTimingParams *p, enum FitTimingVccio vccio, int fast)
 {
-    if (!fast)
-        return p->t_zx3;
-    return vccio == FIT_VCCIO_33 ? p->t_zx2 : p->t_zx1;
+    if (vccio < FIT_VCCIO_50 || vccio >= FIT_VCCIO_N)
+        return FIT_T_NA;
+    return fast ? p->t_zx[vccio] : p->t_zx_slow[vccio];
 }
 
 enum FitTimingTech timing_current_tech(void)
@@ -266,10 +362,17 @@ enum { TM_MAP_SAME, TM_MAP_CLOCK, TM_MAP_ASYNC };
 #define TM_NONE_HI (-1e30)
 #define TM_NONE_LO (1e30)
 
+/* marks of a delay that uses a stand-in for an output delay the data
+ * sheet does not give */
+enum {
+    TM_SUB_SLOW = 1,    /* a slow-slew pad timed with the fast-slew delay ("+") */
+    TM_SUB_VCCIO = 2    /* a pad timed with the delay of another VCCIO ("~") */
+};
+
 typedef struct TmVec {
     double *hi;   /* [class * n_launch + launch] */
     double *lo;
-    int sub;      /* a path goes through a slow-slew pad timed with tOD1 */
+    int sub;      /* TM_SUB_* of the pads the paths go through */
 } TmVec;
 
 /* quantities of a macrocell; Q_PT0..Q_PT0+4 are the inputs of its product terms */
@@ -304,18 +407,23 @@ typedef struct TmCell {
     int latch;              /* the register is a latch */
     int fastin;             /* the register takes its pin directly (fast input) */
     int pin_reg;            /* the pin is driven by the register */
+    enum FitTimingVccio vccio;  /* the I/O supply of the cell's output buffer */
 } TmCell;
 
 typedef struct TmCtx {
     const FitTimingParams *p;
-    enum FitTimingVccio vccio;
+    enum FitTimingVccio vccio;  /* AS, ASV: the I/O supply of all outputs */
+    enum FitTimingVccio ref;    /* the supply whose delays stand in for those
+                                   another one lacks */
+    enum FitTimingVccio bank[2];    /* BE: the supplies of banks A and B */
+    int be;
     int rpa_en;             /* tRPA also on tEN */
     FitList *slots;
     int n_launch;
     TmCell cells[FIT_MAX_MACROCELLS + 1];   /* by macrocell number */
     FitUimSlot *uim[FIT_MAX_BLOCKS][FIT_UIM_PER_BLOCK];
     TmVec *empty;
-    int slow_na;            /* a printed value used the fast-slew delay for a slow-slew pad */
+    int slow_na;            /* TM_SUB_* of the printed values */
 } TmCtx;
 
 static TmVec *tm_vec_new(TmCtx *c)
@@ -367,7 +475,7 @@ static void tm_merge(TmCtx *c, TmVec *dst, const TmVec *src, double add, int map
         int to = tm_map_class(cls, map);
         for (l = 0; l < c->n_launch && src->sub; l++)
             if (tm_has(src->hi[cls * c->n_launch + l]))
-                dst->sub = 1;
+                dst->sub |= src->sub;
         for (l = 0; l < c->n_launch; l++) {
             double hi = src->hi[cls * c->n_launch + l];
             double lo = src->lo[cls * c->n_launch + l];
@@ -425,18 +533,46 @@ static double tm_rpa(TmCtx *c, const TmCell *cell)
     return cell->lowpower && timing_given(c->p->t_rpa) ? c->p->t_rpa : 0;
 }
 
-/* the output buffer delay of the cell's pin; the fast-slew delay when the
- * data sheet gives none for slow slew (*substituted is then 1) */
-static double tm_od(TmCtx *c, const TmCell *cell, int *substituted)
+/* the output buffer delay (enable: 0) or enable delay (1) of the cell's
+ * pin.  Where the data sheet gives none for the cell's I/O supply, the
+ * delay of the reference supply (*substituted TM_SUB_VCCIO); where it gives
+ * none for slow slew, the fast-slew delay (TM_SUB_SLOW). */
+static double tm_buffer(TmCtx *c, const TmCell *cell, int enable, int *substituted)
 {
-    double t = timing_output_delay(c->p, c->vccio, cell->fast);
+    double (*delay)(const FitTimingParams *, enum FitTimingVccio, int) =
+        enable ? timing_enable_delay : timing_output_delay;
+    double t = delay(c->p, cell->vccio, cell->fast);
 
     *substituted = 0;
-    if (!timing_given(t)) {
-        t = timing_output_delay(c->p, c->vccio, 1);
-        *substituted = 1;
+    if (!timing_given(t) && cell->vccio != c->ref) {
+        t = delay(c->p, c->ref, cell->fast);
+        *substituted = TM_SUB_VCCIO;
     }
+    if (!timing_given(t) && !cell->fast) {
+        t = delay(c->p, c->ref, 1);
+        *substituted |= TM_SUB_SLOW;
+    }
+    return t;
+}
+
+static double tm_od(TmCtx *c, const TmCell *cell, int *substituted)
+{
+    double t = tm_buffer(c, cell, 0, substituted);
+
     return timing_given(t) ? t : 0;
+}
+
+/* the input buffer of a pin: tIN or tIO, and the adders of a Schmitt
+ * trigger or an SSTL input (BE) */
+static double tm_in(TmCtx *c, const FitSlot *s)
+{
+    double t = s->block == 0 ? c->p->t_in : c->p->t_io;
+
+    if (c->be && timing_given(c->p->t_sch) && jed_be_schmitt_pin(s->pin))
+        t += c->p->t_sch;
+    if (c->be && timing_given(c->p->t_sstl_iad) && s->sstl_input)
+        t += c->p->t_sstl_iad;
+    return t;
 }
 
 static TmVec *tm_get(TmCtx *c, int mc, int q);
@@ -457,14 +593,14 @@ static void tm_merge_node(TmCtx *c, TmVec *dst, const char *node, const char *si
     }
     len = strlen(node);
     if (s->block == 0) {
-        tm_launch(c, dst, tm_launch_of(c, s), c->p->t_in + add);
+        tm_launch(c, dst, tm_launch_of(c, s), tm_in(c, s) + add);
     } else if (len > 0 && (node[len - 1] == 'p' || node[len - 1] == 'P')) {
         /* the pad: an input pin, or the macrocell's own output through
          * the output and input buffers */
         if (s->fct_id != 0 && signal != NULL && util_str_icmp(signal, s->signal) == 0)
-            tm_merge(c, dst, tm_get(c, s->macrocell, Q_PAD), c->p->t_io + add, TM_MAP_SAME);
+            tm_merge(c, dst, tm_get(c, s->macrocell, Q_PAD), tm_in(c, s) + add, TM_MAP_SAME);
         else
-            tm_launch(c, dst, tm_launch_of(c, s), c->p->t_io + add);
+            tm_launch(c, dst, tm_launch_of(c, s), tm_in(c, s) + add);
     } else {
         tm_merge(c, dst, tm_get(c, s->macrocell, Q_FB), add, TM_MAP_SAME);
     }
@@ -514,7 +650,7 @@ static void tm_global_pin(TmCtx *c, TmVec *dst, FitSlot *s)
 {
     if (s == NULL)
         return;
-    tm_launch(c, dst, tm_launch_of(c, s), (s->block == 0 ? c->p->t_in : c->p->t_io) + c->p->t_glob);
+    tm_launch(c, dst, tm_launch_of(c, s), tm_in(c, s) + c->p->t_glob);
 }
 
 static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
@@ -587,7 +723,7 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
         break;
     case Q_D:
         if (cell->fastin)
-            tm_launch(c, v, cell->launch, p->t_io + p->t_fin);
+            tm_launch(c, v, cell->launch, tm_in(c, s) + p->t_fin);
         else if (s->pt_use[1] == 0x18)
             tm_merge(c, v, tm_get(c, mc, Q_D18), 0, TM_MAP_SAME);
         else
@@ -613,8 +749,7 @@ static void tm_compute(TmCtx *c, int mc, int q, TmVec *v)
         double od = tm_od(c, cell, &substituted);
         TmVec *drv = tm_get(c, mc, Q_DRV);
         tm_merge(c, v, drv, od, TM_MAP_SAME);
-        if (substituted)
-            v->sub = 1;
+        v->sub |= substituted;
         break;
     }
     case Q_OE:
@@ -657,14 +792,30 @@ static TmVec *tm_get(TmCtx *c, int mc, int q)
     return cell->v[q];
 }
 
-static void tm_init(TmCtx *c, FitEntity *ent, const FitTimingParams *p, enum FitTimingVccio vccio,
-                    FitList *slots, FitList *uim)
+/* the I/O supply of a BE bank from its voltage_level (0 1.5 V, 1 1.8 V,
+ * 2 2.5 V, 3 3.3 V) */
+static enum FitTimingVccio tm_bank_vccio(int level)
+{
+    static const enum FitTimingVccio v[4] = { FIT_VCCIO_15, FIT_VCCIO_18, FIT_VCCIO_25, FIT_VCCIO_33 };
+
+    return level >= 0 && level < 4 ? v[level] : FIT_VCCIO_18;
+}
+
+/* `vccio`: the supply of all outputs of an AS or ASV part; a BE part
+ * takes those of its banks */
+static void tm_init(TmCtx *c, FitEntity *ent, const FitTimingDevice *dev, const FitTimingParams *p,
+                    enum FitTimingVccio vccio, FitList *slots, FitList *uim)
 {
     int i, j;
 
     memset(c, 0, sizeof *c);
     c->p = p;
     c->vccio = vccio;
+    c->rpa_en = dev->rpa_en;
+    c->be = dev->tech == FIT_TECH_BE;
+    c->ref = c->be ? dev->vccio : vccio;
+    c->bank[0] = c->be ? tm_bank_vccio(g_opt.voltage_a) : vccio;
+    c->bank[1] = c->be ? tm_bank_vccio(g_opt.voltage_b) : vccio;
     c->slots = slots;
     c->n_launch = LN(slots) > 0 ? LN(slots) : 1;
     c->empty = tm_vec_new(c);
@@ -689,6 +840,7 @@ static void tm_init(TmCtx *c, FitEntity *ent, const FitTimingParams *p, enum Fit
         cell->launch = i;
         cell->cfg = g_jed_map->mc_cfg[s->macrocell - 1];
         cell->fast = cell->cfg[22] == '0';
+        cell->vccio = c->bank[s->macrocell - 1 >= g_dev->n_macrocells / 2];
         cell->lowpower = cell->cfg[8] == '1';
         fastin = !tm_is_free(s->signal) && s->fct_id == 0 && util_str_icmp(s->fn_kind, "reg") == 0
                  && fit_drv_fast_inlatch_node(entity_var_id_by_name(ent, s->signal)) != 0;
@@ -762,13 +914,21 @@ static const char *tm_launch_name(const TmCtx *c, int launch)
     return ((FitSlot *)c->slots->items[launch])->signal;
 }
 
-/* "7.5", "7.5+" or "-" */
+/* the marks of TM_SUB_* bits: "+", "~" */
+static const char *tm_mark(int sub)
+{
+    static const char *const marks[] = { "", "+", "~", "+~" };
+
+    return marks[sub & 3];
+}
+
+/* "7.5", "7.5+", "7.5~" or "-" */
 static const char *tm_fmt(char *buf, size_t size, int have, double t, int mark)
 {
     if (!have)
         snprintf(buf, size, "-");
     else
-        snprintf(buf, size, "%.1f%s", t > -0.05 && t < 0.05 ? 0.0 : t, mark ? "+" : "");
+        snprintf(buf, size, "%.1f%s", t > -0.05 && t < 0.05 ? 0.0 : t, tm_mark(mark));
     return buf;
 }
 
@@ -848,7 +1008,7 @@ static void tm_write_outputs(FILE *f, TmCtx *c)
             double t_pd = 0, t_co = 0, t_ao = 0, t_oe = 0;
             int l_pd = -1, l_co = -1, l_ao = -1, l_oe = -1;
             int h_pd, h_co, h_ao, h_oe;
-            int sub;
+            int sub, zx_sub;
             const char *oe_text;
             double zx;
             char b1[16], b2[16], b3[16], b4[16], b5[16], pin[16], oe_from[160];
@@ -878,9 +1038,11 @@ static void tm_write_outputs(FILE *f, TmCtx *c)
                     w_ar = tm_max(w_ar, (int)strlen(tm_launch_name(c, l_ao)));
                 continue;
             }
-            if ((sub && (h_pd || h_co || h_ao)) || (oe->sub && h_oe))
-                c->slow_na = 1;
-            zx = timing_enable_delay(p, c->vccio, cell->fast);
+            zx = tm_buffer(c, cell, 1, &zx_sub);
+            if (h_pd || h_co || h_ao)
+                c->slow_na |= sub;
+            if (h_oe && timing_given(zx))
+                c->slow_na |= oe->sub | zx_sub;
             if (h_oe)
                 snprintf(oe_from, sizeof oe_from, "%s %s", oe_text, tm_launch_name(c, l_oe));
             else
@@ -891,7 +1053,7 @@ static void tm_write_outputs(FILE *f, TmCtx *c)
                     tm_fmt(b1, sizeof b1, h_pd, t_pd, sub), w_from, h_pd ? tm_launch_name(c, l_pd) : "-",
                     tm_fmt(b2, sizeof b2, h_co, t_co, sub), w_clk, h_co ? tm_launch_name(c, l_co) : "-",
                     tm_fmt(b3, sizeof b3, h_ao, t_ao, sub), w_ar, h_ao ? tm_launch_name(c, l_ao) : "-",
-                    tm_fmt(b4, sizeof b4, h_oe && timing_given(zx), t_oe + zx, oe->sub),
+                    tm_fmt(b4, sizeof b4, h_oe && timing_given(zx), t_oe + zx, oe->sub | zx_sub),
                     tm_fmt(b5, sizeof b5, h_oe && timing_given(p->t_xz), t_oe + p->t_xz, oe->sub), oe_from);
         }
     }
@@ -909,7 +1071,7 @@ typedef struct TmClockRoot {
     double period;      /* longest register-to-register path, setup included */
     int    global;      /* the registers take it from a global clock */
     int    array;       /* ... or through a product term */
-    int    sub;         /* a path goes through a slow-slew pad timed with tOD1 */
+    int    sub;         /* TM_SUB_* of the pads the paths go through */
 } TmClockRoot;
 
 static void tm_write_registers(FILE *f, TmCtx *c)
@@ -944,7 +1106,7 @@ static void tm_write_registers(FILE *f, TmCtx *c)
             h_r = cell->fastin ? p->t_fh : p->t_h;
             h_clk = tm_earliest(c, clk, TM_COMB, &t_clk_lo, &l_clk);
             tm_worst(c, clk, TM_COMB, &t_clk_hi, &l_clk);
-            sub = d->sub || ce->sub || clk->sub;
+            sub = d->sub | ce->sub | clk->sub;
             clock = tm_clock_name(c, cell);
             if (h_clk) {
                 int hd = tm_worst(c, d, TM_COMB, &t_d, &l_d);
@@ -997,8 +1159,8 @@ static void tm_write_registers(FILE *f, TmCtx *c)
                 w_clk = tm_max(w_clk, (int)strlen(clock));
                 continue;
             }
-            if (h_su && sub)
-                c->slow_na = 1;
+            if (h_su)
+                c->slow_na |= sub;
             snprintf(mcname, sizeof mcname, "%d", mc);
             tm_line(f, "%-4s %-*s %-4s %-*s %-6s %6s %6s %s", mcname, w_name, tm_reg_name(cell), tm_type_text(cell),
                     w_clk, clock, tm_clock_kind(cell), tm_fmt(b1, sizeof b1, h_su, t_su, sub),
@@ -1022,10 +1184,9 @@ static void tm_write_registers(FILE *f, TmCtx *c)
             period = roots[l].period > limit ? roots[l].period : limit;
             fprintf(f, "%s (%s): register to register %.1f%s ns, minimum clock period %.1f%s ns, fMAX %.1f MHz%s\n",
                     tm_launch_name(c, l), roots[l].global ? (roots[l].array ? "global and PT" : "global") : "PT",
-                    roots[l].period, roots[l].sub ? "+" : "", period, roots[l].sub ? "+" : "", 1000.0 / period,
-                    roots[l].sub ? " or less" : "");
-            if (roots[l].sub)
-                c->slow_na = 1;
+                    roots[l].period, tm_mark(roots[l].sub), period, tm_mark(roots[l].sub), 1000.0 / period,
+                    roots[l].sub & TM_SUB_SLOW ? " or less" : "");
+            c->slow_na |= roots[l].sub;
         }
     }
     free(roots);
@@ -1033,7 +1194,9 @@ static void tm_write_registers(FILE *f, TmCtx *c)
 
 /* the external limits of the grade, and those that the internal
  * parameters add up to less than */
-static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVccio vccio)
+static const char *tm_vccio_text(enum FitTimingVccio vccio);
+
+static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVccio vccio, int be)
 {
     const FitTimingParams *p = &g->p;
     double od = timing_output_delay(p, vccio, 1);
@@ -1042,8 +1205,11 @@ static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVcci
     int n = 0, i, below = 0;
 
     fprintf(f, "Data sheet limits (-%d): tPD1 %.1f, tSU %.1f, tH %.1f, tCOP %.1f, "
-            "tASU %.1f, tAH %.1f, tACOP %.1f, fMAX %.1f MHz\n", g->ns, p->x_pd1, p->x_su, p->x_h,
-            p->x_cop, p->x_asu, p->x_ah, p->x_acop, p->x_fmax);
+            "tASU %.1f, tAH %.1f, tACOP %.1f", g->ns, p->x_pd1, p->x_su, p->x_h,
+            p->x_cop, p->x_asu, p->x_ah, p->x_acop);
+    if (timing_given(p->x_fmax))
+        fprintf(f, ", fMAX %.1f MHz", p->x_fmax);
+    fprintf(f, "\n");
     if (!timing_given(od))
         return;
     sums[n].name = "tPD1", sums[n].model = data + p->t_comb + od, sums[n++].limit = p->x_pd1;
@@ -1054,8 +1220,12 @@ static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVcci
     for (i = 0; i < n; i++) {
         if (sums[i].model >= sums[i].limit - 0.05)
             continue;
-        fprintf(f, below ? ", %s %.1f" : "In this grade the internal parameters add up to less: %s %.1f",
-                sums[i].name, sums[i].model);
+        if (!below && be)
+            fprintf(f, "In this grade the internal parameters at VCCIO %s V add up to less: ",
+                    tm_vccio_text(vccio));
+        else if (!below)
+            fprintf(f, "In this grade the internal parameters add up to less: ");
+        fprintf(f, below ? ", %s %.1f" : "%s %.1f", sums[i].name, sums[i].model);
         below = 1;
     }
     if (below)
@@ -1064,7 +1234,9 @@ static void tm_write_limits(FILE *f, const FitTimingGrade *g, enum FitTimingVcci
 
 static const char *tm_vccio_text(enum FitTimingVccio vccio)
 {
-    return vccio == FIT_VCCIO_33 ? "3.3" : "5.0";
+    static const char *const text[FIT_VCCIO_N] = { "?", "5.0", "3.3", "2.5", "1.8", "1.5" };
+
+    return vccio >= FIT_VCCIO_50 && vccio < FIT_VCCIO_N ? text[vccio] : "?";
 }
 
 /* "2.0" or "n/a" */
@@ -1077,10 +1249,52 @@ static const char *tm_param_text(char *buf, size_t n, double t)
     return buf;
 }
 
+/* BE: the input buffer adders and the output buffers of the two banks */
+static void tm_write_be_buffers(FILE *f, const FitTimingDevice *dev, const FitTimingParams *p)
+{
+    enum FitTimingVccio bank[2];
+    char b1[16], b2[16], b3[16], b4[16], b5[16];
+    int i, missing = 0;
+
+    fprintf(f, "Input buffer : tIN %.1f, tIO %.1f", p->t_in, p->t_io);
+    if (timing_given(p->t_sch))
+        fprintf(f, "; Schmitt trigger + tSCH %.1f", p->t_sch);
+    if (timing_given(p->t_sstl_iad))
+        fprintf(f, "; SSTL input + %.1f", p->t_sstl_iad);
+    fprintf(f, " ns\n");
+    bank[0] = tm_bank_vccio(g_opt.voltage_a);
+    bank[1] = tm_bank_vccio(g_opt.voltage_b);
+    fprintf(f, "Output buffer: bank A VCCIO %s V, bank B VCCIO %s V (voltage_level_A, voltage_level_B)\n",
+            tm_vccio_text(bank[0]), tm_vccio_text(bank[1]));
+    for (i = 0; i < 2; i++) {
+        double od = timing_output_delay(p, bank[i], 1), zx = timing_enable_delay(p, bank[i], 1);
+        double ods = timing_output_delay(p, bank[i], 0), zxs = timing_enable_delay(p, bank[i], 0);
+        if (i == 1 && bank[1] == bank[0])
+            break;
+        missing |= !timing_given(od) || !timing_given(zx) || !timing_given(ods) || !timing_given(zxs);
+        fprintf(f, "               %s: fast slew tOD %s, tZX %s; slow slew tOD %s, tZX %s; tXZ %s ns\n",
+                bank[1] == bank[0] ? "banks A, B" : i == 0 ? "bank A" : "bank B",
+                tm_param_text(b1, sizeof b1, od), tm_param_text(b2, sizeof b2, zx),
+                tm_param_text(b3, sizeof b3, ods), tm_param_text(b4, sizeof b4, zxs),
+                tm_param_text(b5, sizeof b5, p->t_xz));
+    }
+    if (missing)
+        fprintf(f, "               n/a: not in the data sheet; the VCCIO %s V delay is used (marked ~)\n",
+                tm_vccio_text(dev->vccio));
+    fprintf(f, "               slow slew is the low drive option");
+    if (timing_given(p->t_sso[FIT_VCCIO_18]))
+        fprintf(f, "; its tOD includes tSSO");
+    fprintf(f, "\n");
+    if (g_opt.timing_vccio != 0)
+        fprintf(f, "               timing_vccio does not apply: the bank voltages are the I/O supplies\n");
+}
+
 /* the technology line: which data sheet, and why */
 static void tm_write_tech(FILE *f, enum FitTimingTech tech)
 {
-    if (tech == FIT_TECH_ASV) {
+    if (tech == FIT_TECH_BE) {
+        fprintf(f, "Technology   : BE (1.8 V core), from -tech\n");
+    } else if (tech == FIT_TECH_ASV) {
         fprintf(f, "Technology   : ASV (3.3 V), from -tech\n");
     } else if (FIT_EXT) {
         fprintf(f, "Technology   : AS (5 V); -tech ATF%sASV selects the ASV (3.3 V) part\n", g_family);
@@ -1119,38 +1333,46 @@ void timing_write_report(FILE *f, FitEntity *ent, FitList *slots, FitList *uim)
     fprintf(f, "\n");
     tm_write_tech(f, tech);
 
-    /* the I/O supply: timing_vccio, else the device's; one the data sheet
-     * gives no output delays for falls back to the other */
-    asked = g_opt.timing_vccio != 0 ? (enum FitTimingVccio)g_opt.timing_vccio : dev->vccio;
-    vccio = asked;
-    if (!timing_given(timing_output_delay(&grade->p, vccio, 1)))
-        vccio = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
-    other = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
-    fprintf(f, "Output buffer: VCCIO %s V", tm_vccio_text(vccio));
-    if (vccio != asked)
-        fprintf(f, " (the data sheet gives no output delays for VCCIO %s V)", tm_vccio_text(asked));
-    else if (g_opt.timing_vccio == 0 && timing_given(timing_output_delay(&grade->p, other, 1)))
-        fprintf(f, " assumed (-str timing_vccio %s selects %s V)", tm_vccio_text(other),
-                tm_vccio_text(other));
-    fprintf(f, "\n               fast slew tOD %s, tZX %s; slow slew tOD %s, tZX %s; tXZ %s ns\n",
-            tm_param_text(b1, sizeof b1, timing_output_delay(&grade->p, vccio, 1)),
-            tm_param_text(b2, sizeof b2, timing_enable_delay(&grade->p, vccio, 1)),
-            tm_param_text(b3, sizeof b3, timing_output_delay(&grade->p, vccio, 0)),
-            tm_param_text(b4, sizeof b4, timing_enable_delay(&grade->p, vccio, 0)),
-            tm_param_text(b5, sizeof b5, grade->p.t_xz));
-    tm_write_limits(f, grade, vccio);
+    if (tech == FIT_TECH_BE) {
+        vccio = dev->vccio;
+        tm_write_be_buffers(f, dev, &grade->p);
+    } else {
+        /* the I/O supply: timing_vccio, else the device's; one the data sheet
+         * gives no output delays for falls back to the other */
+        asked = g_opt.timing_vccio != 0 ? (enum FitTimingVccio)g_opt.timing_vccio : dev->vccio;
+        vccio = asked;
+        if (!timing_given(timing_output_delay(&grade->p, vccio, 1)))
+            vccio = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+        other = vccio == FIT_VCCIO_33 ? FIT_VCCIO_50 : FIT_VCCIO_33;
+        fprintf(f, "Output buffer: VCCIO %s V", tm_vccio_text(vccio));
+        if (vccio != asked)
+            fprintf(f, " (the data sheet gives no output delays for VCCIO %s V)", tm_vccio_text(asked));
+        else if (g_opt.timing_vccio == 0 && timing_given(timing_output_delay(&grade->p, other, 1)))
+            fprintf(f, " assumed (-str timing_vccio %s selects %s V)", tm_vccio_text(other),
+                    tm_vccio_text(other));
+        fprintf(f, "\n               fast slew tOD %s, tZX %s; slow slew tOD %s, tZX %s; tXZ %s ns\n",
+                tm_param_text(b1, sizeof b1, timing_output_delay(&grade->p, vccio, 1)),
+                tm_param_text(b2, sizeof b2, timing_enable_delay(&grade->p, vccio, 1)),
+                tm_param_text(b3, sizeof b3, timing_output_delay(&grade->p, vccio, 0)),
+                tm_param_text(b4, sizeof b4, timing_enable_delay(&grade->p, vccio, 0)),
+                tm_param_text(b5, sizeof b5, grade->p.t_xz));
+    }
+    tm_write_limits(f, grade, vccio, tech == FIT_TECH_BE);
     fprintf(f, "The delays follow the internal timing model of the data sheet: worst-case\n"
                "estimates in ns, summed along the paths of the fitted design.\n");
 
     c = util_calloc(1, sizeof *c);
-    tm_init(c, ent, &grade->p, vccio, slots, uim);
-    c->rpa_en = dev->rpa_en;
+    tm_init(c, ent, dev, &grade->p, vccio, slots, uim);
     tm_write_outputs(f, c);
     tm_write_registers(f, c);
-    if (c->slow_na)
+    if (c->slow_na & TM_SUB_SLOW)
         fprintf(f, "\n+ : the path ends at or passes through a slow-slew pad.  The data sheet gives no\n"
                    "slow-slew output delay for this grade; the value uses the fast-slew delay and\n"
                    "the actual delay is longer.\n");
+    if (c->slow_na & TM_SUB_VCCIO)
+        fprintf(f, "\n~ : the path ends at or passes through a pad in a bank whose VCCIO the data\n"
+                   "sheet gives no delay of that output buffer for; the value uses the delay at\n"
+                   "VCCIO %s V.\n", tm_vccio_text(c->ref));
     fprintf(f, "\ntPD: input to output through logic only.  tCO: clock input to output.\n"
                "tAO: asynchronous reset or preset input to output.  tOE, tOD: output enable\n"
                "input to output enabled, disabled.  tSU, tH: data or clock enable inputs\n"
