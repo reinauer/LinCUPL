@@ -215,10 +215,12 @@ one cascade delay per macrocell a cascaded term passes, the
 reduced-power adder for macrocells with <tt>mc_power</tt>, and the
 output buffer delay for the output's slew rate.  A feedback that the
 fitter routed through the pin of an output includes that output's
-buffer delay and the pin's input buffer.  Where there is no output delay
-for slow slew (the -25 grade of the ATF1502AS(L)), the fast-slew delay is
-used and the value is marked with <tt>+</tt>: the actual delay is
-longer.</p>
+buffer delay and the pin's input buffer.  The ATF1502AS(L) data sheet
+gives no output delay for slow slew or for a 3.3&nbsp;V output supply;
+the ATF1504AS(L) and ATF1508AS(L) values of the same grade are used, the
+larger one where they differ.  Where a table has no output delay for an
+output's slew rate, the fast-slew delay is used and the value is marked
+with <tt>+</tt>: the actual delay is longer.</p>
 <p>Timing tables are available for these devices and speed grades.  The
 low-power (L) parts are grades of the same tables.</p>
 <table>

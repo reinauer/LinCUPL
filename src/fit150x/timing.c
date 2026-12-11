@@ -93,7 +93,8 @@
  * columns are the same as those of the ATF1504AS(L) and ATF1508AS(L) in
  * every parameter, and those two data sheets agree on tOD2 and tOD3 for
  * -7 and -10 and on tOD2 for -25: their values are used.  For -25 they
- * give different tOD3 (10 and 12 ns), so it stays open. */
+ * give different tOD3 (10 and 12 ns); the larger one is used, as the
+ * delays are worst-case estimates. */
 static const FitTimingGrade timing_1502as[] = {
     GRADE(7,  0.5, 0.5, 1,   4,   0.8, 3,   3,   2,
               2,   2.5, 5,   4,   4.5, 9,   4,   3,   2,   3,   0.5,
@@ -104,7 +105,7 @@ static const FitTimingGrade timing_1502as[] = {
               2,   2,   5,   5,   1,   3,   3,   1,   11,  4,   4,   4,   4,
               10,  7,   0,   5,   3,   3,   10,  125),
     GRADE(25, 2,   2,   2,   12,  2,   8,   8,   4,
-              6,   7,   NA,  10,  10,  12,  8,   6,   6,   3,   5,
+              6,   7,   12,  10,  10,  12,  8,   6,   6,   3,   5,
               2,   2,   8,   8,   1,   6,   6,   2,   15,  7,   7,   10,  10,
               25,  20,  0,   13,  5,   6,   25,  60),
 };
