@@ -215,6 +215,51 @@ static FitInstance *fit_drv_reg_fed_by(FitEntity *ent, int id, int *kind)
     return NULL;
 }
 
+/* the complement goes in front of the register or latch inst (netlist
+ * item kind `kind`): its data function is inverted (a T register keeps its
+ * toggle function), reset and preset are exchanged, the users of its output
+ * src read the complement, and the register now holds the complement of its
+ * state (FitInstance.inv_state) */
+static void fit_drv_complement_storage(FitEntity *ent, FitInstance *inst, int kind, int src)
+{
+    char *s;
+    int p;
+
+    entity_toggle_inv(ent, src);
+    if (kind != FIT_GATE_TFF) {
+        FitVariable *qv = entity_find_var(ent, inst->q);
+        FitFct *qf = entity_find_fct(ent, qv->id);
+
+        if (tt2_tree_is_const(qf->tree[0]) == 0)
+            qv->polarity = (qv->polarity != -1) ? -1 : 1;
+        else
+            qf->tree[0] = fcttree_new_not(qf->tree[0]);
+    }
+    s = inst->ar;
+    p = inst->ar_pol;
+    inst->ar = inst->ap;
+    inst->ap = s;
+    inst->ar_pol = inst->ap_pol;
+    inst->ap_pol = p;
+    inst->inv_state = !inst->inv_state;
+}
+
+/* 1 when the data function of the register or latch inst is a constant.
+ * The polarity fuse that would power such a register up with the other
+ * level cannot be set for a constant (fit_prep_register_polarities), so its
+ * state is not complemented. */
+static int fit_drv_constant_data(FitEntity *ent, FitInstance *inst, int kind)
+{
+    FitVariable *qv;
+    FitFct *qf;
+
+    if (kind != FIT_GATE_DFF && kind != FIT_GATE_TFF && kind != FIT_GATE_LATCH)
+        return 0;
+    qv = entity_find_var(ent, inst->q);
+    qf = qv != NULL ? entity_find_fct(ent, qv->id) : NULL;
+    return qf != NULL && tt2_tree_is_const(qf->tree[0]) != 0;
+}
+
 /* push_gate.  An output pin that is the inversion of the buried
  * signal of a register becomes that signal's pin: the inversion moves in
  * front of the register (D complemented, reset and preset exchanged). */
@@ -228,11 +273,8 @@ static void fit_drv_push_gates(FitEntity *ent)
         FitFctTree *c;
         FitInstance *inst;
         FitAlias *alias;
-        FitVariable *qv;
         int src, k;
         int kind = 0;
-        char *s;
-        int p;
 
         if (latch_find_alias(name, ent->net) != 0 || fct->tree[0]->sel != FIT_SEL_NOT)
             continue;
@@ -258,23 +300,12 @@ static void fit_drv_push_gates(FitEntity *ent)
                  && (!FIT_EXT || util_str_icmp(inst->inst_name, name) != 0))
                 || list_find(g_preassign, alias->name, place_name_eq) != 0))
             continue;
+        if (fit_drv_constant_data(ent, inst, kind))
+            continue;
         alias->target = util_strdup(name);
-        entity_toggle_inv(ent, src);
-        qv = entity_find_var(ent, inst->q);
-        if (kind != 2) {
-            FitFct *qf = entity_find_fct(ent, qv->id);
-
-            if (tt2_tree_is_const(qf->tree[0]) == 0)
-                qv->polarity = (qv->polarity != -1) ? -1 : 1;
-            else
-                qf->tree[0] = fcttree_new_not(qf->tree[0]);
-        }
-        s = inst->ar;
-        p = inst->ar_pol;
-        inst->ar = inst->ap;
-        inst->ap = s;
-        inst->ar_pol = inst->ap_pol;
-        inst->ap_pol = p;
+        fit_drv_complement_storage(ent, inst, kind, src);
+        if (kind == FIT_GATE_TH)
+            inst->inv_state = 0;
     }
 }
 
@@ -776,6 +807,7 @@ static void fit_drv_uninvert_node_products(FitEntity *ent)
             continue;
         v->polarity = 1;
         entity_toggle_inv(ent, entity_find_var(ent, inst->d)->id);
+        inst->inv_state = !inst->inv_state;
         s = inst->ar;
         p = inst->ar_pol;
         inst->ar = inst->ap;

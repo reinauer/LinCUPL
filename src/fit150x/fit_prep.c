@@ -795,8 +795,64 @@ static int fit_prep_same_shape(FitEntity *a, FitEntity *b)
     return n == b->fcts->count;
 }
 
+/* the register or latch whose state is the variable id, NULL if none */
+static FitInstance *fit_prep_storage_of(FitEntity *ent, int id)
+{
+    FitVariable *v = entity_var_by_id(ent, id);
+    int i;
+
+    if (v == NULL || ent->net == NULL)
+        return NULL;
+    for (i = 0; i < LN(ent->net->items); i++) {
+        FitNetItem *item = (FitNetItem *)ent->net->items->items[i];
+
+        if (item->kind == FIT_GATE_DFF || item->kind == FIT_GATE_TFF
+            || item->kind == FIT_GATE_LATCH) {
+            FitInstance *inst = (FitInstance *)item->cell;
+
+            if (inst->q != NULL && util_str_icmp(inst->q, v->name) == 0)
+                return inst;
+        }
+    }
+    return NULL;
+}
+
+/* The polarity of a macrocell (its XOR set to invert the sum) also sets
+ * the level its register or latch powers up with: 1 when inverting, else 0.
+ * A design's registers power up 0, so the data function of a register is
+ * implemented inverted exactly when the register holds the complement of
+ * its state (FitInstance.inv_state), whichever polarity has fewer product
+ * terms.  comp holds the complements of the functions of ent, or is NULL. */
+static void fit_prep_register_polarities(FitEntity *ent, FitEntity *comp)
+{
+    int i;
+
+    for (i = 0; i < LN(ent->fcts); i++) {
+        FitFct *fct = (FitFct *)ent->fcts->items[i];
+        FitInstance *inst = fit_prep_storage_of(ent, fct->var_id);
+        FitVariable *v = entity_var_by_id(ent, fct->var_id);
+        int want;
+        FitFct *cf;
+
+        if (inst == NULL)
+            continue;
+        want = inst->inv_state ? -1 : 1;
+        if (v->polarity == want || tt2_tree_is_const(fct->tree[0]) != 0)
+            continue;
+        cf = comp != NULL ? entity_find_fct(comp, fct->var_id) : NULL;
+        if (cf != NULL) {
+            fct->tree[0] = fcttree_copy(cf->tree[0], NULL);
+        } else {
+            fct->tree[0] = fcttree_propagate_inv(fcttree_new_not(fct->tree[0]), 0);
+            fit_prep_tree_to_sop(&fct->tree[0], ent);
+        }
+        v->polarity = want;
+    }
+}
+
 /* the working entity: minimised copy in which each sum is
- * replaced by its complement when that has fewer product terms */
+ * replaced by its complement when that has fewer product terms; the data
+ * functions of registers get the polarity of fit_prep_register_polarities */
 FitEntity *fit_prep_working_copy(FitEntity *ent)
 {
     FitEntity *e, *comp;
@@ -810,6 +866,7 @@ FitEntity *fit_prep_working_copy(FitEntity *ent)
     comp = esp_complement_entity(e);
     if (fit_prep_same_shape(e, comp) == 0) {
         entity_free(&comp);
+        fit_prep_register_polarities(e, NULL);
         return e;
     }
     for (;;) {
@@ -824,8 +881,7 @@ FitEntity *fit_prep_working_copy(FitEntity *ent)
                     entity_toggle_inv(e, entity_var_id_by_name(e, v->name));
                 }
             }
-            entity_free(&comp);
-            return e;
+            break;
         }
         fct = (FitFct *)e->fcts->items[i];
         if (fct->tree[0]->sel == FIT_SEL_OR) {
@@ -836,13 +892,13 @@ FitEntity *fit_prep_working_copy(FitEntity *ent)
             if (sel == FIT_SEL_OR
                 && LN(fct->tree[0]->u.children) <= LN(cf->tree[0]->u.children))
                 goto next;
-            if (sel == FIT_SEL_ID || sel == FIT_SEL_NOT) {
-                entity_free(&comp);
-                return e;
-            }
+            if (sel == FIT_SEL_ID || sel == FIT_SEL_NOT)
+                break;
             v = entity_var_by_id(e, fct->var_id);
             if (cf->tree[0]->sel == FIT_SEL_AND
                 && esp_signal_is_control(v->name, e) != 0)
+                goto next;
+            if (fit_prep_storage_of(e, fct->var_id) != NULL)
                 goto next;
             fct->tree[0] = fcttree_copy(cf->tree[0], NULL);
             v = entity_var_by_id(e, fct->var_id);
@@ -851,6 +907,9 @@ FitEntity *fit_prep_working_copy(FitEntity *ent)
 next:
         i++;
     }
+    fit_prep_register_polarities(e, comp);
+    entity_free(&comp);
+    return e;
 }
 
 /* inlines constants and the locals whose substitution grows the

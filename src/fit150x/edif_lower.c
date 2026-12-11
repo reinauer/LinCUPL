@@ -162,6 +162,7 @@ static char *register_outputs(EdRead *r, EdFrame *f, FitInstance *inst, int kind
         inst->ar_pol = inst->ap_pol;
         inst->ap = reset;
         inst->ap_pol = reset_pol;
+        inst->inv_state = 1;
         return state_output(r, f, qn, ED_OUTPUT);
     }
     if (negative) {

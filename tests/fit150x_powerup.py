@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""The ATF150x fitters: power-up level of registers.
+
+The XOR polarity fuse of an ATF150x macrocell also sets the level its
+register or latch powers up with: with the sum inverted the storage powers
+up 1, else 0.  A design's registers power up 0, so a register's data
+function is implemented inverted exactly when the macrocell holds the
+complement of the register (an active-low output whose inversion moved in
+front of the register), however many product terms either polarity has.
+The fitter used to pick the polarity with fewer product terms, so such a
+register powered up with the wrong level: an active-high register whose
+complement is smaller came up 1, an active-low output whose complement was
+pushed in front of the register came up low.
+
+Each design is compiled through cupl and the native fitter for the ATF1502,
+ATF1504 and ATF1508, in legacy and in extended mode.  jedsim settles the fuse
+map from power-up, without a clock and without a reset, with every output
+enable on, and every register output must show the level of a register at 0:
+low on an active-high pin, high on an active-low pin.  Then the design is
+clocked and checked against the next states, and the .fit report must list
+the expected number of macrocells.
+
+    fit150x_powerup.py BIN_DIR
+"""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+DEVICES = ('f1502plcc44', 'f1504plcc44', 'f1508plcc84')
+
+# name: (body, macrocells, [(inputs, {pin: level after a clock edge})])
+# Inputs not listed are 0; the output enable input c is always 1.
+DESIGNS = {
+    # the complement of D has fewer product terms
+    'demorgan': ("""\
+pin = clk; pin = a; pin = b; pin = q;
+q.d = !a # !b; q.ck = clk;
+""", 1, [({'a': 1, 'b': 1}, {'q': 'L'}), ({'a': 1}, {'q': 'H'})]),
+    # active low on an assigned pin, the complement of D smaller
+    'low': ("""\
+pin = clk; pin 4 = a; pin 5 = b; pin 24 = !q;
+q.d = !a # !b; q.ck = clk;
+""", None, [({'a': 1, 'b': 1}, {'q': 'H'}), ({'b': 1}, {'q': 'L'})]),
+    # active-low register with a constant data function
+    'low_const': ("""\
+pin = clk; pin = !q;
+q.d = 'b'1; q.ck = clk;
+""", None, [({}, {'q': 'L'})]),
+    # active-low T register
+    'low_t': ("""\
+pin = clk; pin = a; pin = !q;
+q.t = a; q.ck = clk;
+""", 1, [({'a': 1}, {'q': 'L'}), ({}, {'q': 'L'}), ({'a': 1}, {'q': 'H'})]),
+}
+
+
+def check(bindir, library, work, name, device, mode):
+    suffix = '.exe' if os.name == 'nt' else ''
+    body, cells, steps = DESIGNS[name]
+    if '%d' in body:
+        body = body % (27 if device == 'f1508plcc84' else 26)
+    work.mkdir()
+    (work / 't.pld').write_text(f'Name {name}; Device {device};\n' + body)
+    env = dict(os.environ, LINCUPL_SHARE=str(library.parent), LINCUPL_FIT150X_MODE=mode)
+    env.pop('LIBCUPL', None)
+    p = subprocess.run([str(bindir / ('cupl' + suffix)), '-j', '-u', str(library), 't.pld'],
+                       cwd=work, env=env, capture_output=True, text=True, timeout=120)
+    out = p.stdout + p.stderr
+    where = (name, device, mode)
+    assert p.returncode == 0 and 'Design fits successfully' in out, (where, out)
+    report = (work / 't.fit').read_text()
+    if cells is not None:
+        used = int(re.search(r'Total Nodes\+FB/MCells\s+(\d+)/', report).group(1))
+        assert used == cells, (where, 'macrocells', used, cells)
+    pins = {}
+    for m in re.finditer(r'^(\w+)\s*:\s*(\d+)\s*$', (work / 't.pin').read_text(), re.M):
+        if int(m.group(2)) < 600:
+            pins[m.group(1)] = m.group(2)
+    regs = sorted({n for n in re.findall(r'^(\w+)\.[dt]\s*=', body, re.M)})
+    low = set(re.findall(r'pin\s*\d*\s*=\s*!(\w+)', body))
+    inputs = [n for n in re.findall(r'pin\s*\d*\s*=\s*(\w+)\s*;', body) if n != 'clk' and n not in regs]
+
+    def drive(values):
+        return 'set ' + ' '.join(f'P{pins[n]}={1 if n == "c" else values.get(n, 0)}'
+                                 for n in inputs) + f' P{pins["clk"]}=0'
+    commands = [drive({}), 'step']
+    expected = [{r: 'H' if r in low else 'L' for r in regs}]
+    for values, levels in steps:
+        commands += [drive(values), f'clock P{pins["clk"]}']
+        expected.append(levels)
+    r = subprocess.run([str(bindir / ('jedsim' + suffix)), '--no-names', '-d', device,
+                        '-u', str(library), 't.jed'], cwd=work,
+                       input='\n'.join(commands) + '\nquit\n', capture_output=True, text=True,
+                       timeout=120)
+    rows = [dict(kv.split('=', 1) for kv in line.split('| out:')[1].split())
+            for line in r.stdout.splitlines() if '| out:' in line]
+    assert r.returncode == 0 and len(rows) == len(expected), (where, r.stdout, r.stderr)
+    for step, (want, got) in enumerate(zip(expected, rows)):
+        for y, level in want.items():
+            assert got.get(f'P{pins[y]}') == level, (
+                where, 'power-up' if step == 0 else f'after clock {step}', y, level,
+                got.get(f'P{pins[y]}'))
+
+
+def main():
+    bindir = Path(sys.argv[1]).resolve()
+    library = bindir.parent / 'share/lincupl/lincupl.dl'
+    checks = 0
+    with tempfile.TemporaryDirectory(prefix='fit150x-powerup-') as tmp:
+        for name in DESIGNS:
+            for device in DEVICES:
+                for mode in ('legacy', 'extended'):
+                    check(bindir, library, Path(tmp) / f'{name}-{device}-{mode}', name, device,
+                          mode)
+                    checks += 1
+    print(f'PASS: {checks} fuse maps power up and step as their designs')
+
+
+if __name__ == '__main__':
+    main()

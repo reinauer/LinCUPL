@@ -440,6 +440,7 @@ static FitInstance *instance_copy(FitInstance *i)
     c->ce_pol = i->ce_pol;
     c->oe = util_strdup_or_null(i->oe);
     c->oe_pol = i->oe_pol;
+    c->inv_state = i->inv_state;
     c->q = util_strdup_or_null(i->q);
     c->q2 = util_strdup_or_null(i->q2);
     c->q2_pol = i->q2_pol;

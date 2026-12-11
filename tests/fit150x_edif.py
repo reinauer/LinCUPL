@@ -194,7 +194,10 @@ def main():
             assert both == {'q.D': (('d',), (False, True)),
                             'q.C': (('clk',), (False, True)),
                             'qn': (('q.Q',), (True, False))}, both
-            # Complementing state also exchanges async reset and preset.
+            # Complementing state also exchanges async reset and preset.  The
+            # register holds QN, which powers up 1 (Q powers up 0), so its
+            # macrocell inverts: the functions are those of the .tt2, whose
+            # register qn powers up 0.
             for model, control, extension in (('DFFAR', 'AR', 'AP'), ('DFFAS', 'AS', 'AR')):
                 pins = {'clk': 43, 'd': 2, control.lower(): 1, 'qn': 4}
                 source = one_cell(model, ('CLK', 'D', control), ('QN',))
@@ -202,7 +205,7 @@ def main():
                                 lambda c, d, r: (not d, c, r), pins)
                 actual = fit(source, 'EDIF', part, pins)
                 expected = fit(reference, 'TT', part)
-                assert actual == expected, (model, part, actual[1], expected[1])
+                assert actual[1] == expected[1], (model, part, actual[1], expected[1])
 
         # Every edge/reset/enable polarity must survive primitive import.
         for clock, reset, value, enable in itertools.product('PN', 'PN', '01', 'PN'):

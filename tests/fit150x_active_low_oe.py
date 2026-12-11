@@ -21,9 +21,8 @@ with the level computed from the design's equations: Z while its output
 enable is off (the pin is then driven from outside with a random level,
 which a .io feedback reads), else the signal, complemented on an active-low
 pin.  A register's name reads the register, .io the pin; the name of a
-combinational output with an output enable reads the pin.  The first
-vector resets or presets the registers: where the fitter moves the inversion
-in front of a register, the register powers up with the other level.
+combinational output with an output enable reads the pin.  The registers
+start at their power-up level, 0, without a reset.
 
     fit150x_active_low_oe.py BIN_DIR
 """
@@ -123,9 +122,6 @@ class Design:
         self.combs = sorted({n for n, ext in self.eqs if ext == ''})
         self.outputs = self.regs + self.combs
         self.inputs = sorted(n for n in self.pins if n not in self.outputs and n != 'clk')
-        # the inputs that drive a reset or preset
-        self.init = {n: True for (y, ext) in self.eqs if ext in ('.ar', '.ap')
-                     for n in re.findall(r'\w+', self.source[(y, ext)])}
 
     def value(self, key, env):
         return bool(eval(self.eqs[key], {}, env))
@@ -187,8 +183,6 @@ def check(bindir, library, work, name, device, body, mode):
     commands, expected = [], []
     for i in range(256):
         inputs = {n: rng.random() < 0.5 for n in design.inputs}
-        if i == 0:
-            inputs.update(design.init)
         drive = {y: rng.random() < 0.5 for y in design.outputs}
         env = design.environment(inputs, state, drive)
         sets = [f'P{pins[n]}={int(v != (n in design.low))}' for n, v in inputs.items()]

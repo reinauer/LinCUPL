@@ -1162,6 +1162,18 @@ static void pin_name(int pin, char *name, size_t size, int *low, int *named)
     else snprintf(name, size, "P%d", pin);
 }
 
+/* A design's registers power up 0, so a registered output without a .pld
+ * name whose storage powers up 1 (jed150x_powerup) is described as active
+ * low: as the complement of a register. */
+static int registered_low(int pin, int low, int named)
+{
+    const jmacro_t *m;
+    if (named || chip->pin_mc[pin] < 0) return low;
+    m = &chip->mc[chip->pin_mc[pin]];
+    if (m->output == m->state && m->cfg[C_INVERT]) return 1;
+    return low;
+}
+
 /* The name of a macrocell: its pin when that is an output. */
 static unsigned mc_signal(jwalk_t *w, int mc)
 {
@@ -1170,6 +1182,7 @@ static unsigned mc_signal(jwalk_t *w, int mc)
     int low, named;
     if (m->pin && chip->output_used[m->pin]) {
         pin_name(m->pin, name, sizeof(name), &low, &named);
+        low = registered_low(m->pin, low, named);
         return eq_signal(w->e, name, "", (unsigned)m->pin, SIM_EQ_OUTPUT, low, named);
     }
     snprintf(name, sizeof(name), "MC%d", mc + 1);
@@ -1184,6 +1197,7 @@ static unsigned pad_signal(jwalk_t *w, int pin)
     if (chip->output_used[pin]) {
         /* The pad of an output pin: the pin read back. */
         mc_signal(w, chip->pin_mc[pin]);
+        low = registered_low(pin, low, named);
         return eq_signal(w->e, name, "io", (unsigned)pin, SIM_EQ_OUTPUT, low, named);
     }
     return eq_signal(w->e, name, "", (unsigned)pin, SIM_EQ_INPUT, low, named);
@@ -1317,8 +1331,10 @@ static void storage_equations(jwalk_t *w, int mc)
     equation(w, q, latch ? "l" : m->toggle ? "t" : "d", m->data, 1);
     equation(w, q, latch ? "le" : "ck", m->clock, 0);
     if (!constant_node(m->enable, 1)) equation(w, q, "ce", m->enable, 0);
-    if (!constant_node(m->clear, 0)) equation(w, q, "ar", m->clear, 0);
-    if (!constant_node(m->preset, 0)) equation(w, q, "ap", m->preset, 0);
+    /* The clear of an active-low register sets the signal: its preset. */
+    int low = w->e->signals[q].low;
+    if (!constant_node(m->clear, 0)) equation(w, q, low ? "ap" : "ar", m->clear, 0);
+    if (!constant_node(m->preset, 0)) equation(w, q, low ? "ar" : "ap", m->preset, 0);
 }
 
 void jed150x_equations(sim_equations_t *e)
