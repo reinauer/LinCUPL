@@ -3,8 +3,11 @@
  *
  * main.c - command line of xc95fit, the fitter for the XC9500XL CPLDs.
  *
- *   xc95fit <design.pla>             fit a design (cupl starts it so);
- *                                    not implemented yet: refused
+ *   xc95fit <design.pla>             fit a design (cupl starts it so):
+ *                                    it is read and mapped, placement is
+ *                                    not implemented yet, so it is refused
+ *   xc95fit -map <design> [-o <file>] write the mapped netlist of a design
+ *                                    (a PLA, or EDIF from Yosys)
  *   xc95fit -config <file> [-o <jed>] write the JEDEC file of a
  *                                    configuration (xc95_cfgtext.c)
  *   xc95fit -dump <jed> [-p <part>] [-o <file>]
@@ -15,6 +18,8 @@
  * map, else from the fuse count (then the package is unknown).
  */
 #include "xc95_cfg.h"
+#include "xc95_net.h"
+#include "xc95_min.h"
 #include "cli.h"
 #include "jedread.h"
 
@@ -33,11 +38,19 @@ static void usage(FILE *fp)
             "usage: xc95fit <design.pla>\n"
             "       xc95fit -config <configuration> [-o <file.jed>]\n"
             "       xc95fit -dump <file.jed> [-p <part>] [-o <configuration>]\n"
+            "       xc95fit -map <design.pla|design.edf> [-p <part>] [-o <file>]\n"
             "\n"
             "Fitter for the Xilinx XC9500XL CPLDs (XC9536XL, XC9572XL, XC95144XL,\n"
             "XC95288XL). -config writes the JEDEC fuse map of a device configuration,\n"
-            "-dump writes the configuration of a fuse map. Fitting designs is not\n"
-            "implemented yet.\n");
+            "-dump writes the configuration of a fuse map, -map the design mapped to\n"
+            "macrocells. Placing designs is not implemented yet.\n"
+            "\n"
+            "Mapping options:\n"
+            "  -optimize speed|density  collapse logic whenever it fits a macrocell\n"
+            "                           (speed), or only when it saves macrocells\n"
+            "  -pterms <n>              most product terms of one function (36)\n"
+            "  -inputs <n>              most inputs of one function (54)\n"
+            "  -nocheck                 do not compare the result with the design\n");
 }
 
 static FILE *open_output(const char *name, const char *mode)
@@ -157,9 +170,88 @@ static int dump_jed(const char *input, const char *part, const char *output)
     return close_output(out, output) ? 0 : 2;
 }
 
+static int is_edif(const char *file, FILE *fp)
+{
+    const char *dot = strrchr(file, '.');
+    int c;
+    if (dot && (!strcmp(dot, ".edf") || !strcmp(dot, ".edif") || !strcmp(dot, ".edn") ||
+                !strcmp(dot, ".EDF") || !strcmp(dot, ".EDIF") || !strcmp(dot, ".EDN")))
+        return 1;
+    while ((c = fgetc(fp)) != EOF && isspace(c)) {}
+    rewind(fp);
+    return c == '(';
+}
+
+/* Read and map a design; 0 on success, else the exit status. */
+static int map_design(const char *design, const char *part, const XMapOptions *base, int for_map,
+                      XNet *net, XMapStats *st)
+{
+    XMapOptions opt = *base;
+    FILE *fp = fopen(design, "rb");
+    if (!fp) {
+        fprintf(stderr, "xc95fit: cannot read %s\n", design);
+        return 2;
+    }
+    xbdd_init(8u << 20);
+    xnet_init(net);
+    int ok = is_edif(design, fp) ? xc95_read_edif(fp, design, net) : xc95_read_pla(fp, design, net);
+    fclose(fp);
+    if (!ok) return 2;
+    if (part) snprintf(net->device, sizeof(net->device), "%s", part);
+    if (net->device[0]) {
+        const Xc95Package *package;
+        const Xc95Device *d = xc95_device_by_name(net->device, &package);
+        if (d) opt.n_gts = d->n_goe;
+        else if (!for_map) {
+            fprintf(stderr, "xc95fit: %s: '%s' is not an XC9500XL device\n", design, net->device);
+            return 2;
+        }
+    }
+    return xc95_map(net, &opt, st) ? 0 : 2;
+}
+
+static int write_map(const char *design, const char *part, const XMapOptions *opt,
+                     const char *output)
+{
+    XNet net;
+    XMapStats st;
+    int status = map_design(design, part, opt, 1, &net, &st);
+    if (!status) {
+        FILE *out = open_output(output, "w");
+        if (!out) status = 2;
+        else {
+            xc95_map_write(out, &net, &st);
+            status = close_output(out, output) ? 0 : 2;
+        }
+    }
+    xnet_free(&net);
+    xc95_min_reset();
+    xbdd_done();
+    return status;
+}
+
+static int fit_design(const char *design, const char *part, const XMapOptions *opt)
+{
+    XNet net;
+    XMapStats st;
+    int status = map_design(design, part, opt, 0, &net, &st);
+    if (!status) {
+        printf("xc95fit: %s: %d macrocells, %d product terms\n", design, st.macrocells, st.pterms);
+        fprintf(stderr, "xc95fit: %s: placing designs is not implemented yet\n", design);
+        status = 1;
+    }
+    xnet_free(&net);
+    xc95_min_reset();
+    xbdd_done();
+    return status;
+}
+
 int main(int argc, char **argv)
 {
     const char *config = NULL, *dump = NULL, *part = NULL, *output = NULL, *design = NULL;
+    const char *map = NULL, *optimize = NULL, *pterms = NULL, *inputs = NULL;
+    XMapOptions opt;
+    xc95_map_defaults(&opt);
     if (cli_version_option(argc, argv, "xc95fit")) return 0;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -168,8 +260,12 @@ int main(int argc, char **argv)
             return 0;
         }
         const char **value = !strcmp(a, "-config") ? &config : !strcmp(a, "-dump") ? &dump :
-                             !strcmp(a, "-p") ? &part : !strcmp(a, "-o") ? &output : NULL;
-        if (value) {
+                             !strcmp(a, "-p") ? &part : !strcmp(a, "-o") ? &output :
+                             !strcmp(a, "-map") ? &map : !strcmp(a, "-optimize") ? &optimize :
+                             !strcmp(a, "-pterms") ? &pterms : !strcmp(a, "-inputs") ? &inputs : NULL;
+        if (!strcmp(a, "-nocheck")) {
+            opt.check = 0;
+        } else if (value) {
             if (i + 1 == argc) {
                 fprintf(stderr, "xc95fit: %s needs a value\n", a);
                 return 2;
@@ -186,14 +282,26 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    if (config && !dump && !design) return write_config_jed(config, output);
-    if (dump && !config && !design) return dump_jed(dump, part, output);
-    if (design && !config && !dump) {
-        fprintf(stderr,
-                "xc95fit: %s: fitting designs is not implemented yet; this version only\n"
-                "writes fuse maps from device configurations (-config)\n", design);
-        return 1;
+    if (optimize) {
+        if (strcmp(optimize, "speed") && strcmp(optimize, "density")) {
+            fprintf(stderr, "xc95fit: -optimize takes speed or density\n");
+            return 2;
+        }
+        opt.density = !strcmp(optimize, "density");
     }
+    if (pterms && ((opt.pterms = atoi(pterms)) < 1 || opt.pterms > 90)) {
+        fprintf(stderr, "xc95fit: -pterms takes 1 to 90\n");
+        return 2;
+    }
+    if (inputs && ((opt.inputs = atoi(inputs)) < 2 || opt.inputs > 54)) {
+        fprintf(stderr, "xc95fit: -inputs takes 2 to 54\n");
+        return 2;
+    }
+    int modes = !!config + !!dump + !!map + !!design;
+    if (modes == 1 && config) return write_config_jed(config, output);
+    if (modes == 1 && dump) return dump_jed(dump, part, output);
+    if (modes == 1 && map) return write_map(map, part, &opt, output);
+    if (modes == 1 && design) return fit_design(design, part, &opt);
     usage(stderr);
     return 2;
 }

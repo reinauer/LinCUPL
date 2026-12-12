@@ -125,7 +125,7 @@ def main():
             assert left == right, name
             print(f'{name}: written again fuse by fuse', flush=True)
 
-        # cupl starts xc95fit, which refuses the design
+        # cupl starts xc95fit, which maps the design but cannot place it
         work = root / 'cupl'
         work.mkdir()
         (work / 'test.pld').write_text(
@@ -133,7 +133,7 @@ def main():
             'pin 22 = clk; pin 24 = q; pin [11, 12] = [a, b];\n'
             'q.d = a $ b; q.ck = clk;\n')
         out = run('cupl', ['-jbam1', 'test.pld'], work, expected=None)
-        assert 'fitting designs is not implemented yet' in out, out[-2000:]
+        assert 'placing designs is not implemented yet' in out, out[-2000:]
         assert 'Fitter could not fit design' in out, out[-2000:]
         out = run('xc95fit', ['test.pla'], work, expected=1)
         assert 'not implemented yet' in out, out

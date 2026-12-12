@@ -1,0 +1,16 @@
+Name     xc95fit_parity;
+PartNo   00;
+Date     2026-12-11;
+Revision 01;
+Designer LinCUPL;
+Company  LinCUPL;
+Assembly None;
+Location None;
+Device   xc95144xltq100;
+
+/* A parity of 14 inputs: cupl writes it as a sum of 8192 product terms. */
+
+Pin = [a0..13];
+Pin = y;
+
+y = a0 $ a1 $ a2 $ a3 $ a4 $ a5 $ a6 $ a7 $ a8 $ a9 $ a10 $ a11 $ a12 $ a13;

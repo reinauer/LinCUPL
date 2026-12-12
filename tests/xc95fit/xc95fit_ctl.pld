@@ -1,0 +1,50 @@
+Name     xc95fit_ctl;
+PartNo   00;
+Date     2026-12-11;
+Revision 01;
+Designer LinCUPL;
+Company  LinCUPL;
+Assembly None;
+Location None;
+Device   xc95144xltq100;
+
+/* Controls and pins: a gated clock, a reset of two terms, output enables
+   from a pin and from logic, active-low pins, a latch, a JK flip-flop and
+   a bidirectional pin. */
+
+Pin = clk;
+Pin = [a, b, c, en, oe];
+Pin = !nin;
+Pin = [q0, q1];
+Pin = !nq;
+Pin = !ny;
+Pin = lat;
+Pin = jk;
+Pin = io;
+Pin = t;
+
+q0.d = a & b;
+q0.ck = clk & en;
+q0.ar = a & b # c;
+
+q1.d = q0 $ nin;
+q1.ck = clk;
+q1.oe = oe;
+
+nq.d = a # nin;
+nq.ck = clk;
+nq.ap = c;
+
+ny = a & !nin # q1;
+ny.oe = a & b;
+
+lat.l = a;
+lat.le = b;
+
+jk.j = a;
+jk.k = b;
+jk.ck = clk;
+
+io = q0 & c;
+io.oe = en;
+t = io.io & a;

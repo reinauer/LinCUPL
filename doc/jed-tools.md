@@ -768,7 +768,8 @@ numbered pins (`xc9536xlpc44`, `xc9536xlvq44`, `xc9536xlvq64`,
 `xc9572xlpc44`, `xc9572xlvq44`, `xc9572xlvq64`, `xc9572xltq100`,
 `xc95144xltq100`, `xc95144xltq144`, `xc95288xltq144`,
 `xc95288xlpq208`); `cupl` compiles designs for them to the PLA file of
-the `xc95fit` fitter, which cannot fit designs yet.
+the `xc95fit` fitter, which maps designs to macrocells but cannot place
+them yet.
 
 ### XC9500XL configurations
 
@@ -821,6 +822,59 @@ Every setting not named stays erased. `name=#<n>` gives the raw fuses of
 any field, and `input <fb> <im> raw <n>` those of a block input; the dump
 uses them for combinations that have no name, so that a dumped fuse map
 is written again fuse by fuse.
+
+### Mapping XC9500XL designs
+
+`xc95fit -map` reads a design and prints it mapped to XC9500XL macrocells,
+the step before placing it (which `xc95fit` does not do yet):
+
+```sh
+xc95fit -map design.pla                      # the PLA cupl writes
+xc95fit -map design.edf -p xc95144xltq100    # EDIF from Yosys
+xc95fit -map design.pla -optimize density -o design.map
+```
+
+The PLA is the one `cupl` writes for an XC9500XL device: pins and nodes
+from its `#$ PINS` and `#$ NODES` notes, active-low pins included, the
+extensions of the outputs, `.pin` inputs for the pad of a pin with logic,
+and `.phase`. EDIF comes from Yosys with its internal gates and flip-flops:
+
+```sh
+yosys -p 'read_verilog design.v; tribuf; synth -top top -flatten -noabc;
+          dffunmap; abc -g simple; clean; write_edif -pvector bra design.edf'
+```
+
+Every gate is a node of its own there, so an XOR stays an XOR until the
+mapping decides how to build it; `$_TBUF_` drives an output or
+bidirectional port with an output enable.
+
+The mapping
+- removes buried nodes no other node reads, then collapses combinational
+  nodes into the logic that reads them whenever the result still fits
+  one function (`-optimize speed`, the default) or only when that does
+  not take more macrocells (`-optimize density`); `-pterms` (36) and
+  `-inputs` (54) set what one function may have;
+- moves a register into the output macrocell that only buffers or
+  inverts it;
+- chooses per function the form with the fewest product terms: the sum
+  or its complement through the macrocell's inverter, either XORed with
+  one product term, and for a register D or T;
+- puts a clock enable on its product term or folds it into the data,
+  whichever takes fewer terms;
+- gives latches and other logic that holds its own value a cover that
+  changes without glitches;
+- splits functions that do not fit: XOR chains into XOR nodes, functions
+  of too many inputs, and the rest by expansion;
+- picks the global clock, set/reset and output enable nets.
+
+It then compares every function of the result with the design (`-nocheck`
+leaves that out). A PLA of more than four million rows, or functions too
+large to work with, are refused with a message.
+
+The mapped netlist lists the inputs, the global nets and one `mc` line per
+macrocell with its sum, XOR term and controls; a register that took over
+another node says so with `takes`. The last two comment lines count
+macrocells, registers and product terms.
 
 ## Stepping a fuse map
 

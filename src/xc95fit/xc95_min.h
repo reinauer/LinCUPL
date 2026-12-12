@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: BSD-2-Clause
+ * Copyright (c) 2026, LinCUPL team
+ *
+ * xc95_min.h - small sums of products for BDDs (xc95_min.c).
+ */
+#ifndef XC95_MIN_H
+#define XC95_MIN_H
+
+#include "xc95_bdd.h"
+
+/* A small cover of f into out (if not NULL): its number of cubes, or -1
+ * if it has more than max. */
+int xc95_min_cover(XBdd f, int max, XCover *out);
+/* forget the remembered covers (before the BDD manager is reset) */
+void xc95_min_reset(void);
+
+#endif

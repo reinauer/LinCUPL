@@ -1458,6 +1458,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME xc95fit_jedec
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/xc95fit_jedec.py" "$<TARGET_FILE_DIR:xc95fit>")
     set_tests_properties(xc95fit_jedec PROPERTIES TIMEOUT 300)
+    add_test(NAME xc95fit_map
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/xc95fit_map.py" "$<TARGET_FILE_DIR:xc95fit>")
+    set_tests_properties(xc95fit_map PROPERTIES TIMEOUT 600)
     add_test(NAME seq_api
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seq_api.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(seq_api PROPERTIES TIMEOUT 120)
