@@ -214,8 +214,10 @@ nodes, `xc95288xlpq208` 47). The header counts the device's macrocells as
 internal nodes. Ball-grid packages have no entries: CUPL pins are numbers.
 
 These entries have no archival images; the catalog descriptions are the
-compiled fitter images. `cupl` compiles designs for them and writes the PLA
-file for `xc95fit`, which LinCUPL does not provide yet.
+compiled fitter images. `cupl` compiles designs for them, writes the PLA
+file and starts `xc95fit`. `xc95fit` cannot fit designs yet: it stops with
+a message, and `cupl` reports that the fitter could not fit the design.
+What it does so far is described in [the JEDEC tools](jed-tools.md#xc9500xl-configurations).
 
 ## ATF1504 44-pin aliases
 

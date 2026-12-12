@@ -768,7 +768,59 @@ numbered pins (`xc9536xlpc44`, `xc9536xlvq44`, `xc9536xlvq64`,
 `xc9572xlpc44`, `xc9572xlvq44`, `xc9572xlvq64`, `xc9572xltq100`,
 `xc95144xltq100`, `xc95144xltq144`, `xc95288xltq144`,
 `xc95288xlpq208`); `cupl` compiles designs for them to the PLA file of
-the `xc95fit` fitter.
+the `xc95fit` fitter, which cannot fit designs yet.
+
+### XC9500XL configurations
+
+`xc95fit -dump` prints the configuration of an XC9500XL fuse map as text,
+and `xc95fit -config` writes the fuse map of such a configuration:
+
+```sh
+xc95fit -dump design.jed -o design.cfg       # part from the N DEVICE note
+xc95fit -dump design.jed -p xc95144xl-10-tq100
+xc95fit -config design.cfg -o design.jed
+```
+
+A configuration names every setting of the device, one statement per
+line; `#` starts a comment:
+
+```
+device xc95144xl-10-tq100
+global fclk0 term=keeper
+fb 3 enable
+mc FB3_5 pt0=sum pt1=sum clk=fclk0 reg=dff out=ff oe=pt oeinv
+pt FB3_5 0 pad:FB1_2 !pad:FB1_3
+pt FB3_5 1 pad:FB1_5
+```
+
+- `device` comes first: the part with speed grade and package, or the
+  part alone (the fuse map then has no pin count).
+- `global` sets the global clock (`fclk0` to `fclk2`) and output enable
+  (`foe0` to `foe3`) enables, `fsrinv` for the inverted set/reset pin,
+  `term=keeper` or `term=float` for unused pins, and `usercode=0x...`.
+- `fb <n>` sets the function block flags `enable`, `export_enable`,
+  `pullup_disable`, `read_prot` and `write_prot`.
+- `input <fb> <im> pad FBb_m`, `mc FBb_m` or `none` chooses what block
+  input `im` (0 to 53) selects.
+- `mc FBb_m` sets the macrocell: `pt0` to `pt4` = `none`, `sum`,
+  `export` or `special` (term 0 the clock, 1 the output enable, 2 the
+  reset or clock enable, 3 the set or clock enable, 4 the second XOR
+  input), `up` and `down` = `sum` or `export` for the terms coming from
+  the macrocell below and above, `dir=up|down` for where its exported
+  terms go, `clk=fclk0|fclk1|fclk2|pt`, `clkinv`, `ce=none|pt2|pt3`,
+  `rst=pt|fsr`, `set=pt|fsr`, `reg=dff|tff`, `init` (power-up high),
+  `out=comb|ff`, `inv` (inverts the sum), `oe=pt|foe0..foe3`, `oeinv`,
+  `gnd`, `slew=fast|slow`, and the low-power flags `pt0hp` to `pt4hp`
+  and `sumhp`.
+- `pt FBb_m <n>` lists the inputs of product term `n`: `i<im>` or
+  `!i<im>` for a block input, or a source `pad:FBb_m` or `mc:FBb_m`
+  (complemented with `!`), which takes a block input that selects it or
+  the first free one that can. `1` is a term without inputs.
+
+Every setting not named stays erased. `name=#<n>` gives the raw fuses of
+any field, and `input <fb> <im> raw <n>` those of a block input; the dump
+uses them for combinations that have no name, so that a dumped fuse map
+is written again fuse by fuse.
 
 ## Stepping a fuse map
 
