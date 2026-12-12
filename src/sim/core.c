@@ -107,6 +107,7 @@ static void set_pin_value(int sym_index, int value)
 void sim_reset(void)
 {
     jed150x_reset();
+    jed95_reset();
     g_preload = 0;
     g_preload_pin = 0;
     g_abs_banks = 0;
@@ -147,6 +148,7 @@ int cell_kind(int sym_index)
 static void init_levels(void)
 {
     jed150x_powerup();
+    jed95_powerup();
     const uint8_t *hdr = dev_header();
     int pd = (g_options & OPT_FUSEMAP) ? power_down_symbol() : sim_power_down_symbol();
     /* An omitted PD column keeps the device awake, like an omitted OE
@@ -334,6 +336,7 @@ static void mark_undefined_feedback(int sym, int error)
 void update_cells(int pass)
 {
     if (jed150x_active()) { jed150x_step(pass); return; }
+    if (jed95_active()) { jed95_step(pass); return; }
     for (int i = 0; i < g_nsyms; i++) {
         if (eval_node_cell(i, pass) < 1) {
             mark_undefined_feedback(i, 0x40a);
@@ -571,6 +574,7 @@ static int settle_input_latches(int pass)
 static void settle(int pass)
 {
     if (jed150x_active()) { jed150x_step(pass); return; }
+    if (jed95_active()) { jed95_step(pass); return; }
     int twice = dev_header()[0x11] == 3;
     /* Each clock phase starts from its acquired state. Re-evaluation of an
      * uncertain gate must not merge against an earlier transient sample. */
@@ -1043,7 +1047,7 @@ static int drive_clocks(int phase)
         int kind;
         int value = o->value;
         if (((strcmp(g_device_name, "v5000") == 0 && !(g_options & OPT_FUSEMAP)) ||
-             jed150x_active()) && !o->positive) {
+             jed150x_active() || jed95_active()) && !o->positive) {
             if (value == T_VAL_C) value = T_VAL_K;
             else if (value == T_VAL_K) value = T_VAL_C;
         }

@@ -1056,9 +1056,10 @@ static int describe_model(sim_seq_model_t *model, unsigned flags, char *error, s
     jedec_truth_pins(&table);
     int combinational = sim_combinational_reason(&table, reason, sizeof(reason));
     sim_seq_set_combinational(model, combinational, reason);
-    if (jed150x_active()) {
+    if (jed150x_active() || jed95_active()) {
         uint8_t clocks[SIM_TRUTH_PINS] = {0};
-        jed150x_clock_pins(clocks);
+        if (jed95_active()) jed95_clock_pins(clocks);
+        else jed150x_clock_pins(clocks);
         for (unsigned p = 1; p <= table.npins; p++)
             if (clocks[p]) sim_seq_set_clock(model, p);
     } else {
@@ -1116,6 +1117,7 @@ int sim_jed_seq_load_ex(const char *path, const char *library, const char *devic
         load_jedec_file(path, (flags & SIM_LOAD_PLD_NAMES) ? JLOAD_NAMES : 0);
         sim_seq_model_t *result;
         if (jed150x_active()) result = jed150x_seq_copy(error, size);
+        else if (jed95_active()) result = jed95_seq_copy(error, size);
         else {
             sim_allocate();
             result = sim_legacy_seq_copy(error, size);
@@ -1130,6 +1132,7 @@ int sim_jed_seq_load_ex(const char *path, const char *library, const char *devic
     g_truth_error_size = 0;
     phase_end(&g_rt);
     jed150x_reset();
+    jed95_reset();
     return *model != NULL;
 }
 
@@ -1180,6 +1183,8 @@ int sim_jed_equations(const char *path, const char *library, const char *device,
         design_name(path, equations->name, sizeof(equations->name));
         if (jed150x_active()) {
             jed150x_equations(equations);
+        } else if (jed95_active()) {
+            jed95_equations(equations);
         } else {
             sim_allocate();
             equations_legacy(equations);
@@ -1192,6 +1197,7 @@ int sim_jed_equations(const char *path, const char *library, const char *device,
     g_truth_error_size = 0;
     phase_end(&g_rt);
     jed150x_reset();
+    jed95_reset();
     return result;
 }
 

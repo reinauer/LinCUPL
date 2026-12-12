@@ -5341,7 +5341,7 @@ static void print_summary(const char *jed_name)
  * it, as in the simulation of the compiled design. */
 void jedec_design_bound(void)
 {
-    if (jed150x_active()) return;
+    if (jed150x_active() || jed95_active()) return;
     if (g_jed.pal23) {
         int control = -1;
         for (int i = 0; i < g_nsyms; i++)
@@ -5404,7 +5404,7 @@ void jedec_hold_undriven_enables(void)
 
 sym_t *jedec_pin_symbol(const char *name, int *inverted, int *node_level)
 {
-    int ball = jed150x_ball_pin(name);
+    int ball = jed95_active() ? jed95_ball_pin(name) : jed150x_ball_pin(name);
     if (ball) {
         *inverted = g_jed.pins[ball].low;
         return &g_syms[g_jed.pins[ball].sym];
@@ -5446,6 +5446,7 @@ void load_jedec_file(const char *jed_name, int flags)
     char text[400];
     jed_map_t map;
     char *design;
+    char *part;
     FILE *fp;
 
     memset(&g_jed, 0, sizeof(g_jed));
@@ -5465,6 +5466,11 @@ void load_jedec_file(const char *jed_name, int flags)
     g_jed.fuses = alloc_tracked(map.nfuses + 1, "initialization");
     memcpy(g_jed.fuses, map.fuses, map.nfuses);
     design = dup_string(map.design != NULL ? map.design : "", "initialization");
+    /* The part a fuse map of the Xilinx tools names: "N DEVICE XC95144XL-10-TQ100" */
+    const char *note = "";
+    for (size_t i = 0; i < map.nfields && !*note; i++)
+        if (!strncmp(map.fields[i], "N DEVICE ", 9)) note = map.fields[i] + 9;
+    part = dup_string(note, "initialization");
     jed_free(&map);
 
     read_header_device(design);
@@ -5474,12 +5480,19 @@ void load_jedec_file(const char *jed_name, int flags)
     }
     g_pld.interactive = interactive;
     const char *device = g_args[4][0] != '&' && g_args[4][0] != '\0' ? g_args[4] :
-                         interactive && jed150x_name_matches(g_pld.device, g_jed.nfuses, g_jed.qp) ?
+                         interactive && (jed150x_name_matches(g_pld.device, g_jed.nfuses, g_jed.qp) ||
+                                         jed95_name_matches(g_pld.device, g_jed.nfuses, g_jed.qp)) ?
                          g_pld.device : g_jed.device;
-    int atf150x = jed150x_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, design);
-    if (atf150x) g_pld.use_names = jed150x_same_package(g_pld.device);
-    else choose_device(jed_name, !interactive, interactive);
-    if (!atf150x) {
+    int graph = jed150x_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, design);
+    if (!graph && jed95_load(g_jed.fuses, g_jed.nfuses, g_jed.qp, device, part)) {
+        graph = 1;
+        g_pld.use_names = jed95_same_package(g_pld.device);
+    } else if (graph) {
+        g_pld.use_names = jed150x_same_package(g_pld.device);
+    } else {
+        choose_device(jed_name, !interactive, interactive);
+    }
+    if (!graph) {
         admit_atf_model();
         admit_feedback_model();
         admit_v8_model();
@@ -5513,14 +5526,15 @@ void load_jedec_file(const char *jed_name, int flags)
      * initial pin high regardless of the polarity XOR before D. */
     if (g_jed.plane && g_jed.plane->startup_low)
         ((uint8_t *)dev_header())[0x31] = 1;
-    if (!atf150x) configure_power_down();
+    if (!graph) configure_power_down();
     prepare_atf_power();
     collect_pins();
-    if (atf150x) {
+    if (graph) {
         name_pins();
         build_symbols();
         build_frames();
-        jed150x_symbols();
+        if (jed95_active()) jed95_symbols();
+        else jed150x_symbols();
         define_pld_fields();
         if (interactive)
             stream_printf(stdout, "JEDEC simulation: %s (%d pins)\n", g_device_name, g_jed.npins);
@@ -5586,6 +5600,7 @@ void load_design_jedec(void)
 void jedec_truth_pins(sim_truth_t *table)
 {
     if (jed150x_active()) { jed150x_truth_pins(table); return; }
+    if (jed95_active()) { jed95_truth_pins(table); return; }
     table->npins = (unsigned)g_jed.npins;
     snprintf(table->device, sizeof(table->device), "%s", g_device_name);
     const devdecode_generic_t *generic = generic_named(g_device_name);
@@ -5637,7 +5652,7 @@ void jedec_truth_pins(sim_truth_t *table)
  * Registers of a bypassed bank are not observable and are left alone. */
 int jedec_bank_controls(void)
 {
-    if (jed150x_active() || !g_jed.plane) return 0;
+    if (jed150x_active() || jed95_active() || !g_jed.plane) return 0;
     for (unsigned i = 0; i < g_jed.plane->cell_count; i++)
         if (g_jed.plane->cells[i].preload) return 1;
     return 0;
@@ -5707,7 +5722,7 @@ int jedec_apply_bank_controls(void)
 /* For the equations of a decoded map (equations.c). */
 int jedec_clock_symbol(int sym)
 {
-    if (jed150x_active() || sym < 0 || sym >= g_nsyms) return -1;
+    if (jed150x_active() || jed95_active() || sym < 0 || sym >= g_nsyms) return -1;
     unsigned p = g_syms[sym].pin;
     if (!p || p > (unsigned)g_jed.nsignals) return -1;
     const jpin_t *pin = &g_jed.pins[p];

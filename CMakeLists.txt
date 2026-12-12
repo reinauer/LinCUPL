@@ -110,6 +110,7 @@ set(LINCUPL_PHASE_SOURCES
     src/sim/load.c
     src/sim/jedload.c
     src/sim/jed150x.c
+    src/sim/jed95.c
     src/sim/truth.c
     src/sim/seq.c
     src/sim/seqlegacy.c
@@ -1436,6 +1437,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME jedsim_equations
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jedsim_equations.py" "$<TARGET_FILE_DIR:jedsim>")
     set_tests_properties(jedsim_equations PROPERTIES TIMEOUT 900 SKIP_RETURN_CODE 77)
+    add_test(NAME jed95_decode
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jed95_decode.py" "$<TARGET_FILE_DIR:jedsim>")
+    set_tests_properties(jed95_decode PROPERTIES TIMEOUT 300)
     add_test(NAME seq_api
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seq_api.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(seq_api PROPERTIES TIMEOUT 120)

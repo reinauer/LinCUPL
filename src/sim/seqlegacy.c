@@ -60,6 +60,7 @@ typedef struct {
 static void activate(const legacy_seq_t *m)
 {
     jed150x_reset();
+    jed95_reset();
 #define RESTORE(n) n = m->n;
     POINTERS(RESTORE)
     SCALARS(RESTORE)
