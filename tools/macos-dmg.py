@@ -3,6 +3,7 @@
 """Create a Finder drag-install disk image from the signed native app."""
 import argparse
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,13 +20,34 @@ def run(*args, **kwargs):
     return subprocess.run([str(arg) for arg in args], check=True, **kwargs)
 
 
-def detach(mount):
-    """Detach a mounted image; Spotlight or fseventsd may briefly hold it."""
+def attach(image, mount, *options):
+    """Mount an image at mount; returns its whole-disk device (/dev/diskN)."""
+    out = subprocess.run(["hdiutil", "attach", *options, "-noautoopen", "-nobrowse", "-plist",
+                          "-mountpoint", str(mount), str(image)],
+                         check=True, stdout=subprocess.PIPE).stdout
+    devices = [entity["dev-entry"] for entity in plistlib.loads(out)["system-entities"]
+               if "dev-entry" in entity]
+    if not devices:
+        raise RuntimeError(f"hdiutil attach reported no device for {image}")
+    return min(devices, key=len)
+
+
+def attached(device):
+    """Whether the disk device still exists."""
+    return subprocess.run(["diskutil", "info", device],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def detach(device):
+    """Detach an image by its disk device. Spotlight or fseventsd may briefly
+    hold it, and a detach that fails to eject the device may still have
+    unmounted the volume, so retry by device until the device is gone."""
     for attempt in range(6):
-        if subprocess.run(["hdiutil", "detach", str(mount)]).returncode == 0:
+        if subprocess.run(["hdiutil", "detach", device]).returncode == 0 or not attached(device):
             return
         time.sleep(2 * (attempt + 1))
-    run("hdiutil", "detach", "-force", mount)
+    if subprocess.run(["hdiutil", "detach", "-force", device]).returncode != 0 and attached(device):
+        raise RuntimeError(f"Could not detach {device}")
 
 
 def main():
@@ -61,7 +83,7 @@ def main():
         run("hdiutil", "create", "-srcfolder", stage, "-volname", work.name,
             "-fs", "HFS+", "-format", "UDRW", writable)
         mount = work / "mounted"
-        run("hdiutil", "attach", "-readwrite", "-noautoopen", "-nobrowse", "-mountpoint", mount, writable)
+        device = attach(writable, mount, "-readwrite")
         try:
             run("xcrun", "SetFile", "-a", "C", mount)
             # Establish the folder's view before saving the window layout.
@@ -117,15 +139,15 @@ def main():
                     time.sleep(0.1)
             run("diskutil", "renameVolume", mount, "LinCUPL")
         finally:
-            detach(mount)
+            detach(device)
         run("hdiutil", "convert", writable, "-format", "UDZO", "-imagekey", "zlib-level=9", "-o", output)
-        run("hdiutil", "attach", "-readonly", "-noautoopen", "-nobrowse", "-mountpoint", mount, output)
+        device = attach(output, mount, "-readonly")
         try:
             verify_layout(mount)
             if (mount / ".background/background.tiff").read_bytes() != (ROOT / "packaging/macos/background.tiff").read_bytes():
                 raise RuntimeError("The disk image background differs from the packaged artwork")
         finally:
-            detach(mount)
+            detach(device)
     if args.identity != "-":
         run("codesign", "--sign", args.identity, "--timestamp", output)
     run("hdiutil", "verify", output)
