@@ -345,6 +345,7 @@ def bundle(args):
     shutil.copy2(ROOT / "LICENSE", resources / "LICENSE")
     shutil.copy2(ROOT / "third_party/espresso/COPYRIGHT", resources / "espresso-COPYRIGHT")
     shutil.copy2(ROOT / "third_party/openmachxl/LICENSE", resources / "openmachxl-LICENSE")
+    shutil.copy2(ROOT / "third_party/prjcombine/LICENSE-0BSD.txt", resources / "prjcombine-LICENSE")
     qt_licenses(prefix, resources / "licenses/Qt")
     shutil.copy2(ROOT / "doc/macos.md", resources / "MACOS.md")
     if args.distribution == "direct":

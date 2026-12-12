@@ -94,6 +94,7 @@ jobs:
           mkdir -p "package/$package/licenses" dist
           cp third_party/espresso/COPYRIGHT "package/$package/licenses/espresso-COPYRIGHT"
           cp third_party/openmachxl/LICENSE "package/$package/licenses/openmachxl-LICENSE"
+          cp third_party/prjcombine/LICENSE-0BSD.txt "package/$package/licenses/prjcombine-LICENSE"
           tar -C package -czf "dist/$package.tar.gz" "$package"
           tar -tzf "dist/$package.tar.gz"
 
