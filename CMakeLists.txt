@@ -154,8 +154,8 @@ endif()
 
 # Code used by several programs (src/shared): file name and data file
 # lookup, string helpers, starting an external fitter, JEDEC checksums,
-# reading and writing JEDEC fuse maps, reading device libraries, the files
-# the compiler phases hand on, the
+# reading and writing JEDEC fuse maps, reading device libraries and EDIF
+# netlists, the files the compiler phases hand on, the
 # absolute file as text (for the GUI), the runtime of the compiler phases
 # and the simulator
 set(LINCUPL_SHARED_SOURCES
@@ -167,6 +167,7 @@ set(LINCUPL_SHARED_SOURCES
     src/shared/cfile.c
     src/shared/cli.c
     src/shared/devlib.c
+    src/shared/edif.c
     src/shared/jedread.c
     src/shared/jedsum.c
     src/shared/jedwrite.c
