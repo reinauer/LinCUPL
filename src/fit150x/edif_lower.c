@@ -6,11 +6,12 @@
 
 static FitVariable *variable(EdRead *r, const char *name, int cls)
 {
+    EdFit *fit = ED_FIT(r);
     FitVariable *v = var_new(0);
-    v->id = ++r->next_id;
+    v->id = ++fit->next_id;
     snprintf(v->name, sizeof(v->name), "%s", name);
-    list_add(cls == ED_INPUT ? r->entity->inputs :
-             cls == ED_OUTPUT ? r->entity->outputs : r->entity->locals, v);
+    list_add(cls == ED_INPUT ? fit->entity->inputs :
+             cls == ED_OUTPUT ? fit->entity->outputs : fit->entity->locals, v);
     return v;
 }
 
@@ -18,11 +19,11 @@ static FitVariable *wire_var(EdRead *r, EdWire *w)
 {
     char name[64];
     w = ed_root(w);
-    if (!w->var) {
+    if (!w->user) {
         snprintf(name, sizeof(name), "__edif_net_%d", w->number);
-        w->var = variable(r, name, 0);
+        w->user = variable(r, name, 0);
     }
-    return w->var;
+    return w->user;
 }
 
 static void equation(EdRead *r, FitVariable *v, FitFctTree *tree)
@@ -30,7 +31,7 @@ static void equation(EdRead *r, FitVariable *v, FitFctTree *tree)
     FitFct *f = fct_new();
     f->var_id = v->id;
     f->tree[0] = tree;
-    list_add(r->entity->fcts, f);
+    list_add(ED_FIT(r)->entity->fcts, f);
 }
 
 static EdPort *find_pin(EdFrame *f, const char *name)
@@ -108,12 +109,13 @@ static FitFctTree *mux(FitFctTree *s, FitFctTree *a, FitFctTree *b)
  * boundary explicit also breaks sequential feedback for cycle checking. */
 static char *control_tree(EdRead *r, FitFctTree *tree)
 {
+    EdFit *fit = ED_FIT(r);
     char name[64];
     FitVariable *v;
-    snprintf(name, sizeof(name), "__edif_term_%d", r->next_id + 1);
+    snprintf(name, sizeof(name), "__edif_term_%d", fit->next_id + 1);
     v = variable(r, name, ED_OUTPUT);
     equation(r, v, tree);
-    lib_alias_add(r->entity->net, v->name, NULL);
+    lib_alias_add(fit->entity->net, v->name, NULL);
     return util_strdup(v->name);
 }
 
@@ -128,6 +130,7 @@ static char *control(EdRead *r, EdFrame *f, const char *name, int optional)
 
 static char *state_output(EdRead *r, EdFrame *f, const char *name, int dir)
 {
+    EdFit *fit = ED_FIT(r);
     EdWire *w = pin(r, f, name, dir, 1);
     FitVariable *v;
     if (!w)
@@ -135,8 +138,8 @@ static char *state_output(EdRead *r, EdFrame *f, const char *name, int dir)
     drive(r, f, w);
     w->sequential = 1;
     v = wire_var(r, w);
-    lib_move_variable(v->id, r->entity->locals, r->entity->inputs);
-    lib_alias_add(r->entity->net, v->name, NULL);
+    lib_move_variable(v->id, fit->entity->locals, fit->entity->inputs);
+    lib_alias_add(fit->entity->net, v->name, NULL);
     return util_strdup(v->name);
 }
 
@@ -146,6 +149,7 @@ static char *state_output(EdRead *r, EdFrame *f, const char *name, int dir)
 static char *register_outputs(EdRead *r, EdFrame *f, FitInstance *inst, int kind,
                               const char *q, const char *qn)
 {
+    EdFit *fit = ED_FIT(r);
     char *positive = state_output(r, f, q, ED_OUTPUT);
     EdWire *negative = pin(r, f, qn, ED_OUTPUT, 1);
     if (!positive && negative && !inst->pin &&
@@ -153,7 +157,7 @@ static char *register_outputs(EdRead *r, EdFrame *f, FitInstance *inst, int kind
         char *reset = inst->ar;
         int reset_pol = inst->ar_pol;
         if (kind != FIT_GATE_TFF) {
-            FitFct *data = entity_find_fct(r->entity, entity_var_id(r->entity, inst->q));
+            FitFct *data = entity_find_fct(fit->entity, entity_var_id(fit->entity, inst->q));
             if (!data)
                 ed_error(r, f->node, "register '%s' requires a data input", f->name);
             data->tree[0] = fcttree_new_not(data->tree[0]);
@@ -169,30 +173,31 @@ static char *register_outputs(EdRead *r, EdFrame *f, FitInstance *inst, int kind
         if (!positive) {
             char name[64];
             FitVariable *v;
-            snprintf(name, sizeof(name), "__edif_state_%d", r->next_id + 1);
+            snprintf(name, sizeof(name), "__edif_state_%d", fit->next_id + 1);
             v = variable(r, name, ED_INPUT);
-            lib_alias_add(r->entity->net, v->name, NULL);
+            lib_alias_add(fit->entity->net, v->name, NULL);
             positive = util_strdup(v->name);
         }
         drive(r, f, negative);
         equation(r, wire_var(r, negative),
-                 fcttree_new_not(fcttree_new_id(entity_var_id(r->entity, positive))));
+                 fcttree_new_not(fcttree_new_id(entity_var_id(fit->entity, positive))));
     }
     return positive;
 }
 
 static FitInstance *instance(EdRead *r, EdFrame *f, int kind)
 {
+    EdFit *fit = ED_FIT(r);
     FitNetItem *item = netitem_new();
     FitInstance *inst = instance_new();
     char name[64];
     item->kind = kind;
     item->cell = inst;
-    snprintf(name, sizeof(name), "__edif_cell_%d", tt_count(r->entity->net->items));
+    snprintf(name, sizeof(name), "__edif_cell_%d", tt_count(fit->entity->net->items));
     inst->inst_name = util_strdup(name);
     inst->name = util_strdup(f->view->model);
     inst->ar_pol = inst->ap_pol = inst->ce_pol = inst->oe_pol = 1;
-    list_add(r->entity->net->items, item);
+    list_add(fit->entity->net->items, item);
     return inst;
 }
 
@@ -216,6 +221,7 @@ static const char *choice(EdRead *r, EdFrame *f, const char *a,
 static void buffer(EdRead *r, EdFrame *f, const char *in, const char *oe,
                    const char *out, const char *pad)
 {
+    EdFit *fit = ED_FIT(r);
     FitNetItem *item = netitem_new();
     FitCell13 *b = util_calloc(1, sizeof(*b));
     char name[64];
@@ -223,7 +229,7 @@ static void buffer(EdRead *r, EdFrame *f, const char *in, const char *oe,
     item->cell = b;
     b->buf_type = pad ? FIT_BUF_BI : FIT_BUF_TS;
     b->model = util_strdup(f->view->model);
-    snprintf(name, sizeof(name), "__edif_buf_%d", tt_count(r->entity->net->items));
+    snprintf(name, sizeof(name), "__edif_buf_%d", tt_count(fit->entity->net->items));
     b->inst_name = util_strdup(name);
     b->in = control(r, f, in, 0);
     b->oe = control(r, f, oe, 0);
@@ -235,7 +241,7 @@ static void buffer(EdRead *r, EdFrame *f, const char *in, const char *oe,
         b->buf_type = FIT_BUF_TS;
     if (!b->pad)
         ed_error(r, f->node, "unconnected tristate pad on '%s'", f->name);
-    list_add(r->entity->net->items, item);
+    list_add(fit->entity->net->items, item);
 }
 
 static int pn(int c) { return c == 'P' || c == 'N'; }
@@ -482,8 +488,9 @@ static FitFctTree *library_tree(EdRead *r, EdFrame *f, FitLibExpr *expr)
 
 static int library_cell(EdRead *r, EdFrame *f)
 {
-    for (int i = 0; i < tt_count(r->library); i++) {
-        FitLibGate *g = r->library->items[i];
+    EdFit *fit = ED_FIT(r);
+    for (int i = 0; i < tt_count(fit->library); i++) {
+        FitLibGate *g = fit->library->items[i];
         const char *name = g->kind == FIT_GATE_COMB ? ((FitLibComb *)g->cell)->name :
                            g->kind == FIT_GATE_BUF ? ((FitLibBuf *)g->cell)->name :
                            g->kind == FIT_GATE_UNKNOWN ? ((FitLibUGate *)g->cell)->name :
@@ -502,8 +509,8 @@ static int library_cell(EdRead *r, EdFrame *f)
             else {
                 buffer(r, f, b->in, b->oe, b->type == FIT_BUF_BI ? b->out : b->pad,
                        b->type == FIT_BUF_BI ? b->pad : NULL);
-                ((FitCell13 *)((FitNetItem *)r->entity->net->items->items[
-                    r->entity->net->items->count - 1])->cell)->oe_pol = b->oe_pol;
+                ((FitCell13 *)((FitNetItem *)fit->entity->net->items->items[
+                    fit->entity->net->items->count - 1])->cell)->oe_pol = b->oe_pol;
             }
         } else if (g->kind == FIT_GATE_UNKNOWN) {
             ed_error(r, f->node, "library cell '%s' has no logic definition", name);
@@ -556,6 +563,7 @@ static void assign_pin(EdRead *r, const char *name, int pin_number)
 
 static void constraints(EdRead *r, FitList *params)
 {
+    EdFit *fit = ED_FIT(r);
     char *option = param_get(params, "pinfile"), *input_name = param_get(params, "i");
     const char *base = g_opt.out_base ? g_opt.out_base : input_name ? input_name : "";
     char *path = ed_alloc(r, strlen(base) + (option ? strlen(option) : 0) + 8);
@@ -599,7 +607,7 @@ static void constraints(EdRead *r, FitList *params)
             ed_error(r, NULL, "cannot open pin file '%s'", path);
     } else {
         char line[4096];
-        r->pin_file = file;
+        fit->pin_file = file;
         while (fgets(line, sizeof(line), file)) {
             char *s = line, *colon, *end, *name;
             long number;
@@ -633,7 +641,7 @@ static void constraints(EdRead *r, FitList *params)
         }
         if (ferror(file)) ed_error(r, NULL, "cannot read pin file '%s'", path);
         fclose(file);
-        r->pin_file = NULL;
+        fit->pin_file = NULL;
         g_opt.pinfile = 1;
         g_opt.pin_filename = util_strdup(path);
     }
@@ -649,16 +657,17 @@ static void constraints(EdRead *r, FitList *params)
 
 void ed_lower(EdRead *r, FitList *params)
 {
+    EdFit *fit = ED_FIT(r);
     char *library = param_get(params, "lib"), *cycle = NULL;
-    r->entity = entity_new(NULL);
-    r->entity->inputs = list_create();
-    r->entity->outputs = list_create();
-    r->entity->locals = list_create();
-    r->entity->fcts = list_create();
-    r->entity->net = netlist_new();
-    r->entity->net->items = list_create();
+    fit->entity = entity_new(NULL);
+    fit->entity->inputs = list_create();
+    fit->entity->outputs = list_create();
+    fit->entity->locals = list_create();
+    fit->entity->fcts = list_create();
+    fit->entity->net = netlist_new();
+    fit->entity->net->items = list_create();
     if (library) {
-        int ok = lib_parse_file(library, &r->library, &r->lib_header);
+        int ok = lib_parse_file(library, &fit->library, &fit->lib_header);
         free(library);
         if (!ok) ed_error(r, NULL, "cannot read primitive library");
     }
@@ -708,18 +717,19 @@ void ed_lower(EdRead *r, FitList *params)
             p->wire->read = 1;
             equation(r, v, fcttree_new_id(wire_var(r, p->wire)->id));
             if (p->wire->sequential)
-                lib_alias_set_target(r->entity->net, p->wire->var->name, v->name);
+                lib_alias_set_target(fit->entity->net,
+                                     ((FitVariable *)p->wire->user)->name, v->name);
         }
     }
-    for (int i = 0; i < r->wires->count; i++) {
-        EdWire *w = r->wires->items[i];
+    for (int i = 0; i < r->nwires; i++) {
+        EdWire *w = r->wire_list[i];
         if (w->parent == w && w->read && !w->drivers)
             ed_error(r, NULL, "undriven net %d", w->number);
     }
-    r->entity->n_in = tt_count(r->entity->inputs);
-    r->entity->n_out = tt_count(r->entity->outputs);
-    r->entity->n_local = tt_count(r->entity->locals);
-    if (!tt2_check_cycles(r->entity, &cycle)) {
+    fit->entity->n_in = tt_count(fit->entity->inputs);
+    fit->entity->n_out = tt_count(fit->entity->outputs);
+    fit->entity->n_local = tt_count(fit->entity->locals);
+    if (!tt2_check_cycles(fit->entity, &cycle)) {
         char *copy = ed_string(r, cycle ? cycle : "unknown cycle");
         free(cycle);
         ed_error(r, NULL, "combinational cycle: %s", copy);
