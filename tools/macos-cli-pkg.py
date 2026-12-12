@@ -116,6 +116,7 @@ def stage(build, root, version):
     licenses.mkdir()
     shutil.copy2(ROOT / "third_party/espresso/COPYRIGHT", licenses / "espresso-COPYRIGHT")
     shutil.copy2(ROOT / "third_party/openmachxl/LICENSE", licenses / "openmachxl-LICENSE")
+    shutil.copy2(ROOT / "third_party/prjcombine/LICENSE-0BSD.txt", licenses / "prjcombine-LICENSE")
     (root / PATHS_ENTRY).parent.mkdir(parents=True)
     (root / PATHS_ENTRY).write_text(f"/{PREFIX}/bin\n")
     (root / VERSION_MARKERS).mkdir()

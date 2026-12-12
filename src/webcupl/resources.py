@@ -27,6 +27,8 @@ if str(output) == '-':
         stream.write('\n\n=== LinCUPL ===\n\n' + (source / 'LICENSE').read_text(encoding='utf-8'))
         stream.write('\n\n=== Espresso ===\n\n' +
                      (source / 'third_party/espresso/COPYRIGHT').read_text(encoding='utf-8'))
+        stream.write('\n\n=== XC9500XL device tables (Project Combine) ===\n\n' +
+                     (source / 'third_party/prjcombine/LICENSE-0BSD.txt').read_text(encoding='utf-8'))
     raise SystemExit(0)
 root = ET.Element('RCC')
 web = ET.SubElement(root, 'qresource', prefix='/web')

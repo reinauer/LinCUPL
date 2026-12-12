@@ -160,6 +160,8 @@ endif()
 set(LINCUPL_SHARED_SOURCES
     src/shared/devdecode.c
     src/fit150x/dev_tables.c
+    src/xc95fit/xc95_dev.c
+    src/xc95fit/xc95_tables.c
     src/shared/absdump.c
     src/shared/cfile.c
     src/shared/cli.c

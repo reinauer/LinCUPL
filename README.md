@@ -220,12 +220,14 @@ src/cupl/      compiler: preprocessor, parser, expansion, minimizer, fuse map an
 src/sim/       simulator
 tests/         csim_jed.py: `csim -f` against the simulation of the compiled design (run by `ctest`)
 src/fit150x/   ATF1502/1504/1508 fitters
+src/xc95fit/   XC9500XL device tables
 src/tools/     cbld, backpin, cfitr
 src/shared/    code used by several programs (library files, paths, checksums)
 src/gui/       lincupl, linsim and their shared code
 doc/help/      help pages and the example designs they show
 third_party/espresso/  Berkeley Espresso 2.5.1 (minimization level -m4)
 third_party/openmachxl/  OpenMACHXL, for machfitr (git submodule)
+third_party/prjcombine/  XC9500XL database the XC9500XL device tables are generated from
 ```
 
 ## Trademarks
@@ -242,6 +244,9 @@ BSD 2-Clause; see [LICENSE](LICENSE). Berkeley Espresso in
 `third_party/espresso` has its own license
 (`third_party/espresso/COPYRIGHT`). OpenMACHXL in `third_party/openmachxl`
 is under its own BSD 2-Clause license (`third_party/openmachxl/LICENSE`).
+The XC9500XL device tables in `src/xc95fit/xc95_tables.c` are generated from
+the Project Combine database in `third_party/prjcombine`, which is under the
+0BSD license (`third_party/prjcombine/LICENSE-0BSD.txt`).
 The device libraries and example designs
 from the download are not covered by this license. They stay under their
 owner's terms.

@@ -37,6 +37,7 @@ Copy-Item doc/windows.md "$package/WINDOWS.md"
 New-Item -ItemType Directory -Force "$package/licenses", dist | Out-Null
 Copy-Item third_party/espresso/COPYRIGHT "$package/licenses/espresso-COPYRIGHT"
 Copy-Item third_party/openmachxl/LICENSE "$package/licenses/openmachxl-LICENSE"
+Copy-Item third_party/prjcombine/LICENSE-0BSD.txt "$package/licenses/prjcombine-LICENSE"
 python cmake/qt-notices.py "$env:RUNNER_TEMP/QtSources" "$package/licenses/Qt"
 
 $archive = Join-Path $PWD "dist/$name.zip"
