@@ -30,6 +30,72 @@
       "occurrence": 1,
       "file": "mach211.dev",
       "flags": 1
+    },
+    {
+      "name": "xc9536xlpc44",
+      "occurrence": 1,
+      "file": "xc9536xlpc44.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9536xlvq44",
+      "occurrence": 1,
+      "file": "xc9536xlvq44.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9536xlvq64",
+      "occurrence": 1,
+      "file": "xc9536xlvq64.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9572xlpc44",
+      "occurrence": 1,
+      "file": "xc9572xlpc44.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9572xlvq44",
+      "occurrence": 1,
+      "file": "xc9572xlvq44.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9572xlvq64",
+      "occurrence": 1,
+      "file": "xc9572xlvq64.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc9572xltq100",
+      "occurrence": 1,
+      "file": "xc9572xltq100.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc95144xltq100",
+      "occurrence": 1,
+      "file": "xc95144xltq100.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc95144xltq144",
+      "occurrence": 1,
+      "file": "xc95144xltq144.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc95288xltq144",
+      "occurrence": 1,
+      "file": "xc95288xltq144.dev",
+      "flags": 1
+    },
+    {
+      "name": "xc95288xlpq208",
+      "occurrence": 1,
+      "file": "xc95288xlpq208.dev",
+      "flags": 1
     }
   ]
 }

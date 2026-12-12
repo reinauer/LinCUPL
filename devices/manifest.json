@@ -911,6 +911,37 @@
         "xc9572pc84",
         "xc9572pq100"
       ]
+    },
+    {
+      "file": "fitters/xc9536xl.dev",
+      "devices": [
+        "xc9536xlpc44",
+        "xc9536xlvq44",
+        "xc9536xlvq64"
+      ]
+    },
+    {
+      "file": "fitters/xc9572xl.dev",
+      "devices": [
+        "xc9572xlpc44",
+        "xc9572xlvq44",
+        "xc9572xlvq64",
+        "xc9572xltq100"
+      ]
+    },
+    {
+      "file": "fitters/xc95144xl.dev",
+      "devices": [
+        "xc95144xltq100",
+        "xc95144xltq144"
+      ]
+    },
+    {
+      "file": "fitters/xc95288xl.dev",
+      "devices": [
+        "xc95288xltq144",
+        "xc95288xlpq208"
+      ]
     }
   ]
 }

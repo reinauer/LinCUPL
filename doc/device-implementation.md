@@ -7,15 +7,15 @@
 | `devices/Atmel/*.dev` | 85 | Preserve the catalog's records and order |
 | `devices/cupl/*.dev` | 624 | Preserve the catalog's records, including both `p16l8` entries |
 | `devices/eprom/*.dev` | 6 | 27C64, 27C128 and 27C256 EPROM entries |
-| `devices/cpld/*.dev` | 5 | `f1504a`, `f1504aj`, `f1504at`, `f1504atj` and `mach211` entries |
+| `devices/cpld/*.dev` | 16 | `f1504a`, `f1504aj`, `f1504at`, `f1504atj`, `mach211` and eleven XC9500XL entries |
 | `devices/pld/*.dev` | 2 | `p7c335` and `p20cg10lcc` entries |
-| `devices/manifest.json` | 673 selected | Atmel precedence; every entry has a family registration |
+| `devices/manifest.json` | 684 selected | Atmel precedence; every entry has a family registration |
 | `devices/families/*.dev` | 445 native/PROM interfaces | Hardware descriptions with the deliberate differences below |
-| `devices/fitters/*.dev` | 228 external-fitter interfaces | Compiler exchange contracts; archival images are exact except `f1502plcc44` and `f1504plcc44` |
+| `devices/fitters/*.dev` | 239 external-fitter interfaces | Compiler exchange contracts; archival images are exact except `f1502plcc44` and `f1504plcc44` |
 
 The normal build compiles and installs `lincupl.dl` from the two complete
 catalogs, the three supplementary catalogs and registered hardware and fitter
-families. The format-5 manifest requires all 673 entries to come from those
+families. The format-5 manifest requires all 684 entries to come from those
 family descriptions; missing registrations fail instead of falling back to archival device images.
 Catalogs retain lookup order, directory flags and reviewed compatibility
 metadata. Hardware models include the connection, feedback, startup and
@@ -83,7 +83,7 @@ in full and still compile independently.
 
 ## External-fitter family contracts
 
-All 228 external-fitter entries are supplied by 49 source families in
+All 239 external-fitter entries are supplied by 53 source families in
 `devices/fitters`. Reusable terminal capabilities produce the ordinary,
 registered, latched and bidirectional input views; explicit pin and internal
 node maps place those capabilities. Shared exchange settings retain extension
@@ -111,7 +111,7 @@ terminal views are explicit exact repeats; conflicting views are rejected.
 These retained mappings are compatibility data, not corrections to package
 pinouts. Archival descriptions remain unchanged.
 
-`devfitters` compares 226 complete images with their archival images,
+`devfitters` compares 237 complete images with their archival images,
 audits the 66 pin records added to `f1504plcc44` and the 34 added to
 `f1502plcc44`, and checks default and
 selected catalogs,
@@ -195,6 +195,27 @@ byte to match. It checks every HEX word of both phases against an
 independent truth table through the default and standalone libraries, with
 the control inputs declared, and verifies that `cupl` rejects the archival
 entries.
+
+## XC9500XL entries
+
+`xc9536xlpc44`, `xc9536xlvq44`, `xc9536xlvq64`, `xc9572xlpc44`,
+`xc9572xlvq44`, `xc9572xlvq64`, `xc9572xltq100`, `xc95144xltq100`,
+`xc95144xltq144`, `xc95288xltq144` and `xc95288xlpq208` name the 3.3 V
+XC9500XL devices in their numbered packages. `fitters/xc9536xl.dev`,
+`xc9572xl.dev`, `xc95144xl.dev` and `xc95288xl.dev` describe them like the
+5 V XC9500 entries: the fitting program `xc95fit`, the same compiler,
+simulation, extension alias and PLA settings. Every I/O pin has the
+combinational, registered, buried-register and `.io` views, and the three
+global clock pins also the clock view. Ground, supply and the four JTAG pins
+have no logic views. Buried nodes are numbered from the pin after the last
+package pin, one per macrocell, and end at node 255 where the package leaves
+fewer numbers than macrocells (`xc95144xltq144` and `xc95288xltq144` 111
+nodes, `xc95288xlpq208` 47). The header counts the device's macrocells as
+internal nodes. Ball-grid packages have no entries: CUPL pins are numbers.
+
+These entries have no archival images; the catalog descriptions are the
+compiled fitter images. `cupl` compiles designs for them and writes the PLA
+file for `xc95fit`, which LinCUPL does not provide yet.
 
 ## ATF1504 44-pin aliases
 
@@ -1113,7 +1134,7 @@ The `representation = interface` parser remains available for existing
 input files. Catalog-set formats 3 and 4 can still register those inputs;
 the format-5 default manifest uses only hardware and fitter families.
 
-External-fitter descriptions cover all 228 selected interfaces. They retain
+External-fitter descriptions cover all 239 selected interfaces. They retain
 ports, internal resource declarations, extension aliases, option lists,
 argument ordering and part names. The MACH110/120/130/210/215/220 entries also
 contain native product and connection graphs; those graphs remain intact.
@@ -1203,7 +1224,7 @@ by itself. Attribute resource limits are separate and remain intact.
 | --- | --- | --- |
 | Attributes (3) | 4 | Retained as `compatibility.attribute_4`; nonzero only in `f506`, `f506lcc` and `mapl144` |
 | Attributes (3) | 5, 7, 20 | Retained as `compatibility.attribute_5`, `attribute_7` and `attribute_20`; no circuit meaning established |
-| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 722 entries, emitted as zero and compared |
+| Attributes (3) | 6, 31–36, 50, 57–60 | Reserved zero regions; zero in all 733 entries, emitted as zero and compared |
 | Pin functions (6) | 9 | Reserved zero byte; zero in every source record, emitted as zero and compared |
 | Node functions (7) | 26 | Retained as `legacy_width`; the historical field label is `width`, distinct from the next byte's `jwidth` |
 | Connections (10) | 4 | Reserved zero byte; zero in every source record, emitted as zero and compared |
@@ -1963,9 +1984,9 @@ and output polarities in ABS and JEDEC modes before any clock edge, including
 output-disable and re-enable transitions. The archival PLCC attribute remains
 unchanged.
 
-`devcatalog_sources` compiles all 722 descriptions and the combined 673-entry
+`devcatalog_sources` compiles all 733 descriptions and the combined 684-entry
 catalog without reference binaries. `devdecompile` decompiles the compiled
-catalogs and reproduces all 721 first-occurrence descriptions byte for byte.
+catalogs and reproduces all 732 first-occurrence descriptions byte for byte.
 Independent mutation checks cover all 19 formerly excluded byte offsets in
 both comparison directions, including compatibility differences and
 reserved-byte failures. `devcatalog_libraries` compares the entries of the two
@@ -1974,8 +1995,8 @@ byte and the native C reader, then checks clock-selection fuses and fitter input
 The combined archival catalog is also compared with a library built by the
 native merger. `devdefault` checks all 445 native/PROM descriptions against
 their family models and compatibility values against their catalogs. Fitter
-coverage compares all 228 contracts byte for byte. Complete registration,
-lookup order and default selection cover all 673 entries without archival
+coverage compares all 239 contracts byte for byte. Complete registration,
+lookup order and default selection cover all 684 entries without archival
 fallback. Tests reject missing or malformed registrations and verify that a
 family-source edit changes the default image. Native graph regressions audit
 all 99 complete images and compare compiler output through standalone,
@@ -2128,7 +2149,7 @@ Some simulator paths read a 16-bit quantity starting at attribute byte 8;
 the catalog retains both bytes 8 and 9. The profile does not reinterpret or
 repair that historical overlap.
 
-The next-state and input triples (51–53 and 54–56) agree in all 722 source
+The next-state and input triples (51–53 and 54–56) agree in all 733 source
 entries. They remain separate fields rather than treating that observation
 as a format requirement. For example, D-register entries normally specify
 `d, none, 1`, SR entries specify `s, r, 2`, and JK entries specify `j, k, 2`.
