@@ -337,7 +337,7 @@ def main():
             else:
                 assert item['image'] == archive[name]['image'], name
             entries[name] = item
-    assert len(entries) == 228 and added == 100
+    assert len(entries) == 239 and added == 100
     # Both packages have the same pins; the completed pin records of the
     # ATF1502 are those of the ATF1504 up to its last macrocell, node 76.
     assert (catalog.records(entries['f1502plcc44']['image'])[6] ==
