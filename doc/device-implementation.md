@@ -217,7 +217,8 @@ These entries have no archival images; the catalog descriptions are the
 compiled fitter images. `cupl` compiles designs for them, writes the PLA
 file and starts `xc95fit`. `xc95fit` cannot fit designs yet: it stops with
 a message, and `cupl` reports that the fitter could not fit the design.
-What it does so far is described in [the JEDEC tools](jed-tools.md#xc9500xl-configurations).
+What it does so far is described in [the JEDEC tools](jed-tools.md#xc9500xl-configurations)
+and [mapping XC9500XL designs](jed-tools.md#mapping-xc9500xl-designs).
 
 ## ATF1504 44-pin aliases
 

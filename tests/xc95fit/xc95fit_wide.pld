@@ -1,0 +1,30 @@
+Name     xc95fit_wide;
+PartNo   00;
+Date     2026-12-11;
+Revision 01;
+Designer LinCUPL;
+Company  LinCUPL;
+Assembly None;
+Location None;
+Device   xc95144xltq100;
+
+/* More inputs than a macrocell takes: an AND of 60 inputs, and a 32:1
+   multiplexer (37 inputs, 32 terms). */
+
+Pin = [a0..59];
+Pin = [s0..4];
+Pin = [all, mux];
+
+all = a0 & a1 & a2 & a3 & a4 & a5 & a6 & a7 & a8 & a9 & a10 & a11 & a12 & a13 & a14
+    & a15 & a16 & a17 & a18 & a19 & a20 & a21 & a22 & a23 & a24 & a25 & a26 & a27 & a28
+    & a29 & a30 & a31 & a32 & a33 & a34 & a35 & a36 & a37 & a38 & a39 & a40 & a41 & a42
+    & a43 & a44 & a45 & a46 & a47 & a48 & a49 & a50 & a51 & a52 & a53 & a54 & a55 & a56
+    & a57 & a58 & a59;
+
+field s = [s4..0];
+mux = s:0 & a0 # s:1 & a1 # s:2 & a2 # s:3 & a3 # s:4 & a4 # s:5 & a5 # s:6 & a6
+    # s:7 & a7 # s:8 & a8 # s:9 & a9 # s:10 & a10 # s:11 & a11 # s:12 & a12
+    # s:13 & a13 # s:14 & a14 # s:15 & a15 # s:16 & a16 # s:17 & a17 # s:18 & a18
+    # s:19 & a19 # s:20 & a20 # s:21 & a21 # s:22 & a22 # s:23 & a23 # s:24 & a24
+    # s:25 & a25 # s:26 & a26 # s:27 & a27 # s:28 & a28 # s:29 & a29 # s:30 & a30
+    # s:31 & a31;

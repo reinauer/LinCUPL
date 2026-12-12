@@ -1,0 +1,38 @@
+Name     xc95fit_forms;
+PartNo   00;
+Date     2026-12-11;
+Revision 01;
+Designer LinCUPL;
+Company  LinCUPL;
+Assembly None;
+Location None;
+Device   xc95144xltq100;
+
+/* Forms the mapping chooses: a counter of T flip-flops, a parity of five
+   inputs on the XOR term, an inverted sum, a register with a clock
+   enable, a global clock and a global reset. */
+
+Pin = clk;
+Pin = rst;
+Pin = [a0..4];
+Pin = [d, e];
+Pin = [cnt0..3];
+Pin = x5;
+Pin = all5;
+Pin = en0;
+
+field cnt = [cnt3..0];
+cnt0.t = 'b'1;
+cnt1.t = cnt0;
+cnt2.t = cnt0 & cnt1;
+cnt3.t = cnt0 & cnt1 & cnt2;
+cnt.ck = clk;
+cnt.ar = rst;
+
+x5 = a0 $ a1 $ a2 $ a3 $ a4;
+all5 = !(a0 & a1 & a2 & a3 & a4);
+
+en0.d = d;
+en0.ce = e;
+en0.ck = clk;
+en0.ar = rst;
