@@ -91,7 +91,10 @@ def main():
         subprocess.run([sys.executable, str(ROOT.parent / 'tools/xc95_tables.py'),
                         str(ROOT.parent / 'third_party/prjcombine/xc9500xl.txt'),
                         '-o', str(tables)], check=True, timeout=120)
-        assert tables.read_bytes() == (ROOT.parent / 'src/xc95fit/xc95_tables.c').read_bytes()
+        reference = ROOT.parent / 'src/xc95fit/xc95_tables.c'
+        # Git may check out CRLF on Windows; the generator always writes LF.
+        assert tables.read_text(encoding='utf-8') == reference.read_text(encoding='utf-8'), \
+            'generated XC9500XL tables differ from checked-in source'
     print(f'PASS: {len(fixtures)} XC9500XL fuse maps, {checks} runs')
 
 
