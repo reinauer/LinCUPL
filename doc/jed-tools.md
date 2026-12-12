@@ -357,6 +357,9 @@ Current proof scope:
   and pin: the device does not define that enable. Some fitters write it
   for macrocells that hold buried logic behind an unused pin; clearing
   those three select bits with `jededit` disables that pin's output.
+- XC9500XL maps (XC9536XL, XC9572XL, XC95144XL, XC95288XL), described in
+  [XC9500XL fuse maps](#xc9500xl-fuse-maps). Use `--sequential` for
+  registers.
 - GAL24V10 maps in simple, complex or registered mode, including maps
   without signature fuses. Use `--sequential` for registers or feedback.
 - Matching physical pin interfaces. A different pin count or input/output
@@ -563,7 +566,7 @@ jedcompare --sequential --max-states 100000 --max-transitions 10000000 left.jed 
 Sequential mode supports GAL16V8, GAL20V8, GAL20XV10, GAL22V10, GAL26CV12,
 PAL18U8, PAL18V8, PAL22RX8, PAL26V12, PAL32VX10, PLC16V8, PLC18V8Z, PLC20V8, PAL18G8, PAL20G10, M16V8,
 PAL19, PAL20RP, PAL20RA10, GAL20RA10, PAL24,
-ATF750, ATF2500 and ATF150x maps. It explores reachable pairs of states from their configured
+ATF750, ATF2500, ATF150x and XC9500XL maps. It explores reachable pairs of states from their configured
 power-up values. It tries every binary assignment to the union
 of used inputs at each state, including asynchronous controls and clocks.
 Registers need not occupy matching macrocells or have matching counts.
@@ -605,8 +608,9 @@ jedcompare --list-state right.jed
 jedcompare --sequential --preload-left MC1=s,MC2=1 --preload-right MC5=s left.jed right.jed
 ```
 
-`MC<n>` identifies ATF150x registers; `R<n>` identifies registers in the other
-architectures. These names refer to raw register Q, before output polarity
+`MC<n>` identifies ATF150x registers, `FB<b>_<m>` the register of
+macrocell `m` in function block `b` of an XC9500XL; `R<n>` identifies
+registers in the other architectures. These names refer to raw register Q, before output polarity
 and output enable, including buried registers. The listing gives the
 configured power-up value of each storage element. Names are local to
 each map and need not match between maps.
@@ -733,6 +737,39 @@ that replay it, and exits with status 1. An indeterminate compared output
 or a failed transition exits with status 2, after the trace that reached
 it.
 
+## XC9500XL fuse maps
+
+`jedsim`, `jedcompare` and `csim -f` read the JEDEC files of the 3.3 V
+XC9500XL CPLDs: XC9536XL, XC9572XL, XC95144XL and XC95288XL. The
+decoder rebuilds each macrocell from the fuses: the product terms and
+the inputs each function block selects, the sharing of product terms
+between neighbouring macrocells, the XOR product term and output
+polarity, D or T register or combinational output, clock (global clock
+pin or product term, either polarity), clock enable, reset and preset
+(global set/reset pin or product term, reset first), power-up level,
+output enable (global enable pin or product term) and the pins the map
+ties to ground. Unused inputs keep their last level when the map selects
+the keeper, and float when it does not.
+
+The package is taken from `-d`, from the part name the fitter writes in
+the JEDEC heading (such as `XC95144XL-10-TQ100`), or from the pin count
+when only one package of the device has it. `-d` accepts the catalog
+names (`xc95144xltq100`) and part names with or without the speed grade
+(`xc95144xl-10-tq100`, `xc95144xl-tq100`). Without either, a 144-pin
+XC95144XL map is ambiguous (TQ144 or CS144) and is refused. In a
+ball-grid package the pins are numbered in ball order, A1 first, then A2
+and so on row by row; csim vectors may also name the balls. A package
+with more than 255 pins is refused because the simulator does not have
+that many pins.
+
+Timing, slew rate, power mode, the user code and the protection bits are
+not simulated. The device catalog has entries for the packages with
+numbered pins (`xc9536xlpc44`, `xc9536xlvq44`, `xc9536xlvq64`,
+`xc9572xlpc44`, `xc9572xlvq44`, `xc9572xlvq64`, `xc9572xltq100`,
+`xc95144xltq100`, `xc95144xltq144`, `xc95288xltq144`,
+`xc95288xlpq208`); `cupl` compiles designs for them to the PLA file of
+the `xc95fit` fitter.
+
 ## Stepping a fuse map
 
 ```sh
@@ -773,7 +810,7 @@ that the device drives too is marked `(conflict)`:
 
 The exit status is 0 on success, 1 if an expected level differed and 2
 on an error (a bad command stops a script; a map without a decoder fails
-at load). The ATF150x maps use the same model as `jedcompare`.
+at load). The ATF150x and XC9500XL maps use the same model as `jedcompare`.
 
 ### Reading back the equations
 
@@ -821,6 +858,14 @@ into the sum, a pin read back through its pad is `.io`, and a foldback
 product is the intermediate `MCn.fb`. Clock, enable, reset, preset and
 output enable are equations (`.ck` or `.le`, `.ce`, `.ar`, `.ap`,
 `.oe`).
+
+On XC9500XL maps a macrocell is named after its output pin, or
+`FB<b>_<m>` when it is buried; product terms taken from neighbouring
+macrocells are expanded into the sum. A pin read back through its pad is
+`.io`, and `<pin>Q` is the register of a pin whose output is the
+combinational sum. Clock, clock enable, reset, preset and output enable
+are equations (`.ck`, `.ce`, `.ar`, `.ap`, `.oe`). A pin the map ties
+to ground is printed as `= 0` with a note.
 
 `--pld` writes the same logic as a `.pld` for the same device: a
 header, `Pin` and `Pinnode` declarations and `=` equations that cupl

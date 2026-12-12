@@ -356,6 +356,22 @@ void jed150x_step(int pass);
 void jed150x_truth_pins(sim_truth_t *table);
 /* Mark the pins that clock used storage directly (global clocks). */
 void jed150x_clock_pins(uint8_t *pins);
+/* The same for XC9500XL maps (jed95.c). */
+sim_seq_model_t *jed95_seq_copy(char *error, size_t size);
+int jed95_load(const uint8_t *fuses, unsigned nfuses, unsigned pins,
+               const char *name, const char *note);
+int jed95_name_matches(const char *name, unsigned nfuses, unsigned pins);
+int jed95_same_package(const char *name);
+int jed95_ball_pin(const char *name);
+int jed95_active(void);
+int jed95_sequential(void);
+void jed95_reset(void);
+void jed95_symbols(void);
+void jed95_bind(void);
+void jed95_powerup(void);
+void jed95_step(int pass);
+void jed95_truth_pins(sim_truth_t *table);
+void jed95_clock_pins(uint8_t *pins);
 /* Start of section n inside the device record: rec + u32(rec + n*20 + 8). */
 const uint8_t *dev_section(int n);
 /* Number of records in section n: u16(rec + n*20 + 4).  A count whose

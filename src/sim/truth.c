@@ -40,11 +40,12 @@ static int order_pin(unsigned pin, int token)
     return 1;
 }
 
-/* Outputs that are functions of the current inputs alone. ATF150x maps
- * have no csim cells; their storage is reported by jed150x_sequential(). */
+/* Outputs that are functions of the current inputs alone. ATF150x and
+ * XC9500XL maps have no csim cells; their storage is reported by
+ * jed150x_sequential() and jed95_sequential(). */
 int sim_combinational_reason(const sim_truth_t *table, char *error, size_t size)
 {
-    if (jed150x_sequential() || sim_power_down_symbol() >= 0)
+    if (jed150x_sequential() || jed95_sequential() || sim_power_down_symbol() >= 0)
         return fail(error, size, "stateful design; use --sequential for reachable-state equivalence");
     for (unsigned i = 0; i < table->noutputs; i++) {
         unsigned pin = table->outputs[i];
