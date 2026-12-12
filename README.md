@@ -38,6 +38,7 @@ and [static hosting setup](doc/webcupl-hosting.md).
 | `jedcompare` | Checks combinational or sequential JEDEC pin equivalence and reports counterexamples |
 | `jedsim` | Steps the fuse map of a JEDEC file interactively or from a script, or prints its logic as CUPL equations |
 | `fit1502`, `fit1504`, `fit1508` | Fitters for ATF150x CPLDs, accepting truth tables, EDIF and Boolean equations |
+| `xc95fit` | Fitter for XC9500XL CPLDs; so far it writes fuse maps from device configurations, fitting designs is not implemented yet |
 | `machfitr` | Fitter for MACH 1, 2, 3 and 4 CPLDs, from [OpenMACHXL](https://github.com/reinauer/OpenMachXL) |
 | `cbld` | Lists the devices of a device library (`.dl`) and builds libraries |
 | `backpin` | Writes the pins a fitter chose back into the `.pld` file |

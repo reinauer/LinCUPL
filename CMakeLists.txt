@@ -241,6 +241,20 @@ foreach(_fit IN LISTS LINCUPL_FIT150X_PROGRAMS)
 endforeach()
 
 # ------------------------------------------------------------------------------
+# XC9500XL fitter
+# ------------------------------------------------------------------------------
+# xc95fit writes the fuse maps of the XC9500XL devices; the device tables
+# (xc95_dev.c, xc95_tables.c) are part of lincupl_shared.  cupl starts it for
+# these devices when it sits next to cupl.
+file(GLOB LINCUPL_XC95FIT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/xc95fit/*.c")
+list(REMOVE_ITEM LINCUPL_XC95FIT_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/xc95fit/xc95_dev.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/xc95fit/xc95_tables.c")
+add_executable(xc95fit ${LINCUPL_XC95FIT_SOURCES})
+target_link_libraries(xc95fit PRIVATE lincupl_shared)
+target_compile_options(xc95fit PRIVATE ${_cli_warn_flags})
+
+# ------------------------------------------------------------------------------
 # MACH fitter
 # ------------------------------------------------------------------------------
 # machfitr from OpenMACHXL (third_party/openmachxl) fits the PLA that cupl
@@ -355,7 +369,7 @@ if(LINCUPL_APP_STORE)
         message(FATAL_ERROR "LINCUPL_APP_STORE requires both Qt GUI applications")
     endif()
     foreach(_sandbox_tool IN ITEMS cupl csim cbld backpin cfitr jedinspect jededit
-            jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS} ${LINCUPL_MACHFITR_PROGRAMS})
+            jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS} xc95fit ${LINCUPL_MACHFITR_PROGRAMS})
         lincupl_sandbox_helper(${_sandbox_tool})
     endforeach()
 endif()
@@ -402,7 +416,7 @@ add_custom_target(lincupl_dl ALL DEPENDS "${LINCUPL_MERGED_DL}" "${LINCUPL_DECOD
 target_sources(lincupl_shared PRIVATE "${LINCUPL_DECODERS}")
 add_dependencies(lincupl_shared lincupl_dl)
 add_dependencies(lincupl_data lincupl_dl)
-foreach(_tgt IN ITEMS cupl csim cbld backpin cfitr jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS} lincupl linsim)
+foreach(_tgt IN ITEMS cupl csim cbld backpin cfitr jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS} xc95fit lincupl linsim)
     if(TARGET ${_tgt})
         add_dependencies(${_tgt} lincupl_data)
     endif()
@@ -1440,6 +1454,9 @@ if(Python3_EXECUTABLE)
     add_test(NAME jed95_decode
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/jed95_decode.py" "$<TARGET_FILE_DIR:jedsim>")
     set_tests_properties(jed95_decode PROPERTIES TIMEOUT 300)
+    add_test(NAME xc95fit_jedec
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/xc95fit_jedec.py" "$<TARGET_FILE_DIR:xc95fit>")
+    set_tests_properties(xc95fit_jedec PROPERTIES TIMEOUT 300)
     add_test(NAME seq_api
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seq_api.py" "$<TARGET_FILE_DIR:jedcompare>")
     set_tests_properties(seq_api PROPERTIES TIMEOUT 120)
@@ -1770,7 +1787,7 @@ if(MSVC)
     include(InstallRequiredSystemLibraries)
 endif()
 set(_install_targets cupl csim cbld backpin cfitr jedinspect jededit jedcompare jedsim ${LINCUPL_FIT150X_PROGRAMS}
-    ${LINCUPL_MACHFITR_PROGRAMS})
+    xc95fit ${LINCUPL_MACHFITR_PROGRAMS})
 if(TARGET lincupl)
     list(APPEND _install_targets lincupl)
 endif()
